@@ -38,6 +38,8 @@ export interface ServerState {
   latency: ServerLatency;
   connectUnreachable: boolean;
   loginFailureCode?: number | null;
+  /** The server's username policy, set when the last login failed with RespUsernameInvalid. */
+  loginUsernameRules?: WebsocketTypes.UsernameRules | null;
   logs: ServerStateLogs;
   user: ServerInfo_User | null;
   users: { [userName: string]: ServerInfo_User };
@@ -76,6 +78,11 @@ export interface ServerState {
   registrationError: string | null;
   staff: ServerStateStaff;
   reports: ServerStateReports;
+}
+
+export interface LoginFailedPayload {
+  responseCode?: number;
+  usernameRules?: WebsocketTypes.UsernameRules;
 }
 
 export interface CommandFailedPayload {

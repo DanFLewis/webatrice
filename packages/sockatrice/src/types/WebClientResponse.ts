@@ -62,6 +62,7 @@ import type { StatusEnum } from './StatusEnum';
 import type { CommandFailure } from './CommandFailure';
 import type { LatencyStats } from './LatencyStats';
 import type { LoginSuccessContext, PendingActivationContext } from './SignalContexts';
+import type { UsernameRules } from './UsernameRules';
 import type {
   KeyOf,
   ReplayEventOptions,
@@ -73,7 +74,8 @@ export interface ISessionResponse {
   connectionAttempted(): void;
   clearStore(): void;
   loginSuccessful(options: LoginSuccessContext): void;
-  loginFailed(responseCode?: number): void;
+  /** `usernameRules` is set when the server rejected the username and reported its policy. */
+  loginFailed(responseCode?: number, usernameRules?: UsernameRules): void;
   connectionFailed(): void;
   connectionUnreachable(): void;
   testConnectionSuccessful(supportsHashedPassword: boolean): void;
@@ -101,7 +103,8 @@ export interface ISessionResponse {
   registrationFailed(reason: string, endTime?: number): void;
   registrationEmailError(error: string): void;
   registrationPasswordError(error: string): void;
-  registrationUserNameError(error: string): void;
+  /** `usernameRules` is set when the server rejected the username and reported its policy. */
+  registrationUserNameError(error: string, usernameRules?: UsernameRules): void;
   resetPasswordChallenge(): void;
   resetPassword(): void;
   resetPasswordSuccess(): void;
