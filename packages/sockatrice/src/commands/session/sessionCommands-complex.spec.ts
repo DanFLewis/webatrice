@@ -39,6 +39,7 @@ import {
   Command_RequestPasswordSalt_ext,
   Response_ForgotPasswordRequest_ext,
   Response_Login_ext,
+  Response_LoginSchema,
   Response_PasswordSalt_ext,
   Response_Register_ext,
   Response_RegisterSchema,
@@ -213,10 +214,23 @@ describe('login', () => {
     expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalled();
   });
 
-  it('onResponseCode RespUsernameInvalid', () => {
+  it('onResponseCode RespUsernameInvalid passes the server username rules to loginFailed', () => {
     login(makeLoginOpts(), 'pw');
-    invokeResponseCode(Response_ResponseCode.RespUsernameInvalid);
-    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalled();
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespUsernameInvalid });
+    setExtension(raw, Response_Login_ext, create(Response_LoginSchema, { deniedReasonStr: '6|12|1|1|1|0|_.-|admin|' }));
+    invokeResponseCode(Response_ResponseCode.RespUsernameInvalid, raw);
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(
+      Response_ResponseCode.RespUsernameInvalid,
+      expect.objectContaining({ minLength: 6, maxLength: 12, allowedPunctuation: '_.-', disallowedWords: ['admin'] }),
+    );
+    expect(SessionIndexMocks.disconnect).toHaveBeenCalled();
+  });
+
+  it('onResponseCode RespUsernameInvalid without parseable rules calls loginFailed with the code only', () => {
+    login(makeLoginOpts(), 'pw');
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespUsernameInvalid });
+    invokeResponseCode(Response_ResponseCode.RespUsernameInvalid, raw);
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(Response_ResponseCode.RespUsernameInvalid);
   });
 
   it('onResponseCode RespWouldOverwriteOldSession', () => {
@@ -358,10 +372,23 @@ describe('register', () => {
     expect(WebClient.instance.response.session.registrationUserNameError).toHaveBeenCalled();
   });
 
-  it('RespUsernameInvalid calls registrationUserNameError', () => {
+  it('RespUsernameInvalid passes the server username rules to registrationUserNameError', () => {
     register(makeRegisterOpts(), 'pw');
-    invokeResponseCode(Response_ResponseCode.RespUsernameInvalid);
-    expect(WebClient.instance.response.session.registrationUserNameError).toHaveBeenCalled();
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespUsernameInvalid });
+    setExtension(raw, Response_Register_ext, create(Response_RegisterSchema, { deniedReasonStr: '6|12|1|1|1|0|_.-|admin|' }));
+    invokeResponseCode(Response_ResponseCode.RespUsernameInvalid, raw);
+    expect(WebClient.instance.response.session.registrationUserNameError).toHaveBeenCalledWith(
+      'Invalid username',
+      expect.objectContaining({ minLength: 6, maxLength: 12 }),
+    );
+    expect(SessionIndexMocks.disconnect).toHaveBeenCalled();
+  });
+
+  it('RespUsernameInvalid without parseable rules calls registrationUserNameError with the message only', () => {
+    register(makeRegisterOpts(), 'pw');
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespUsernameInvalid });
+    invokeResponseCode(Response_ResponseCode.RespUsernameInvalid, raw);
+    expect(WebClient.instance.response.session.registrationUserNameError).toHaveBeenCalledWith('Invalid username');
   });
 
   it('RespPasswordTooShort calls registrationPasswordError', () => {

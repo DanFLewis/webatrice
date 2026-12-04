@@ -15,7 +15,9 @@ const SignalActions = {
   registrationSuccess: createAction('server/registrationSuccess'),
   registrationEmailError: createAction<{ error: string }>('server/registrationEmailError'),
   registrationPasswordError: createAction<{ error: string }>('server/registrationPasswordError'),
-  registrationUserNameError: createAction<{ error: string }>('server/registrationUserNameError'),
+  registrationUserNameError: createAction<{ error: string; usernameRules?: WebsocketTypes.UsernameRules }>(
+    'server/registrationUserNameError'
+  ),
   resetPassword: createAction('server/resetPassword'),
   resetPasswordFailed: createAction('server/resetPasswordFailed'),
   resetPasswordChallenge: createAction('server/resetPasswordChallenge'),
