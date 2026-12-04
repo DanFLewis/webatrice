@@ -1,17 +1,22 @@
 import {
+  CREATE_GAME_PRESETS,
   defaultCreateGameForm,
   findGameTypeByName,
   findPreset,
   isPresetAvailable,
   isPresetId,
   matchingPreset,
+  presetMatches,
   type CreateGameForm,
   type PresetId,
 } from './createGamePresets';
 
 export const CREATE_GAME_DEFAULTS_KEY = 'createGame:defaults';
 
-type RememberedFields = Omit<CreateGameForm, 'password' | 'joinAsJudge' | 'gameTypeId'>;
+// commanderRules is absent from defaults saved before the toggle existed.
+type RememberedFields = Omit<CreateGameForm, 'password' | 'joinAsJudge' | 'gameTypeId' | 'commanderRules'> & {
+  commanderRules?: boolean;
+};
 
 export interface StoredCreateGameDefaults {
   remember: boolean;
@@ -56,6 +61,7 @@ function parseFields(raw: unknown): RememberedFields | undefined {
     spectatorsSeeEverything: value.spectatorsSeeEverything as boolean,
     joinAsSpectator: value.joinAsSpectator as boolean,
     shareDecklistsOnLoad: value.shareDecklistsOnLoad as boolean,
+    ...(typeof value.commanderRules === 'boolean' ? { commanderRules: value.commanderRules } : {}),
   };
 }
 
@@ -98,6 +104,7 @@ export function writeCreateGameDefaults(
         spectatorsSeeEverything: form.spectatorsSeeEverything,
         joinAsSpectator: form.joinAsSpectator,
         shareDecklistsOnLoad: form.shareDecklistsOnLoad,
+        commanderRules: form.commanderRules,
       },
       gameTypeName: form.gameTypeId != null ? (gametypeMap[form.gameTypeId] ?? null) : null,
       presetId,
@@ -126,6 +133,16 @@ export function initialCreateGameForm(
   if (!ctx.isRegistered) {
     form.onlyBuddies = false;
     form.onlyRegistered = false;
+  }
+  if (stored.fields.commanderRules === undefined) {
+    // Older saved defaults: take the setting from the preset the rest of the fields match, so a remembered
+    // Commander pod still opens as one.
+    const preset = CREATE_GAME_PRESETS.find(
+      (p) =>
+        p.fields.commanderRules !== undefined &&
+        presetMatches({ ...form, commanderRules: p.fields.commanderRules }, p, ctx),
+    );
+    form.commanderRules = preset?.fields.commanderRules ?? false;
   }
   return form;
 }

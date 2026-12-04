@@ -8,6 +8,7 @@ import {
   matchingPreset,
   summarizeCreateGame,
   toCreateGameParams,
+  withCommanderRules,
   type PresetId,
 } from './createGamePresets';
 
@@ -141,6 +142,22 @@ describe('toCreateGameParams', () => {
       gameTypeIds: [2],
     });
     expect(toCreateGameParams(form, true).joinAsJudge).toBe(true);
+  });
+
+  it('passes the Commander rules toggle through', () => {
+    expect(toCreateGameParams({ ...defaultCreateGameForm(true), commanderRules: true }, false).commanderRules).toBe(true);
+    expect(toCreateGameParams(defaultCreateGameForm(true), false).commanderRules).toBe(false);
+  });
+});
+
+describe('withCommanderRules', () => {
+  it('moves an untouched life total between 20 and 40 and keeps a custom one', () => {
+    const base = defaultCreateGameForm(true);
+    const on = withCommanderRules(base, true);
+    expect(on).toMatchObject({ commanderRules: true, startingLifeTotal: 40 });
+    expect(toCreateGameParams(on, false).startingLifeTotal).toBe(40);
+    expect(withCommanderRules(on, false)).toMatchObject({ commanderRules: false, startingLifeTotal: 20 });
+    expect(withCommanderRules({ ...base, startingLifeTotal: 30 }, true).startingLifeTotal).toBe(30);
   });
 });
 
