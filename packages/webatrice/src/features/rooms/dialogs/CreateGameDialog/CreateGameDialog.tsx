@@ -74,6 +74,9 @@ function summaryText(t: TFunction, summary: CreateGameSummary): string {
   if (summary.shareDecklists) {
     parts.push(t('CreateGameDialog.summary.decklists'));
   }
+  if (summary.commanderRules) {
+    parts.push(t('CreateGameDialog.summary.commanderRules'));
+  }
   if (summary.hostWatches) {
     parts.push(t('CreateGameDialog.summary.hostWatches'));
   }
@@ -365,6 +368,11 @@ function CreateGameDialog({ isOpen, roomName, gametypeMap, onCancel, onSubmit }:
                     {t('CreateGameDialog.error.range', STARTING_LIFE_RANGE)}
                   </span>
                 )}
+                <Toggle
+                  checked={form.commanderRules}
+                  onChange={(v) => update('commanderRules', v)}
+                  label={t('CreateGameDialog.label.commanderRules')}
+                />
               </div>
               <div role="group" aria-label={t('CreateGameDialog.section.whoCanJoin')} className="flex flex-col gap-2.5">
                 <SectionLabel>{t('CreateGameDialog.section.whoCanJoin')}</SectionLabel>

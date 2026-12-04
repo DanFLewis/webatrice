@@ -2,6 +2,7 @@ import type { CreateGameParams } from '@cockatrice/sockatrice/generated';
 
 export const DEFAULT_MAX_PLAYERS = 2;
 export const DEFAULT_STARTING_LIFE = 20;
+export const COMMANDER_STARTING_LIFE = 40;
 export const MAX_PLAYERS_RANGE = { min: 1, max: 100 } as const;
 export const STARTING_LIFE_RANGE = { min: 1, max: 99999 } as const;
 
@@ -18,6 +19,7 @@ export interface CreateGameForm {
   joinAsSpectator: boolean;
   startingLifeTotal: number;
   shareDecklistsOnLoad: boolean;
+  commanderRules: boolean;
   joinAsJudge: boolean;
   gameTypeId: number | null;
 }
@@ -45,13 +47,13 @@ const OPEN_TABLE: PresetFields = {
 export const CREATE_GAME_PRESETS: readonly CreateGamePreset[] = [
   {
     id: 'commanderPod',
-    fields: { ...OPEN_TABLE, maxPlayers: 4, startingLifeTotal: 40 },
+    fields: { ...OPEN_TABLE, maxPlayers: 4, startingLifeTotal: 40, commanderRules: true },
     format: 'commander',
     needsRegistration: false,
   },
   {
     id: 'oneVsOne',
-    fields: { ...OPEN_TABLE, maxPlayers: 2, startingLifeTotal: 20 },
+    fields: { ...OPEN_TABLE, maxPlayers: 2, startingLifeTotal: 20, commanderRules: false },
     format: 'any',
     needsRegistration: false,
   },
@@ -85,9 +87,18 @@ export function defaultCreateGameForm(isRegistered: boolean): CreateGameForm {
     joinAsSpectator: false,
     startingLifeTotal: DEFAULT_STARTING_LIFE,
     shareDecklistsOnLoad: false,
+    commanderRules: false,
     joinAsJudge: false,
     gameTypeId: null,
   };
+}
+
+// Toggling commander rules also moves an untouched starting life between 20 and 40; a custom value is left alone.
+export function withCommanderRules(form: CreateGameForm, commanderRules: boolean): CreateGameForm {
+  const [from, to] = commanderRules
+    ? [DEFAULT_STARTING_LIFE, COMMANDER_STARTING_LIFE]
+    : [COMMANDER_STARTING_LIFE, DEFAULT_STARTING_LIFE];
+  return { ...form, commanderRules, startingLifeTotal: form.startingLifeTotal === from ? to : form.startingLifeTotal };
 }
 
 const COMMANDER_NAMES = new Set(['commander', 'edh']);
@@ -210,6 +221,7 @@ export function toCreateGameParams(form: CreateGameForm, isJudge: boolean): Crea
     joinAsSpectator: form.joinAsSpectator,
     startingLifeTotal: form.startingLifeTotal,
     shareDecklistsOnLoad: form.shareDecklistsOnLoad,
+    commanderRules: form.commanderRules,
   };
 }
 
@@ -223,6 +235,7 @@ export interface CreateGameSummary {
   format: string | null;
   spectators: { canTalk: boolean; seeEverything: boolean; needPassword: boolean } | null;
   shareDecklists: boolean;
+  commanderRules: boolean;
   hostWatches: boolean;
   hostJudges: boolean;
 }
@@ -245,11 +258,12 @@ export function summarizeCreateGame(
       }
       : null,
     shareDecklists: form.shareDecklistsOnLoad,
+    commanderRules: form.commanderRules,
     hostWatches: form.joinAsSpectator,
     hostJudges: ctx.isJudge && form.joinAsJudge,
   };
 }
 
 export function advancedSettingCount(isJudge: boolean): number {
-  return isJudge ? 11 : 10;
+  return isJudge ? 12 : 11;
 }
