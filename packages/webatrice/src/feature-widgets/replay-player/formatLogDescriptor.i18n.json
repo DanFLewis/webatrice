@@ -66,6 +66,9 @@
     "undoDrawFailed": {
       "message": "{actor} failed to undo their last draw."
     },
+    "commanderDamageLethal": {
+      "message": "{actor} has taken 21 or more damage from a single commander."
+    },
     "zoneShuffled": {
       "message": "{actor} shuffles their library."
     },

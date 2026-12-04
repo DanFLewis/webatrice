@@ -2569,6 +2569,18 @@ describe('2K: Log-only actions', () => {
     expect(msgs[0].message).toMatch(/ failed to undo their last draw\.$/);
   });
 
+  it('GAME_LOG_NOTICE COMMANDER_DAMAGE_LETHAL → appends the lethal-damage line for the damaged player', () => {
+    const state = makeState();
+    const result = gamesReducer(state, Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.COMMANDER_DAMAGE_LETHAL,
+    }));
+    const msgs = result.games[1].messages;
+    expect(msgs.length).toBe(1);
+    expect(msgs[0].kind).toBe('event');
+    expect(msgs[0].playerId).toBe(1);
+    expect(msgs[0].message).toMatch(/ has taken 21 or more damage from a single commander\.$/);
+  });
+
   it('GAME_LOG_NOTICE with a notice type this client does not know → dropped', () => {
     const state = makeState();
     const result = gamesReducer(state, Actions.gameLogNotice({
