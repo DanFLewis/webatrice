@@ -2,7 +2,7 @@ import { CaseReducer, PayloadAction } from '@reduxjs/toolkit';
 import { App } from '../../types';
 import { Event_ServerShutdown } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
-import { ServerConnectionHealth, ServerLatency, ServerState, ServerStateStatus } from './server.interfaces';
+import { LoginFailedPayload, ServerConnectionHealth, ServerLatency, ServerState, ServerStateStatus } from './server.interfaces';
 import { initialStaffState } from './server.reducer.staff';
 import { initialReportsState } from './server.reducer.reports';
 
@@ -32,6 +32,7 @@ export const initialState: ServerState = {
   latency: EMPTY_LATENCY,
   connectUnreachable: false,
   loginFailureCode: null,
+  loginUsernameRules: null,
   info: {
     message: null,
     name: null,
@@ -90,11 +91,13 @@ export const connectionReducers = {
     state.status.connectionAttemptMade = true;
     state.connectUnreachable = false;
     state.loginFailureCode = null;
+    state.loginUsernameRules = null;
   }) as CaseReducer<ServerState>,
 
   loginFailed: ((state, action) => {
     state.loginFailureCode = action.payload?.responseCode ?? null;
-  }) as CaseReducer<ServerState, PayloadAction<{ responseCode?: number } | undefined>>,
+    state.loginUsernameRules = action.payload?.usernameRules ?? null;
+  }) as CaseReducer<ServerState, PayloadAction<LoginFailedPayload | undefined>>,
 
   connectUnreachable: ((state) => {
     state.connectUnreachable = true;
@@ -133,6 +136,7 @@ export const connectionReducers = {
     testConnectionStatus: state.testConnectionStatus,
     connectUnreachable: state.connectUnreachable,
     loginFailureCode: state.loginFailureCode,
+    loginUsernameRules: state.loginUsernameRules,
   })) as CaseReducer<ServerState>,
 
   serverMessage: ((state, action) => {

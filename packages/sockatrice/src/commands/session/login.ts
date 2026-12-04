@@ -1,4 +1,4 @@
-import { create } from '@bufbuild/protobuf';
+import { create, getExtension } from '@bufbuild/protobuf';
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import {
   Command_Login_ext,
@@ -12,6 +12,8 @@ import { CommandFailure } from '../../services/command-options';
 import { StatusEnum } from '../../types/StatusEnum';
 import { WebClient } from '../../WebClient';
 import type { ConnectTarget } from '../../types/WebClientConfig';
+import type { UsernameRules } from '../../types/UsernameRules';
+import { parseUsernameRules } from '../../utils/usernameRules';
 import {
   disconnect,
   listUsers,
@@ -33,10 +35,14 @@ export function login(options: ConnectTarget & LoginParams, password?: string): 
       : { password }),
   };
 
-  const onLoginError = (responseCode: number, message: string, extra?: () => void) => {
+  const onLoginError = (responseCode: number, message: string, extra?: () => void, usernameRules?: UsernameRules | null) => {
     updateStatus(StatusEnum.DISCONNECTED, message);
     extra?.();
-    WebClient.instance.response.session.loginFailed(responseCode);
+    if (usernameRules) {
+      WebClient.instance.response.session.loginFailed(responseCode, usernameRules);
+    } else {
+      WebClient.instance.response.session.loginFailed(responseCode);
+    }
     disconnect();
   };
 
@@ -64,7 +70,13 @@ export function login(options: ConnectTarget & LoginParams, password?: string): 
     onResponseCode: {
       [Response_ResponseCode.RespClientUpdateRequired]: rejectWith('Login failed: missing features'),
       [Response_ResponseCode.RespWrongPassword]: rejectWith('Login failed: incorrect username or password'),
-      [Response_ResponseCode.RespUsernameInvalid]: rejectWith('Login failed: incorrect username or password'),
+      // Servatrice packs its username policy into denied_reason_str so the client can say what to change.
+      [Response_ResponseCode.RespUsernameInvalid]: (raw) => onLoginError(
+        raw.responseCode,
+        'Login failed: invalid username',
+        undefined,
+        parseUsernameRules(getExtension(raw, Response_Login_ext).deniedReasonStr),
+      ),
       [Response_ResponseCode.RespWouldOverwriteOldSession]: rejectWith('Login failed: duplicated user session'),
       [Response_ResponseCode.RespUserIsBanned]: rejectWith('Login failed: banned user'),
       [Response_ResponseCode.RespRegistrationRequired]: rejectWith('Login failed: registration required'),

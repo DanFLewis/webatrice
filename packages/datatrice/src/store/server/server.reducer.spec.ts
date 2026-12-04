@@ -144,6 +144,50 @@ describe('Login failure code', () => {
   });
 });
 
+describe('Login username rules', () => {
+  const usernameRules = {
+    minLength: 6,
+    maxLength: 12,
+    allowLowercase: true,
+    allowUppercase: true,
+    allowNumerics: true,
+    allowPunctuationPrefix: false,
+    allowedPunctuation: '_.-',
+    disallowedWords: ['admin'],
+    serverRules: [],
+    disallowedPatterns: [],
+  };
+
+  it('LOGIN_FAILED → records the username rules the server reported', () => {
+    const result = serverReducer(makeServerState(), Actions.loginFailed({ responseCode: 4, usernameRules }));
+    expect(result.loginUsernameRules).toEqual(usernameRules);
+  });
+
+  it('LOGIN_FAILED without rules → clears rules from an earlier rejection', () => {
+    const state = makeServerState({ loginUsernameRules: usernameRules });
+    const result = serverReducer(state, Actions.loginFailed({ responseCode: 2 }));
+    expect(result.loginUsernameRules).toBeNull();
+  });
+
+  it('CONNECTION_ATTEMPTED → clears rules from a prior attempt', () => {
+    const state = makeServerState({ loginUsernameRules: usernameRules });
+    const result = serverReducer(state, Actions.connectionAttempted());
+    expect(result.loginUsernameRules).toBeNull();
+  });
+
+  it('preserves loginUsernameRules across DISCONNECTED', () => {
+    const state = makeServerState({ loginUsernameRules: usernameRules });
+    const result = serverReducer(state, Actions.disconnected());
+    expect(result.loginUsernameRules).toEqual(usernameRules);
+  });
+
+  it('CLEAR_STORE → resets loginUsernameRules', () => {
+    const state = makeServerState({ loginUsernameRules: usernameRules });
+    const result = serverReducer(state, Actions.clearStore());
+    expect(result.loginUsernameRules).toBeNull();
+  });
+});
+
 describe('Connect Unreachable', () => {
   it('CONNECT_UNREACHABLE → sets connectUnreachable to true', () => {
     const state = makeServerState({ connectUnreachable: false });
