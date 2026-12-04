@@ -89,6 +89,11 @@ describe('Selectors', () => {
     expect(Selectors.getLoginFailureCode(rootState(state))).toBe(Response_ResponseCode.RespPasswordChangeRequired);
   });
 
+  it('getLoginUsernameRules → falls back to null for a partial state missing the field', () => {
+    const state = { ...makeServerState(), loginUsernameRules: undefined } as unknown as ServerState;
+    expect(Selectors.getLoginUsernameRules(rootState(state))).toBeNull();
+  });
+
   it('getLoginFailureCode → falls back to null for a partial state missing the field', () => {
     const state = { ...makeServerState(), loginFailureCode: undefined } as unknown as ServerState;
     expect(Selectors.getLoginFailureCode(rootState(state))).toBeNull();

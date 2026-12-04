@@ -55,6 +55,27 @@ describe('SessionResponseImpl.loginFailed', () => {
     impl.loginFailed();
     expect(store.getState().server.loginFailureCode).toBeNull();
   });
+
+  it('keeps the username rules through the disconnect that follows a rejected username', () => {
+    const { store, impl } = setup();
+    const usernameRules = {
+      minLength: 6,
+      maxLength: 12,
+      allowLowercase: true,
+      allowUppercase: true,
+      allowNumerics: true,
+      allowPunctuationPrefix: false,
+      allowedPunctuation: '_.-',
+      disallowedWords: ['admin'],
+      serverRules: [],
+      disallowedPatterns: [],
+    };
+    impl.connectionAttempted();
+    impl.loginFailed(Response_ResponseCode.RespUsernameInvalid, usernameRules);
+    impl.updateStatus(WebsocketTypes.StatusEnum.DISCONNECTED, 'Connection Closed');
+    expect(store.getState().server.loginFailureCode).toBe(Response_ResponseCode.RespUsernameInvalid);
+    expect(store.getState().server.loginUsernameRules).toEqual(usernameRules);
+  });
 });
 
 describe('SessionResponseImpl.updateStatus', () => {
@@ -319,6 +340,26 @@ describe('SessionResponseImpl forwards', () => {
     const { impl, dispatch } = setup();
     impl.registrationUserNameError('taken');
     expect(dispatch).toHaveBeenCalledWith(ServerActions.registrationUserNameError({ error: 'taken' }));
+  });
+
+  it('registrationUserNameError with username rules', () => {
+    const { impl, dispatch } = setup();
+    const usernameRules = {
+      minLength: 6,
+      maxLength: 12,
+      allowLowercase: true,
+      allowUppercase: true,
+      allowNumerics: true,
+      allowPunctuationPrefix: false,
+      allowedPunctuation: '_.-',
+      disallowedWords: ['admin'],
+      serverRules: [],
+      disallowedPatterns: [],
+    };
+    impl.registrationUserNameError('Invalid username', usernameRules);
+    expect(dispatch).toHaveBeenCalledWith(
+      ServerActions.registrationUserNameError({ error: 'Invalid username', usernameRules }),
+    );
   });
 
   it('resetPasswordChallenge', () => {

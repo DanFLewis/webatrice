@@ -24,6 +24,7 @@ vi.mock('react-i18next', async (orig) => {
 });
 
 import { useKnownHosts } from '../../feature-widgets/known-hosts/useKnownHosts';
+import { registrationAttempt } from './registrationAttempt';
 import { useLogin } from './useLogin';
 import { loginAttempt } from './loginAttempt';
 
@@ -377,6 +378,13 @@ describe('useLogin', () => {
   it.each([
     [Response_ResponseCode.RespPasswordChangeRequired, 'Login.status.passwordChangeRequired'],
     [Response_ResponseCode.RespServerFull, 'Login.status.serverFull'],
+    [Response_ResponseCode.RespWrongPassword, 'Login.status.wrongPassword'],
+    [Response_ResponseCode.RespUsernameInvalid, 'Login.status.usernameInvalid'],
+    [Response_ResponseCode.RespWouldOverwriteOldSession, 'Login.status.duplicateSession'],
+    [Response_ResponseCode.RespUserIsBanned, 'Login.status.banned'],
+    [Response_ResponseCode.RespRegistrationRequired, 'Login.status.registrationRequired'],
+    [Response_ResponseCode.RespAccountNotActivated, 'Login.status.accountNotActivated'],
+    [Response_ResponseCode.RespTooManyRequests, 'Login.status.tooManyAttempts'],
   ])('explains login rejection %s with %s', (loginFailureCode, key) => {
     const { result } = setup({
       ...disconnectedState,
@@ -416,20 +424,74 @@ describe('useLogin', () => {
     expect(result.current.passwordChangeRequired).toBe(false);
   });
 
+  it('hides the Connection Closed status after a rejected registration; the dialog explains it', () => {
+    registrationAttempt.open();
+    registrationAttempt.fieldRejected('userName', 'Invalid username');
+    try {
+      const { result } = setup({
+        ...disconnectedState,
+        server: {
+          ...(disconnectedState.server as any),
+          status: { ...(disconnectedState.server as any).status, description: 'Connection Closed' },
+        },
+      });
+
+      expect(result.current.description).toBeUndefined();
+      expect(result.current.showDescription()).toBe(false);
+      expect(result.current.dialogState.registrationDialog).toBe(true);
+    } finally {
+      registrationAttempt.close();
+    }
+  });
+
   it('keeps the status line for a login rejection without a localized message', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
         ...(disconnectedState.server as any),
-        loginFailureCode: Response_ResponseCode.RespWrongPassword,
+        loginFailureCode: Response_ResponseCode.RespContextError,
         status: {
           ...(disconnectedState.server as any).status,
-          description: 'Login failed: incorrect username or password',
+          description: 'Login failed: server error',
         },
       },
     });
 
-    expect(result.current.description).toBe('Login failed: incorrect username or password');
+    expect(result.current.description).toBe('Login failed: server error');
+  });
+
+  it('explains a rejected username with the rules the server reported, over the Connection Closed status', () => {
+    const { result } = setup({
+      ...disconnectedState,
+      server: {
+        ...(disconnectedState.server as any),
+        loginFailureCode: Response_ResponseCode.RespUsernameInvalid,
+        loginUsernameRules: {
+          minLength: 6,
+          maxLength: 12,
+          allowLowercase: true,
+          allowUppercase: true,
+          allowNumerics: true,
+          allowPunctuationPrefix: false,
+          allowedPunctuation: '_',
+          disallowedWords: [],
+          serverRules: [],
+          disallowedPatterns: [],
+        },
+        status: {
+          ...(disconnectedState.server as any).status,
+          description: 'Connection Closed',
+        },
+      },
+    });
+
+    expect(result.current.description).toBe([
+      'Login.status.usernameInvalid',
+      'Login.usernameRules.length',
+      'Login.usernameRules.punctuation',
+      'Login.usernameRules.noPunctuationPrefix',
+    ].join(' '));
+    expect(result.current.showDescription()).toBe(true);
   });
 
   it('does not surface the reachability message once connected, even if the flag lingers', () => {

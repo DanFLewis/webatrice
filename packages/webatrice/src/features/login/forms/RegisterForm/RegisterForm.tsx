@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +34,7 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
     passwordError,
     userNameError,
     error,
+    submittedValues,
     onHostChange,
     onEmailChange,
     onPasswordChange,
@@ -47,10 +48,13 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
     handleSubmit,
     setValue,
     setError,
+    clearErrors,
+    getFieldState,
     getValues,
     watch,
   } = useForm<RegisterFormValues>({
-    defaultValues: {
+    // After a rejection the session remount rebuilds this form; refill it with what was sent.
+    defaultValues: submittedValues ?? {
       userName: '',
       password: '',
       passwordConfirm: '',
@@ -63,21 +67,27 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
     resolver: zodResolver(schema),
   });
 
-  useEffect(() => {
-    if (emailError) {
-      setError('email', { type: 'server', message: emailError });
+  // A server error can arrive in a freshly mounted form (a rejection remounts
+  // it), where nothing is touched yet and InputField would hide the message,
+  // and where nothing has been submitted, so editing the field does not
+  // re-validate it: show and clear server errors here instead.
+  const syncServerError = useCallback((field: 'email' | 'userName' | 'password', message: string | null) => {
+    if (message) {
+      setValue(field, getValues(field) ?? '', { shouldTouch: true });
+      setError(field, { type: 'server', message });
+    } else if (getFieldState(field).error?.type === 'server') {
+      clearErrors(field);
     }
-  }, [emailError, setError]);
+  }, [setValue, getValues, setError, getFieldState, clearErrors]);
   useEffect(() => {
-    if (userNameError) {
-      setError('userName', { type: 'server', message: userNameError });
-    }
-  }, [userNameError, setError]);
+    syncServerError('email', emailError);
+  }, [emailError, syncServerError]);
   useEffect(() => {
-    if (passwordError) {
-      setError('password', { type: 'server', message: passwordError });
-    }
-  }, [passwordError, setError]);
+    syncServerError('userName', userNameError);
+  }, [userNameError, syncServerError]);
+  useEffect(() => {
+    syncServerError('password', passwordError);
+  }, [passwordError, syncServerError]);
 
   useEffect(() => {
     if (emailRequired) {
@@ -90,16 +100,16 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
   const formEmail = watch('email');
   const formHost = watch('selectedHost');
   useEffect(() => {
-    onUserNameChange();
+    onUserNameChange(formUserName);
   }, [formUserName, onUserNameChange]);
   useEffect(() => {
-    onPasswordChange();
+    onPasswordChange(formPassword);
   }, [formPassword, onPasswordChange]);
   useEffect(() => {
-    onEmailChange();
+    onEmailChange(formEmail);
   }, [formEmail, onEmailChange]);
   useEffect(() => {
-    onHostChange();
+    onHostChange(formHost);
   }, [formHost, onHostChange]);
 
   const submit = handleSubmit((values) => {
