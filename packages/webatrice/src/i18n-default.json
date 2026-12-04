@@ -1052,6 +1052,9 @@
     "undoDrawFailed": {
       "message": "{actor} failed to undo their last draw."
     },
+    "commanderDamageLethal": {
+      "message": "{actor} has taken 21 or more damage from a single commander."
+    },
     "zoneShuffled": {
       "message": "{actor} shuffles their library."
     },
@@ -4311,6 +4314,7 @@
       "spectatorsSeeEverything": "See every hand",
       "joinAsSpectator": "Host without playing",
       "shareDecklistsOnLoad": "Share decklists",
+      "commanderRules": "Commander rules (command zone, tax, commander damage)",
       "joinAsJudge": "Join as judge",
       "remember": "Remember as my default"
     },
@@ -4324,6 +4328,7 @@
       "game": "{seats, plural, one {# seat} other {# seats}} for {audience, select, buddies {your buddies} registered {registered players} other {anyone, guests included}}{password, select, yes {, with a password} other {}}, {life} life{hasFormat, select, yes {, {format}} other {}}.",
       "watch": "{allowed, select, no {No one can watch.} other {People can watch{chat, select, yes { and chat} other {}}{seeAll, select, yes {, seeing every hand} other {}}{needPassword, select, yes {, with the password} other {}}.}}",
       "decklists": "Decklists are shared when decks load.",
+      "commanderRules": "The server tracks the command zone, commander tax and commander damage.",
       "hostWatches": "You host without taking a seat.",
       "hostJudges": "You join as judge."
     },

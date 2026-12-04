@@ -383,6 +383,12 @@ function renderUndoDrawFailed(params: LogParamsByKind['undoDrawFailed']): Legacy
 
 }
 
+function renderCommanderDamageLethal(params: LogParamsByKind['commanderDamageLethal']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} has taken 21 or more damage from a single commander.`;
+
+}
+
 function renderZoneShuffled(params: LogParamsByKind['zoneShuffled']): LegacyLogText | null {
 
   return L`${p(playerName(params.actor))} shuffles their library.`;
@@ -608,6 +614,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'cardsDrawn': return renderCardsDrawn(entry.params)!;
     case 'cardUndoneDraw': return renderCardUndoneDraw(entry.params)!;
     case 'undoDrawFailed': return renderUndoDrawFailed(entry.params)!;
+    case 'commanderDamageLethal': return renderCommanderDamageLethal(entry.params)!;
     case 'zoneShuffled': return renderZoneShuffled(entry.params)!;
     case 'cardPeeked': return renderCardPeeked(entry.params)!;
     case 'cardsRevealed': return renderCardsRevealed(entry.params)!;

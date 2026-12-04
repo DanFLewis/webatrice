@@ -42,6 +42,7 @@ export interface LogParamsByKind {
   cardsDrawn: ActorParams & { count: number };
   cardUndoneDraw: CardParams;
   undoDrawFailed: ActorParams;
+  commanderDamageLethal: ActorParams;
   zoneShuffled: ActorParams;
   cardPeeked: CardParams & { cardId: number };
   cardsRevealed: ActorParams & {
