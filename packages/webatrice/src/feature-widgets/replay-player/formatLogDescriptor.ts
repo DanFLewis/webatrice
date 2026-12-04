@@ -208,6 +208,12 @@ function renderUndoDrawFailed(params: LogParamsByKind['undoDrawFailed'], context
 
 }
 
+function renderCommanderDamageLethal(params: LogParamsByKind['commanderDamageLethal'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  return line('GameLog.commanderDamageLethal.message', { actor: p(playerName(params.actor)) });
+
+}
+
 function renderZoneShuffled(params: LogParamsByKind['zoneShuffled'], context: LogContext): FormattedLog | null {
   const { playerName, line } = context;
   return line('GameLog.zoneShuffled.message', { actor: p(playerName(params.actor)) });
@@ -467,6 +473,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'cardsDrawn': return renderCardsDrawn(entry.params, context)!;
     case 'cardUndoneDraw': return renderCardUndoneDraw(entry.params, context)!;
     case 'undoDrawFailed': return renderUndoDrawFailed(entry.params, context)!;
+    case 'commanderDamageLethal': return renderCommanderDamageLethal(entry.params, context)!;
     case 'zoneShuffled': return renderZoneShuffled(entry.params, context)!;
     case 'cardPeeked': return renderCardPeeked(entry.params, context)!;
     case 'cardsRevealed': return renderCardsRevealed(entry.params, context)!;
