@@ -174,6 +174,10 @@ export function formatUndoDrawFailed(game: Enriched.GameEntry, playerId: number)
   return entry('undoDrawFailed', { actor: logPlayer(game, playerId) });
 }
 
+export function formatCommanderDamageLethal(game: Enriched.GameEntry, playerId: number): LogEntry {
+  return entry('commanderDamageLethal', { actor: logPlayer(game, playerId) });
+}
+
 export function formatZoneShuffled(game: Enriched.GameEntry, playerId: number): LogEntry {
   return entry('zoneShuffled', { actor: logPlayer(game, playerId) });
 }
@@ -349,7 +353,7 @@ export function logTone(kind: LogKind): LogTone {
     case 'gameStarted': case 'gameClosed': case 'replayStarted':
     case 'playerJoined': case 'playerLeft': case 'playerConceded': case 'playerUnconceded':
     case 'playerReady': case 'playerUnready': case 'sideboardLocked': case 'sideboardUnlocked':
-    case 'deckLoaded': case 'undoDrawFailed': return 'system';
+    case 'deckLoaded': case 'undoDrawFailed': case 'commanderDamageLethal': return 'system';
     default: return 'action';
   }
 }
