@@ -12,6 +12,7 @@ import { MAX_GAME_MESSAGES, clearZoneKnownCards, gameSecondsNow, pushEventMessag
 import {
   formatDieRolled,
   formatUndoDrawFailed,
+  formatCommanderDamageLethal,
   formatZoneDumped,
   formatZoneShuffled,
 } from './messageLog';
@@ -83,6 +84,9 @@ export const chatReducers = {
     switch (noticeType) {
       case Event_GameLogNotice_NoticeType.UNDO_DRAW_FAILED:
         pushEventMessage(game, playerId, formatUndoDrawFailed(game, playerId), action.payload.timeReceived);
+        break;
+      case Event_GameLogNotice_NoticeType.COMMANDER_DAMAGE_LETHAL:
+        pushEventMessage(game, playerId, formatCommanderDamageLethal(game, playerId), action.payload.timeReceived);
         break;
       default:
         break;

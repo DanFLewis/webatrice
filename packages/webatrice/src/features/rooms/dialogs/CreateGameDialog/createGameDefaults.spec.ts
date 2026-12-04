@@ -96,4 +96,31 @@ describe('createGameDefaults', () => {
     const stored = readCreateGameDefaults();
     expect(initialPresetId(stored, initialCreateGameForm(stored, ctx), ctx)).toBe('oneVsOne');
   });
+
+  it('round-trips the Commander rules toggle', () => {
+    const ctx = { gametypeMap: {}, isRegistered: true };
+    writeCreateGameDefaults(true, { ...defaultCreateGameForm(true), commanderRules: true }, {}, null);
+    expect(initialCreateGameForm(readCreateGameDefaults(), ctx).commanderRules).toBe(true);
+    writeCreateGameDefaults(true, { ...defaultCreateGameForm(true), commanderRules: false }, {}, null);
+    expect(initialCreateGameForm(readCreateGameDefaults(), ctx).commanderRules).toBe(false);
+  });
+
+  it('defaults saved before the Commander rules toggle take it from the preset they match', () => {
+    const { commanderRules: _dropped, ...legacy } = {
+      ...defaultCreateGameForm(true),
+      maxPlayers: 4,
+      startingLifeTotal: 40,
+      onlyRegistered: true,
+    };
+    const ctx = { gametypeMap: {}, isRegistered: true };
+    window.localStorage.setItem(CREATE_GAME_DEFAULTS_KEY, JSON.stringify({ remember: true, fields: legacy }));
+    const stored = readCreateGameDefaults();
+    const form = initialCreateGameForm(stored, ctx);
+    expect(form.commanderRules).toBe(true);
+    expect(initialPresetId(stored, form, ctx)).toBe('commanderPod');
+
+    const { commanderRules: _alsoDropped, ...plain } = defaultCreateGameForm(true);
+    window.localStorage.setItem(CREATE_GAME_DEFAULTS_KEY, JSON.stringify({ remember: true, fields: plain }));
+    expect(initialCreateGameForm(readCreateGameDefaults(), ctx).commanderRules).toBe(false);
+  });
 });

@@ -17,6 +17,7 @@ import {
   presetMatches,
   summarizeCreateGame,
   toCreateGameParams,
+  withCommanderRules,
   type CreateGameForm,
   type CreateGamePreset,
   type InvalidField,
@@ -55,7 +56,7 @@ export function useCreateGameForm({ isOpen, gametypeMap, isRegistered, isJudge }
   }, [isOpen, isRegistered]);
 
   const update = useCallback(<K extends keyof CreateGameForm>(key: K, value: CreateGameForm[K]) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => (key === 'commanderRules' ? withCommanderRules(prev, value as boolean) : { ...prev, [key]: value }));
     setInvalidField((prev) => (prev === key ? null : prev));
   }, []);
 
