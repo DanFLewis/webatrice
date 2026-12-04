@@ -3505,7 +3505,26 @@
       "serverUnreachable": "Trouble reaching the server. Wait a minute and try again.",
       "passwordChangeRequired": "An administrator has reset your password. The server will not sign you in until you choose a new one: use “Forgot password?” to set it, then sign in with the new password.",
       "passwordChangeRequiredAction": "Reset password",
-      "serverFull": "The server has reached its maximum number of users. Please check back later."
+      "serverFull": "The server has reached its maximum number of users. Please check back later.",
+      "wrongPassword": "Incorrect username or password.",
+      "usernameInvalid": "This server doesn’t accept that username.",
+      "duplicateSession": "This account is already signed in somewhere else, and the server won’t replace that session.",
+      "banned": "This account is banned from this server.",
+      "registrationRequired": "This server only accepts registered accounts. Create an account first.",
+      "accountNotActivated": "This account hasn’t been activated yet.",
+      "tooManyAttempts": "Too many failed sign-in attempts. Wait a few minutes and try again."
+    },
+    "usernameRules": {
+      "length": "Usernames must be {min} to {max} characters long.",
+      "noLowercase": "Lowercase letters aren’t allowed.",
+      "noUppercase": "Uppercase letters aren’t allowed.",
+      "noNumbers": "Numbers aren’t allowed.",
+      "punctuation": "The only punctuation allowed is {characters}.",
+      "noPunctuation": "Punctuation isn’t allowed.",
+      "noPunctuationPrefix": "Usernames can’t start with punctuation.",
+      "disallowedWords": "Usernames can’t contain: {words}.",
+      "serverRules": "Server naming rules: {rules}",
+      "disallowedPatterns": "Usernames can’t match: {patterns}."
     },
     "art": {
       "label": "Art:",

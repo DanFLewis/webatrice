@@ -23,9 +23,11 @@ vi.mock('@app/feature-widgets/known-hosts', () => ({
 }));
 
 import RegisterForm from './RegisterForm';
+import { registrationAttempt } from '../../registrationAttempt';
 
 beforeEach(() => {
   hoisted.host = makeHost({ id: 1 });
+  registrationAttempt.close();
 });
 
 const fillRequired = () => {
@@ -131,4 +133,30 @@ describe('RegisterForm', () => {
   // onHostChange])` re-runs onHostChange() (which clears emailRequired) on the
   // render right after the flag is set. Covering it would require a source fix
   // (memoize the handlers) — out of scope for the coverage pass.
+
+  test('after the rejection remount, refills the form and shows the server error until the field is edited', async () => {
+    registrationAttempt.open();
+    registrationAttempt.submitted({
+      userName: 'abc',
+      password: 'password1',
+      passwordConfirm: 'password1',
+      email: '',
+      emailConfirm: '',
+      realName: '',
+      country: '',
+      selectedHost: makeHost({ id: 1 }),
+    });
+    registrationAttempt.fieldRejected('userName', 'Usernames must be 6 to 12 characters long.');
+
+    renderWithProviders(<RegisterForm onSubmit={vi.fn()} />, { preloadedState: disconnectedState });
+
+    const userName = screen.getByLabelText('Common.label.username') as HTMLInputElement;
+    expect(userName.value).toBe('abc');
+    expect(await screen.findByText('Usernames must be 6 to 12 characters long.')).toBeTruthy();
+
+    fireEvent.change(userName, { target: { value: 'abcdef' } });
+    await waitFor(() => {
+      expect(screen.queryByText('Usernames must be 6 to 12 characters long.')).toBeNull();
+    });
+  });
 });

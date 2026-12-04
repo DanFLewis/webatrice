@@ -46,8 +46,12 @@ export class SessionResponseImpl implements WebsocketTypes.ISessionResponse {
     this.store.dispatch(ServerActions.loginSuccessful({ options }));
   }
 
-  loginFailed(responseCode?: number): void {
-    this.store.dispatch(ServerActions.loginFailed(responseCode === undefined ? undefined : { responseCode }));
+  loginFailed(responseCode?: number, usernameRules?: WebsocketTypes.UsernameRules): void {
+    if (responseCode === undefined) {
+      this.store.dispatch(ServerActions.loginFailed(undefined));
+      return;
+    }
+    this.store.dispatch(ServerActions.loginFailed(usernameRules ? { responseCode, usernameRules } : { responseCode }));
   }
 
   connectionFailed(): void {
@@ -158,8 +162,8 @@ export class SessionResponseImpl implements WebsocketTypes.ISessionResponse {
     this.store.dispatch(ServerActions.registrationPasswordError({ error }));
   }
 
-  registrationUserNameError(error: string): void {
-    this.store.dispatch(ServerActions.registrationUserNameError({ error }));
+  registrationUserNameError(error: string, usernameRules?: WebsocketTypes.UsernameRules): void {
+    this.store.dispatch(ServerActions.registrationUserNameError(usernameRules ? { error, usernameRules } : { error }));
   }
 
   resetPasswordChallenge(): void {

@@ -176,6 +176,7 @@ export function makeServerState(overrides: Partial<ServerState> = {}): ServerSta
     latency: EMPTY_LATENCY,
     connectUnreachable: false,
     loginFailureCode: null,
+    loginUsernameRules: null,
     info: {
       message: null,
       name: null,

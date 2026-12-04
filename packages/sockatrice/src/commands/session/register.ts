@@ -12,6 +12,7 @@ import { CommandFailure } from '../../services/command-options';
 import { StatusEnum } from '../../types/StatusEnum';
 import { WebClient } from '../../WebClient';
 import type { ConnectTarget } from '../../types/WebClientConfig';
+import { parseUsernameRules } from '../../utils/usernameRules';
 import { login, disconnect, updateStatus } from './';
 
 export function register(options: ConnectTarget & RegisterParams, password?: string): void {
@@ -57,9 +58,17 @@ export function register(options: ConnectTarget & RegisterParams, password?: str
       [Response_ResponseCode.RespUserAlreadyExists]: () => onRegistrationError(
         () => WebClient.instance.response.session.registrationUserNameError('Username is taken')
       ),
-      [Response_ResponseCode.RespUsernameInvalid]: () => onRegistrationError(
-        () => WebClient.instance.response.session.registrationUserNameError('Invalid username')
-      ),
+      // Servatrice packs its username policy into denied_reason_str so the client can say what to change.
+      [Response_ResponseCode.RespUsernameInvalid]: (raw) => {
+        const usernameRules = parseUsernameRules(getExtension(raw, Response_Register_ext).deniedReasonStr);
+        onRegistrationError(() => {
+          if (usernameRules) {
+            WebClient.instance.response.session.registrationUserNameError('Invalid username', usernameRules);
+          } else {
+            WebClient.instance.response.session.registrationUserNameError('Invalid username');
+          }
+        });
+      },
       [Response_ResponseCode.RespPasswordTooShort]: () => onRegistrationError(
         () => WebClient.instance.response.session.registrationPasswordError('Your password was too short')
       ),
