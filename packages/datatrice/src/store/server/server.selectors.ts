@@ -46,6 +46,7 @@ export const Selectors = {
   getLatency: ({ server }: State) => server.latency ?? EMPTY_LATENCY,
   getConnectUnreachable: ({ server }: State) => server.connectUnreachable ?? false,
   getLoginFailureCode: ({ server }: State) => server.loginFailureCode ?? null,
+  getLoginUsernameRules: ({ server }: State) => server.loginUsernameRules ?? null,
   supports: ({ server }: State, capability: ServerCapability): boolean =>
     serverSupports(server.info.version, capability),
   getUser: ({ server }: State) => server.user,

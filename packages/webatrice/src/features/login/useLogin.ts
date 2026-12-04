@@ -17,6 +17,8 @@ import type { RequestPasswordResetFormValues } from './forms/RequestPasswordRese
 import type { ResetPasswordFormValues } from './forms/ResetPasswordForm/ResetPasswordForm';
 import { loginAttempt, useLoginAttemptFailed } from './loginAttempt';
 import { useAutoLogin } from './useAutoLogin';
+import { describeUsernameRules } from './usernameRules';
+import { registrationAttempt, useRegistrationAttempt } from './registrationAttempt';
 import { persistLoginCredentials } from './persistLoginCredentials';
 import { autoLoginGate } from '../../services/session/autoLoginGate';
 
@@ -50,9 +52,19 @@ export interface Login {
   closeActivateAccountDialog: () => void;
 }
 
+// A rejected login ends with a disconnect, whose "Connection Closed" status
+// replaces the reason Sockatrice set. A failure listed here keeps its own
+// message, because the code outlives the disconnect.
 const LOGIN_FAILURE_MESSAGE_KEYS: Partial<Record<number, string>> = {
   [Response_ResponseCode.RespPasswordChangeRequired]: 'Login.status.passwordChangeRequired',
   [Response_ResponseCode.RespServerFull]: 'Login.status.serverFull',
+  [Response_ResponseCode.RespWrongPassword]: 'Login.status.wrongPassword',
+  [Response_ResponseCode.RespUsernameInvalid]: 'Login.status.usernameInvalid',
+  [Response_ResponseCode.RespWouldOverwriteOldSession]: 'Login.status.duplicateSession',
+  [Response_ResponseCode.RespUserIsBanned]: 'Login.status.banned',
+  [Response_ResponseCode.RespRegistrationRequired]: 'Login.status.registrationRequired',
+  [Response_ResponseCode.RespAccountNotActivated]: 'Login.status.accountNotActivated',
+  [Response_ResponseCode.RespTooManyRequests]: 'Login.status.tooManyAttempts',
 };
 
 export function useLogin(): Login {
@@ -61,6 +73,8 @@ export function useLogin(): Login {
   const connectionAttemptMade = useAppSelector(server.Selectors.getConnectionAttemptMade);
   const connectUnreachable = useAppSelector(server.Selectors.getConnectUnreachable);
   const loginFailureCode = useAppSelector(server.Selectors.getLoginFailureCode);
+  const loginUsernameRules = useAppSelector(server.Selectors.getLoginUsernameRules);
+  const registration = useRegistrationAttempt();
   const webClient = useWebClient();
   const { t } = useTranslation();
 
@@ -70,8 +84,14 @@ export function useLogin(): Login {
   let description = rawDescription;
   if (!isConnected && connectUnreachable) {
     description = t('Login.status.serverUnreachable');
+  } else if (!isConnected && loginFailureCode === Response_ResponseCode.RespUsernameInvalid && loginUsernameRules) {
+    description = describeUsernameRules(t, loginUsernameRules);
   } else if (!isConnected && loginFailureKey) {
     description = t(loginFailureKey);
+  } else if (!isConnected && registration.failed) {
+    // The registration dialog explains the rejection; the "Connection Closed"
+    // left by the disconnect that followed it says nothing useful.
+    description = undefined;
   }
 
   const [pendingActivationOptions, setPendingActivationOptions] =
@@ -83,12 +103,13 @@ export function useLogin(): Login {
   const selectedHost = knownHosts.value?.selectedHost;
   const attemptFailed = useLoginAttemptFailed(selectedHost ? getHostKey(selectedHost) : null);
   const loginFailed = !isConnected && attemptFailed;
-  const [dialogState, setDialogState] = useState<LoginDialogState>({
+  const [otherDialogs, setDialogState] = useState<Omit<LoginDialogState, 'registrationDialog'>>({
     passwordResetRequestDialog: false,
     resetPasswordDialog: false,
-    registrationDialog: false,
     activationDialog: false,
   });
+  // Kept outside React: a rejected registration disconnects, which remounts this page.
+  const dialogState: LoginDialogState = { ...otherDialogs, registrationDialog: registration.dialogOpen };
   const [userToResetPassword, setUserToResetPassword] = useState<string | null>(null);
 
   const passwordResetToast = useToast({
@@ -117,11 +138,11 @@ export function useLogin(): Login {
   };
 
   const closeRegistrationDialog = () => {
-    setDialogState((s) => ({ ...s, registrationDialog: false }));
+    registrationAttempt.close();
   };
 
   const openRegistrationDialog = () => {
-    setDialogState((s) => ({ ...s, registrationDialog: true }));
+    registrationAttempt.open();
   };
 
   const closeActivateAccountDialog = () => {
@@ -171,6 +192,7 @@ export function useLogin(): Login {
       options.hashedPassword = selectedHost.hashedPassword;
     }
 
+    registrationAttempt.close();
     loginAttempt.started(getHostKey(selectedHost));
     webClient.request.authentication.login(options);
   }, [webClient]);
@@ -189,6 +211,7 @@ export function useLogin(): Login {
     }
     rememberLoginRef.current = null;
     loginAttempt.succeeded();
+    registrationAttempt.close();
   }, server.Types.LOGIN_SUCCESSFUL, []);
 
   useAutoLogin(handleLogin, connectionAttemptMade);
@@ -199,6 +222,7 @@ export function useLogin(): Login {
 
   const handleRegistrationDialogSubmit = (registerForm: RegisterFormValues) => {
     rememberLoginRef.current = registerForm;
+    registrationAttempt.submitted(registerForm);
     const { userName, password, email, country, realName, selectedHost } = registerForm;
 
     webClient.request.authentication.register({
