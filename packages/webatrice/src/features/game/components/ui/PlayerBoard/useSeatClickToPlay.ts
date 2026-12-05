@@ -5,6 +5,7 @@ import { lookupCard } from '@app/services';
 
 import type { SeatSelection } from '../../../hooks/useSeatSelection';
 import { playCardMove } from '../../context-menus/CardContextMenu/handCardMenu.actions';
+import { isServerAbilityToken } from '../ClientStackResolverContext';
 import type {
   BattlefieldCardViewModel,
   PlayerCardCommands,
@@ -87,6 +88,11 @@ export function useSeatClickToPlay({
   const playCard = async (zone: 'hand' | 'stack', card: PlayerCardViewModel, faceDown: boolean) => {
     const cardId = Number(card.id);
     if (!Number.isFinite(cardId)) {
+      return;
+    }
+    if (zone === 'stack' && isServerAbilityToken(card)) {
+      // An ability on the stack is never played onto the battlefield as a card: resolving it runs it.
+      cardCommands.resolve(cardId);
       return;
     }
     const from = zone === 'hand' ? ZoneName.HAND : ZoneName.STACK;
