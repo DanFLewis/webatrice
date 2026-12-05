@@ -14,6 +14,7 @@ import {
   ServerInfo_CardSchema,
   ServerInfo_Counter,
   ServerInfo_Player,
+  ServerInfo_Prompt,
 } from '@cockatrice/sockatrice/generated';
 import { cloneWith } from '../../common';
 import type { LogDescriptor, LogEntry } from '../../types/gameLog';
@@ -374,6 +375,8 @@ export interface GameInfoUpdate {
   secondsElapsed?: number;
   reversed?: boolean;
   lastResolve?: Enriched.LastResolvedSpell | null;
+  /** null = the server reports no pending prompt (a full-state sync without pending_prompt). */
+  pendingPrompt?: ServerInfo_Prompt | null;
 }
 
 export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate | null {
@@ -401,6 +404,12 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
     };
   } else if (data.playerList?.length > 0 && update.gameStarted === false) {
     update.lastResolve = null;
+  }
+  if (isFieldSet(data, field.pendingPrompt) && data.pendingPrompt) {
+    update.pendingPrompt = data.pendingPrompt;
+  } else if (data.playerList?.length > 0) {
+    // A full-state sync lists the players; absent pending_prompt there means none is pending.
+    update.pendingPrompt = null;
   }
   return Object.keys(update).length > 0 ? update : null;
 }
