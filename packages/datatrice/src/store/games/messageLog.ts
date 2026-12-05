@@ -196,6 +196,16 @@ export function formatCommanderZoneChange(
   return entry('commanderZoneChange', { actor: logPlayer(game, playerId), cardName, zoneName });
 }
 
+export function formatCardResolved(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
+  return entry('cardResolved', { actor: logPlayer(game, playerId), cardName });
+}
+
+export function formatResolveRefused(
+  game: Enriched.GameEntry, playerId: number, cardName: string, reason: string,
+): LogEntry {
+  return entry('resolveRefused', { actor: logPlayer(game, playerId), cardName, reason });
+}
+
 export function formatMonarchDraw(game: Enriched.GameEntry, playerId: number): LogEntry {
   return entry('monarchDraw', { actor: logPlayer(game, playerId) });
 }
@@ -395,7 +405,7 @@ export function logTone(kind: LogKind): LogTone {
     case 'playerReady': case 'playerUnready': case 'sideboardLocked': case 'sideboardUnlocked':
     case 'deckLoaded': case 'undoDrawFailed': case 'commanderDamageLethal':
     case 'lifeLethal': case 'poisonLethal': case 'handSizeExceeded': case 'commanderZoneChange':
-    case 'monarchDraw': case 'emptyLibraryDraw': case 'becameMonarch': case 'tookInitiative':
+    case 'monarchDraw': case 'emptyLibraryDraw': case 'cardResolved': case 'resolveRefused': case 'becameMonarch': case 'tookInitiative':
       return 'system';
     default: return 'action';
   }

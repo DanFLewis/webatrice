@@ -23,7 +23,9 @@ import {
   formatEmptyLibraryDraw,
   formatHandSizeExceeded,
   formatLifeLethal,
+  formatCardResolved,
   formatMonarchDraw,
+  formatResolveRefused,
   formatPoisonLethal,
   formatZoneDumped,
   formatZoneShuffled,
@@ -117,6 +119,13 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.EMPTY_LIBRARY_DRAW:
         pushEventMessage(game, playerId, formatEmptyLibraryDraw(game, playerId), time);
         break;
+      case Event_GameLogNotice_NoticeType.CARD_RESOLVED:
+        pushEventMessage(game, playerId, formatCardResolved(game, playerId, details?.cardName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.RESOLVE_REFUSED:
+        pushEventMessage(
+          game, playerId, formatResolveRefused(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
       case Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE: {
         if (!details) {
           break;
@@ -141,7 +150,7 @@ export const chatReducers = {
     }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number; playerId: number; noticeType: Event_GameLogNotice_NoticeType;
-    details?: { cardId: number; cardName: string; zoneName: string; value: number };
+    details?: { cardId: number; cardName: string; zoneName: string; value: number; reason: string };
   } & EventTime>>),
 
   commanderReturnDismissed: ((state, action) => {

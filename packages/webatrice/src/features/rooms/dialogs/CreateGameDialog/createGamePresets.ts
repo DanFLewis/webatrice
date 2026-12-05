@@ -20,6 +20,7 @@ export interface CreateGameForm {
   startingLifeTotal: number;
   shareDecklistsOnLoad: boolean;
   commanderRules: boolean;
+  automateCardEffects: boolean;
   joinAsJudge: boolean;
   gameTypeId: number | null;
 }
@@ -42,6 +43,7 @@ const OPEN_TABLE: PresetFields = {
   spectatorsCanTalk: false,
   spectatorsSeeEverything: false,
   shareDecklistsOnLoad: false,
+  automateCardEffects: false,
 };
 
 export const CREATE_GAME_PRESETS: readonly CreateGamePreset[] = [
@@ -59,7 +61,7 @@ export const CREATE_GAME_PRESETS: readonly CreateGamePreset[] = [
   },
   {
     id: 'friendsOnly',
-    fields: { onlyBuddies: true, spectatorsAllowed: false, spectatorsCanTalk: false },
+    fields: { onlyBuddies: true, spectatorsAllowed: false, spectatorsCanTalk: false, automateCardEffects: false },
     format: 'keep',
     needsRegistration: true,
   },
@@ -88,6 +90,7 @@ export function defaultCreateGameForm(isRegistered: boolean): CreateGameForm {
     startingLifeTotal: DEFAULT_STARTING_LIFE,
     shareDecklistsOnLoad: false,
     commanderRules: false,
+    automateCardEffects: false,
     joinAsJudge: false,
     gameTypeId: null,
   };
@@ -222,6 +225,7 @@ export function toCreateGameParams(form: CreateGameForm, isJudge: boolean): Crea
     startingLifeTotal: form.startingLifeTotal,
     shareDecklistsOnLoad: form.shareDecklistsOnLoad,
     commanderRules: form.commanderRules,
+    automateCardEffects: form.automateCardEffects,
   };
 }
 
@@ -236,6 +240,7 @@ export interface CreateGameSummary {
   spectators: { canTalk: boolean; seeEverything: boolean; needPassword: boolean } | null;
   shareDecklists: boolean;
   commanderRules: boolean;
+  automateCardEffects: boolean;
   hostWatches: boolean;
   hostJudges: boolean;
 }
@@ -259,11 +264,12 @@ export function summarizeCreateGame(
       : null,
     shareDecklists: form.shareDecklistsOnLoad,
     commanderRules: form.commanderRules,
+    automateCardEffects: form.automateCardEffects,
     hostWatches: form.joinAsSpectator,
     hostJudges: ctx.isJudge && form.joinAsJudge,
   };
 }
 
 export function advancedSettingCount(isJudge: boolean): number {
-  return isJudge ? 12 : 11;
+  return isJudge ? 13 : 12;
 }

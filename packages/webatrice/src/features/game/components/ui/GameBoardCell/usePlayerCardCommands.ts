@@ -73,6 +73,7 @@ export function usePlayerCardCommands(playerId: number, isLocal: boolean): Playe
           );
         }
       },
+      resolve: (cardId) => game.resolveCard(gameId, { cardId }),
       untapAll: () => setAttr(-1, CardAttribute.AttrTapped, '0'),
       flip: (cardId, faceDown) => game.flipCard(gameId, { zone: ZoneName.TABLE, cardId, faceDown }),
       setDoesntUntap: (cardId, doesntUntap) => setAttr(cardId, CardAttribute.AttrDoesntUntap, doesntUntap ? '1' : '0'),

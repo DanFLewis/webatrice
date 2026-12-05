@@ -14,7 +14,7 @@ const SPEC: SeatGameSpec = {
   ],
 };
 
-const renderMenu = (playerId: number, cardId: number) => renderSeatCell(SPEC, playerId, {
+const renderMenu = (playerId: number, cardId: number, spec: SeatGameSpec = SPEC) => renderSeatCell(spec, playerId, {
   gameDialogs: { seatCardMenu: { kind: 'stack', playerId, cardId: String(cardId), x: 0, y: 0 } },
 });
 
@@ -28,6 +28,23 @@ describe('StackCardMenu', () => {
       cardsToMove: { card: [{ cardId: 50 }] },
       targetZone: ZoneName.GRAVE,
     });
+  });
+
+  it('offers Resolve on the owner\'s stack card in an automated game, and sends it', () => {
+    const { game } = renderMenu(1, 50, { ...SPEC, automateCardEffects: true });
+    expect(menuLabels(openMenus()[0])[0]).toBe('Resolve');
+    chooseMenuPath('Resolve');
+    expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 50 });
+  });
+
+  it('hides Resolve when the game does not automate card effects', () => {
+    renderMenu(1, 50);
+    expect(menuLabels(openMenus()[0])).not.toContain('Resolve');
+  });
+
+  it('never offers Resolve on another player\'s stack card', () => {
+    renderMenu(2, 51, { ...SPEC, automateCardEffects: true });
+    expect(menuLabels(openMenus()[0])).not.toContain('Resolve');
   });
 
   it('gives another player\'s stack card only the viewer\'s items', () => {

@@ -1068,6 +1068,12 @@
     "commanderZoneChange": {
       "message": "{actor} may return their commander {card} from {zone} to the command zone."
     },
+    "cardResolved": {
+      "message": "{actor} resolved {card}"
+    },
+    "resolveRefused": {
+      "message": "{card} wasn't resolved: {reason}"
+    },
     "monarchDraw": {
       "message": "{actor} draws a card for being the monarch."
     },
@@ -3070,6 +3076,7 @@
     "cardCounters": "Card counters",
     "addCounter": "Add counter ({letter})",
     "setCounters": "Set counters ({letter})...",
+    "resolve": "Resolve",
     "play": "Play",
     "playFaceDown": "Play Face Down",
     "revealTo": "Reveal to...",
@@ -4388,6 +4395,7 @@
       "joinAsSpectator": "Host without playing",
       "shareDecklistsOnLoad": "Share decklists",
       "commanderRules": "Commander rules (command zone, tax, commander damage)",
+      "automateCardEffects": "Automate card effects (server runs supported spells)",
       "joinAsJudge": "Join as judge",
       "remember": "Remember as my default"
     },
@@ -4402,6 +4410,7 @@
       "watch": "{allowed, select, no {No one can watch.} other {People can watch{chat, select, yes { and chat} other {}}{seeAll, select, yes {, seeing every hand} other {}}{needPassword, select, yes {, with the password} other {}}.}}",
       "decklists": "Decklists are shared when decks load.",
       "commanderRules": "The server tracks the command zone, commander tax and commander damage.",
+      "automateCardEffects": "The server runs supported spells when you resolve them.",
       "hostWatches": "You host without taking a seat.",
       "hostJudges": "You join as judge."
     },

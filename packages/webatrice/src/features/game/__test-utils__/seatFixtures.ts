@@ -70,6 +70,7 @@ export interface SeatGameSpec {
   judge?: boolean;
   omniscient?: boolean;
   server31?: boolean;
+  automateCardEffects?: boolean;
 }
 
 function counterSet(life: number) {
@@ -120,6 +121,7 @@ export function buildSeatGameState({
   judge = false,
   omniscient = false,
   server31 = false,
+  automateCardEffects = false,
 }: SeatGameSpec) {
   const players: Record<number, ReturnType<typeof makePlayerEntry>> = {};
   for (const seat of seats) {
@@ -137,7 +139,7 @@ export function buildSeatGameState({
           started,
           activePlayerId,
           players,
-          info: makeGameInfo({ started, spectatorsOmniscient: omniscient }),
+          info: makeGameInfo({ started, spectatorsOmniscient: omniscient, automateCardEffects }),
         }),
       },
     },

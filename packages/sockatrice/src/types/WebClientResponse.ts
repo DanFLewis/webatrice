@@ -186,6 +186,7 @@ export interface GameLogNoticeDetails {
   cardName: string;
   zoneName: string;
   value: number;
+  reason: string;
 }
 
 export interface IGameResponse {

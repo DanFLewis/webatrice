@@ -32,6 +32,7 @@
     "cardCounters": "Card counters",
     "addCounter": "Add counter ({letter})",
     "setCounters": "Set counters ({letter})...",
+    "resolve": "Resolve",
     "play": "Play",
     "playFaceDown": "Play Face Down",
     "revealTo": "Reveal to...",
