@@ -19,6 +19,10 @@ export interface PlayerCardViewModel {
   annotation?: string;
   /** Original owner's display name when the card is controlled by another player. */
   originalOwnerName?: string;
+  /** Server `ability_token`: a stack object standing for an ability (not a card or a copy of one). */
+  abilityToken?: boolean;
+  /** Server `ability_source_id`: card id of the source permanent (undefined when gone or unknown). */
+  abilitySourceId?: number;
 }
 
 export interface BattlefieldCardViewModel extends PlayerCardViewModel {

@@ -24,6 +24,25 @@ export const EotBuffPill = memo(function EotBuffPill({ buffs }: { buffs: string 
   );
 });
 
+/** Chip marking a stack object as an ability of `name` (the source), not a card. */
+export const AbilityChip = memo(function AbilityChip({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const text = name.trim();
+  return (
+    <span
+      data-ability-chip={text}
+      title={t('SeatCard.abilityTitle', { name: text })}
+      className={[
+        'inline-block max-w-full truncate rounded border border-dashed border-accent bg-over-art-backdrop px-1 py-[1px]',
+        'font-bold leading-none text-over-art-text shadow',
+      ].join(' ')}
+      style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)' }}
+    >
+      {t('SeatCard.abilityChip', { name: text })}
+    </span>
+  );
+});
+
 /** Chip naming the card a permanent is a copy of ("Copy of Grizzly Bears"), from the server's `copy_of`. */
 export const CopyOfChip = memo(function CopyOfChip({ name }: { name: string }) {
   const { t } = useTranslation();

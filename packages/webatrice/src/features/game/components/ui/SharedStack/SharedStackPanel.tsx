@@ -223,6 +223,10 @@ function SharedStackCard({
           pt={meta?.pt}
           annotation={item.card.annotation}
           originalOwnerName={item.originalOwnerName}
+          abilityToken={item.card.abilityToken}
+          abilitySource={item.card.abilityToken && item.card.abilitySourceId != null
+            ? { playerId: item.playerId, cardId: item.card.abilitySourceId }
+            : undefined}
         />
       </div>
     </div>

@@ -96,7 +96,11 @@ export function formatCardAttached(
   });
 }
 
-export function formatTokenCreated(game: Enriched.GameEntry, playerId: number, data: Event_CreateToken): LogEntry {
+export function formatTokenCreated(game: Enriched.GameEntry, playerId: number, data: Event_CreateToken): LogEntry | null {
+  if (data.abilityToken) {
+    // An ability on the stack is not a token the player created; ABILITY_ACTIVATED logs it.
+    return null;
+  }
   return entry('tokenCreated', {
     actor: logPlayer(game, playerId), cardName: data.cardName, faceDown: data.faceDown, pt: data.pt,
   });
@@ -203,6 +207,10 @@ export function formatCardResolved(game: Enriched.GameEntry, playerId: number, c
 
 export function formatTriggerOffered(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
   return entry('triggerOffered', { actor: logPlayer(game, playerId), cardName });
+}
+
+export function formatAbilityActivated(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
+  return entry('abilityActivated', { actor: logPlayer(game, playerId), cardName });
 }
 
 export function formatCardPartiallyResolved(

@@ -353,12 +353,16 @@ export function cardAttachFields(data: Event_AttachCard): Pick<ServerInfo_Card, 
 }
 
 export function buildTokenCard(data: Event_CreateToken): ServerInfo_Card {
-  const { cardId, cardName, x, y, faceDown, color, pt, annotation, destroyOnZoneChange, cardProviderId } = data;
+  const {
+    cardId, cardName, x, y, faceDown, color, pt, annotation, destroyOnZoneChange, cardProviderId,
+    abilityToken, abilitySourceId, abilityIndex,
+  } = data;
   return create(ServerInfo_CardSchema, {
     id: cardId, name: cardName, x, y, faceDown,
     tapped: false, attacking: false, color, pt, annotation, destroyOnZoneChange,
     doesntUntap: false, damage: 0, counterList: [],
     attachPlayerId: -1, attachZone: '', attachCardId: -1, providerId: cardProviderId,
+    ...(abilityToken ? { abilityToken, abilitySourceId, abilityIndex } : {}),
   });
 }
 

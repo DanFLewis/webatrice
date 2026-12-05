@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePreference } from '@app/hooks';
 import { ScryfallImageSize } from '@cockatrice/datatrice';
@@ -8,7 +8,8 @@ import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './ca
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { counterLetter } from './cardLabel';
 import { counterColorForId } from './counterColors';
-import { CopyOfChip, EotBuffPill, NamedCounterLabel } from './CardBadges';
+import { AbilityChip, CopyOfChip, EotBuffPill, NamedCounterLabel } from './CardBadges';
+import { setHoveredAbilitySource, type AbilitySourceRef } from '../abilitySourceHighlight';
 import { isLethalDamage } from './damage';
 import { LandManaCircle } from './ManaIndicator';
 import type { LandManaIndicator } from './manaIndicators';
@@ -55,6 +56,10 @@ interface Props {
   eotBuffs?: string;
   /** Server `copy_of`: name of the card this permanent is a copy of; shown as a "Copy of X" chip. */
   copyOf?: string;
+  /** Server `ability_token`: this stack object is an ability, not a card or a copy; shown as an "Ability: X" chip. */
+  abilityToken?: boolean;
+  /** Hovering an ability token rings this permanent (the seat whose battlefield holds the source). */
+  abilitySource?: AbilitySourceRef;
   /** Damage marked on the creature (Cockatrice's `AttrDamage`). Shown as a
    *  badge beside the P/T pill, separate from counter dots; the card is
    *  outlined as lethal once it reaches the toughness read from `pt`. */
@@ -75,8 +80,17 @@ interface Props {
 
 function Card({
   name, scryfallId, pt, basePT, annotation, originalOwnerName, id, faceDown,
-  counters, eotBuffs, copyOf, damage, imageUri, landMana, saga,
+  counters, eotBuffs, copyOf, abilityToken, abilitySource, damage, imageUri, landMana, saga,
 }: Props) {
+  const sourcePlayerId = abilitySource?.playerId;
+  const sourceCardId = abilitySource?.cardId;
+  useEffect(() => () => {
+    if (sourcePlayerId != null && sourceCardId != null) {
+      setHoveredAbilitySource(null);
+    }
+  }, [sourcePlayerId, sourceCardId]);
+  // The server's "Ability: X" annotation is what the chip already says.
+  const shownAnnotation = abilityToken && annotation?.startsWith('Ability: ') ? undefined : annotation;
   const hasDamage = damage != null && damage > 0;
   const lethal = isLethalDamage(damage, pt);
   // Cockatrice's rule (card_item.cpp): PT is orange when face-down or
@@ -123,8 +137,10 @@ function Card({
         height: CARD_HEIGHT,
         borderRadius: CARD_CORNER_RADIUS,
         ...(lethal ? { boxShadow: 'inset 0 0 0 3px var(--color-danger, #dc2626)' } : null),
+        ...(abilityToken ? { outline: '2px dashed rgb(var(--seat-select))', outlineOffset: '-2px' } : null),
       }}
       data-lethal-damage={lethal || undefined}
+      data-ability-token={abilityToken || undefined}
       title={[
         displayName,
         ...(originalOwnerName ? [t('SeatCard.ownerBadge', { name: originalOwnerName })] : []),
@@ -133,9 +149,13 @@ function Card({
           : t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value }))),
         ...(eotBuffs ? [t('SeatCard.eotBuffsTitle', { buffs: eotBuffs })] : []),
         ...(copyOf ? [t('SeatCard.copyOfTitle', { name: copyOf })] : []),
+        ...(abilityToken ? [t('SeatCard.abilityTitle', { name })] : []),
         ...(damage && damage > 0 ? [t('SeatCard.damageBadge', { count: damage })] : []),
       ].join('\n')}
       onMouseEnter={(e) => {
+        if (abilitySource) {
+          setHoveredAbilitySource(abilitySource);
+        }
         // Face-down cards don't publish to the hover preview — the true
         // face isn't shown while the card is flipped down (matches
         // Cockatrice, which paints only the back until the card is
@@ -150,7 +170,12 @@ function Card({
         }
         setHoveredCard({ name, scryfallId, imageUri, pt, annotation }, anchorOf(e.currentTarget));
       }}
-      onMouseLeave={endHover}
+      onMouseLeave={() => {
+        if (abilitySource) {
+          setHoveredAbilitySource(null);
+        }
+        endHover();
+      }}
       // Press-and-hold middle mouse to zoom the card (image + full
       // description). Opens on mousedown, dismisses on release —
       // matches Cockatrice's `card_zone.cpp` middle-button hold
@@ -252,6 +277,11 @@ function Card({
           {saga && <SagaChapterBadge saga={saga} />}
         </div>
       )}
+      {abilityToken && (
+        <div className="absolute left-1 top-1 max-w-[90%] pointer-events-none">
+          <AbilityChip name={name} />
+        </div>
+      )}
       {copyOf && !faceDown && (
         <div className="absolute left-1 top-1 max-w-[60%] pointer-events-none">
           <CopyOfChip name={copyOf} />
@@ -334,7 +364,7 @@ function Card({
           the black pill hugs each line of text instead of stretching
           to the container width. Used for both user-set annotations
           and the "token" label auto-applied to Clone-created copies. */}
-      {(annotation || originalOwnerName) && (
+      {(shownAnnotation || originalOwnerName) && (
         <div
           className="absolute inset-x-1 top-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 text-center font-semibold leading-tight"
           style={{ fontSize: CARD_INFO_FONT_SIZE }}
@@ -347,9 +377,9 @@ function Card({
               {t('SeatCard.ownerBadge', { name: originalOwnerName })}
             </span>
           )}
-          {annotation && (
+          {shownAnnotation && (
             <span className="line-clamp-3 bg-over-art-backdrop text-over-art-text rounded box-decoration-clone">
-              {annotation}
+              {shownAnnotation}
             </span>
           )}
         </div>

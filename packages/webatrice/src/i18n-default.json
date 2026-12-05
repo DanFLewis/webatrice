@@ -1098,6 +1098,9 @@
     "cardResolved": {
       "message": "{actor} resolved {card}"
     },
+    "abilityActivated": {
+      "message": "{actor} activates an ability of {card}."
+    },
     "triggerOffered": {
       "message": "{actor}'s {card} triggers. Resolve it to run, or move it off the stack to decline."
     },
@@ -3781,7 +3784,9 @@
     "namedCounterBadge": "{type} counter: {count}",
     "eotBuffsTitle": "Until end of turn: {buffs}",
     "copyOfChip": "Copy of {name}",
-    "copyOfTitle": "Copy of {name}"
+    "copyOfTitle": "Copy of {name}",
+    "abilityChip": "Ability: {name}",
+    "abilityTitle": "An ability of {name}, not a card"
   },
   "SharedStack": {
     "title": "Stack",

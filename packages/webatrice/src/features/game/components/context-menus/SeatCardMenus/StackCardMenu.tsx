@@ -79,6 +79,8 @@ export default function StackCardMenu() {
         const targetIds = targets
           .map((sc) => Number(sc.id))
           .filter((n) => Number.isFinite(n));
+        // An ability on the stack is not a card: no copy (Clone), no related-card/token items, no name-keyed resolvers.
+        const abilityToken = isServerAbilityToken(card);
         if (!isSelf) {
           // Opponent stack — Draw arrow / Clone / Select All only.
           const opponentItems: ContextMenuItem[] = [
@@ -97,7 +99,7 @@ export default function StackCardMenu() {
               },
             },
             { divider: true },
-            {
+            ...(abilityToken ? [] : [{
               label: t('CardMenu.clone'),
               ...menuShortcut('game.cloneCard'),
               onClick: () => {
@@ -118,7 +120,7 @@ export default function StackCardMenu() {
                 }
                 close();
               },
-            },
+            } as ContextMenuItem]),
             { divider: true },
             {
               label: t('CardMenu.selectAll'),
@@ -131,13 +133,13 @@ export default function StackCardMenu() {
                 close();
               },
             },
-            ...(card ? relatedViewItemsFor(card.name) : []),
+            ...(card && !abilityToken ? relatedViewItemsFor(card.name) : []),
             // Related "Token: …" items — same as the battlefield
             // menu. Fires as the LOCAL player so the token lands on
             // OUR side even when right-clicking an opponent's stack
             // card, matching Cockatrice's cross-player Clone rule.
             ...(() => {
-              if (!card) {
+              if (!card || abilityToken) {
                 return [];
               }
               const tokens = [
@@ -179,7 +181,6 @@ export default function StackCardMenu() {
           zoneCommands.moveCards(ZoneName.STACK, targetIds, { reversed: false, ...to });
         };
         // An ability token carries its card's name but is never a spell: no name-keyed resolver applies.
-        const abilityToken = isServerAbilityToken(card);
         const rampSpec = card && !abilityToken ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
         const counterSpellKind = card && !abilityToken ? counterSpellKindForCard(card.name) : null;
         const interactionKind = card && !abilityToken ? interactionSpellKindForCard(card.name) : null;
@@ -271,7 +272,7 @@ export default function StackCardMenu() {
             },
           },
           { divider: true },
-          {
+          ...(abilityToken ? [] : [{
             label: t('CardMenu.clone'),
             ...menuShortcut('game.cloneCard'),
             onClick: () => {
@@ -292,7 +293,7 @@ export default function StackCardMenu() {
               }
               close();
             },
-          },
+          } as ContextMenuItem]),
           {
             label: t('CardMenu.moveTo'),
             submenu: [
@@ -382,12 +383,12 @@ export default function StackCardMenu() {
               close();
             },
           },
-          ...(card ? relatedViewItemsFor(card.name) : []),
+          ...(card && !abilityToken ? relatedViewItemsFor(card.name) : []),
           // Related "Token: …" items — same block as the battlefield
           // menu. Divider prefix when non-empty, otherwise omitted so
           // there's no dangling separator at the bottom of the menu.
           ...(() => {
-            if (!card) {
+            if (!card || abilityToken) {
               return [];
             }
             const tokens = [
