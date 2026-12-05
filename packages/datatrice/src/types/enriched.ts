@@ -66,6 +66,18 @@ export interface GameEntry {
   seatOrder: number[];
   messages: GameMessage[];
   replay?: boolean;
+  // Commander rules: commanders of the local player that just went to a graveyard, exile,
+  // hand or library and may return to the command zone (rule 903.9). Absent until one does.
+  commanderReturns?: CommanderReturnOffer[];
+}
+
+export interface CommanderReturnOffer {
+  zoneName: string;
+  // The card's id; in the library (a hidden zone) the server addresses cards by position, so
+  // moving it back uses `position` instead.
+  cardId: number;
+  position: number;
+  cardName: string;
 }
 
 export interface PlayerEntry {

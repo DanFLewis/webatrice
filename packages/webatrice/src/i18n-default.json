@@ -1055,6 +1055,27 @@
     "commanderDamageLethal": {
       "message": "{actor} has taken 21 or more damage from a single commander."
     },
+    "lifeLethal": {
+      "message": "{actor} is at 0 or less life."
+    },
+    "poisonLethal": {
+      "message": "{actor} has 10 or more poison counters."
+    },
+    "handSizeExceeded": {
+      "message": "{actor} ends the turn with {count} cards in hand and discards down to 7."
+    },
+    "commanderZoneChange": {
+      "message": "{actor} may return their commander {card} from {zone} to the command zone."
+    },
+    "monarchDraw": {
+      "message": "{actor} draws a card for being the monarch."
+    },
+    "becameMonarch": {
+      "message": "{actor} becomes the monarch."
+    },
+    "tookInitiative": {
+      "message": "{actor} takes the initiative."
+    },
     "zoneShuffled": {
       "message": "{actor} shuffles their library."
     },
@@ -2976,6 +2997,21 @@
     "tally": "Tally",
     "selectedCount": "{count, plural, one {# card selected} other {# cards selected}}"
   },
+  "CommanderStatus": {
+    "label": "Commander status",
+    "monarch": "Monarch",
+    "initiative": "Initiative",
+    "claim": {
+      "monarch": "Become monarch",
+      "initiative": "Take initiative"
+    },
+    "return": "Return {card} to command zone",
+    "dismiss": "Leave {card} where it is",
+    "claimTitle": {
+      "monarch": "You become the monarch (for example, after dealing combat damage to the monarch)",
+      "initiative": "You take the initiative (for example, after dealing combat damage to its holder)"
+    }
+  },
   "TurnBar": {
     "whoseTurn": "{name}'s turn",
     "noTurn": "No active turn",
@@ -3107,6 +3143,16 @@
     "move": "Move hand to...",
     "topLibrary": "Top of library",
     "bottomLibrary": "Bottom of library"
+  },
+  "CommanderCounters": {
+    "label": "Commander counters",
+    "monarch": "Monarch",
+    "initiative": "Initiative",
+    "poison": "Poison",
+    "tax": "Tax ({card})",
+    "damage": "Damage from {source}",
+    "increment": "Add one to {counter}",
+    "decrement": "Remove one from {counter}"
   },
   "PlayerInfoPanel": {
     "life": "{name}'s life",

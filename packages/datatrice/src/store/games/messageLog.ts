@@ -178,6 +178,28 @@ export function formatCommanderDamageLethal(game: Enriched.GameEntry, playerId: 
   return entry('commanderDamageLethal', { actor: logPlayer(game, playerId) });
 }
 
+export function formatLifeLethal(game: Enriched.GameEntry, playerId: number): LogEntry {
+  return entry('lifeLethal', { actor: logPlayer(game, playerId) });
+}
+
+export function formatPoisonLethal(game: Enriched.GameEntry, playerId: number): LogEntry {
+  return entry('poisonLethal', { actor: logPlayer(game, playerId) });
+}
+
+export function formatHandSizeExceeded(game: Enriched.GameEntry, playerId: number, count: number): LogEntry {
+  return entry('handSizeExceeded', { actor: logPlayer(game, playerId), count });
+}
+
+export function formatCommanderZoneChange(
+  game: Enriched.GameEntry, playerId: number, cardName: string, zoneName: string,
+): LogEntry {
+  return entry('commanderZoneChange', { actor: logPlayer(game, playerId), cardName, zoneName });
+}
+
+export function formatMonarchDraw(game: Enriched.GameEntry, playerId: number): LogEntry {
+  return entry('monarchDraw', { actor: logPlayer(game, playerId) });
+}
+
 export function formatZoneShuffled(game: Enriched.GameEntry, playerId: number): LogEntry {
   return entry('zoneShuffled', { actor: logPlayer(game, playerId) });
 }
@@ -288,6 +310,8 @@ interface PropertyDiff {
   sideboardLocked?: boolean;
   sideboardUnlocked?: boolean;
   deckLoaded?: { hash: string };
+  becameMonarch?: boolean;
+  tookInitiative?: boolean;
 }
 
 export function diffPlayerProperties(
@@ -316,6 +340,12 @@ export function diffPlayerProperties(
   if (previous.deckHash !== next.deckHash && next.deckHash) {
     diff.deckLoaded = { hash: next.deckHash };
   }
+  if (!previous.monarch && next.monarch) {
+    diff.becameMonarch = true;
+  }
+  if (!previous.initiative && next.initiative) {
+    diff.tookInitiative = true;
+  }
   return diff;
 }
 
@@ -343,6 +373,12 @@ export function formatPropertyDiff(game: Enriched.GameEntry, playerId: number, d
   if (diff.deckLoaded) {
     messages.push(entry('deckLoaded', { actor, hash: diff.deckLoaded.hash }));
   }
+  if (diff.becameMonarch) {
+    messages.push(entry('becameMonarch', { actor }));
+  }
+  if (diff.tookInitiative) {
+    messages.push(entry('tookInitiative', { actor }));
+  }
   return messages;
 }
 
@@ -353,7 +389,10 @@ export function logTone(kind: LogKind): LogTone {
     case 'gameStarted': case 'gameClosed': case 'replayStarted':
     case 'playerJoined': case 'playerLeft': case 'playerConceded': case 'playerUnconceded':
     case 'playerReady': case 'playerUnready': case 'sideboardLocked': case 'sideboardUnlocked':
-    case 'deckLoaded': case 'undoDrawFailed': case 'commanderDamageLethal': return 'system';
+    case 'deckLoaded': case 'undoDrawFailed': case 'commanderDamageLethal':
+    case 'lifeLethal': case 'poisonLethal': case 'handSizeExceeded': case 'commanderZoneChange':
+    case 'monarchDraw': case 'becameMonarch': case 'tookInitiative':
+      return 'system';
     default: return 'action';
   }
 }
