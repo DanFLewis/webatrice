@@ -34,17 +34,20 @@ export type CardPreviewMessage =
       // undefined when there's nowhere to go back to. The popup uses
       // this to render its "← Back to {name}" affordance.
       previousName?: string;
+      flipped?: boolean;
     }
   | { kind: 'heartbeat' }
   | { kind: 'close' }
   // Popup → main: user clicked a related-card link in the popup's
   // text pane. Main window applies it as the sidebar override so the
   // fetch + broadcast cycle updates both surfaces.
-  | { kind: 'navigate'; target: { name: string; scryfallId?: string } }
+  | { kind: 'navigate'; target: { name: string; scryfallId?: string; kind?: string } }
   // Popup → main: user clicked the back affordance in the popup.
   // Main window pops its override stack, which triggers the usual
   // fetch + broadcast so both surfaces revert together.
-  | { kind: 'back' };
+  | { kind: 'back' }
+  // Popup → main: user clicked the flip affordance on a DFC preview.
+  | { kind: 'flip' };
 
 // Subset of the sidebar's ScryfallDetail — just the fields the popup
 // text panel needs. Kept structural (no import from ScryfallDetail)
@@ -58,6 +61,7 @@ export interface CardPreviewFace {
   power?: string;
   toughness?: string;
   loyalty?: string;
+  image_uris?: { small?: string; normal?: string; large?: string; png?: string };
 }
 export interface CardPreviewRelatedPart {
   id?: string;
@@ -67,6 +71,7 @@ export interface CardPreviewRelatedPart {
 }
 export interface CardPreviewDetail {
   name: string;
+  layout?: string;
   mana_cost?: string;
   type_line?: string;
   oracle_text?: string;
