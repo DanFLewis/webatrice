@@ -36,7 +36,14 @@ import {
   type BattlefieldLayoutOpts,
 } from './battlefieldLayout';
 import { useBattlefieldLayout } from './useBattlefieldLayout';
-import { ATTACH_SOURCE_RING, DOESNT_UNTAP_RING, SELECTED_DOESNT_UNTAP_RING, SELECTED_RING } from '../../ui/seatColors/seatColors';
+import { useHighlightedAbilitySource } from '../../ui/abilitySourceHighlight';
+import {
+  ABILITY_SOURCE_RING,
+  ATTACH_SOURCE_RING,
+  DOESNT_UNTAP_RING,
+  SELECTED_DOESNT_UNTAP_RING,
+  SELECTED_RING,
+} from '../../ui/seatColors/seatColors';
 
 /**
  * Non-interactive overlay: dashed outline at every snap slot + the divider
@@ -166,6 +173,7 @@ export default function Battlefield() {
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
   const playmat = usePlayerPlaymat(playerId, isSelf);
+  const abilitySourceCardId = useHighlightedAbilitySource(playerId);
   const justRewound = useJustRewound();
   const tapAnimation = useAnimationPreference('tapAnimation') && !justRewound;
   const damageFlash = useValueFlash(lifeControl?.value, useAnimationPreference('battlefieldFlash'), { only: 'loss' });
@@ -393,6 +401,10 @@ export default function Battlefield() {
               // source drives the pending arrow anchor; extras (from a
               // multi-selection attach) get the ring too.
               const cardIdNum = Number(c.id);
+              const isAbilitySource =
+                abilitySourceCardId != null
+                && (c.ownerPlayerId ?? playerId) === playerId
+                && cardIdNum === abilitySourceCardId;
               const isAttachSource =
             attachPending != null &&
             (cardIdNum === attachPending.sourceCardId ||
@@ -414,6 +426,7 @@ export default function Battlefield() {
                   // (`ZoneName.TABLE`) so the DOM lookup matches the
                   // server's start/target_zone strings.
                   data-card-owner={c.ownerPlayerId ?? playerId}
+                  data-ability-source={isAbilitySource || undefined}
                   data-card-zone={ZoneName.TABLE}
                   // Hover uses an arbitrary z far above the position-
                   // derived base so a mid-battlefield hover always pops
@@ -483,15 +496,17 @@ export default function Battlefield() {
                     // When multiple apply they layer, but attach-source
                     // takes visual precedence since it's the ephemeral
                     // "you're mid-flow" cue.
-                    boxShadow: isAttachSource
-                      ? ATTACH_SOURCE_RING
-                      : selected
-                        ? c.doesntUntap
-                          ? SELECTED_DOESNT_UNTAP_RING
-                          : SELECTED_RING
-                        : c.doesntUntap
-                          ? DOESNT_UNTAP_RING
-                          : undefined,
+                    boxShadow: isAbilitySource
+                      ? ABILITY_SOURCE_RING
+                      : isAttachSource
+                        ? ATTACH_SOURCE_RING
+                        : selected
+                          ? c.doesntUntap
+                            ? SELECTED_DOESNT_UNTAP_RING
+                            : SELECTED_RING
+                          : c.doesntUntap
+                            ? DOESNT_UNTAP_RING
+                            : undefined,
                     borderRadius: CARD_CORNER_RADIUS,
                     // Tapped cards rotate 90° clockwise in place.
                     // transform-origin: center keeps the pivot at the

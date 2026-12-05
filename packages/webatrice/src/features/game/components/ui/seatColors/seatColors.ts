@@ -1,4 +1,6 @@
 export const SELECTED_RING = '0 0 0 2px rgb(var(--seat-select)), 0 0 12px 2px rgb(var(--seat-select) / 0.6)';
+/** Ring on the permanent an ability on the stack came from, shown only while that ability is hovered. */
+export const ABILITY_SOURCE_RING = '0 0 0 3px rgb(var(--seat-select)), 0 0 16px 3px rgb(var(--seat-select) / 0.75)';
 export const ATTACH_SOURCE_RING = '0 0 0 3px rgb(var(--seat-attach)), 0 0 16px 3px rgb(var(--seat-attach) / 0.75)';
 export const DOESNT_UNTAP_RING = '0 0 0 2px rgb(var(--seat-doesnt-untap)), 0 0 10px 2px rgb(var(--seat-doesnt-untap) / 0.6)';
 export const SELECTED_DOESNT_UNTAP_RING =
