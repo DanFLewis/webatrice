@@ -28,6 +28,16 @@ function severityKey(severity: Severity): 'manual' | 'refused' | 'info' {
   return severity === Severity.REFUSED ? 'refused' : 'info';
 }
 
+function formatIssue(t: ReturnType<typeof useTranslation>['t'], severity: Severity, reason: string): string {
+  if (severity === Severity.MANUAL) {
+    return t('CombatDamage.issue.manual', { reason });
+  }
+  if (severity === Severity.REFUSED) {
+    return t('CombatDamage.issue.refused', { reason });
+  }
+  return t('CombatDamage.issue.info', { reason });
+}
+
 /**
  * The active player's "Deal damage" control for the combat damage step. It asks the server for a
  * preview first and shows the per-player totals and issues; confirming sends the deal. Life totals,
@@ -162,7 +172,7 @@ export default function CombatDamagePanel() {
             <ul data-testid="combat-damage-issues" className="max-h-24 list-disc overflow-y-auto pl-4 text-amber-200">
               {plan.issue.map((issue, index) => (
                 <li key={`${issue.playerId}-${issue.cardId}-${index}`} data-severity={severityKey(issue.severity)}>
-                  {t(`CombatDamage.issue.${severityKey(issue.severity)}`, { reason: issue.reason })}
+                  {formatIssue(t, issue.severity, issue.reason)}
                 </li>
               ))}
             </ul>
