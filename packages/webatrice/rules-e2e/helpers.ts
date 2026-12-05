@@ -13,6 +13,8 @@ import { joinFirstRoom } from '../e2e/fixtures/flows';
 import { WS_PORT } from './ports';
 
 export const RULES_DECK = resolve(__dirname, 'fixtures', 'decks', 'rules.cod');
+/** Cards drawn by drawAll: the rest (5) stays in the library so draw effects have cards to draw. */
+export const DRAWN = 55;
 export const HOST_LABEL = 'rules-e2e';
 
 export interface Player {
@@ -30,6 +32,10 @@ async function login(page: Page): Promise<Player> {
   await loginPage.addHost(HOST_LABEL, '127.0.0.1', WS_PORT);
   await loginPage.selectHost(HOST_LABEL);
   await loginPage.login(name, 'password123');
+  // A commander-rules server newer than the vendored protocol makes the app show an
+  // "additional features" notice (Information dialog); close it like a player would.
+  const notice = page.getByRole('dialog').filter({ hasText: /supports additional features/i });
+  await notice.getByRole('button', { name: /^ok$/i }).click({ timeout: 15_000 }).catch(() => undefined);
   await rooms.waitForRoomList();
   await joinFirstRoom(page, rooms);
   return { page, rooms, game: new GamePage(page), name };
@@ -78,4 +84,38 @@ export async function startGame(
 
 export function handCards(player: Player): Locator {
   return player.page.locator('[data-card][data-zone="hand"]');
+}
+
+/** Draw most of the 60-card library through the "Draw cards" dialog, so specs can pick cards by name. */
+export async function drawAll(player: Player): Promise<void> {
+  const { page } = player;
+  await page.getByRole('button', { name: /^draw n/i }).click();
+  const dialog = page.getByRole('dialog').filter({ hasText: /draw cards/i });
+  await dialog.getByLabel('Number of cards').first().fill(String(DRAWN));
+  await dialog.getByRole('button', { name: /^draw$/i }).click();
+  await expect(dialog).toBeHidden();
+  await expect(handCards(player)).toHaveCount(DRAWN);
+}
+
+/** Hand context menu > Play (lands go to the battlefield, spells to the stack). */
+export async function playFromHand(player: Player, cardName: string): Promise<void> {
+  const card = player.game.handCard(cardName);
+  await card.scrollIntoViewIfNeeded();
+  await card.click({ button: 'right' });
+  await player.page.getByRole('menuitem', { name: /^play$/i }).click();
+}
+
+export function stackCards(player: Player): Locator {
+  return player.page.locator('[data-zone="stack"] [data-card], [data-card][data-zone="stack"]');
+}
+
+/** Right-click a card in the shared stack and pick a menu item. */
+export async function stackMenu(player: Player, cardName: string | RegExp, item: RegExp): Promise<void> {
+  const card = player.page.getByTestId('shared-stack').getByRole('option').filter({ hasText: cardName }).first();
+  await card.click({ button: 'right' });
+  await player.page.getByRole('menuitem', { name: item }).click();
+}
+
+export function battlefieldCard(player: Player, name: string): Locator {
+  return player.game.cardsOnBoard().filter({ hasText: name });
 }

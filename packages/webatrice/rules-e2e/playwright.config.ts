@@ -13,7 +13,7 @@ import { APP_PORT } from './ports';
 
 export default defineConfig({
   testDir: './specs',
-  timeout: 120_000,
+  timeout: 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: false, // one servatrice shared by all specs
   retries: 0,

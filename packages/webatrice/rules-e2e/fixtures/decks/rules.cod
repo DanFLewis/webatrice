@@ -4,7 +4,8 @@
   <comments>Tiny deck for the rules-automation browser tests. Every card has a script under rules-e2e/fixtures/cardsfolder.</comments>
   <zone name="main">
     <card number="20" name="Forest"/>
-    <card number="15" name="Mountain"/>
+    <card number="10" name="Mountain"/>
+    <card number="5" name="Quick Study"/>
     <card number="10" name="Lightning Bolt"/>
     <card number="10" name="Grizzly Bears"/>
     <card number="5" name="Elvish Visionary"/>
