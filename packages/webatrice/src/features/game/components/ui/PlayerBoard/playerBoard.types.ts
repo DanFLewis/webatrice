@@ -17,6 +17,8 @@ export interface PlayerCardViewModel {
   name: string;
   scryfallId: string;
   annotation?: string;
+  /** Face the server reports for a card on the stack or battlefield (ServerInfo_Card.active_face). */
+  activeFace?: string;
   /** Original owner's display name when the card is controlled by another player. */
   originalOwnerName?: string;
 }
@@ -160,6 +162,8 @@ export type RevealRecipient = number | 'all';
 export type SeatMoveCard = number | {
   id: number;
   faceDown?: true;
+  /** Face the card is cast or played as (Command_MoveCard active_face); omitted for the front face. */
+  activeFace?: string;
   pt?: string;
   tapped?: true;
 };

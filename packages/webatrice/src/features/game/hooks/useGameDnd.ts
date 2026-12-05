@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useStore } from 'react-redux';
 import { pointerWithin } from '@dnd-kit/core';
 import type { Collision, CollisionDetection, DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 
+import { games } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
+import { ZoneName } from '@cockatrice/sockatrice';
 import { type MoveCardParams } from '@cockatrice/sockatrice/generated';
 import { usePreference } from '@app/hooks';
+import { lookupCard } from '@app/services';
+import type { RootState } from '@app/store';
 import {
   isSeatDragSource,
   isSeatDropZone,
@@ -14,6 +19,21 @@ import {
   type SeatDropTarget,
 } from './seatDropPlan';
 import { seatDropPointOf } from '../components/ui/SeatDragContext';
+import {
+  castableFaceNames,
+  faceChoiceCardId,
+  supportsActiveFace,
+  withActiveFace,
+} from '../components/context-menus/CardContextMenu/castFaces';
+import type { ContextMenuItem } from '../components/context-menus/ContextMenu/ContextMenu';
+
+export interface FaceChooser {
+  items: ContextMenuItem[];
+  anchor: { x: number; y: number };
+  label: string;
+  /** Close without a choice: plays the front face. */
+  dismiss: () => void;
+}
 
 export interface GameDnd {
   handleDragStart: (event: DragStartEvent) => void;
@@ -21,7 +41,9 @@ export interface GameDnd {
   handleDragCancel: () => void;
   collisionDetection: CollisionDetection;
   activeSeatDrag: SeatDragSource | null;
-  moveSeatCards: (source: SeatDragSource, target: SeatDropTarget) => void;
+  moveSeatCards: (source: SeatDragSource, target: SeatDropTarget, anchor?: { x: number; y: number }) => void;
+  /** Small popup listing the faces of a multi-face card just dropped from hand; null when none is pending. */
+  faceChooser: FaceChooser | null;
 }
 
 export interface UseGameDndArgs {
@@ -103,6 +125,9 @@ export function useGameDnd({
   const [activeSeatDrag, setActiveSeatDrag] = useState<SeatDragSource | null>(null);
   useGrabbingCursor(activeSeatDrag !== null);
 
+  const store = useStore<RootState>();
+  const [faceChooser, setFaceChooser] = useState<FaceChooser | null>(null);
+
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
       cancelPendingArrow();
@@ -114,21 +139,85 @@ export function useGameDnd({
     [cancelPendingArrow],
   );
 
+  const sendMove = useCallback(
+    (source: SeatDragSource, params: MoveCardParams) => {
+      if (!moveCard || !gameId) {
+        return;
+      }
+      const judgeTargetId = source.lenderPlayerId == null ? judgeTarget(params.startPlayerId) : undefined;
+      if (judgeTargetId != null) {
+        webClient.request.game.moveCard(gameId, params, judgeTargetId);
+      } else {
+        moveCard(params);
+      }
+    },
+    [gameId, webClient, moveCard, judgeTarget],
+  );
+
+  // A drop of one face-up hand card onto the stack or battlefield offers its faces when it has more than
+  // one castable face and the server honors active_face. Any failure, or a dismissed popup, plays the front face.
+  const offerFaces = useCallback(
+    async (source: SeatDragSource, params: MoveCardParams, anchor: { x: number; y: number }): Promise<boolean> => {
+      const state = store.getState();
+      if (!gameId || !supportsActiveFace(games.Selectors.getGame(state, gameId)?.info.rulesCapabilities)) {
+        return false;
+      }
+      const cardId = faceChoiceCardId(params, ZoneName.HAND, [ZoneName.STACK, ZoneName.TABLE]);
+      const name = cardId == null
+        ? undefined
+        : games.Selectors.getZone(state, gameId, params.startPlayerId, ZoneName.HAND)?.byId[cardId]?.name;
+      if (!name) {
+        return false;
+      }
+      let faces: string[];
+      try {
+        faces = castableFaceNames(await lookupCard(name));
+      } catch {
+        return false;
+      }
+      if (faces.length === 0) {
+        return false;
+      }
+      let settled = false;
+      const settle = (face?: string) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        setFaceChooser(null);
+        sendMove(source, face ? withActiveFace(params, face) : params);
+      };
+      setFaceChooser({
+        label: name,
+        anchor,
+        dismiss: () => settle(),
+        items: faces.map((face) => ({ label: face, onClick: () => settle(face) })),
+      });
+      return true;
+    },
+    [store, gameId, sendMove],
+  );
+
   const moveSeatCards = useCallback(
-    (source: SeatDragSource, target: SeatDropTarget) => {
+    (source: SeatDragSource, target: SeatDropTarget, anchor?: { x: number; y: number }) => {
       if (moveCard && gameId) {
-        for (const params of planSeatMove(source, target, { judge: isJudge, playToStack })) {
-          const judgeTargetId = source.lenderPlayerId == null ? judgeTarget(params.startPlayerId) : undefined;
-          if (judgeTargetId != null) {
-            webClient.request.game.moveCard(gameId, params, judgeTargetId);
-          } else {
-            moveCard(params);
+        const plan = planSeatMove(source, target, { judge: isJudge, playToStack });
+        const single = anchor && source.zone === 'hand' && plan.length === 1 ? plan[0] : undefined;
+        if (single) {
+          void offerFaces(source, single, anchor).then((offered) => {
+            if (!offered) {
+              sendMove(source, single);
+            }
+          });
+        } else {
+          for (const params of plan) {
+            sendMove(source, params);
           }
         }
       }
       clearSelection?.();
     },
-    [gameId, webClient, moveCard, clearSelection, judgeTarget, isJudge, playToStack],
+    [gameId, moveCard, clearSelection, isJudge, playToStack, offerFaces, sendMove],
   );
 
   const handleSeatDragEnd = useCallback(
@@ -137,7 +226,7 @@ export function useGameDnd({
       const zone = event.over?.data.current;
       const target = isSeatDropZone(zone) ? zone.resolve(seatDropPointOf(event), source) : null;
       if (target) {
-        moveSeatCards(source, target);
+        moveSeatCards(source, target, seatDropPointOf(event).pointer);
       } else {
         clearSelection?.();
       }
@@ -157,5 +246,5 @@ export function useGameDnd({
     [handleSeatDragEnd],
   );
 
-  return { handleDragStart, handleDragEnd, handleDragCancel, collisionDetection, activeSeatDrag, moveSeatCards };
+  return { handleDragStart, handleDragEnd, handleDragCancel, collisionDetection, activeSeatDrag, moveSeatCards, faceChooser };
 }
