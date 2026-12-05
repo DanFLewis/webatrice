@@ -56,7 +56,11 @@ export interface UseBattlefieldCardOpsArgs {
   setLastToken: SeatPrompts['setLastToken'];
   startAttach: (sourceCardIds: readonly number[], anchorName: string) => void;
   startArrow: (sourceCardId: number, sourceCardName: string) => void;
-  onTapCards?: (cards: readonly BattlefieldCardViewModel[]) => void;
+  /**
+   * Called for the cards a tap is about to tap, before the tap is sent. Returns the ids it handed to the
+   * server (tap for mana taps them itself); those are left out of setTapped.
+   */
+  onTapCards?: (cards: readonly BattlefieldCardViewModel[]) => readonly string[] | void;
 }
 
 export interface BattlefieldCardOps {
@@ -151,12 +155,15 @@ export function useBattlefieldCardOps({
         toggleTapped: () => {
           for (const tapped of [false, true]) {
             const group = targetCards.filter((c) => Boolean(c.tapped) === tapped);
-            const ids = cardIdsOf(group);
+            if (cardIdsOf(group).length === 0) {
+              continue;
+            }
+            const byServer = new Set(
+              tapped ? [] : (onTapCards?.(group.filter((c) => Number.isFinite(Number(c.id)))) || []),
+            );
+            const ids = cardIdsOf(group.filter((c) => !byServer.has(c.id)));
             if (ids.length > 0) {
               cardCommands.setTapped(ids, !tapped);
-              if (!tapped) {
-                onTapCards?.(group.filter((c) => Number.isFinite(Number(c.id))));
-              }
             }
           }
         },
