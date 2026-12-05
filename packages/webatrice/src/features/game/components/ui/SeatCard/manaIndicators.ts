@@ -18,12 +18,24 @@ export type ManaCostPip =
   | { kind: 'divider' };
 
 export interface LandManaIndicator {
-  /** Ordered mana colors this land can currently produce (WUBRG order, or ['C'] for colorless-only). */
+  /** Ordered mana colors this permanent can currently produce (WUBRG order, or ['C'] for colorless-only). */
   colors: readonly ManaColorCode[];
   /** True when the land has an unchosen dynamic color slot (e.g. unannotated Thriving/Gate). */
   hasDynamicWildcard?: boolean;
-  /** True when the land's output depends on board/commander state (used for tooltip/empty ring). */
+  /** True when output depends on board/commander state (used for empty ring / dynamic cue). */
   dynamic?: boolean;
+  /** Mana quantity produced per tap when greater than 1 (e.g. Sol Ring = 2, Sanctum Weaver = N). */
+  amount?: number;
+}
+
+export interface TapManaProduction {
+  /**
+   * - `'choose'`: add `amount` of ONE color picked from `options` (no prompt when `options.length === 1`).
+   * - `'all'`: add `amount` of EVERY color in `options` simultaneously (no prompt; e.g. Bloom Tender, bounce lands).
+   */
+  mode: 'choose' | 'all';
+  options: readonly ManaColorCode[];
+  amount: number;
 }
 
 export interface LandBoardCard {
@@ -398,14 +410,16 @@ function battlefieldHasBasicType(
 
 function finalizeLandColors(
   colors: Set<ManaColorCode>,
-  options: { hasDynamicWildcard?: boolean; dynamic?: boolean } = {},
+  options: { hasDynamicWildcard?: boolean; dynamic?: boolean; amount?: number } = {},
 ): LandManaIndicator | null {
+  const amountProp = options.amount != null && options.amount > 1 ? { amount: options.amount } : {};
   const colored = sortWubrg(Array.from(colors).filter(isWubrg));
   if (colored.length > 0) {
     return {
       colors: colored,
       ...(options.hasDynamicWildcard ? { hasDynamicWildcard: true } : {}),
       ...(options.dynamic ? { dynamic: true } : {}),
+      ...amountProp,
     };
   }
   if (colors.has('C')) {
@@ -413,6 +427,7 @@ function finalizeLandColors(
       colors: ['C'],
       ...(options.hasDynamicWildcard ? { hasDynamicWildcard: true } : {}),
       ...(options.dynamic ? { dynamic: true } : {}),
+      ...amountProp,
     };
   }
   if (options.hasDynamicWildcard || options.dynamic) {
@@ -420,9 +435,208 @@ function finalizeLandColors(
       colors: [],
       ...(options.hasDynamicWildcard ? { hasDynamicWildcard: true } : {}),
       ...(options.dynamic ? { dynamic: true } : {}),
+      ...amountProp,
     };
   }
   return null;
+}
+
+function opponentLandColors(ctx: LandManaContext, depth: number): WubrgColor[] {
+  if (depth > 0) {
+    return [];
+  }
+  const opponentBattlefield = ctx.opponentBattlefield ?? [];
+  const oppCtx: LandManaContext = {
+    cardMetaByName: ctx.cardMetaByName,
+    ownBattlefield: opponentBattlefield,
+    opponentBattlefield: ctx.ownBattlefield,
+  };
+  const colors = new Set<WubrgColor>();
+  for (const oppCard of opponentBattlefield) {
+    if (oppCard.faceDown) {
+      continue;
+    }
+    const oppLower = oppCard.name.toLowerCase();
+    if (oppLower === 'exotic orchard' || oppLower === 'reflecting pool') {
+      continue;
+    }
+    const oppRes = resolveLandManaInternal(oppCard, ctx.cardMetaByName.get(oppCard.name), oppCtx, depth + 1);
+    if (oppRes) {
+      for (const c of oppRes.colors) {
+        if (isWubrg(c)) {
+          colors.add(c);
+        }
+      }
+      if (oppRes.hasDynamicWildcard) {
+        for (const c of WUBRG_ORDER) {
+          colors.add(c);
+        }
+      }
+    }
+  }
+  return sortWubrg(colors);
+}
+
+function ownPermanentColors(
+  ownBattlefield: readonly LandBoardCard[],
+  metaMap: ReadonlyMap<string, SeatCardMeta>,
+  selfCard?: LandBoardCard,
+  selfMeta?: SeatCardMeta,
+): WubrgColor[] {
+  const colors = new Set<WubrgColor>();
+  const collectFrom = (name: string, meta: SeatCardMeta | undefined) => {
+    const face = getActiveFaceMeta(name, meta);
+    if (!face) {
+      return;
+    }
+    let foundExplicit = false;
+    for (const c of face.colors ?? []) {
+      const up = c.toUpperCase();
+      if (isWubrg(up)) {
+        colors.add(up);
+        foundExplicit = true;
+      }
+    }
+    if (!foundExplicit && face.manaCost) {
+      for (const pip of parseManaCostPips(face.manaCost)) {
+        if (pip.kind === 'color') {
+          colors.add(pip.color);
+        } else if (pip.kind === 'hybrid' || pip.kind === 'phyrexian') {
+          for (const c of pip.colors) {
+            if (isWubrg(c)) {
+              colors.add(c);
+            }
+          }
+        }
+      }
+    }
+  };
+
+  for (const perm of ownBattlefield) {
+    if (!perm.faceDown) {
+      collectFrom(perm.name, metaMap.get(perm.name));
+    }
+  }
+  if (selfCard && !selfCard.faceDown) {
+    collectFrom(selfCard.name, selfMeta ?? metaMap.get(selfCard.name));
+  }
+  return sortWubrg(colors);
+}
+
+function countOwnPermanentsByType(
+  ownBattlefield: readonly LandBoardCard[],
+  metaMap: ReadonlyMap<string, SeatCardMeta>,
+  typeRegex: RegExp,
+  selfCard?: LandBoardCard,
+  selfMeta?: SeatCardMeta,
+): number {
+  let count = 0;
+  let sawSelf = false;
+  for (const perm of ownBattlefield) {
+    if (perm.faceDown) {
+      continue;
+    }
+    if (selfCard?.id != null && perm.id === selfCard.id) {
+      sawSelf = true;
+    }
+    const face = getActiveFaceMeta(perm.name, metaMap.get(perm.name));
+    if (face && typeRegex.test(face.typeLine)) {
+      count += 1;
+    }
+  }
+  if (!sawSelf && selfCard && !selfCard.faceDown) {
+    const selfFace = getActiveFaceMeta(selfCard.name, selfMeta ?? metaMap.get(selfCard.name));
+    if (selfFace && typeRegex.test(selfFace.typeLine)) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+const WORD_NUMBERS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+};
+
+function parseWordOrInt(raw: string): number {
+  const lower = raw.trim().toLowerCase();
+  if (WORD_NUMBERS[lower] != null) {
+    return WORD_NUMBERS[lower];
+  }
+  const n = Number(lower);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 1;
+}
+
+/**
+ * Extract the effect portion of tap-for-mana abilities whose cost is just `{T}`
+ * (or `{T}, Pay N life`), ignoring abilities that require mana payments, sacrifice,
+ * discard, counter removal, or tapping other permanents.
+ */
+function extractFreeTapManaEffects(text: string | undefined): string[] {
+  if (!text) {
+    return [];
+  }
+  const effects: string[] = [];
+  for (const rawLine of text.split('\n')) {
+    const line = rawLine.trim();
+    const colon = line.indexOf(':');
+    if (colon <= 0) {
+      continue;
+    }
+    const cost = line.slice(0, colon);
+    const effect = line.slice(colon + 1).trim();
+    if (!/\{T\}/i.test(cost) || !/\bAdd\b/i.test(effect)) {
+      continue;
+    }
+    if (/\{[0-9XYZCWUBRGS]\}|sacrifice|discard|exile|remove|tap\s+an|tap\s+another|return|mill/i.test(cost)) {
+      continue;
+    }
+    effects.push(effect);
+  }
+  return effects;
+}
+
+interface ParsedSymbolRun {
+  mode: 'choose' | 'all';
+  colors: ManaColorCode[];
+  amount: number;
+}
+
+/**
+ * Parse a free-tap `Add ...` effect clause into either:
+ * - simultaneous multi-mana (`Add {C}{C}.` → amount 2 of `['C']`; `Add {G}{U}.` → `'all'` `['U', 'G']`)
+ * - or a choice (`Add {W} or {U}.` → `'choose'` `['W', 'U']`).
+ */
+function parseSimpleAddEffect(effect: string): ParsedSymbolRun | null {
+  const match = /\bAdd\b([^.]*)/i.exec(effect);
+  if (!match) {
+    return null;
+  }
+  const body = match[1];
+  const symbols: ManaColorCode[] = [];
+  for (const m of body.matchAll(/\{([WUBRGC])\}/gi)) {
+    const code = m[1].toUpperCase();
+    if (isManaCode(code)) {
+      symbols.push(code);
+    }
+  }
+  if (symbols.length === 0) {
+    return null;
+  }
+  const hasOr = /\bor\b/i.test(body);
+  if (hasOr) {
+    const unique = Array.from(new Set(symbols));
+    return { mode: 'choose', colors: unique, amount: 1 };
+  }
+  // Simultaneous add (no "or"): e.g. {C}{C} (Sol Ring / Ancient Tomb) or {G}{U} (Simic Growth Chamber).
+  const unique = Array.from(new Set(symbols));
+  if (unique.length === 1) {
+    return { mode: 'choose', colors: unique, amount: symbols.length };
+  }
+  return { mode: 'all', colors: sortWubrg(unique.filter(isWubrg)), amount: 1 };
 }
 
 function resolveLandManaInternal(
@@ -522,34 +736,8 @@ function resolveLandManaInternal(
     // 2. Exotic Orchard — inspect opponent lands non-recursively.
     handledDynamically = true;
     dynamic = true;
-    if (depth === 0) {
-      const oppCtx: LandManaContext = {
-        cardMetaByName: ctx.cardMetaByName,
-        ownBattlefield: opponentBattlefield,
-        opponentBattlefield: ownBattlefield,
-      };
-      for (const oppCard of opponentBattlefield) {
-        if (oppCard.faceDown) {
-          continue;
-        }
-        const oppLower = oppCard.name.toLowerCase();
-        if (oppLower === 'exotic orchard' || oppLower === 'reflecting pool') {
-          continue;
-        }
-        const oppRes = resolveLandManaInternal(oppCard, ctx.cardMetaByName.get(oppCard.name), oppCtx, depth + 1);
-        if (oppRes) {
-          for (const c of oppRes.colors) {
-            if (isWubrg(c)) {
-              colors.add(c);
-            }
-          }
-          if (oppRes.hasDynamicWildcard) {
-            for (const c of WUBRG_ORDER) {
-              colors.add(c);
-            }
-          }
-        }
-      }
+    for (const c of opponentLandColors(ctx, depth)) {
+      colors.add(c);
     }
   } else if (/any type that a land you control could produce/i.test(text) || lowerName === 'reflecting pool') {
     // 3. Reflecting Pool — union of mana types your other lands can produce.
@@ -769,6 +957,142 @@ function resolveLandManaInternal(
   return finalizeLandColors(colors, { hasDynamicWildcard, dynamic });
 }
 
+interface ResolvedNonLandMana {
+  indicator: LandManaIndicator;
+  tap: TapManaProduction | null;
+}
+
+function resolveNonLandMana(
+  card: LandBoardCard,
+  meta: SeatCardMeta | undefined,
+  ctx: LandManaContext,
+): ResolvedNonLandMana | null {
+  if (card.faceDown) {
+    return null;
+  }
+  const face = getActiveFaceMeta(card.name, meta);
+  if (!face || /\bLand\b/i.test(face.typeLine)) {
+    return null;
+  }
+  const effects = extractFreeTapManaEffects(face.text);
+  if (effects.length === 0) {
+    return null;
+  }
+
+  const combined = effects.join('\n');
+  const lowerName = card.name.toLowerCase();
+
+  // 1. Bloom Tender / Faeburrow Elder — adds one mana of EACH color among permanents you control.
+  if (
+    /for each color among permanents you control,\s*add one mana of that color/i.test(combined)
+    || lowerName === 'bloom tender'
+    || lowerName === 'faeburrow elder'
+  ) {
+    const permColors = ownPermanentColors(ctx.ownBattlefield, ctx.cardMetaByName, card, meta);
+    const indicator: LandManaIndicator = { colors: permColors, dynamic: true };
+    const tap: TapManaProduction | null = permColors.length > 0
+      ? { mode: 'all', options: permColors, amount: 1 }
+      : null;
+    return { indicator, tap };
+  }
+
+  // 2. Sanctum Weaver — adds X mana of any one color, where X is enchantments you control.
+  if (
+    /add x mana of any one color,\s*where x is the number of enchantments you control/i.test(combined)
+    || lowerName === 'sanctum weaver'
+  ) {
+    const count = countOwnPermanentsByType(ctx.ownBattlefield, ctx.cardMetaByName, /\bEnchantment\b/i, card, meta);
+    const indicator: LandManaIndicator = {
+      colors: WUBRG_ORDER,
+      dynamic: true,
+      ...(count > 1 ? { amount: count } : {}),
+    };
+    const tap: TapManaProduction | null = count > 0
+      ? { mode: 'choose', options: WUBRG_ORDER, amount: count }
+      : null;
+    return { indicator, tap };
+  }
+
+  // 3. Arcane Signet / Commander's Sphere — commander's color identity.
+  if (/commander'?s color identity/i.test(combined) || lowerName === 'arcane signet') {
+    const options: ManaColorCode[] = ctx.commanderColorIdentity !== undefined
+      ? [...ctx.commanderColorIdentity]
+      : [...WUBRG_ORDER];
+    const indicator: LandManaIndicator = { colors: options, dynamic: true };
+    const tap: TapManaProduction | null = options.length > 0
+      ? { mode: 'choose', options, amount: 1 }
+      : null;
+    return { indicator, tap };
+  }
+
+  // 4. Fellwar Stone — any color an opponent's land could produce.
+  if (/mana of any color that a land an opponent controls could produce/i.test(combined) || lowerName === 'fellwar stone') {
+    const options = opponentLandColors(ctx, 0);
+    const indicator: LandManaIndicator = { colors: options, dynamic: true };
+    const tap: TapManaProduction | null = options.length > 0
+      ? { mode: 'choose', options, amount: 1 }
+      : null;
+    return { indicator, tap };
+  }
+
+  // 5. Any-color rocks/dorks (Birds of Paradise, Delighted Halfling, Chromatic Lantern, Gilded Lotus, etc.).
+  const anyColorMatch = /\bAdd\s+(one|two|three|four|five|\d+)\s+mana of any(?:\s+one)?\s+color/i.exec(combined);
+  if (anyColorMatch) {
+    const amount = parseWordOrInt(anyColorMatch[1]);
+    const alsoHasC = effects.some((eff) => /\bAdd\s+\{C\}/i.test(eff));
+    const options: ManaColorCode[] = alsoHasC && amount === 1
+      ? [...WUBRG_ORDER, 'C']
+      : [...WUBRG_ORDER];
+    const indicator: LandManaIndicator = {
+      colors: WUBRG_ORDER,
+      ...(amount > 1 ? { amount } : {}),
+    };
+    return { indicator, tap: { mode: 'choose', options, amount } };
+  }
+
+  // 6. Fixed-symbol rocks & dorks (Sol Ring, Thran Dynamo, Mind Stone, Llanowar Elves, Noble Hierarch, Talismans).
+  const parsedRuns = effects
+    .map(parseSimpleAddEffect)
+    .filter((r): r is ParsedSymbolRun => r !== null);
+  if (parsedRuns.length === 0) {
+    return null;
+  }
+
+  if (parsedRuns.length === 1) {
+    const only = parsedRuns[0];
+    const indicator = finalizeLandColors(new Set(only.colors), { amount: only.amount });
+    if (!indicator) {
+      return null;
+    }
+    return {
+      indicator,
+      tap: { mode: only.mode, options: only.colors, amount: only.amount },
+    };
+  }
+
+  // Multiple free-tap mana abilities (e.g. Talisman of Progress: "{T}: Add {C}." + "{T}, Pay 1 life: Add {W} or {U}.").
+  const allColors = new Set<ManaColorCode>();
+  let maxAmount = 1;
+  for (const run of parsedRuns) {
+    for (const c of run.colors) {
+      allColors.add(c);
+    }
+    if (run.amount > maxAmount) {
+      maxAmount = run.amount;
+    }
+  }
+  const indicator = finalizeLandColors(allColors, { amount: maxAmount });
+  if (!indicator) {
+    return null;
+  }
+  const colored = sortWubrg(Array.from(allColors).filter(isWubrg));
+  const tapOptions: ManaColorCode[] = allColors.has('C') ? [...colored, 'C'] : colored;
+  return {
+    indicator,
+    tap: { mode: 'choose', options: tapOptions, amount: 1 },
+  };
+}
+
 /**
  * Determine the mana circle to display on a land (on the battlefield or in hand).
  * Returns `null` for non-lands, face-down cards, or lands that cannot produce mana.
@@ -778,7 +1102,77 @@ export function resolveLandMana(
   meta: SeatCardMeta | undefined,
   ctx: LandManaContext,
 ): LandManaIndicator | null {
-  return resolveLandManaInternal(card, meta, ctx, 0);
+  const res = resolveLandManaInternal(card, meta, ctx, 0);
+  if (!res) {
+    return null;
+  }
+  // Surface multi-mana amount for lands like Ancient Tomb ({T}: Add {C}{C}.) when not overridden.
+  const face = getActiveFaceMeta(card.name, meta);
+  if (face && res.colors.length === 1 && !res.dynamic) {
+    const effects = extractFreeTapManaEffects(face.text);
+    if (effects.length === 1) {
+      const parsed = parseSimpleAddEffect(effects[0]);
+      if (parsed && parsed.amount > 1) {
+        return { ...res, amount: parsed.amount };
+      }
+    }
+  }
+  return res;
+}
+
+/**
+ * Determine the mana circle to display on ANY battlefield permanent (lands, mana rocks, mana dorks).
+ */
+export function resolveBattlefieldMana(
+  card: LandBoardCard,
+  meta: SeatCardMeta | undefined,
+  ctx: LandManaContext,
+): LandManaIndicator | null {
+  const land = resolveLandMana(card, meta, ctx);
+  if (land) {
+    return land;
+  }
+  return resolveNonLandMana(card, meta, ctx)?.indicator ?? null;
+}
+
+/**
+ * Determine the full mana production (mode, options, amount) when tapping a land,
+ * mana rock, or mana dork on the battlefield. Returns `null` for non-mana permanents.
+ */
+export function resolveTapManaProduction(
+  card: LandBoardCard,
+  meta: SeatCardMeta | undefined,
+  ctx: LandManaContext,
+): TapManaProduction | null {
+  if (isLandCard(card.name, meta)) {
+    const options = resolveLandTapOptions(card, meta, ctx);
+    if (options.length === 0) {
+      return null;
+    }
+    const face = getActiveFaceMeta(card.name, meta);
+    if (face) {
+      const globals = detectGlobalModifiers(ctx.ownBattlefield, ctx.opponentBattlefield ?? []);
+      const isNonbasic = !/\bBasic\b/i.test(face.typeLine);
+      const unmodified = !globals.bloodMoon && !globals.harbinger && !globals.urborg && !globals.yavimaya && !globals.ownAnyColor;
+      if (unmodified || !isNonbasic) {
+        const effects = extractFreeTapManaEffects(face.text);
+        if (effects.length === 1) {
+          const parsed = parseSimpleAddEffect(effects[0]);
+          if (parsed && parsed.mode === 'all' && parsed.colors.length > 1 && unmodified) {
+            // Bounce lands (e.g. Simic Growth Chamber: "{T}: Add {G}{U}.") add both colors at once.
+            return { mode: 'all', options: parsed.colors, amount: parsed.amount };
+          }
+          if (parsed && parsed.amount > 1 && options.length === 1) {
+            // Double-mana lands (e.g. Ancient Tomb: "{T}: Add {C}{C}.").
+            return { mode: 'choose', options, amount: parsed.amount };
+          }
+        }
+      }
+    }
+    return { mode: 'choose', options, amount: 1 };
+  }
+
+  return resolveNonLandMana(card, meta, ctx)?.tap ?? null;
 }
 
 /**
