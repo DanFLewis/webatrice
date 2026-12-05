@@ -247,6 +247,18 @@ function renderCardResolved(params: LogParamsByKind['cardResolved'], context: Lo
   return line('GameLog.cardResolved.message', { actor: p(playerName(params.actor)), card: c(params.cardName) });
 }
 
+function renderCardPartiallyResolved(
+  params: LogParamsByKind['cardPartiallyResolved'],
+  context: LogContext,
+): FormattedLog | null {
+  const { playerName, line, c } = context;
+  return line('GameLog.cardPartiallyResolved.message', {
+    actor: p(playerName(params.actor)),
+    card: c(params.cardName),
+    reason: params.reason,
+  });
+}
+
 function renderResolveRefused(params: LogParamsByKind['resolveRefused'], context: LogContext): FormattedLog | null {
   const { line, c } = context;
   return line('GameLog.resolveRefused.message', { card: c(params.cardName), reason: params.reason });
@@ -550,6 +562,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'handSizeExceeded': return renderHandSizeExceeded(entry.params, context)!;
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params, context)!;
     case 'cardResolved': return renderCardResolved(entry.params, context)!;
+    case 'cardPartiallyResolved': return renderCardPartiallyResolved(entry.params, context)!;
     case 'resolveRefused': return renderResolveRefused(entry.params, context)!;
     case 'resolveUndone': return renderResolveUndone(entry.params, context)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params, context)!;

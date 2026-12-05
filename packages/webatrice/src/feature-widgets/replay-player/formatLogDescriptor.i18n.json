@@ -85,6 +85,9 @@
     "cardResolved": {
       "message": "{actor} resolved {card}"
     },
+    "cardPartiallyResolved": {
+      "message": "{actor} partially resolved {card} — {reason}"
+    },
     "resolveRefused": {
       "message": "{card} wasn't resolved: {reason}"
     },

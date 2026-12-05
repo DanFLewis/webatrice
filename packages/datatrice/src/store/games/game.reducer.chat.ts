@@ -24,6 +24,7 @@ import {
   formatHandSizeExceeded,
   formatLifeLethal,
   formatCardResolved,
+  formatCardPartiallyResolved,
   formatMonarchDraw,
   formatResolveRefused,
   formatResolveUndone,
@@ -125,6 +126,13 @@ export const chatReducers = {
         const cardName = details?.cardName ?? '';
         game.lastResolve = { cardName, playerId };
         pushEventMessage(game, playerId, formatCardResolved(game, playerId, cardName), time);
+        break;
+      }
+      case Event_GameLogNotice_NoticeType.CARD_PARTIALLY_RESOLVED: {
+        const cardName = details?.cardName ?? '';
+        const reason = details?.reason ?? '';
+        game.lastResolve = { cardName, playerId, ...(reason ? { partialWarning: reason } : {}) };
+        pushEventMessage(game, playerId, formatCardPartiallyResolved(game, playerId, cardName, reason), time);
         break;
       }
       case Event_GameLogNotice_NoticeType.RESOLVE_REFUSED:
