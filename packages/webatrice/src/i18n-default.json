@@ -2334,6 +2334,29 @@
     },
     "noCards": "No cards yet."
   },
+  "CommanderSlots": {
+    "title": "Commander",
+    "choose": "Choose commander",
+    "addPartner": "Add partner or background",
+    "addSecond": "Add second commander",
+    "illegalPair": "These two commanders are not a legal pair (they need Partner, matching Partner with, Friends forever, Doctor's companion, or a Background). You can still play them.",
+    "swapNamed": "Swap {name}",
+    "unmarkNamed": "Unmark {name} as commander",
+    "detailsNamed": "Details for {name}",
+    "swap": "Swap",
+    "unmark": "Unmark",
+    "details": "Details",
+    "colorIdentity": "Color identity {colors}",
+    "picker": {
+      "title": "Choose a commander",
+      "search": "Search for a card",
+      "results": "Search results",
+      "fromDeck": "Legendary cards already in the deck",
+      "deckCandidates": "Deck candidates",
+      "cancel": "Cancel",
+      "keepCurrent": "Keep current commander"
+    }
+  },
   "DeckBanner": {
     "label": "Banner Card"
   },

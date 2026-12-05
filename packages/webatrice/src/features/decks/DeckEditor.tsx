@@ -463,6 +463,7 @@ const DeckEditor = () => {
             onDelete={editor.deleteCard}
             onSetCategory={moveCard}
             onSetCommander={editor.setCommander}
+            onAssignCommander={isMtg ? editor.assignCommander : undefined}
             onChangePrinting={changePrinting}
             onShowDetails={isMtg ? setDetailSnapshot : undefined}
             onLastRowRemoved={focusAddField}

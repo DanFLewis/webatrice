@@ -201,3 +201,27 @@ export function findMainboardRow(deck: HydratedDeck, name: string): number {
   const lower = name.toLowerCase();
   return deck.cards.findIndex((c) => c.category === 'main' && c.name.toLowerCase() === lower);
 }
+
+/**
+ * Marks `name` as a commander in one edit. A matching main-deck row is promoted (quantity forced to 1, as with
+ * setCardCommander); otherwise `fallbackCard` is appended as the commander. `replaceKey` (a rowIdentity), when it still
+ * matches a row, is unmarked so a swap is a single undoable step.
+ */
+export function assignCommander(
+  deck: HydratedDeck,
+  name: string,
+  fallbackCard: DeckCard,
+  replaceKey?: string,
+): HydratedDeck {
+  let next = deck;
+  const existing = findMainboardRow(next, name);
+  // The swapped row is found by identity, not index, because the deck may have changed since it was picked.
+  const replaceIndex = replaceKey === undefined ? -1 : next.cards.findIndex((c) => rowIdentity(c) === replaceKey);
+  if (replaceIndex >= 0 && replaceIndex !== existing) {
+    next = setCardCommander(next, replaceIndex, false);
+  }
+  if (existing >= 0) {
+    return setCardCommander(next, existing, true);
+  }
+  return appendCard(next, { ...fallbackCard, category: 'main', quantity: 1, isCommander: true });
+}
