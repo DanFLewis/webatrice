@@ -4,7 +4,6 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { usePreference } from '@app/hooks';
 
 import { tableRowToGridY } from '../../battlefield/Battlefield/cardPlacement';
-import { PLUS_ONE_COUNTER_ID, computeCardPTAfterDelta, counterValueOf } from '../SeatCard/counterRules';
 import {
   ESPER_TERRA_TRANSFORM,
   WUBRG_COLOR_NAME,

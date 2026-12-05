@@ -586,7 +586,11 @@ describe('mana rocks, mana dorks, and multi-mana lands', () => {
 });
 
 describe('reminder text and quoted abilities are not own mana abilities', () => {
-  const text = 'When this enters, create a Treasure token. (It is an artifact with "{T}, Sacrifice this artifact: Add one mana of any color.")\nCreatures you control have "{T}: Add {R} or {G}."';
+  const text = [
+    'When this enters, create a Treasure token.',
+    ' (It is an artifact with "{T}, Sacrifice this artifact: Add one mana of any color.")',
+    '\nCreatures you control have "{T}: Add {R} or {G}."',
+  ].join('');
   it('strips parenthesized and quoted text', () => {
     const out = stripReminderAndQuotedText(text);
     expect(out).not.toMatch(/Add/);

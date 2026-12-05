@@ -3,7 +3,6 @@ import { Phase } from '@cockatrice/datatrice';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { describe, expect, it, vi } from 'vitest';
 
-import { PLUS_ONE_COUNTER_ID } from '../SeatCard/counterRules';
 import { LORE_COUNTER_ID } from '../SeatCard/sagaRules';
 import type {
   BattlefieldCardViewModel,
