@@ -43,7 +43,7 @@ describe('ServerPromptDialog', () => {
 
   it('cancels the prompt', () => {
     const game = renderPrompt({ kind: ServerInfo_Prompt_Kind.CONFIRM, options: options('Yes', 'No') });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Common.action.cancel' })[0]);
     expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, cancel: true });
   });
 
