@@ -400,6 +400,17 @@ describe('formatCardAttrChanged', () => {
     expect(msg).toBeNull();
   });
 
+  it('AttrDamage → "X now has N damage." and a clear line at 0', () => {
+    const set = formatCardAttrChanged(game, 1, {
+      zoneName: 'table', cardId: 10, attribute: CardAttribute.AttrDamage, attrValue: '3',
+    }, 'Bolt');
+    expect(set?.text).toBe('Bolt now has 3 damage.');
+    const cleared = formatCardAttrChanged(game, 1, {
+      zoneName: 'table', cardId: 10, attribute: CardAttribute.AttrDamage, attrValue: '0',
+    }, 'Bolt');
+    expect(cleared?.text).toBe('Damage on Bolt is cleared.');
+  });
+
   it('AttrPT with empty value → "removes the PT of X"', () => {
     const msg = formatCardAttrChanged(game, 1, {
       zoneName: 'table', cardId: 10, attribute: CardAttribute.AttrPT, attrValue: '',

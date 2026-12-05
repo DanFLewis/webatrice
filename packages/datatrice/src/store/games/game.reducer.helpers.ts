@@ -12,8 +12,10 @@ import {
   ServerInfo_CardCounter,
   ServerInfo_CardCounterSchema,
   ServerInfo_CardSchema,
+  ServerInfo_Combat,
   ServerInfo_Counter,
   ServerInfo_Player,
+  ServerInfo_Prompt,
 } from '@cockatrice/sockatrice/generated';
 import { cloneWith } from '../../common';
 import type { LogDescriptor, LogEntry } from '../../types/gameLog';
@@ -239,7 +241,7 @@ export function buildEmptyCard(
   return create(ServerInfo_CardSchema, {
     id, name, x, y, faceDown,
     tapped: false, attacking: false, color: '', pt: '', annotation: '',
-    destroyOnZoneChange: false, doesntUntap: false, counterList: [],
+    destroyOnZoneChange: false, doesntUntap: false, damage: 0, counterList: [],
     attachPlayerId: -1, attachZone: '', attachCardId: -1, providerId,
   });
 }
@@ -259,6 +261,7 @@ export function resetCardState(
     tapped: false,
     attacking: false,
     doesntUntap: false,
+    damage: 0,
     pt: '',
     color: '',
     annotation: keepAnnotations ? card.annotation : '',
@@ -281,6 +284,12 @@ export function clearZoneKnownCards(zone: Enriched.ZoneEntry): void {
   delete zone.topRevealedCard;
 }
 
+// Damage travels as integer text; anything unparseable or negative reads as none (server_card.cpp does the same).
+export function parseDamage(attrValue: string): number {
+  const n = Number.parseInt(attrValue, 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 export function cardAttrFields(attribute: CardAttribute, attrValue: string): Partial<ServerInfo_Card> | undefined {
   switch (attribute) {
     case CardAttribute.AttrTapped:
@@ -297,6 +306,8 @@ export function cardAttrFields(attribute: CardAttribute, attrValue: string): Par
       return { annotation: attrValue };
     case CardAttribute.AttrDoesntUntap:
       return { doesntUntap: attrValue === '1' };
+    case CardAttribute.AttrDamage:
+      return { damage: parseDamage(attrValue) };
     default:
       return undefined;
   }
@@ -333,7 +344,7 @@ export function buildTokenCard(data: Event_CreateToken): ServerInfo_Card {
   return create(ServerInfo_CardSchema, {
     id: cardId, name: cardName, x, y, faceDown,
     tapped: false, attacking: false, color, pt, annotation, destroyOnZoneChange,
-    doesntUntap: false, counterList: [],
+    doesntUntap: false, damage: 0, counterList: [],
     attachPlayerId: -1, attachZone: '', attachCardId: -1, providerId: cardProviderId,
   });
 }
@@ -374,6 +385,10 @@ export interface GameInfoUpdate {
   secondsElapsed?: number;
   reversed?: boolean;
   lastResolve?: Enriched.LastResolvedSpell | null;
+  /** null = the server reports no combat (a full-state sync without combat). */
+  combat?: ServerInfo_Combat | null;
+  /** null = the server reports no pending prompt (a full-state sync without pending_prompt). */
+  pendingPrompt?: ServerInfo_Prompt | null;
 }
 
 export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate | null {
@@ -402,5 +417,26 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
   } else if (data.playerList?.length > 0 && update.gameStarted === false) {
     update.lastResolve = null;
   }
+  if (isFieldSet(data, field.combat) && data.combat) {
+    update.combat = isCombatEmpty(data.combat) ? null : data.combat;
+  } else if (data.playerList?.length > 0) {
+    // A full-state sync lists the players; absent combat there means there is none.
+    update.combat = null;
+  }
+  if (isFieldSet(data, field.pendingPrompt) && data.pendingPrompt) {
+    update.pendingPrompt = data.pendingPrompt;
+  } else if (data.playerList?.length > 0) {
+    // A full-state sync lists the players; absent pending_prompt there means none is pending.
+    update.pendingPrompt = null;
+  }
   return Object.keys(update).length > 0 ? update : null;
+}
+
+/** The server sends an empty combat with nothing confirmed to say "no combat". */
+export function isCombatEmpty(combat: ServerInfo_Combat): boolean {
+  return combat.attack.length === 0
+    && !combat.attackersConfirmed
+    && !combat.blockersConfirmed
+    && !combat.damageStep
+    && combat.issue.length === 0;
 }

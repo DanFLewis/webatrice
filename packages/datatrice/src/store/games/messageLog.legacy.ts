@@ -326,6 +326,12 @@ function renderCardAttrChanged(params: LogParamsByKind['cardAttrChanged']): Lega
       return params.value === '1'
         ? L`${p(actor)} sets ${cardSeg} to not untap normally.`
         : L`${p(actor)} sets ${cardSeg} to untap normally.`;
+    case CardAttribute.AttrDamage: {
+      const damage = Number.parseInt(params.value, 10);
+      return damage > 0
+        ? L`${cardSeg} now has ${n(damage)} damage.`
+        : L`Damage on ${cardSeg} is cleared.`;
+    }
     default:
       return null;
   }
@@ -440,6 +446,14 @@ function renderResolveRefused(params: LogParamsByKind['resolveRefused']): Legacy
 
 function renderResolveUndone(params: LogParamsByKind['resolveUndone']): LegacyLogText | null {
   return L`${p(playerName(params.actor))} undid the resolution of ${c(params.cardName)}.`;
+}
+
+function renderLethalDamage(params: LogParamsByKind['lethalDamage']): LegacyLogText | null {
+  return L`${c(params.cardName)} has lethal damage.`;
+}
+
+function renderLoyaltyZero(params: LogParamsByKind['loyaltyZero']): LegacyLogText | null {
+  return L`${c(params.cardName)} has no loyalty left.`;
 }
 
 function renderUndoResolveFailed(params: LogParamsByKind['undoResolveFailed']): LegacyLogText | null {
@@ -708,6 +722,8 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'resolveRefused': return renderResolveRefused(entry.params)!;
     case 'triggerOffered': return renderTriggerOffered(entry.params)!;
     case 'resolveUndone': return renderResolveUndone(entry.params)!;
+    case 'lethalDamage': return renderLethalDamage(entry.params)!;
+    case 'loyaltyZero': return renderLoyaltyZero(entry.params)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params)!;

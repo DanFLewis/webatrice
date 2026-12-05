@@ -49,7 +49,10 @@ export interface UseBattlefieldCardOpsArgs {
   prompts: Pick<
     SeatPrompts,
     'openAnnotationPrompt' | 'openPTPrompt' | 'openCardCounterPrompt' | 'openMoveXFromTopPrompt' | 'openTokenCountPrompt'
-  >;
+  > & {
+    /** Opens the numeric "Set damage" prompt; the prompt dialog lives in useSeatPrompts. */
+    openDamagePrompt?: (prompt: { targetIds: number[]; cardName: string; current: number }) => void;
+  };
   setLastToken: SeatPrompts['setLastToken'];
   startAttach: (sourceCardIds: readonly number[], anchorName: string) => void;
   startArrow: (sourceCardId: number, sourceCardName: string) => void;
@@ -68,6 +71,8 @@ export interface BattlefieldCardOps {
   promptPT(): void;
   resetPT(): void;
   promptAnnotation(): void;
+  promptDamage(): void;
+  setDamage(damage: number): void;
   attach(): void;
   drawArrow(): void;
   unattach(): void;
@@ -104,7 +109,9 @@ export function useBattlefieldCardOps({
   startArrow,
   onTapCards,
 }: UseBattlefieldCardOpsArgs): BattlefieldCardActions {
-  const { openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openMoveXFromTopPrompt, openTokenCountPrompt } = prompts;
+  const {
+    openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openMoveXFromTopPrompt, openTokenCountPrompt, openDamagePrompt,
+  } = prompts;
   const annotateTokens = usePreference('annotateTokens');
 
   return useMemo(() => {
@@ -176,6 +183,13 @@ export function useBattlefieldCardOps({
         promptPT: () => prompt((t) => openPTPrompt({ ...t, current: currentPT(anchor, printedPT) })),
         resetPT: () => setPT(resetPTEntries(targetCards, printedPT)),
         promptAnnotation: () => prompt((t) => openAnnotationPrompt({ ...t, current: anchor.annotation ?? '' })),
+        promptDamage: () => prompt((t) => openDamagePrompt?.({ ...t, current: anchor.damage ?? 0 })),
+        setDamage: (damage) => {
+          const entries = targetIds.map((cardId) => ({ cardId, damage }));
+          if (entries.length > 0) {
+            cardCommands.setDamage(entries);
+          }
+        },
         attach: () => {
           const sourceIds = anchorNumeric ? [anchorId, ...targetIds.filter((id) => id !== anchorId)] : targetIds;
           if (sourceIds.length > 0) {
@@ -229,7 +243,7 @@ export function useBattlefieldCardOps({
     };
   }, [
     cards, selection, setSelection, cardMetaByName, tokenMetaByName, deckCount, lifeControl, cardCommands, counterCommands,
-    targetCommands, zoneCommands, openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openMoveXFromTopPrompt,
+    targetCommands, zoneCommands, openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openMoveXFromTopPrompt, openDamagePrompt,
     openTokenCountPrompt, setLastToken, startAttach, startArrow, annotateTokens, onTapCards,
   ]);
 }

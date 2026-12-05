@@ -29,6 +29,9 @@ function makeArgs(overrides: Partial<BuildCardContextMenuArgs> = {}): BuildCardC
     onSkipUntapping: handler(),
     onClone: handler(),
     onSetAnnotation: handler(),
+    onSetDamage: handler(),
+    onClearDamage: handler(),
+    onDestroy: handler(),
     onMoveToTop: handler(),
     onMoveToBottom: handler(),
     onMoveToTable: handler(),
@@ -124,6 +127,8 @@ describe('buildCardContextMenu', () => {
       '  Set power and toughness... [<game.setCardPT>]',
       '  Reset power and toughness [<game.resetPT>]',
       'Set annotation... [<game.setAnnotation>]',
+      'Set damage...',
+      'Clear damage',
       '---',
       'Reduce life by power [<game.reduceLifeByPower>]',
       '---',
@@ -137,6 +142,26 @@ describe('buildCardContextMenu', () => {
         `  Set counters (${letter})... [<game.setCounter${letter}>] (${counterColorForId(i)})`,
       ]),
     ]);
+  });
+
+  it('enables Clear damage and offers Destroy only while damage is lethal', () => {
+    const marked = tree(buildCardContextMenu(makeArgs({ damage: 2 })));
+    expect(marked).toContain('Clear damage');
+    expect(marked).not.toContain('Destroy');
+    const lethal = tree(buildCardContextMenu(makeArgs({ damage: 3, lethalDamage: true })));
+    expect(lethal).toContain('Destroy');
+  });
+
+  it('wires the damage rows to their handlers', () => {
+    const args = makeArgs({ damage: 3, lethalDamage: true });
+    const items = buildCardContextMenu(args);
+    const find = (label: string) => items.find((i) => 'label' in i && i.label === label) as CardMenuItem & { onClick: () => void };
+    find('Set damage...').onClick();
+    find('Clear damage').onClick();
+    find('Destroy').onClick();
+    expect(args.onSetDamage).toHaveBeenCalledOnce();
+    expect(args.onClearDamage).toHaveBeenCalledOnce();
+    expect(args.onDestroy).toHaveBeenCalledOnce();
   });
 
   it('adds peek and the face-up label for a face-down card, unattach for an attached one, and checks skip-untapping', () => {

@@ -19,6 +19,18 @@ export interface BuildCardContextMenuArgs {
   onSkipUntapping: () => void;
   onClone: () => void;
   onSetAnnotation: () => void;
+  /** "Set damage..." — opens a numeric prompt for the damage marked on the card. */
+  onSetDamage: () => void;
+  /** "Clear damage" — sets marked damage to 0. Disabled when none is marked. */
+  onClearDamage: () => void;
+  /** "Destroy" — moves the card to its graveyard. Only shown while
+   *  `lethalDamage` is true (marked damage >= toughness); the server never
+   *  destroys a card outside a Resolve, so the controller does it by hand. */
+  onDestroy: () => void;
+  /** Damage currently marked on the anchor card. */
+  damage?: number;
+  /** Marked damage has reached the displayed toughness. */
+  lethalDamage?: boolean;
   onMoveToTop: () => void;
   onMoveToBottom: () => void;
   onMoveToTable: () => void;
@@ -227,6 +239,11 @@ export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMen
       ...args.menuShortcut('game.setAnnotation'),
       onClick: args.onSetAnnotation,
     },
+    { label: args.t('CardMenu.setDamage'), onClick: args.onSetDamage },
+    { label: args.t('CardMenu.clearDamage'), disabled: !(args.damage && args.damage > 0), onClick: args.onClearDamage },
+    ...(args.lethalDamage
+      ? [{ label: args.t('CardMenu.destroy'), onClick: args.onDestroy } as ContextMenuItem]
+      : []),
     { divider: true },
     {
       label: args.t('CardMenu.reduceLifeByPower'),

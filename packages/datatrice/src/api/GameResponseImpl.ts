@@ -21,8 +21,10 @@ import {
   Event_SetCounter,
   Event_Shuffle,
   ServerInfo_Card,
+  ServerInfo_Combat,
   ServerInfo_Game,
   ServerInfo_PlayerProperties,
+  ServerInfo_Prompt,
 } from '@cockatrice/sockatrice/generated';
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
@@ -178,6 +180,18 @@ export class GameResponseImpl implements WebsocketTypes.IGameResponse {
     details?: WebsocketTypes.GameLogNoticeDetails,
   ): void {
     this.store.dispatch(GameActions.gameLogNotice({ gameId, playerId, noticeType, details }));
+  }
+
+  combatChanged(gameId: number, combat: ServerInfo_Combat | undefined): void {
+    this.store.dispatch(GameActions.combatChanged({ gameId, combat }));
+  }
+
+  promptRequest(gameId: number, prompt: ServerInfo_Prompt): void {
+    this.store.dispatch(GameActions.serverPromptReceived({ gameId, prompt }));
+  }
+
+  promptClosed(gameId: number, promptId: number): void {
+    this.store.dispatch(GameActions.serverPromptClosed({ gameId, promptId }));
   }
 
   replayGameLoaded(gameId: number, gameInfo: ServerInfo_Game): void {

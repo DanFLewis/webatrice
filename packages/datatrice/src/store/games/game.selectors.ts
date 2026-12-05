@@ -2,7 +2,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { createSelector, lruMemoize } from '@reduxjs/toolkit';
 import { dequal } from 'dequal';
 import { Enriched } from '../../types';
-import { ServerInfo_Card } from '@cockatrice/sockatrice/generated';
+import { ServerInfo_Card, ServerInfo_Combat, ServerInfo_Combat_Attack } from '@cockatrice/sockatrice/generated';
 import { GamesState, IncomingReveal } from './game.interfaces';
 import { type Playmat, playmatFromParams } from './playmat';
 
@@ -246,6 +246,20 @@ export const Selectors = {
 
   getLastResolve: ({ games }: State, gameId: number): Enriched.LastResolvedSpell | undefined =>
     games.games[gameId]?.lastResolve,
+
+  getCombat: ({ games }: State, gameId: number): ServerInfo_Combat | undefined =>
+    games.games[gameId]?.combat,
+
+  getAttackOf: (
+    { games }: State,
+    gameId: number,
+    playerId: number,
+    cardId: number,
+  ): ServerInfo_Combat_Attack | undefined =>
+    games.games[gameId]?.combat?.attack.find((a) => a.attackerPlayerId === playerId && a.attackerCardId === cardId),
+
+  getServerPrompt: ({ games }: State, gameId: number): Enriched.ServerPromptState | undefined =>
+    games.games[gameId]?.serverPrompt,
 
   getStackOrder: ({ games }: State, gameId: number): readonly Enriched.StackOrderRef[] =>
     games.games[gameId]?.stackOrder ?? EMPTY_STACK_ORDER,

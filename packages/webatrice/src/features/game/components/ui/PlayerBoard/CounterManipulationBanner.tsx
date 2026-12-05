@@ -18,6 +18,7 @@ import {
 } from '../SeatCard/counterRules';
 import { LORE_COUNTER_ID, loreCounterValue } from '../SeatCard/sagaRules';
 import { GAME_FOCUS_RING } from '../focusRing';
+import { PickerCardChip } from './PickerCardChip';
 import type { BattlefieldCardViewModel, PlayerCardViewModel } from './playerBoard.types';
 import type { CounterPrompt } from './useCounterManipulation';
 import type { SeatCardMeta } from './useSeatCardMetadata';
@@ -84,10 +85,12 @@ const PRIMARY_BTN = cx(
 
 function CounterChipList({
   cards,
+  cardMetaByName,
   onPick,
   emptyLabel,
 }: {
   cards: readonly BattlefieldCardViewModel[];
+  cardMetaByName: ReadonlyMap<string, SeatCardMeta>;
   onPick: (cardId: string, counterId: number) => void;
   emptyLabel: string;
 }) {
@@ -98,14 +101,13 @@ function CounterChipList({
     <div className="flex flex-wrap items-center gap-1">
       {cards.flatMap((c) =>
         activeCountersOf(c).map((cnt) => (
-          <button
+          <PickerCardChip
             key={`${c.id}-${cnt.id}`}
-            type="button"
-            className={CHIP}
+            card={c}
+            cardMetaByName={cardMetaByName}
+            label={`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
             onClick={() => onPick(c.id, cnt.id)}
-          >
-            {`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
-          </button>
+          />
         )),
       )}
     </div>
@@ -134,6 +136,7 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
           <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titlePowerConduitSource')}</div>
           <CounterChipList
             cards={candidates}
+            cardMetaByName={cardMetaByName}
             emptyLabel={t('CounterBanner.noCandidates')}
             onPick={(cardId, cid) => props.onPickPowerConduitSource(prompt.sourceCardId, cardId, cid)}
           />
@@ -170,14 +173,12 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
               <span className="text-[11px] text-text-muted">{t('CounterBanner.noCandidates')}</span>
             ) : (
               targets.map((c) => (
-                <button
+                <PickerCardChip
                   key={c.id}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
                   onClick={() => props.onPickPowerConduitDest(c.id, conduitMode)}
-                >
-                  {c.name}
-                </button>
+                />
               ))
             )}
           </div>
@@ -224,14 +225,13 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
               <span className="text-[11px] text-text-muted">{t('CounterBanner.noCandidates')}</span>
             ) : (
               candidates.map((c) => (
-                <button
+                <PickerCardChip
                   key={c.id}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
+                  label={`${c.name} (${formatCardCounters(c)})`}
                   onClick={() => props.onPickGoldberryPull(prompt.sourceCardId, c.id)}
-                >
-                  {`${c.name} (${formatCardCounters(c)})`}
-                </button>
+                />
               ))
             )}
           </div>
@@ -251,19 +251,17 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
           ) : (
             <div className="flex flex-wrap items-center gap-1">
               {others.map((c) => (
-                <button
+                <PickerCardChip
                   key={c.id}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
                   onClick={() =>
                     props.onPickGoldberryPush(
                       prompt.sourceCardId,
                       c.id,
                       gbCounters.map((cnt) => cnt.id),
                     )}
-                >
-                  {c.name}
-                </button>
+                />
               ))}
             </div>
           )}
@@ -305,15 +303,14 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
           <div className="flex flex-wrap items-center gap-1">
             {candidates.flatMap((c) =>
               activeCountersOf(c).map((cnt) => (
-                <button
+                <PickerCardChip
                   key={`${c.id}-${cnt.id}`}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
+                  label={`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
                   onClick={() =>
                     props.onConfirmHexParasite(prompt.sourceCardId, c.id, cnt.id, hexAmount, hexPayLife)}
-                >
-                  {`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
-                </button>
+                />
               )),
             )}
             <button
@@ -338,14 +335,13 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
           <div className="flex flex-wrap items-center gap-1">
             {candidates.flatMap((c) =>
               activeCountersOf(c).map((cnt) => (
-                <button
+                <PickerCardChip
                   key={`${c.id}-${cnt.id}`}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
+                  label={`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
                   onClick={() => props.onConfirmThrullRemove(prompt.sourceCardId, c.id, cnt.id)}
-                >
-                  {`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
-                </button>
+                />
               )),
             )}
             <button
@@ -388,6 +384,7 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
           <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleOakaDraw')}</div>
           <CounterChipList
             cards={candidates}
+            cardMetaByName={cardMetaByName}
             emptyLabel={t('CounterBanner.noCandidates')}
             onPick={(cardId, cid) => props.onPickOakaDraw(prompt.sourceCardId, cardId, cid)}
           />
@@ -427,6 +424,7 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
           <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleScholarSearch')}</div>
           <CounterChipList
             cards={candidates}
+            cardMetaByName={cardMetaByName}
             emptyLabel={t('CounterBanner.noCandidates')}
             onPick={(cardId, cid) => props.onPickScholarSearch(prompt.sourceCardId, cardId, cid)}
           />
@@ -486,14 +484,12 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
               <span className="text-[11px] text-text-muted">{t('CounterBanner.noCandidates')}</span>
             ) : (
               creatures.map((c) => (
-                <button
+                <PickerCardChip
                   key={c.id}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
                   onClick={() => props.onPickSigurdTriggerCreature(c.id)}
-                >
-                  {c.name}
-                </button>
+                />
               ))
             )}
             <button type="button" className={CHIP} onClick={props.onDismiss}>
@@ -517,14 +513,12 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-[11px] font-semibold text-text-muted">{t('CounterBanner.fromBattlefield')}</span>
               {boardTargets.map((c) => (
-                <button
+                <PickerCardChip
                   key={`bf-${c.id}`}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
                   onClick={() => props.onPickSatsukiReturn('battlefield', c.id)}
-                >
-                  {c.name}
-                </button>
+                />
               ))}
             </div>
           )}
@@ -532,14 +526,12 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-[11px] font-semibold text-text-muted">{t('CounterBanner.fromGraveyard')}</span>
               {graveTargets.map((c) => (
-                <button
+                <PickerCardChip
                   key={`gy-${c.id}`}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
                   onClick={() => props.onPickSatsukiReturn('graveyard', c.id)}
-                >
-                  {c.name}
-                </button>
+                />
               ))}
             </div>
           )}
@@ -583,6 +575,7 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
           <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleXavierPopulateRemove')}</div>
           <CounterChipList
             cards={candidates}
+            cardMetaByName={cardMetaByName}
             emptyLabel={t('CounterBanner.noCandidates')}
             onPick={(cardId, cid) => props.onPickXavierPopulateSource(prompt.sourceCardId, cardId, cid)}
           />
@@ -600,14 +593,12 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
               <span className="text-[11px] text-text-muted">{t('CounterBanner.noCandidates')}</span>
             ) : (
               creatures.map((c) => (
-                <button
+                <PickerCardChip
                   key={c.id}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
                   onClick={() => props.onPickXavierPopulateCopy(c.id)}
-                >
-                  {c.name}
-                </button>
+                />
               ))
             )}
           </div>
@@ -627,14 +618,12 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
               <span className="text-[11px] text-text-muted">{t('CounterBanner.noCandidates')}</span>
             ) : (
               creatures.map((c) => (
-                <button
+                <PickerCardChip
                   key={c.id}
-                  type="button"
-                  className={CHIP}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
                   onClick={() => props.onPickXavierProliferateSacrifice(prompt.sourceCardId, c.id)}
-                >
-                  {c.name}
-                </button>
+                />
               ))
             )}
           </div>
@@ -707,14 +696,14 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
               <span className="text-[11px] text-text-muted">{t('CounterBanner.noCandidates')}</span>
             ) : (
               candidates.map((c) => (
-                <button
+                <PickerCardChip
                   key={c.id}
-                  type="button"
-                  className={cx(CHIP, selectedIds.includes(c.id) && CHIP_ACTIVE)}
+                  card={c}
+                  cardMetaByName={cardMetaByName}
+                  active={selectedIds.includes(c.id)}
+                  label={`${c.name} (${formatCardCounters(c)})`}
                   onClick={() => toggleId(c.id)}
-                >
-                  {`${c.name} (${formatCardCounters(c)})`}
-                </button>
+                />
               ))
             )}
           </div>
@@ -752,14 +741,13 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
           <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleRipplesPhaseOut')}</div>
           <div className="flex flex-wrap items-center gap-1">
             {candidates.map((c) => (
-              <button
+              <PickerCardChip
                 key={c.id}
-                type="button"
-                className={cx(CHIP, selectedIds.includes(c.id) && CHIP_ACTIVE)}
+                card={c}
+                cardMetaByName={cardMetaByName}
+                active={selectedIds.includes(c.id)}
                 onClick={() => toggleId(c.id)}
-              >
-                {c.name}
-              </button>
+              />
             ))}
             <button
               type="button"

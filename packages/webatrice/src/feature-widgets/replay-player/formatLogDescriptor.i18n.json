@@ -42,6 +42,8 @@
       "annotation": "{actor} sets annotation of {card} to \"{value}\".",
       "clearAnnotation": "{actor} sets annotation of {card} to \"\".",
       "doesntUntap": "{actor} sets {card} to not untap normally.",
+      "damage": "{card} now has {value} damage.",
+      "clearDamage": "Damage on {card} is cleared.",
       "untaps": "{actor} sets {card} to untap normally."
     },
     "cardAttrChangedBulk": {
@@ -93,6 +95,12 @@
     },
     "resolveRefused": {
       "message": "{card} wasn't resolved: {reason}"
+    },
+    "lethalDamage": {
+      "message": "{card} has lethal damage."
+    },
+    "loyaltyZero": {
+      "message": "{card} has no loyalty left."
     },
     "resolveUndone": {
       "message": "{actor} undid the resolution of {card}."

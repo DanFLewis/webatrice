@@ -31,6 +31,11 @@ describe('cardLabel', () => {
     );
   });
 
+  it('reads out marked damage and flags it once lethal', () => {
+    expect(cardLabel(t, { name: 'Bears', pt: '2/3', damage: 2 })).toBe('Bears, power and toughness 2/3, 2 damage');
+    expect(cardLabel(t, { name: 'Bears', pt: '2/3', damage: 3 })).toBe('Bears, power and toughness 2/3, 3 damage, lethal damage');
+  });
+
   it('names a face-down card by its id, as the board does', () => {
     expect(cardLabel(t, { name: '', id: '12', faceDown: true, pt: '2/2' })).toBe('Face-down card #12, power and toughness 2/2');
   });

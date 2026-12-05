@@ -145,6 +145,7 @@ export function projectBattlefieldCard(
     tapped: card?.tapped ?? false,
     faceDown: card?.faceDown ?? false,
     pt: card?.pt || undefined,
+    damage: card?.damage || undefined,
     doesntUntap: card?.doesntUntap ?? false,
     color: card?.color || undefined,
     annotation: card?.annotation || undefined,

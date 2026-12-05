@@ -98,6 +98,25 @@ export function usePlayerCardCommands(playerId: number, isLocal: boolean): Playe
           );
         }
       },
+      setDamage: (items) => {
+        for (const { cardId, damage } of items) {
+          const previousDamage = tableCard(cardId)?.damage ?? 0;
+          if (previousDamage !== damage) {
+            patchCard(cardId, { damage });
+          }
+          game.setCardAttr(
+            gameId,
+            { zone: ZoneName.TABLE, cardId, attribute: CardAttribute.AttrDamage, attrValue: String(damage) },
+            undefined,
+            {
+              onError: (code) => {
+                console.warn(`setCardAttr(damage) rejected (${code}); rolling back cardId ${cardId} to ${previousDamage}`);
+                patchCard(cardId, { damage: previousDamage });
+              },
+            },
+          );
+        }
+      },
       clone: (source) => {
         game.createToken(gameId, {
           zone: ZoneName.TABLE,

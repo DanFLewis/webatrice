@@ -3,6 +3,7 @@ import { usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
+import { useCombat } from '../../../hooks/useCombat';
 import { COMMAND_ZONE } from '../../ui/GameBoardCell/useCommanderCommands';
 import type { BattlefieldCardOps } from '../../ui/PlayerBoard/useBattlefieldCardOps';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
@@ -13,6 +14,7 @@ import {
 } from '../../ui/SeatCard/landSearchRules';
 import { counterAbilitiesForCard, type CounterAbilityId } from '../../ui/SeatCard/counterRules';
 import { enchantressAbilitiesForCard, type EnchantressAbilityId } from '../../ui/SeatCard/enchantressRules';
+import { isLethalDamage } from '../../ui/SeatCard/damage';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 import { buildRelatedActionItems } from '../CardContextMenu/relatedCardActions';
@@ -62,6 +64,7 @@ export default function BattlefieldCardMenu() {
     tokenMetaByName,
   } = usePlayerSeatContext();
   const annotateTokens = usePreference('annotateTokens');
+  const combat = useCombat();
 
   if (!cardContextMenu) {
     return null;
@@ -150,6 +153,30 @@ export default function BattlefieldCardMenu() {
     }
   }
 
+  if (isSelf && card && !Number.isNaN(cardIdNum) && combat.canDeclare && combat.opponents.length > 0) {
+    const attack = combat.attackOf(cardIdNum);
+    abilityItems.push({
+      label: t('CombatBar.attack'),
+      submenu: combat.opponents.map((opponent) => ({
+        label: opponent.name,
+        checked: attack?.defenderPlayerId === opponent.id && attack.defenderCardId < 0,
+        onClick: () => {
+          combat.declare(cardIdNum, opponent.id);
+          closeSeatCardMenu();
+        },
+      })),
+    });
+    if (attack) {
+      abilityItems.push({
+        label: t('CombatBar.removeFromCombat'),
+        onClick: () => {
+          combat.remove(cardIdNum);
+          closeSeatCardMenu();
+        },
+      });
+    }
+  }
+
   const items = isSelf
     ? buildCardContextMenu({
       t,
@@ -163,6 +190,11 @@ export default function BattlefieldCardMenu() {
       onSkipUntapping: run((o) => o.toggleDoesntUntap()),
       onClone: run((o) => o.clone()),
       onSetAnnotation: run((o) => o.promptAnnotation()),
+      onSetDamage: run((o) => o.promptDamage()),
+      onClearDamage: run((o) => o.setDamage(0)),
+      onDestroy: run((o) => o.move({ zone: ZoneName.GRAVE })),
+      damage: card?.damage,
+      lethalDamage: card ? isLethalDamage(card.damage, card.pt || cardMetaByName.get(card.name)?.pt) : false,
       onMoveToTop: run((o) => o.move({ zone: ZoneName.DECK })),
       onMoveToBottom: run((o) => o.move({ zone: ZoneName.DECK, reversed: true })),
       onMoveToXCardsFromTop: run((o) => o.promptMoveXFromTop()),

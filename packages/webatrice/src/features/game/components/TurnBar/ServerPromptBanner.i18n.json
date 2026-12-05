@@ -1,0 +1,8 @@
+{
+  "ServerPromptBanner": {
+    "waiting": "Waiting for {player} to choose",
+    "waitingCard": "Waiting for {player} to choose for {card}",
+    "secondsLeft": "{count}s",
+    "cancel": "Cancel resolve"
+  }
+}

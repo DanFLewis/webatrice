@@ -12,6 +12,7 @@ import {
 } from '../SeatCard/enchantressRules';
 import { isEnchantmentCard, manaValueOf } from '../SeatCard/sagaEffects';
 import { GAME_FOCUS_RING } from '../focusRing';
+import { PickerCardChip } from './PickerCardChip';
 import type { PlayerCardViewModel } from './playerBoard.types';
 import type { EnchantressPrompt } from './useEnchantressPayoffs';
 import type { SeatCardMeta } from './useSeatCardMetadata';
@@ -93,14 +94,13 @@ function ReplenishBody({
           <span className="text-[11px] text-text-muted">{t('EnchantressBanner.noMatches')}</span>
         ) : (
           eligible.map((c) => (
-            <button
+            <PickerCardChip
               key={c.id}
-              type="button"
-              className={cx(CHIP, !excluded.has(c.id) && CHIP_ACTIVE)}
+              card={c}
+              cardMetaByName={cardMetaByName}
+              active={!excluded.has(c.id)}
               onClick={() => toggle(c.id)}
-            >
-              {c.name}
-            </button>
+            />
           ))
         )}
       </div>
@@ -174,14 +174,14 @@ function DanceBody({
           eligible.map((c) => {
             const mv = manaValueOf(cardMetaByName.get(c.name));
             return (
-              <button
+              <PickerCardChip
                 key={c.id}
-                type="button"
-                className={cx(CHIP, validSelected.includes(c.id) && CHIP_ACTIVE)}
+                card={c}
+                cardMetaByName={cardMetaByName}
+                active={validSelected.includes(c.id)}
+                label={`${c.name} (${mv})`}
                 onClick={() => toggle(c.id)}
-              >
-                {`${c.name} (${mv})`}
-              </button>
+              />
             );
           })
         )}
@@ -233,14 +233,13 @@ function EivorPickBody({
           <span className="text-[11px] text-text-muted">{t('EnchantressBanner.noMatches')}</span>
         ) : (
           sagas.map((c) => (
-            <button
+            <PickerCardChip
               key={`s-${c.id}`}
-              type="button"
-              className={cx(CHIP, sagaId === c.id && CHIP_ACTIVE)}
+              card={c}
+              cardMetaByName={cardMetaByName}
+              active={sagaId === c.id}
               onClick={() => setSagaId((cur) => (cur === c.id ? null : c.id))}
-            >
-              {c.name}
-            </button>
+            />
           ))
         )}
       </div>
@@ -250,14 +249,13 @@ function EivorPickBody({
           <span className="text-[11px] text-text-muted">{t('EnchantressBanner.noMatches')}</span>
         ) : (
           lands.map((c) => (
-            <button
+            <PickerCardChip
               key={`l-${c.id}`}
-              type="button"
-              className={cx(CHIP, landId === c.id && CHIP_ACTIVE)}
+              card={c}
+              cardMetaByName={cardMetaByName}
+              active={landId === c.id}
               onClick={() => setLandId((cur) => (cur === c.id ? null : c.id))}
-            >
-              {c.name}
-            </button>
+            />
           ))
         )}
       </div>
@@ -368,9 +366,14 @@ export default function EnchantressPayoffBanner(props: EnchantressPayoffBannerPr
                       <span className="text-[11px] text-text-secondary">
                         {t('EnchantressBanner.tomFound', { saga: hit.card.name, pos: hit.index + 1 })}
                       </span>
-                      <button type="button" className={PRIMARY_BTN} onClick={props.onExecuteTomCascade}>
-                        {t('EnchantressBanner.tomPutIntoPlay', { saga: hit.card.name })}
-                      </button>
+                      <PickerCardChip
+                        card={hit.card}
+                        cardMetaByName={cardMetaByName}
+                        showLandMana={false}
+                        label={t('EnchantressBanner.tomPutIntoPlay', { saga: hit.card.name })}
+                        className="border-accent bg-accent text-text-on-accent hover:bg-accent-hover"
+                        onClick={props.onExecuteTomCascade}
+                      />
                     </div>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2">
@@ -462,14 +465,12 @@ export default function EnchantressPayoffBanner(props: EnchantressPayoffBannerPr
                       <span className="text-[11px] text-text-muted">{t('EnchantressBanner.noMatches')}</span>
                     ) : (
                       milledEnchs.map((c) => (
-                        <button
+                        <PickerCardChip
                           key={c.id}
-                          type="button"
-                          className={CHIP}
+                          card={c}
+                          cardMetaByName={cardMetaByName}
                           onClick={() => props.onConfirmTerraPick(c.id)}
-                        >
-                          {c.name}
-                        </button>
+                        />
                       ))
                     )}
                     <button type="button" className={CHIP} onClick={() => props.onConfirmTerraPick(null)}>

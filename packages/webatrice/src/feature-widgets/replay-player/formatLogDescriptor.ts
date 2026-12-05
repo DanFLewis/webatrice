@@ -147,6 +147,12 @@ function renderCardAttrChanged(params: LogParamsByKind['cardAttrChanged'], conte
       return params.value === '1'
         ? line('GameLog.cardAttrChanged.doesntUntap', { actor: p(actor), card: cardSeg })
         : line('GameLog.cardAttrChanged.untaps', { actor: p(actor), card: cardSeg });
+    case CardAttribute.AttrDamage: {
+      const damage = Number.parseInt(params.value, 10);
+      return damage > 0
+        ? line('GameLog.cardAttrChanged.damage', { card: cardSeg, value: n(damage) })
+        : line('GameLog.cardAttrChanged.clearDamage', { card: cardSeg });
+    }
     default:
       return null;
   }
@@ -267,6 +273,14 @@ function renderCardPartiallyResolved(
 function renderResolveRefused(params: LogParamsByKind['resolveRefused'], context: LogContext): FormattedLog | null {
   const { line, c } = context;
   return line('GameLog.resolveRefused.message', { card: c(params.cardName), reason: params.reason });
+}
+
+function renderLethalDamage(params: LogParamsByKind['lethalDamage'], context: LogContext): FormattedLog | null {
+  return context.line('GameLog.lethalDamage.message', { card: context.c(params.cardName) });
+}
+
+function renderLoyaltyZero(params: LogParamsByKind['loyaltyZero'], context: LogContext): FormattedLog | null {
+  return context.line('GameLog.loyaltyZero.message', { card: context.c(params.cardName) });
 }
 
 function renderResolveUndone(params: LogParamsByKind['resolveUndone'], context: LogContext): FormattedLog | null {
@@ -571,6 +585,8 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'resolveRefused': return renderResolveRefused(entry.params, context)!;
     case 'triggerOffered': return renderTriggerOffered(entry.params, context)!;
     case 'resolveUndone': return renderResolveUndone(entry.params, context)!;
+    case 'lethalDamage': return renderLethalDamage(entry.params, context)!;
+    case 'loyaltyZero': return renderLoyaltyZero(entry.params, context)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params, context)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params, context)!;
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params, context)!;

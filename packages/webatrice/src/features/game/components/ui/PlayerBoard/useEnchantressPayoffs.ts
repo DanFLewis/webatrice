@@ -420,9 +420,19 @@ export function useEnchantressPayoffs({
   const activateReanimationSpell = useCallback((stackCard: PlayerCardViewModel) => {
     const kind = reanimationSpellKindForCard(stackCard.name);
     if (kind === 'replenish' || kind === 'resurgent_belief') {
-      setPromptQueue((prev) => [...prev, { kind: 'replenish', stackCardId: stackCard.id, spellName: stackCard.name }]);
+      setPromptQueue((prev) => {
+        if (prev.some((p) => p.kind === 'replenish' && p.stackCardId === stackCard.id)) {
+          return prev;
+        }
+        return [...prev, { kind: 'replenish', stackCardId: stackCard.id, spellName: stackCard.name }];
+      });
     } else if (kind === 'dance_of_the_manse') {
-      setPromptQueue((prev) => [...prev, { kind: 'dance_of_the_manse', stackCardId: stackCard.id }]);
+      setPromptQueue((prev) => {
+        if (prev.some((p) => p.kind === 'dance_of_the_manse' && p.stackCardId === stackCard.id)) {
+          return prev;
+        }
+        return [...prev, { kind: 'dance_of_the_manse', stackCardId: stackCard.id }];
+      });
     }
   }, []);
 

@@ -7,6 +7,7 @@ import { cx } from '@app/utils';
 import { toRomanNumeral } from '../SeatCard/sagaRules';
 import { matchesBattlefieldFilter, matchesGraveyardFilter } from '../SeatCard/sagaEffects';
 import { GAME_FOCUS_RING } from '../focusRing';
+import { PickerCardChip } from './PickerCardChip';
 import type { BattlefieldCardViewModel, PlayerCardViewModel } from './playerBoard.types';
 import type { SeatCardMeta } from './useSeatCardMetadata';
 import type { SagaChapterNotice, SagaInteraction, SagaReadAheadPrompt } from './useSagaLifecycle';
@@ -113,14 +114,13 @@ function SagaInteractionPanel({
             <span className="text-[11px] text-text-muted">{t('SagaBanner.noMatches')}</span>
           ) : (
             handCards.map((c) => (
-              <button
+              <PickerCardChip
                 key={c.id}
-                type="button"
-                className={CHIP_BTN}
+                card={c}
+                cardMetaByName={cardMetaByName}
+                className="max-w-[180px]"
                 onClick={() => onPickHandCard?.(notice.cardId, c.id)}
-              >
-                {c.name}
-              </button>
+              />
             ))
           )}
           {(interaction.optional || handCards.length === 0) && (
@@ -151,14 +151,13 @@ function SagaInteractionPanel({
             <span className="text-[11px] text-text-muted">{t('SagaBanner.noMatches')}</span>
           ) : (
             candidates.map((c) => (
-              <button
+              <PickerCardChip
                 key={c.id}
-                type="button"
-                className={CHIP_BTN}
+                card={c}
+                cardMetaByName={cardMetaByName}
+                className="max-w-[180px]"
                 onClick={() => onPickGraveyardCard?.(notice.cardId, c.id)}
-              >
-                {c.name}
-              </button>
+              />
             ))
           )}
           <button type="button" className={CHIP_BTN} onClick={() => onSkipInteraction?.(notice.cardId)}>
@@ -180,14 +179,14 @@ function SagaInteractionPanel({
             <span className="text-[11px] text-text-muted">{t('SagaBanner.noMatches')}</span>
           ) : (
             graveyardCards.map((c) => (
-              <button
+              <PickerCardChip
                 key={c.id}
-                type="button"
-                className={cx(CHIP_BTN, selectedIds.includes(c.id) && CHIP_SELECTED)}
+                card={c}
+                cardMetaByName={cardMetaByName}
+                active={selectedIds.includes(c.id)}
+                className="max-w-[180px]"
                 onClick={() => toggleId(c.id)}
-              >
-                {c.name}
-              </button>
+              />
             ))
           )}
           <button
@@ -227,10 +226,12 @@ function SagaInteractionPanel({
             <span className="text-[11px] text-text-muted">{t('SagaBanner.noMatches')}</span>
           ) : (
             candidates.map((c) => (
-              <button
+              <PickerCardChip
                 key={c.id}
-                type="button"
-                className={cx(CHIP_BTN, isMulti && selectedIds.includes(c.id) && CHIP_SELECTED)}
+                card={c}
+                cardMetaByName={cardMetaByName}
+                active={isMulti && selectedIds.includes(c.id)}
+                className="max-w-[180px]"
                 onClick={() => {
                   if (isMulti) {
                     toggleId(c.id, interaction.maxTargets);
@@ -238,9 +239,7 @@ function SagaInteractionPanel({
                     onPickBattlefieldCards?.(notice.cardId, [c.id]);
                   }
                 }}
-              >
-                {c.name}
-              </button>
+              />
             ))
           )}
           {isMulti && candidates.length > 0 && (

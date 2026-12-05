@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ZoneName, type ZoneNameValue } from '@cockatrice/sockatrice';
 import { useMenuShortcut } from '@app/feature-widgets/shortcuts';
 import { useBoardAnimations, usePreference } from '@app/hooks';
@@ -14,6 +14,7 @@ import { useBattlefieldMenuItems } from '../../battlefield/Battlefield/useBattle
 import type { ContextMenuItem } from '../../context-menus/ContextMenu/ContextMenu';
 import { buildRelatedViewItems } from '../../context-menus/CardContextMenu/relatedCardActions';
 import { useCardPreviewActions } from '../CardPreviewContext';
+import { useClientStackResolver } from '../ClientStackResolverContext';
 import {
   STACK_MIN_CARD_VISIBLE_PX,
   VERTICAL_PILE_X_SPACE_PX,
@@ -49,6 +50,10 @@ import { resolveCardTableRow } from '../../battlefield/Battlefield/cardPlacement
 import { useSharedStackActive } from '../SharedStack/SharedStackContext';
 import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
+import { counterSpellKindForCard } from '../SeatCard/counterRules';
+import { reanimationSpellKindForCard } from '../SeatCard/enchantressRules';
+import { interactionSpellKindForCard } from '../SeatCard/interactionSpells';
+import { resolveLandRampSpellSpec } from '../SeatCard/landSearchRules';
 import { useLandTapMana } from './useLandTapMana';
 import { useSagaLifecycle } from './useSagaLifecycle';
 import { useLandSearch } from './useLandSearch';
@@ -403,6 +408,32 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     },
     [onLandTapCards, counterManipulation, enchantressPayoffs],
   );
+  const { registerResolver } = useClientStackResolver();
+  useEffect(() => {
+    if (!isSelf) {
+      return undefined;
+    }
+    return registerResolver((card, meta) => {
+      const effectiveMeta = meta ?? cardMetaByName.get(card.name);
+      if (resolveLandRampSpellSpec(card.name, effectiveMeta)) {
+        landSearch.startRampFromStack(card, true);
+        return true;
+      }
+      if (counterSpellKindForCard(card.name)) {
+        counterManipulation.activateCounterSpell(card);
+        return true;
+      }
+      if (reanimationSpellKindForCard(card.name)) {
+        enchantressPayoffs.activateReanimationSpell(card);
+        return true;
+      }
+      if (interactionSpellKindForCard(card.name)) {
+        interactionSpells.activateInteractionSpell(card);
+        return true;
+      }
+      return false;
+    });
+  }, [isSelf, registerResolver, cardMetaByName, landSearch, counterManipulation, enchantressPayoffs, interactionSpells]);
   const battlefieldTarget = (card: { id: string; ownerPlayerId?: number }): ArrowTarget => {
     const onTable = zones.battlefield.cards.find((c) => c.id === card.id);
     return {
