@@ -177,10 +177,10 @@ export default function PayCostDialog({
               onChange={(e) => onKickerChange?.({ ...choice, altCost: e.target.checked })}
             />
             {t('PayCostDialog.altCost')}
-            {kickerOptions?.altCostLabel && (
-              <span data-testid="pay-cost-alt-label" className="text-text-muted">{kickerOptions.altCostLabel}</span>
-            )}
           </label>
+        )}
+        {showAltCost && kickerOptions?.altCostLabel && (
+          <p data-testid="pay-cost-alt-label" className="mt-1 text-xs text-text-muted">{kickerOptions.altCostLabel}</p>
         )}
         {showAltCost && altCostRefused && (
           <p role="status" data-testid="pay-cost-alt-refused" className="mt-1 text-xs text-text-muted">
