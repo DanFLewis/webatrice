@@ -186,7 +186,6 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...combatBarText,
         ...serverPromptDialogText,
         ...serverPromptBannerText,
-        Common: { action: { cancel: 'Cancel' } },
         ...reconnectBannerText,
         ...lethalAlertBannerText,
         ...handSizeBannerText,
