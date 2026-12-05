@@ -56,7 +56,7 @@ export { promptResponse } from './promptResponse';
 export { setDesignation } from './setDesignation';
 export { mulligan } from './mulligan';
 export { rollDie } from './rollDie';
-export { tapForMana, type TapForManaResult } from './tapForMana';
+export { tapForMana, type TapForManaOption, type TapForManaResult } from './tapForMana';
 export { payCost, type PayCostResult, type PayCostPlan, type PayCostParams } from './payCost';
 export { activateAbility, type ActivateAbilityResult, type ActivateAbilityParams } from './activateAbility';
 export { undoMana } from './undoMana';

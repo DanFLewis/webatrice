@@ -6,7 +6,7 @@ import { ManaPipCircle } from '../SeatCard/ManaIndicator';
 import type { ManaColorCode, ManaCostPip } from '../SeatCard/manaIndicators';
 import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { GAME_FOCUS_RING } from '../focusRing';
-import type { ManaChoiceRequest } from './useLandTapMana';
+import type { ManaChoiceOptionDetail, ManaChoiceRequest } from './useLandTapMana';
 
 function toPip(color: ManaColorCode): ManaCostPip {
   return color === 'C' ? { kind: 'colorless' } : { kind: 'color', color };
@@ -21,6 +21,38 @@ function manaColorLabel(t: TFunction, color: ManaColorCode): string {
     case 'G': return t('PlayerInfoPanel.mana.G');
     case 'C': return t('PlayerInfoPanel.mana.C');
   }
+}
+
+function optionSecondaryEffects(
+  t: TFunction,
+  color: ManaColorCode,
+  detail: ManaChoiceOptionDetail | undefined,
+  sideEffect: ManaChoiceRequest['sideEffect'],
+): string[] {
+  const effects: string[] = [];
+  if (detail) {
+    if (detail.selfDamage && detail.selfDamage > 0) {
+      effects.push(t('ManaChoiceDialog.dealsDamage', { amount: detail.selfDamage }));
+    }
+    if (detail.lifeCost && detail.lifeCost > 0) {
+      effects.push(t('ManaChoiceDialog.payLife', { amount: detail.lifeCost }));
+    }
+    if (detail.triggerDamage && detail.triggerDamage > 0) {
+      effects.push(t('ManaChoiceDialog.triggersDamage', { amount: detail.triggerDamage }));
+    }
+    if (detail.sacrificesSelf) {
+      effects.push(t('ManaChoiceDialog.sacrificesSelf'));
+    }
+    return effects;
+  }
+  if (sideEffect?.lifeLossAmount && sideEffect.lifeLossAmount > 0) {
+    if (sideEffect.lifeLossOn === 'any') {
+      effects.push(t('ManaChoiceDialog.triggersDamage', { amount: sideEffect.lifeLossAmount }));
+    } else if (sideEffect.lifeLossOn === 'colored' && color !== 'C') {
+      effects.push(t('ManaChoiceDialog.dealsDamage', { amount: sideEffect.lifeLossAmount }));
+    }
+  }
+  return effects;
 }
 
 export interface ManaChoiceDialogProps {
@@ -114,19 +146,23 @@ export default function ManaChoiceDialog({
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+        <div className="mt-4 flex flex-wrap items-stretch justify-center gap-2.5">
           {choice.options.map((color, idx) => {
             const label = manaColorLabel(t, color);
+            const detail = choice.optionDetails?.find((d) => d.color === color);
+            const effects = optionSecondaryEffects(t, color, detail, choice.sideEffect);
             return (
               <button
                 key={color}
                 ref={idx === 0 ? firstBtnRef : undefined}
                 type="button"
                 aria-label={label}
+                title={effects.length > 0 ? `${label} — ${effects.join(', ')}` : undefined}
                 onClick={() => onChoose(color)}
                 className={
                   'flex flex-col items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-base '
-                  + 'px-3 py-2.5 min-w-[66px] board-motion transition-colors hover:border-accent hover:bg-bg-elevated '
+                  + 'px-3 py-2.5 min-w-[66px] max-w-[112px] board-motion transition-colors '
+                  + 'hover:border-accent hover:bg-bg-elevated '
                   + GAME_FOCUS_RING
                 }
               >
@@ -135,6 +171,18 @@ export default function ManaChoiceDialog({
                 <kbd className="rounded bg-bg-sunken px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
                   {color}
                 </kbd>
+                {effects.length > 0 && (
+                  <span
+                    className={
+                      'mt-0.5 flex flex-col items-center gap-0.5 text-center '
+                      + 'text-[10px] font-medium leading-tight text-status-warning'
+                    }
+                  >
+                    {effects.map((effect) => (
+                      <span key={effect}>{effect}</span>
+                    ))}
+                  </span>
+                )}
               </button>
             );
           })}

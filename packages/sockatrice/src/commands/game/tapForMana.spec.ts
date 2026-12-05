@@ -8,6 +8,7 @@ import {
   Command_UndoMana_ext,
   Response_ResponseCode,
   Response_TapForMana_ext,
+  Response_TapForMana_OptionSchema,
   Response_TapForManaSchema,
   ResponseSchema,
 } from '../../generated';
@@ -69,6 +70,34 @@ describe('tapForMana', () => {
       needsChoice: true, options: ['W', 'U'], amount: 1, abilityIndex: 0,
     }));
     expect(results).toEqual([{ status: 'needsChoice', abilityIndex: 0, options: ['W', 'U'], amount: 1 }]);
+  });
+
+  it('includes per-option detailedOptions with secondary effects when provided by the server', () => {
+    const results = tapAndCapture({ cardId: 3, abilityIndex: -1 });
+    getLastSendOpts().onSuccess(create(Response_TapForManaSchema, {
+      needsChoice: true,
+      options: ['C', 'U', 'R'],
+      amount: 1,
+      abilityIndex: 0,
+      detailedOptions: [
+        create(Response_TapForMana_OptionSchema, { abilityIndex: 0, mana: 'C', amount: 1 }),
+        create(Response_TapForMana_OptionSchema, { abilityIndex: 1, mana: 'U', amount: 1, selfDamage: 1 }),
+        create(Response_TapForMana_OptionSchema, {
+          abilityIndex: 1, mana: 'R', amount: 1, selfDamage: 1, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0,
+        }),
+      ],
+    }));
+    expect(results).toEqual([{
+      status: 'needsChoice',
+      abilityIndex: 0,
+      options: ['C', 'U', 'R'],
+      amount: 1,
+      detailedOptions: [
+        { abilityIndex: 0, mana: 'C', amount: 1, selfDamage: 0, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0 },
+        { abilityIndex: 1, mana: 'U', amount: 1, selfDamage: 1, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0 },
+        { abilityIndex: 1, mana: 'R', amount: 1, selfDamage: 1, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0 },
+      ],
+    }]);
   });
 
   it('reports a FunctionNotAllowed refusal as unsupported, with the reason', () => {
