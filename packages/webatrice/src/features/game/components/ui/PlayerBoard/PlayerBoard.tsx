@@ -18,6 +18,7 @@ import { SeatDragGhost } from '../SeatDragContext';
 import StackColumn from '../StackColumn/StackColumn';
 import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
+import ManaChoiceDialog from './ManaChoiceDialog';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
 import { usePlayerSeat, type PlayerSeatProps } from './usePlayerSeat';
@@ -29,13 +30,18 @@ function PlayerBoard(props: PlayerSeatProps) {
   const trayHost = useBoardTrayHost();
   const {
     DRAW_ANIMATION_MS,
+    activeManaChoice,
     boxRef,
+    chooseManaColor,
+    dismissAllManaChoices,
+    dismissManaChoice,
     flights,
     handPlacement,
     isActive,
     marquee,
     name,
     onPointerDownBox,
+    pendingManaChoiceCount,
     playerId,
     seatDrag,
     seatGrid,
@@ -126,6 +132,16 @@ function PlayerBoard(props: PlayerSeatProps) {
         <HandCardMenu />
 
         <StackCardMenu />
+
+        {activeManaChoice && (
+          <ManaChoiceDialog
+            choice={activeManaChoice}
+            remainingCount={pendingManaChoiceCount}
+            onChoose={chooseManaColor}
+            onDismiss={dismissManaChoice}
+            onDismissAll={dismissAllManaChoices}
+          />
+        )}
 
         {/* Drag ghost — a floating copy of the dragged card(s) tracking the
           pointer. Group drags stack the cards with a small diagonal offset
