@@ -5070,6 +5070,10 @@
       "label": "Battlefield flash on damage"
     }
   },
+  "AppUpdateNotice": {
+    "message": "A new version of Webatrice is available.",
+    "reload": "Reload"
+  },
   "BrowserFeature": {
     "syntax": "Modern JavaScript, used by the whole client",
     "esModules": "JavaScript modules, used to load the client",

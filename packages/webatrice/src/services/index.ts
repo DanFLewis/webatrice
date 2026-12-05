@@ -10,6 +10,7 @@ export * from './PublicServersService';
 export * from './replay';
 export * from './notifications';
 export * from './scryfall';
+export { applyAppUpdate, clearAppCaches, clearImageCache, getAppUpdateAvailable, subscribeAppUpdate } from './serviceWorker/register';
 export * from './sound';
 export * from './storage';
 export * from './theme';

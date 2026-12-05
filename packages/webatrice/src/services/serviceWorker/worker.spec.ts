@@ -139,11 +139,14 @@ it('fetches fresh HTML on navigation and falls back to the canonical index offli
   expect(await (await get('/Webatrice/', { mode: 'navigate' }))?.text()).toBe('fresh');
 });
 
-it('serves a cached locale immediately and refreshes it, preserving it when offline', async () => {
+it('fetches fresh unhashed public files with no-cache and falls back to cache when offline or on errors', async () => {
   await cache().put('/Webatrice/locales/en.json', new Response('cached'));
-  expect(await (await get('/Webatrice/locales/en.json'))?.text()).toBe('cached');
+  expect(await (await get('/Webatrice/locales/en.json'))?.text()).toBe('fresh');
+  expect(network.mock.calls[0][1]).toEqual({ cache: 'no-cache' });
   expect(await (await cache().match('/Webatrice/locales/en.json'))?.text()).toBe('fresh');
   network.mockRejectedValueOnce(new Error('offline'));
+  expect(await (await get('/Webatrice/locales/en.json'))?.text()).toBe('fresh');
+  network.mockResolvedValueOnce(new Response('unavailable', { status: 503 }));
   expect(await (await get('/Webatrice/locales/en.json'))?.text()).toBe('fresh');
 });
 
@@ -261,13 +264,23 @@ it('counts persisted entries once after restart, then scans every 50 writes belo
   expect(stores.get(imageCacheName)?.size).toBe(51);
 });
 
-it('bypasses APIs and disabled workers, including after a kill switch message', async () => {
+it('bypasses APIs and disabled workers, preserving cached card images unless explicitly cleared', async () => {
   expect(await get('https://api.scryfall.com/cards/random')).toBeUndefined();
   expect(await get('/Webatrice/?sw-disable', { mode: 'navigate' })).toBeUndefined();
   await cache().put('/Webatrice/assets/app-12345678.js', new Response('cached'));
   await cache(imageCacheName).put('https://cards.scryfall.io/0.jpg', imageResponse());
   await dispatch('message', { data: 'DISABLE', ports: [] });
-  expect([...stores.keys()]).toEqual([]);
+  expect([...stores.keys()]).toEqual([imageCacheName]);
   expect(await get('/Webatrice/assets/app-12345678.js')).toBeUndefined();
   expect(network).not.toHaveBeenCalled();
+
+  await dispatch('message', { data: 'CLEAR_IMAGE_CACHE', ports: [] });
+  expect([...stores.keys()]).toEqual([]);
+});
+
+it('clears cached card images on DISABLE only when clearImages is true', async () => {
+  await cache().put('/Webatrice/assets/app-12345678.js', new Response('cached'));
+  await cache(imageCacheName).put('https://cards.scryfall.io/0.jpg', imageResponse());
+  await dispatch('message', { data: { type: 'DISABLE', clearImages: true }, ports: [] });
+  expect([...stores.keys()]).toEqual([]);
 });
