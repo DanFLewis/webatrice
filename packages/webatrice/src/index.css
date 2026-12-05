@@ -95,3 +95,11 @@ a {
 .disabled-link {
   pointer-events: none;
 }
+
+/* Valid-target highlight (WEB-TARGETS): set only while aiming or hovering a stack item. */
+.valid-target-outline,
+[data-valid-target] {
+  outline: 2px solid rgb(var(--accent-primary) / 0.9);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
