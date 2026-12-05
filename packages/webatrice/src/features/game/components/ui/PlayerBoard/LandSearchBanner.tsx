@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Compass, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '@app/utils';
@@ -10,6 +9,7 @@ import {
   type LandSearchSpec,
 } from '../SeatCard/landSearchRules';
 import { isCreatureCard, isLegendaryCard } from '../SeatCard/sagaEffects';
+import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { PickerCardChip } from './PickerCardChip';
 import type { BattlefieldCardViewModel, PlayerCardViewModel } from './playerBoard.types';
@@ -212,23 +212,26 @@ export default function LandSearchBanner({
   onDismiss,
 }: LandSearchBannerProps) {
   const { t } = useTranslation();
+  const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
 
   if (!prompt) {
     return null;
   }
 
-  return createPortal(
-    <div
+  return (
+    <FloatingPromptItem
+      order={15}
       role="status"
-      aria-live="polite"
-      aria-label={t('LandSearchBanner.label')}
-      className="pointer-events-none fixed left-1/2 top-16 z-[286] flex max-w-[92vw] -translate-x-1/2 flex-col items-center"
+      ariaLabel={t('LandSearchBanner.label')}
+      fallbackClassName="pointer-events-none fixed left-1/2 top-16 z-[286] flex max-w-[92vw] -translate-x-1/2 flex-col items-center"
     >
       <div
         data-testid="land-search-banner"
+        onPointerDown={onDragHandlePointerDown}
         className={cx(
           'pointer-events-auto flex max-w-[600px] items-start gap-2.5 rounded-ui-md border border-accent/80',
           'bg-bg-surface/95 px-3 py-2 shadow-glow backdrop-blur-sm',
+          onDragHandlePointerDown && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
         )}
       >
         {prompt.kind === 'plaza_protect' ? (
@@ -336,7 +339,6 @@ export default function LandSearchBanner({
           ×
         </button>
       </div>
-    </div>,
-    document.body,
+    </FloatingPromptItem>
   );
 }
