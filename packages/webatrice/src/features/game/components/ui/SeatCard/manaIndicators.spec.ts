@@ -9,6 +9,7 @@ import {
   resolveLandMana,
   resolveLandTapOptions,
   resolveTapManaProduction,
+  stripReminderAndQuotedText,
   type LandManaContext,
 } from './manaIndicators';
 
@@ -47,6 +48,44 @@ describe('parseManaCostPips', () => {
     ]);
 
     expect(parseManaCostPips('{1}{R} // {1}{U}')).toEqual([
+      { kind: 'generic', label: '1' },
+      { kind: 'color', color: 'R' },
+      { kind: 'divider' },
+      { kind: 'generic', label: '1' },
+      { kind: 'color', color: 'U' },
+    ]);
+  });
+
+  it('parses unbraced and mixed Cockatrice XML mana cost strings', () => {
+    expect(parseManaCostPips('3RG')).toEqual([
+      { kind: 'generic', label: '3' },
+      { kind: 'color', color: 'R' },
+      { kind: 'color', color: 'G' },
+    ]);
+
+    expect(parseManaCostPips('10GG')).toEqual([
+      { kind: 'generic', label: '10' },
+      { kind: 'color', color: 'G' },
+      { kind: 'color', color: 'G' },
+    ]);
+
+    expect(parseManaCostPips('U')).toEqual([{ kind: 'color', color: 'U' }]);
+
+    expect(parseManaCostPips('XRR')).toEqual([
+      { kind: 'generic', label: 'X' },
+      { kind: 'color', color: 'R' },
+      { kind: 'color', color: 'R' },
+    ]);
+
+    expect(parseManaCostPips('1{G/U}2(2/W)B/G/P')).toEqual([
+      { kind: 'generic', label: '1' },
+      { kind: 'hybrid', colors: ['G', 'U'] },
+      { kind: 'generic', label: '2' },
+      { kind: 'hybrid', colors: ['C', 'W'], generic: '2' },
+      { kind: 'phyrexian', colors: ['B', 'G'] },
+    ]);
+
+    expect(parseManaCostPips('1R // 1U')).toEqual([
       { kind: 'generic', label: '1' },
       { kind: 'color', color: 'R' },
       { kind: 'divider' },
@@ -581,5 +620,28 @@ describe('mana rocks, mana dorks, and multi-mana lands', () => {
       options: ['U', 'G'],
       amount: 1,
     });
+  });
+});
+
+describe('reminder text and quoted abilities are not own mana abilities', () => {
+  const text = [
+    'When this enters, create a Treasure token.',
+    ' (It is an artifact with "{T}, Sacrifice this artifact: Add one mana of any color.")',
+    '\nCreatures you control have "{T}: Add {R} or {G}."',
+  ].join('');
+  it('strips parenthesized and quoted text', () => {
+    const out = stripReminderAndQuotedText(text);
+    expect(out).not.toMatch(/Add/);
+    expect(stripReminderAndQuotedText('{T}: Add {G}. (Reminder.)')).toBe('{T}: Add {G}. ');
+  });
+  it('does not make a permanent with such text tap for mana', () => {
+    const aerid: SeatCardMeta = { typeLine: 'Legendary Creature', text };
+    const ctx = makeCtx([['Aerid', aerid]]);
+    expect(resolveTapManaProduction({ name: 'Aerid' }, aerid, ctx)).toBeNull();
+  });
+  it('still reads a real tap ability beside reminder text', () => {
+    const rock: SeatCardMeta = { typeLine: 'Artifact', text: '{T}: Add {C}{C}. (Two colorless.)' };
+    const ctx = makeCtx([['Rock', rock]]);
+    expect(resolveTapManaProduction({ name: 'Rock' }, rock, ctx)?.options).toEqual(['C']);
   });
 });

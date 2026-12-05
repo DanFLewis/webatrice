@@ -11,7 +11,7 @@ export interface StackSummaryItem {
   playerName: string | undefined;
   /** Original owner's display name when the spell on the stack is owned by another player. */
   originalOwnerName?: string;
-  card: { name: string; scryfallId: string; annotation?: string; destroyOnZoneChange?: boolean };
+  card: { name: string; scryfallId: string; annotation?: string; destroyOnZoneChange?: boolean; activeFace?: string };
 }
 
 interface StackSeat {
@@ -59,6 +59,7 @@ export function summarizeStack(
           scryfallId: card?.providerId ?? '',
           annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
           ...(card?.destroyOnZoneChange ? { destroyOnZoneChange: true } : {}),
+          ...(card?.activeFace && !card.faceDown ? { activeFace: card.activeFace } : {}),
         },
       };
       byKey.set(key, item);

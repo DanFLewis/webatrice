@@ -12,14 +12,18 @@ import {
   counterSpellKindForCard,
   counterValueOf,
   goldberryPullableCounterIds,
+  hasPlusOneCounter,
   isCounterCreature,
   isCounterSaga,
+  opponentControlsMoreLands,
   type CounterAbilityId,
 } from '../SeatCard/counterRules';
+import type { LandSearchSpec } from '../SeatCard/landSearchRules';
 import { LORE_COUNTER_ID, loreCounterValue } from '../SeatCard/sagaRules';
 import { isClientRuleCard } from '../SeatCard/clientCardRules';
 import type {
   BattlefieldCardViewModel,
+  OpponentBoardCardRef,
   PlayerCardCommands,
   PlayerCardViewModel,
   PlayerCounterCommands,
@@ -62,6 +66,7 @@ export interface UseCounterManipulationArgs {
   hydrated: boolean;
   playerId: number;
   battlefieldCards: readonly BattlefieldCardViewModel[];
+  opponentBattlefieldCards?: readonly OpponentBoardCardRef[];
   stackCards?: readonly PlayerCardViewModel[];
   graveyardCards?: readonly PlayerCardViewModel[];
   manaCounters?: PlayerCounterViewModel['mana'];
@@ -70,18 +75,21 @@ export interface UseCounterManipulationArgs {
   counterCommands: PlayerCounterCommands;
   zoneCommands: PlayerZoneCommands;
   cardCommands: PlayerCardCommands;
+  onStartLandSearch?: (spec: LandSearchSpec) => void;
   openZoneView?: (view: { playerId: number; zoneName: string; numberCards?: number }) => void;
   startArrow?: (sourceCardId: number, sourceCardName: string) => void;
   onSay?: (message: string) => void;
 }
 
 const EMPTY_LIST: readonly PlayerCardViewModel[] = [];
+const EMPTY_OPPONENT_CARDS: readonly OpponentBoardCardRef[] = [];
 
 export function useCounterManipulation({
   isSelf,
   hydrated,
   playerId,
   battlefieldCards,
+  opponentBattlefieldCards = EMPTY_OPPONENT_CARDS,
   stackCards = EMPTY_LIST,
   graveyardCards = EMPTY_LIST,
   manaCounters,
@@ -90,6 +98,7 @@ export function useCounterManipulation({
   counterCommands,
   zoneCommands,
   cardCommands,
+  onStartLandSearch,
   openZoneView,
   startArrow,
   onSay,
@@ -185,7 +194,7 @@ export function useCounterManipulation({
       if (
         !c.faceDown
         && isClientRuleCard(c.name, 'scholar_search', 'scholar of new horizons')
-        && counterValueOf(c, PLUS_ONE_COUNTER_ID) === 0
+        && !hasPlusOneCounter(c)
       ) {
         const numericId = Number(c.id);
         if (Number.isFinite(numericId)) {
@@ -280,10 +289,14 @@ export function useCounterManipulation({
       if (!Number.isFinite(numericId) || delta === 0) {
         return;
       }
-      const nextVal = Math.max(0, counterValueOf(card, counterId) + delta);
-      const actualDelta = nextVal - counterValueOf(card, counterId);
+      const existing = card.counters?.find((c) => c.id === counterId);
+      const currentVal = existing?.value ?? 0;
+      const nextVal = Math.max(0, currentVal + delta);
+      const actualDelta = nextVal - currentVal;
       counterCommands.setCardCounters([{ cardId: numericId, counterId, value: nextVal }]);
-      if (counterId === PLUS_ONE_COUNTER_ID && actualDelta !== 0) {
+      // Only adjust P/T client-side for unnamed legacy slot-1 counters; server-named +1/+1
+      // counters (e.g. canonical id 100) are recomputed by the server's Layer 7c static engine.
+      if (counterId === PLUS_ONE_COUNTER_ID && !existing?.counterType && actualDelta !== 0) {
         const meta = cardMetaByName.get(card.name);
         if (isCounterCreature(card, meta)) {
           cardCommands.setPT([
@@ -385,10 +398,9 @@ export function useCounterManipulation({
           }
           continue;
         }
-        const lower = card.name.toLowerCase();
-        if (lower === 'goldberry, river-daughter') {
+        if (isClientRuleCard(card.name, 'goldberry_choose', 'goldberry, river-daughter')) {
           enqueuePrompt({ kind: 'goldberry_choose', sourceCardId: card.id });
-        } else if (lower === 'xavier sal, infested captain') {
+        } else if (isClientRuleCard(card.name, 'xavier_choose', 'xavier sal, infested captain')) {
           enqueuePrompt({ kind: 'xavier_choose', sourceCardId: card.id });
         }
       }
@@ -709,15 +721,42 @@ export function useCounterManipulation({
       if (target) {
         tapCardIfNeeded(sourceCardId);
         adjustCardCounter(target, counterId, -1);
-        openZoneView?.({ playerId, zoneName: ZoneName.DECK });
-        onSay?.(
-          'Scholar of New Horizons: Searching for a Plains '
-          + '(onto battlefield tapped if an opponent has more lands, else to hand), then shuffling.',
-        );
+        if (onStartLandSearch) {
+          const canEnterTapped = opponentControlsMoreLands(ownCards, opponentBattlefieldCards, cardMetaByName);
+          const sourceName = ownCards.find((c) => c.id === sourceCardId)?.name ?? 'Scholar of New Horizons';
+          onStartLandSearch({
+            sourceName,
+            subtypes: ['Plains'],
+            basicOnly: false,
+            toBattlefield: canEnterTapped ? 1 : 0,
+            toHand: 1,
+            entersTapped: true,
+            ...(canEnterTapped ? { chooseDestination: true } : {}),
+            lifeCost: 0,
+            isFetchland: false,
+          });
+        } else {
+          openZoneView?.({ playerId, zoneName: ZoneName.DECK });
+          onSay?.(
+            'Scholar of New Horizons: Searching for a Plains '
+            + '(onto battlefield tapped if an opponent has more lands, else to hand), then shuffling.',
+          );
+        }
       }
       closeActivePrompt();
     },
-    [ownCards, playerId, tapCardIfNeeded, adjustCardCounter, openZoneView, onSay, closeActivePrompt],
+    [
+      ownCards,
+      opponentBattlefieldCards,
+      cardMetaByName,
+      playerId,
+      tapCardIfNeeded,
+      adjustCardCounter,
+      onStartLandSearch,
+      openZoneView,
+      onSay,
+      closeActivePrompt,
+    ],
   );
 
   const pickSigurdBoast = useCallback(

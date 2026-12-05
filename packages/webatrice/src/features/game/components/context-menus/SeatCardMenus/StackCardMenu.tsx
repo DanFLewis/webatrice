@@ -8,6 +8,7 @@ import { isServerAbilityToken } from '../../ui/ClientStackResolverContext';
 import { useGameId } from '../../ui/GameIdContext';
 import { useManaCommands } from '../../ui/GameBoardCell/useManaCommands';
 import PayCostDialog from '../../ui/PlayerBoard/PayCostDialog';
+import { kickerOptionsFromText } from '../../ui/PlayerBoard/kickerOptions';
 import { usePayCost } from '../../ui/PlayerBoard/usePayCost';
 import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
@@ -56,6 +57,9 @@ export default function StackCardMenu() {
           cardName={payCost.active.cardName}
           plan={payCost.active.plan}
           error={payCost.active.error}
+          kickerOptions={payCost.active.kickerOptions}
+          kickerChoice={payCost.active.kickerChoice}
+          onKickerChange={payCost.chooseKicker}
           onConfirm={payCost.confirm}
           onCancel={payCost.dismiss}
         />
@@ -243,7 +247,7 @@ export default function StackCardMenu() {
             ? [{
               label: t('CardMenu.payCost'),
               onClick: () => {
-                payCost.offer(cardIdNum, card.name);
+                payCost.offer(cardIdNum, card.name, kickerOptionsFromText(cardMetaByName?.get(card.name)?.text));
                 close();
               },
             } as ContextMenuItem]

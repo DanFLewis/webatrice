@@ -329,3 +329,58 @@ describe('selectedHiddenZoneCards', () => {
     ]))).toBeNull();
   });
 });
+
+describe('face choice', () => {
+  const MDFC = { id: '40', name: 'Front // Back', scryfallId: 'sf-40' };
+  const faceDeps = (moveCards = vi.fn()) => makeDeps({
+    menu: handMenu('40'),
+    handCards: [MDFC],
+    cardMeta: () => ({ typeLine: 'Creature' }),
+    castFaces: () => [{ name: 'Front', typeLine: 'Creature' }, { name: 'Back', typeLine: 'Land' }],
+    moveCards,
+  });
+  const labels = (items: readonly CardMenuItem[]) => items.map((i) => ('label' in i ? i.label : ''));
+
+  it('adds one play entry per face', () => {
+    const popup = resolveHandOrZoneCardMenu(faceDeps())!;
+    expect(labels(popup.items)).toEqual(expect.arrayContaining(['Play "Front"', 'Play "Back"']));
+  });
+
+  it('sends the chosen face as activeFace and routes by that face type', () => {
+    const moveCards = vi.fn();
+    const popup = resolveHandOrZoneCardMenu(faceDeps(moveCards))!;
+    const back = popup.items.find((i) => 'label' in i && i.label === 'Play "Back"') as { onClick: () => void };
+    back.onClick();
+    expect(moveCards).toHaveBeenCalledWith(
+      ZoneName.HAND,
+      [expect.objectContaining({ id: 40, activeFace: 'Back' })],
+      expect.objectContaining({ zone: ZoneName.TABLE }),
+    );
+  });
+
+  it('routes by the face type even when cards.xml gives the front face a table row', () => {
+    const moveCards = vi.fn();
+    const popup = resolveHandOrZoneCardMenu(makeDeps({
+      menu: handMenu('40'),
+      handCards: [MDFC],
+      cardMeta: () => ({ typeLine: 'Creature', tableRow: 2, pt: '3/3' }),
+      castFaces: () => [{ name: 'Front', typeLine: 'Creature', pt: '3/3' }, { name: 'Back', typeLine: 'Instant' }],
+      moveCards,
+    }))!;
+    const back = popup.items.find((i) => 'label' in i && i.label === 'Play "Back"') as { onClick: () => void };
+    back.onClick();
+    expect(moveCards).toHaveBeenCalledWith(
+      ZoneName.HAND,
+      [expect.objectContaining({ id: 40, activeFace: 'Back' })],
+      expect.objectContaining({ zone: ZoneName.STACK }),
+    );
+    expect(moveCards.mock.calls[0][1][0]).not.toHaveProperty('pt');
+  });
+
+  it('plain play sends no activeFace', () => {
+    expect(playCardMove(40, { typeLine: 'Creature' })).toEqual({
+      card: 40,
+      to: expect.objectContaining({ zone: ZoneName.TABLE }),
+    });
+  });
+});

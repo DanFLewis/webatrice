@@ -11,6 +11,16 @@ import {
 import { WebClient } from '../../WebClient';
 import type { CommandFailure } from '../../types/CommandFailure';
 
+export interface TapForManaOption {
+  abilityIndex: number;
+  mana: string;
+  amount: number;
+  selfDamage: number;
+  lifeCost: number;
+  sacrificesSelf: boolean;
+  triggerDamage: number;
+}
+
 /**
  * What the server did with a tap for mana:
  * - `done`: the server tapped the permanent and added the mana through ordinary counter events.
@@ -20,7 +30,13 @@ import type { CommandFailure } from '../../types/CommandFailure';
  */
 export type TapForManaResult =
   | { status: 'done'; amount: number; restrictionNotTracked: boolean }
-  | { status: 'needsChoice'; abilityIndex: number; options: string[]; amount: number }
+  | {
+    status: 'needsChoice';
+    abilityIndex: number;
+    options: string[];
+    amount: number;
+    detailedOptions?: TapForManaOption[];
+  }
   | { status: 'unsupported'; reason: string }
   | { status: 'refused'; reason: string; failure?: CommandFailure };
 
@@ -45,11 +61,23 @@ export function tapForMana(
       responseExt: Response_TapForMana_ext,
       onSuccess: (resp) => {
         if (resp.needsChoice) {
+          const detailedOptions: TapForManaOption[] | undefined = resp.detailedOptions?.length
+            ? resp.detailedOptions.map((opt) => ({
+              abilityIndex: opt.abilityIndex ?? resp.abilityIndex ?? params.abilityIndex ?? 0,
+              mana: opt.mana ?? '',
+              amount: opt.amount ?? 1,
+              selfDamage: opt.selfDamage ?? 0,
+              lifeCost: opt.lifeCost ?? 0,
+              sacrificesSelf: opt.sacrificesSelf ?? false,
+              triggerDamage: opt.triggerDamage ?? 0,
+            }))
+            : undefined;
           onResult({
             status: 'needsChoice',
             abilityIndex: resp.abilityIndex ?? params.abilityIndex ?? 0,
             options: [...resp.options],
             amount: resp.amount ?? 1,
+            ...(detailedOptions ? { detailedOptions } : {}),
           });
           return;
         }

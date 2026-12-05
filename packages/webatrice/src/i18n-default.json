@@ -3624,8 +3624,6 @@
     "menuUtopiaSprawl": "Utopia Sprawl: Choose Forest & color",
     "menuResolveReplenish": "Resolve {spell} (return enchantments)…",
     "menuResolveDance": "Resolve Dance of the Manse…",
-    "etbTitle": "Enchantment entered: {card}",
-    "etbSummary": "Triggers: {sources}",
     "resolveAll": "Resolve All",
     "finalPayoffsTitle": "Final chapter resolved: {saga}",
     "finalNarci": "Narci: Gain {mv} / opponents lose {mv}",
@@ -3702,6 +3700,8 @@
     "noMatchingLands": "No matching lands found in library.",
     "pickBattlefieldTapped": "To battlefield (tapped):",
     "pickHand": "To hand:",
+    "destBattlefieldTapped": "To battlefield (tapped)",
+    "destHand": "To hand",
     "confirmSplit": "Confirm & Shuffle",
     "failToFind": "Fail to find (shuffle)",
     "entersTappedTag": "(tapped)",
@@ -3714,6 +3714,10 @@
     "choose": "Choose a mana color to add to your pool",
     "chooseMany": "Choose a color to add {amount} mana to your pool",
     "remaining": "{count} remaining",
+    "dealsDamage": "Deals {amount} damage",
+    "payLife": "Pay {amount} life",
+    "triggersDamage": "Triggers {amount} damage",
+    "sacrificesSelf": "Sacrifices permanent",
     "skip": "Skip",
     "skipAll": "Skip all"
   },
@@ -3745,7 +3749,13 @@
     "decrease": "Less {color}",
     "confirm": "Pay",
     "confirmAnyway": "Pay anyway",
-    "cancel": "Not now"
+    "cancel": "Not now",
+    "kick": "Kick it (pay the kicker cost)",
+    "multikick": "Kicker times",
+    "fewerKicks": "Fewer kicks",
+    "moreKicks": "More kicks",
+    "kickCount": "Kicks",
+    "buyback": "Buyback (return it to hand)"
   },
   "PlayerBoard": {
     "seat": "{name}'s seat",
@@ -3786,6 +3796,8 @@
     "top": "Top",
     "resolve": "Resolve",
     "resolveTitle": "Resolve {card}",
+    "decline": "Decline",
+    "declineTitle": "Decline {card}",
     "waitingOn": "Waiting on {name}"
   },
   "ZoneStack": {
