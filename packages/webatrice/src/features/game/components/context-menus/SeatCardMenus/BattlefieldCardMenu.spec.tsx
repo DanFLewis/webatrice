@@ -78,7 +78,7 @@ describe('BattlefieldCardMenu generic Activate entries', () => {
     return { ...utils, closeSeatCardMenu };
   }
 
-  it('lists the server's automated, non-mana abilities as "Activate: <text>" without card names', async () => {
+  it('lists the server ability list, automated, non-mana abilities as "Activate: <text>" without card names', async () => {
     const { game } = renderActivate(ABILITIES);
     await waitFor(() => expect(menuLabels(openMenus()[0])).toContain('Activate: Draw a card.'));
     const labels = menuLabels(openMenus()[0]);
@@ -119,7 +119,7 @@ describe('BattlefieldCardMenu generic Activate entries', () => {
     expect(game.queryCardSupport).not.toHaveBeenCalled();
   });
 
-  it('offers nothing on another player's permanent', async () => {
+  it('offers nothing on an opponent permanent', async () => {
     const { game } = renderActivate(ABILITIES, { playerId: 2, cardId: BEAR.id });
     await Promise.resolve();
     expect(menuLabels(openMenus()[0]).some((l) => l.startsWith('Activate:'))).toBe(false);
