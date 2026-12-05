@@ -142,18 +142,20 @@ export function computeEnchantmentETBPayoffs(
     if (c.faceDown) {
       continue;
     }
+    // Each source goes through the server-support gate: a card the server automates triggers on the
+    // server, so the client payoff must not fire a second time (webatrice #109).
     const lower = c.name.toLowerCase();
-    if (lower === 'eidolon of blossoms') {
+    if (clientRuleFor(c.name, 'enchantment_etb_eidolon', lower === 'eidolon of blossoms' || undefined)) {
       drawCount += 1;
       sourceNames.push(c.name);
-    } else if (lower === 'entity tracker' && c.id !== enteredCard.id) {
+    } else if (clientRuleFor(c.name, 'enchantment_etb_tracker', (lower === 'entity tracker' && c.id !== enteredCard.id) || undefined)) {
       drawCount += 1;
       sourceNames.push(c.name);
-    } else if (lower === 'setessan champion' && c.id !== enteredCard.id) {
+    } else if (clientRuleFor(c.name, 'enchantment_etb_setessan', (lower === 'setessan champion' && c.id !== enteredCard.id) || undefined)) {
       drawCount += 1;
       setessanChampionIds.push(c.id);
       sourceNames.push(c.name);
-    } else if (lower === 'historian\'s boon') {
+    } else if (clientRuleFor(c.name, 'enchantment_etb_boon', lower === 'historian\'s boon' || undefined)) {
       historiansBoonCount += 1;
       sourceNames.push(c.name);
     }
