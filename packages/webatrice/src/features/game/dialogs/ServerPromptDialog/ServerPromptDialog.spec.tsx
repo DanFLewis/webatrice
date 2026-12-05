@@ -95,6 +95,19 @@ describe('ServerPromptDialog', () => {
     expect(screen.getByTestId('server-prompt-unsupported')).toBeInTheDocument();
   });
 
+  it('answers an ORDER_CARDS with the option indexes in the order they were clicked', () => {
+    const game = renderPrompt({ kind: ServerInfo_Prompt_Kind.ORDER_CARDS, min: 3, max: 3, options: options('A', 'B', 'C') });
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'C' }));
+    fireEvent.click(screen.getByRole('button', { name: 'A' }));
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'B' }));
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [2, 0, 1] });
+  });
+
   it('shows other players a banner with cancel for the caster instead of the dialog', () => {
     const game = renderPrompt({ kind: ServerInfo_Prompt_Kind.CONFIRM, responderPlayerId: 2 });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

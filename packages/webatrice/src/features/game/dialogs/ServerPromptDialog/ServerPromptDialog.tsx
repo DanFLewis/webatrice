@@ -9,6 +9,7 @@ import CardPickBody from './CardPickBody';
 import ConfirmBody from './ConfirmBody';
 import LibrarySearchBody, { isLibrarySearch } from './LibrarySearchBody';
 import OptionListBody from './OptionListBody';
+import OrderCardsBody from './OrderCardsBody';
 import UnlessPayBody from './UnlessPayBody';
 import { PROMPT_BUTTON } from './promptStyles';
 import { usePromptCountdown, useServerPrompt } from './useServerPrompt';
@@ -67,8 +68,11 @@ function ServerPromptPanel({ timeReceived, canCancel }: { timeReceived: number; 
         ? <LibrarySearchBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />
         : <CardPickBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />;
       break;
+    case ServerInfo_Prompt_Kind.ORDER_CARDS:
+      body = <OrderCardsBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />;
+      break;
     default:
-      // DIVIDE, ORDER_CARDS and kinds newer than this client: the server cannot be answered from here.
+      // DIVIDE and kinds newer than this client: the server cannot be answered from here.
       body = (
         <p className="text-sm text-text-muted" data-testid="server-prompt-unsupported">
           {t('ServerPromptDialog.unsupported')}
