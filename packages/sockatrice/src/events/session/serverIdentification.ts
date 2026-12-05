@@ -1,5 +1,9 @@
 import { isFieldSet } from '@bufbuild/protobuf';
-import { Event_ServerIdentificationSchema, type Event_ServerIdentification } from '../../generated';
+import {
+  Event_ServerIdentificationSchema,
+  type Event_ServerIdentification,
+  type Response_ResponseCode,
+} from '../../generated';
 import { WebClient } from '../../WebClient';
 import { StatusEnum } from '../../types/StatusEnum';
 import { consumePendingOptions, getReconnectLoginOptions } from '../../utils/connectionState';
@@ -8,9 +12,9 @@ import { generateSalt, hashPassword, passwordHashAvailable, passwordSaltSupporte
 import * as SessionCommands from '../../commands/session';
 import { CommandFailure } from '../../types/CommandFailure';
 
-function onSaltFailure(settle: (failure?: CommandFailure) => void) {
-  return (failure?: CommandFailure) => {
-    settle(failure);
+function onSaltFailure(settle: (failure?: CommandFailure, responseCode?: Response_ResponseCode) => void) {
+  return (failure?: CommandFailure, responseCode?: Response_ResponseCode) => {
+    settle(failure, responseCode);
     if (failure !== CommandFailure.Disconnected) {
       SessionCommands.disconnect();
     }
@@ -58,7 +62,7 @@ export async function serverIdentification(info: Event_ServerIdentification): Pr
               SessionCommands.login(rest, password);
             }
           },
-          onSaltFailure(() => response.session.loginFailed()),
+          onSaltFailure((_failure, responseCode) => response.session.loginFailed(responseCode)),
         );
       } else {
         SessionCommands.login(rest, password);
@@ -78,10 +82,10 @@ export async function serverIdentification(info: Event_ServerIdentification): Pr
     }
     case WebSocketConnectReason.ACTIVATE_ACCOUNT: {
       const { password, ...rest } = options;
-      if (getPasswordSalt) {
+      if (getPasswordSalt && password) {
         SessionCommands.requestPasswordSalt(rest,
           async (salt) => {
-            const hashedPassword = salt ? await hashPassword(salt, password) : undefined;
+            const hashedPassword = salt && password ? await hashPassword(salt, password) : undefined;
             SessionCommands.activate(rest, password, hashedPassword);
           },
           onSaltFailure((failure) => response.session.accountActivationFailed(failure)),

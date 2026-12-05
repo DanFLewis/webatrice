@@ -16,7 +16,7 @@ import { updateStatus } from './';
 export function requestPasswordSalt(
   options: ConnectTarget & RequestPasswordSaltParams,
   onSaltReceived: (passwordSalt: string) => void,
-  onFailure: (failure?: CommandFailure) => void,
+  onFailure: (failure?: CommandFailure, responseCode?: Response_ResponseCode) => void,
 ): void {
   const { userName } = options;
 
@@ -31,16 +31,20 @@ export function requestPasswordSalt(
     onResponseCode: {
       [Response_ResponseCode.RespRegistrationRequired]: () => {
         updateStatus(StatusEnum.DISCONNECTED, 'Login failed: registration required');
-        onFailure();
+        onFailure(undefined, Response_ResponseCode.RespRegistrationRequired);
       },
     },
-    onError: (_responseCode, _raw, failure) => {
+    onError: (responseCode, _raw, failure) => {
       if (failure !== CommandFailure.Disconnected) {
         updateStatus(StatusEnum.DISCONNECTED, failure === CommandFailure.Timeout
           ? 'Login failed: the server did not respond'
           : 'Login failed: Unknown Reason');
       }
-      onFailure(failure);
+      if (failure !== undefined) {
+        onFailure(failure);
+      } else {
+        onFailure(undefined, responseCode);
+      }
     },
   });
 }

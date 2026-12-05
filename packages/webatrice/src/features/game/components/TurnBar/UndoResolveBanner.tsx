@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { games } from '@cockatrice/datatrice';
@@ -38,37 +38,60 @@ export default function UndoResolveBanner({ inline = false }: { inline?: boolean
     gameId != null ? games.Selectors.getLastResolve(state, gameId) : undefined,
   );
 
-  const canUndo = lastResolve != null && (lastResolve.playerId === localPlayerId || isJudge);
-  if (gameId == null || !undoResolve || !automateCardEffects || readOnly || isSpectator || !started || localConceded || !canUndo) {
+  const canUndo =
+    !readOnly && !isSpectator && !localConceded && undoResolve != null
+    && lastResolve != null && (lastResolve.playerId === localPlayerId || isJudge);
+  const partialWarning = lastResolve?.partialWarning?.trim() || '';
+  const hasPartialWarning = partialWarning.length > 0;
+  if (gameId == null || !automateCardEffects || !started || lastResolve == null || (!canUndo && !hasPartialWarning)) {
     return null;
   }
 
   const label = lastResolve.cardName
     ? t('UndoResolveBanner.undo', { card: lastResolve.cardName })
     : t('UndoResolveBanner.undoGeneric');
+  const warningLabel = lastResolve.cardName
+    ? t('UndoResolveBanner.partialWarning', { card: lastResolve.cardName, warning: partialWarning })
+    : t('UndoResolveBanner.partialWarningGeneric', { warning: partialWarning });
   const dismissLabel = t('UndoResolveBanner.dismiss');
 
   const pill = (
     <span
       className={cx(
-        'pointer-events-auto flex items-center gap-1 rounded-ui-md border border-accent/70',
+        'pointer-events-auto flex flex-wrap items-center gap-1 rounded-ui-md border',
+        hasPartialWarning ? 'border-amber-500/70' : 'border-accent/70',
         'bg-bg-surface/95 p-1 shadow-lg backdrop-blur-sm',
       )}
     >
-      <button
-        type="button"
-        className={cx(
-          'flex h-7 max-w-[360px] items-center gap-1.5 rounded-ui-sm bg-accent/15 px-2.5',
-          'text-[12px] font-medium text-text-primary hover:bg-accent/25 board-motion transition-colors',
-          GAME_FOCUS_RING,
-        )}
-        data-testid="undo-resolve"
-        title={label}
-        onClick={undoResolve}
-      >
-        <RotateCcw className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-        <span className="truncate">{label}</span>
-      </button>
+      {hasPartialWarning && (
+        <span
+          data-testid="partial-resolve-warning"
+          title={warningLabel}
+          className={cx(
+            'flex h-7 max-w-[440px] items-center gap-1.5 rounded-ui-sm',
+            'bg-amber-500/15 px-2.5 text-[12px] font-medium text-amber-200',
+          )}
+        >
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+          <span className="truncate">{warningLabel}</span>
+        </span>
+      )}
+      {canUndo && (
+        <button
+          type="button"
+          className={cx(
+            'flex h-7 max-w-[360px] items-center gap-1.5 rounded-ui-sm bg-accent/15 px-2.5',
+            'text-[12px] font-medium text-text-primary hover:bg-accent/25 board-motion transition-colors',
+            GAME_FOCUS_RING,
+          )}
+          data-testid="undo-resolve"
+          title={label}
+          onClick={undoResolve}
+        >
+          <RotateCcw className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <span className="truncate">{label}</span>
+        </button>
+      )}
       <button
         type="button"
         className={cx(

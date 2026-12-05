@@ -403,16 +403,55 @@ describe('register', () => {
     expect(WebClient.instance.response.session.registrationRequiresEmail).toHaveBeenCalled();
   });
 
-  it('RespEmailBlackListed calls registrationEmailError', () => {
+  it('RespEmailBlackListed surfaces server deniedReasonStr when present', () => {
     register(makeRegisterOpts(), 'pw');
-    invokeResponseCode(Response_ResponseCode.RespEmailBlackListed);
-    expect(WebClient.instance.response.session.registrationEmailError).toHaveBeenCalled();
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespEmailBlackListed });
+    setExtension(raw, Response_Register_ext, create(Response_RegisterSchema, {
+      deniedReasonStr: 'Only example.com addresses are allowed',
+    }));
+    invokeResponseCode(Response_ResponseCode.RespEmailBlackListed, raw);
+    expect(WebClient.instance.response.session.registrationEmailError).toHaveBeenCalledWith(
+      'Only example.com addresses are allowed',
+    );
   });
 
-  it('RespTooManyRequests calls registrationEmailError', () => {
+  it('RespEmailBlackListed calls registrationEmailError with fallback when deniedReasonStr is empty', () => {
     register(makeRegisterOpts(), 'pw');
-    invokeResponseCode(Response_ResponseCode.RespTooManyRequests);
-    expect(WebClient.instance.response.session.registrationEmailError).toHaveBeenCalled();
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespEmailBlackListed });
+    invokeResponseCode(Response_ResponseCode.RespEmailBlackListed, raw);
+    expect(WebClient.instance.response.session.registrationEmailError).toHaveBeenCalledWith(
+      'This email provider has been blocked',
+    );
+  });
+
+  it('RespTooManyRequests calls registrationEmailError when reason mentions email or is empty', () => {
+    register(makeRegisterOpts(), 'pw');
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespTooManyRequests });
+    invokeResponseCode(Response_ResponseCode.RespTooManyRequests, raw);
+    expect(WebClient.instance.response.session.registrationEmailError).toHaveBeenCalledWith(
+      'Max accounts reached for this email',
+    );
+  });
+
+  it('RespTooManyRequests routes non-email rate limit reason to registrationFailed', () => {
+    register(makeRegisterOpts(), 'pw');
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespTooManyRequests });
+    setExtension(raw, Response_Register_ext, create(Response_RegisterSchema, {
+      deniedReasonStr: 'Too many registrations from this IP',
+    }));
+    invokeResponseCode(Response_ResponseCode.RespTooManyRequests, raw);
+    expect(WebClient.instance.response.session.registrationFailed).toHaveBeenCalledWith(
+      'Too many registrations from this IP',
+    );
+  });
+
+  it('RespClientUpdateRequired calls registrationFailed with server reason or fallback', () => {
+    register(makeRegisterOpts(), 'pw');
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespClientUpdateRequired });
+    invokeResponseCode(Response_ResponseCode.RespClientUpdateRequired, raw);
+    expect(WebClient.instance.response.session.registrationFailed).toHaveBeenCalledWith(
+      'Client update required to register on this server',
+    );
   });
 
   it('RespRegistrationDisabled calls registrationFailed', () => {
@@ -477,6 +516,14 @@ describe('activate', () => {
       expect.objectContaining({ hashedPassword: 'pre_hashed' }),
       'pw',
     );
+  });
+
+  it('RespActivationAccepted disconnects cleanly without logging in when no password is available', () => {
+    activate(makeActivateOpts());
+    invokeResponseCode(Response_ResponseCode.RespActivationAccepted);
+    expect(WebClient.instance.response.session.accountActivationSuccess).toHaveBeenCalled();
+    expect(SessionIndexMocks.login).not.toHaveBeenCalled();
+    expect(SessionIndexMocks.disconnect).toHaveBeenCalled();
   });
 
   it('onError calls accountActivationFailed and disconnect', () => {
@@ -611,13 +658,13 @@ describe('requestPasswordSalt', () => {
     expect(onSaltReceived).toHaveBeenCalledWith('salt123');
   });
 
-  it('onResponseCode RespRegistrationRequired calls updateStatus and onFailure', () => {
+  it('onResponseCode RespRegistrationRequired calls updateStatus and forwards the response code to onFailure', () => {
     const onSaltReceived = vi.fn();
     const onFailure = vi.fn();
     requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, onSaltReceived, onFailure);
     invokeResponseCode(Response_ResponseCode.RespRegistrationRequired);
     expect(SessionIndexMocks.updateStatus).toHaveBeenCalledWith(StatusEnum.DISCONNECTED, expect.any(String));
-    expect(onFailure).toHaveBeenCalled();
+    expect(onFailure).toHaveBeenCalledWith(undefined, Response_ResponseCode.RespRegistrationRequired);
   });
 
   it('onError calls updateStatus DISCONNECTED and onFailure', () => {

@@ -428,6 +428,10 @@ function renderTriggerOffered(params: LogParamsByKind['triggerOffered']): Legacy
   return L`${p(playerName(params.actor))}'s ${c(params.cardName)} triggers. Resolve it to run, or move it off the stack to decline.`;
 }
 
+function renderCardPartiallyResolved(params: LogParamsByKind['cardPartiallyResolved']): LegacyLogText | null {
+  return L`${p(playerName(params.actor))} partially resolved ${c(params.cardName)} (${params.reason}).`;
+}
+
 function renderResolveRefused(params: LogParamsByKind['resolveRefused']): LegacyLogText | null {
 
   return L`${c(params.cardName)} wasn't resolved: ${params.reason}`;
@@ -700,6 +704,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'handSizeExceeded': return renderHandSizeExceeded(entry.params)!;
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params)!;
     case 'cardResolved': return renderCardResolved(entry.params)!;
+    case 'cardPartiallyResolved': return renderCardPartiallyResolved(entry.params)!;
     case 'resolveRefused': return renderResolveRefused(entry.params)!;
     case 'triggerOffered': return renderTriggerOffered(entry.params)!;
     case 'resolveUndone': return renderResolveUndone(entry.params)!;

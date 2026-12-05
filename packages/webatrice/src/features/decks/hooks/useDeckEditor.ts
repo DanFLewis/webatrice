@@ -24,8 +24,10 @@ import {
 import {
   adjustCardQuantity,
   appendCard,
+  assignCommander,
   findMainboardRow,
   normalizeAddedCardName,
+  rowIdentity,
   removeCard,
   renameDeck,
   setCardCategory,
@@ -105,6 +107,8 @@ export interface UseDeckEditor {
    *  See DeckCard.isCommander for the full rationale. */
   setCommander: (index: number, isCommander: boolean) => void;
   addCard: (name: string, options?: AddCardOptions) => Promise<void>;
+  /** Marks a card as commander (adding it when absent) and unmarks `replaceIndex` in the same undoable edit. */
+  assignCommander: (name: string, replaceIndex?: number) => Promise<void>;
   flushSave: () => void;
   retrySave: () => void;
   isModified: boolean;
@@ -589,6 +593,23 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     [applyEdit, editCard],
   );
 
+  const assignCommanderCard = useCallback(
+    async (name: string, replaceIndex?: number) => {
+      const trimmed = normalizeAddedCardName(name);
+      if (!trimmed || !deckRef.current) {
+        return;
+      }
+      // Capture the swapped row's identity now; the deck can change during the lookup await, so the
+      // index is resolved against the current deck inside the edit.
+      const replaced = replaceIndex === undefined ? undefined : deckRef.current.cards[replaceIndex];
+      const replaceKey = replaced ? rowIdentity(replaced) : undefined;
+      const lookup = findMainboardRow(deckRef.current, trimmed) >= 0 ? undefined : await lookupCard(trimmed);
+      const fallback = assembleDeckCard({ name: trimmed, quantity: 1, category: 'main' }, lookup);
+      applyEdit((d) => assignCommander(d, trimmed, fallback, replaceKey), { kind: 'setCommander', name: trimmed });
+    },
+    [applyEdit],
+  );
+
   const { totalMainboardCount, totalSideboardCount } = countDeckCards(deck?.cards);
   const retrySave = useCallback(() => {
     if (deckRef.current) {
@@ -620,6 +641,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     setCategory,
     setCommander,
     addCard,
+    assignCommander: assignCommanderCard,
     flushSave: autosave.flushSave,
     retrySave,
     isModified: autosave.isModified,

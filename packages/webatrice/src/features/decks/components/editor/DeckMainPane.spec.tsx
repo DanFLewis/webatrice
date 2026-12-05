@@ -87,6 +87,16 @@ describe('DeckMainPane', () => {
     expect(screen.queryByRole('row')).not.toBeInTheDocument();
     expect(props.onLastRowRemoved).toHaveBeenCalled();
   });
+
+  it('pins commander slots above the groups only in commander formats with an assign handler', () => {
+    renderPane({ isCommander: true, onAssignCommander: vi.fn() });
+    expect(screen.getByRole('region', { name: 'CommanderSlots.title' })).toBeInTheDocument();
+  });
+
+  it('omits commander slots without the handler or outside commander formats', () => {
+    renderPane({ isCommander: true });
+    expect(screen.queryByRole('region', { name: 'CommanderSlots.title' })).not.toBeInTheDocument();
+  });
 });
 
 it('shows loading rather than edit instructions for an empty provisional deck', () => {

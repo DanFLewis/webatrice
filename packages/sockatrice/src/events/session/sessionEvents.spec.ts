@@ -48,6 +48,7 @@ import {
   Event_UserJoinedSchema,
   Event_UserLeftSchema,
   Event_UserMessageSchema,
+  Response_ResponseCode,
   ServerInfo_ReplayMatchSchema,
   ServerInfo_RoomSchema,
   ServerInfo_UserSchema,
@@ -589,11 +590,13 @@ describe('serverIdentification', () => {
       );
     });
 
-    it('failure callback dispatches loginFailed and disconnects', () => {
+    it('failure callback dispatches loginFailed with response code and disconnects', () => {
       setup();
       const [, , onFailure] = (SessionCmds.requestPasswordSalt as Mock).mock.calls[0];
-      onFailure();
-      expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalled();
+      onFailure(undefined, Response_ResponseCode.RespRegistrationRequired);
+      expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(
+        Response_ResponseCode.RespRegistrationRequired,
+      );
       expect(SessionCmds.disconnect).toHaveBeenCalled();
     });
 
@@ -655,6 +658,21 @@ describe('serverIdentification', () => {
         expect(SessionCmds.disconnect).toHaveBeenCalledTimes(failure === CommandFailure.Disconnected ? 0 : 1);
       },
     );
+
+    it('skips requestPasswordSalt and activates directly when no password is available', () => {
+      (consumePendingOptions as Mock).mockReturnValue({
+        host: 'h', port: '1', userName: 'alice', token: 'tok',
+        reason: WebSocketConnectReason.ACTIVATE_ACCOUNT as const,
+      });
+      (passwordSaltSupported as Mock).mockReturnValue(1);
+      (SessionCmds.requestPasswordSalt as Mock).mockClear();
+      (SessionCmds.activate as Mock).mockClear();
+      serverIdentification(makeInfo({ serverOptions: 1 }));
+      expect(SessionCmds.requestPasswordSalt).not.toHaveBeenCalled();
+      expect(SessionCmds.activate).toHaveBeenCalledWith(
+        expect.objectContaining({ userName: 'alice', token: 'tok' }), undefined,
+      );
+    });
 
     it('failure callback dispatches accountActivationFailed and disconnects', () => {
       setup();

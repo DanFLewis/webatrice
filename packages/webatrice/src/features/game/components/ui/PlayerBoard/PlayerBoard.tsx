@@ -21,6 +21,9 @@ import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
 import SagaBanner from './SagaBanner';
+import LandSearchBanner from './LandSearchBanner';
+import CounterManipulationBanner from './CounterManipulationBanner';
+import EnchantressPayoffBanner from './EnchantressPayoffBanner';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
 import { usePlayerSeat, type PlayerSeatProps } from './usePlayerSeat';
@@ -34,28 +37,26 @@ function PlayerBoard(props: PlayerSeatProps) {
   const {
     DRAW_ANIMATION_MS,
     activeManaChoice,
-    activeReadAhead,
     boxRef,
+    cardMetaByName,
     chooseManaColor,
-    chooseReadAheadChapter,
+    counterManipulation,
     dismissAllManaChoices,
     dismissManaChoice,
-    dismissReadAhead,
-    dismissSagaNotice,
+    enchantressPayoffs,
     flights,
     handPlacement,
     isActive,
+    landSearch,
     marquee,
     name,
     onPointerDownBox,
     pendingManaChoiceCount,
     playerId,
-    sacrificeSaga,
-    sagaNotices,
+    saga,
     seatDrag,
     seatGrid,
     seatPending,
-    transformSaga,
   } = controller;
 
   return (
@@ -154,13 +155,89 @@ function PlayerBoard(props: PlayerSeatProps) {
         )}
 
         <SagaBanner
-          readAhead={activeReadAhead}
-          notices={sagaNotices}
-          onChooseReadAhead={chooseReadAheadChapter}
-          onDismissReadAhead={dismissReadAhead}
-          onSacrifice={sacrificeSaga}
-          onTransform={transformSaga}
-          onDismissNotice={dismissSagaNotice}
+          readAhead={saga.activeReadAhead}
+          notices={saga.sagaNotices}
+          handCards={saga.sagaHandCards}
+          graveyardCards={saga.sagaGraveyardCards}
+          ownBattlefieldCards={saga.sagaOwnBattlefieldCards}
+          cardMetaByName={cardMetaByName}
+          onChooseReadAhead={saga.chooseReadAheadChapter}
+          onDismissReadAhead={saga.dismissReadAhead}
+          onResolveChapter={saga.resolveSagaChapter}
+          onPickHandCard={saga.pickHandCard}
+          onPickGraveyardCard={saga.pickGraveyardCard}
+          onShuffleGraveyardSelection={saga.shuffleGraveyardSelection}
+          onPickBattlefieldCards={saga.pickBattlefieldCards}
+          onPickCopyLore={saga.pickCopyLore}
+          onPickNumberValue={saga.pickNumberValue}
+          onSubmitCardName={saga.submitCardName}
+          onConfirmMedomaiDraw={saga.confirmMedomaiDraw}
+          onConfirmAkroanDeaths={saga.confirmAkroanDeaths}
+          onSkipInteraction={saga.skipInteraction}
+          onSacrifice={saga.sacrificeSaga}
+          onTransform={saga.transformSaga}
+          onDismissNotice={saga.dismissSagaNotice}
+        />
+
+        <LandSearchBanner
+          prompt={landSearch.activePrompt}
+          ownCards={landSearch.ownCards}
+          revealedLibraryCards={landSearch.revealedLibraryCards}
+          cardMetaByName={cardMetaByName}
+          onCrackFetchland={landSearch.crackFetchland}
+          onStartRamp={landSearch.startRampFromStack}
+          onConfirmSearch={landSearch.confirmLandSearch}
+          onFailToFind={landSearch.failToFind}
+          onConfirmPlazaProtect={landSearch.confirmPlazaProtect}
+          onDismiss={landSearch.dismissPrompt}
+        />
+
+        <CounterManipulationBanner
+          prompt={counterManipulation.activePrompt}
+          ownCards={counterManipulation.ownCards}
+          graveyardCards={counterManipulation.graveyardCards}
+          cardMetaByName={cardMetaByName}
+          onPickPowerConduitSource={counterManipulation.pickPowerConduitSource}
+          onPickPowerConduitDest={counterManipulation.pickPowerConduitDest}
+          onPickGoldberryPull={counterManipulation.pickGoldberryPull}
+          onPickGoldberryPush={counterManipulation.pickGoldberryPush}
+          onConfirmHexParasite={counterManipulation.confirmHexParasite}
+          onConfirmThrullRemove={counterManipulation.confirmThrullRemove}
+          onConfirmThrullExtort={counterManipulation.confirmThrullExtort}
+          onPickOakaDraw={counterManipulation.pickOakaDraw}
+          onPickScholarSearch={counterManipulation.pickScholarSearch}
+          onPickSigurdBoast={counterManipulation.pickSigurdBoast}
+          onPickSigurdTriggerCreature={counterManipulation.pickSigurdTriggerCreature}
+          onPickSatsukiReturn={counterManipulation.pickSatsukiReturn}
+          onPickXavierPopulateSource={counterManipulation.pickXavierPopulateSource}
+          onPickXavierPopulateCopy={counterManipulation.pickXavierPopulateCopy}
+          onPickXavierProliferateSacrifice={counterManipulation.pickXavierProliferateSacrifice}
+          onConfirmClockspinning={counterManipulation.confirmClockspinning}
+          onConfirmProliferate={counterManipulation.confirmProliferate}
+          onConfirmRipplesPhaseOut={counterManipulation.confirmRipplesPhaseOut}
+          onDismiss={counterManipulation.dismissCounterPrompt}
+        />
+
+        <EnchantressPayoffBanner
+          prompt={enchantressPayoffs.activePrompt}
+          suspendedResurgent={enchantressPayoffs.suspendedResurgent}
+          tomProtected={enchantressPayoffs.tomProtected}
+          graveyardCards={enchantressPayoffs.graveyardCards}
+          revealedLibraryCards={enchantressPayoffs.revealedLibraryCards}
+          cardMetaByName={cardMetaByName}
+          onResolveEnchantmentETB={enchantressPayoffs.resolveEnchantmentETB}
+          onResolveSagaFinalPayoffs={enchantressPayoffs.resolveSagaFinalPayoffs}
+          onExecuteTomCascade={enchantressPayoffs.executeTomCascade}
+          onResolveNarciSacrifice={enchantressPayoffs.resolveNarciSacrifice}
+          onCreateSmotheringTreasures={enchantressPayoffs.createSmotheringTreasures}
+          onStartEivorMill={enchantressPayoffs.startEivorMill}
+          onConfirmEivorPick={enchantressPayoffs.confirmEivorPick}
+          onStartTerraMill={enchantressPayoffs.startTerraMill}
+          onConfirmTerraPick={enchantressPayoffs.confirmTerraPick}
+          onConfirmReplenish={enchantressPayoffs.confirmReplenish}
+          onCastSuspendedResurgent={enchantressPayoffs.castSuspendedResurgent}
+          onConfirmDanceOfTheManse={enchantressPayoffs.confirmDanceOfTheManse}
+          onDismiss={enchantressPayoffs.dismissPrompt}
         />
 
         {/* Drag ghost — a floating copy of the dragged card(s) tracking the

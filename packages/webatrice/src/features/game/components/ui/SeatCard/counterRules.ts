@@ -1,0 +1,259 @@
+import { applyPTDelta, parsePT, ptTokenToInt } from '../../context-menus/CardContextMenu/cardAttributeEdits';
+import type { BattlefieldCardViewModel } from '../PlayerBoard/playerBoard.types';
+import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
+import { LORE_COUNTER_ID } from './sagaRules';
+
+/** Card counter slot B (id 1) stores +1/+1 counters (also reflected in card P/T). */
+export const PLUS_ONE_COUNTER_ID = 1;
+/** Card counter slot C (id 2) stores Charge counters (e.g. Power Conduit). */
+export const CHARGE_COUNTER_ID = 2;
+
+export interface CardCounterEntry {
+  id: number;
+  value: number;
+}
+
+export type CounterAbilityId =
+  | 'power_conduit'
+  | 'goldberry_pull'
+  | 'goldberry_push'
+  | 'hex_parasite'
+  | 'thrull_parasite_remove'
+  | 'thrull_parasite_extort'
+  | 'oaka_draw'
+  | 'satsuki_lore'
+  | 'scholar_search'
+  | 'sigurd_boast'
+  | 'xavier_populate'
+  | 'xavier_proliferate';
+
+export type CounterAbilityLabelKey =
+  | 'CounterBanner.abilityPowerConduit'
+  | 'CounterBanner.abilityGoldberryPull'
+  | 'CounterBanner.abilityGoldberryPush'
+  | 'CounterBanner.abilityHexParasite'
+  | 'CounterBanner.abilityThrullRemove'
+  | 'CounterBanner.abilityThrullExtort'
+  | 'CounterBanner.abilityOakaDraw'
+  | 'CounterBanner.abilitySatsukiLore'
+  | 'CounterBanner.abilityScholarSearch'
+  | 'CounterBanner.abilitySigurdBoast'
+  | 'CounterBanner.abilityXavierPopulate'
+  | 'CounterBanner.abilityXavierProliferate';
+
+export interface CounterAbilityDescriptor {
+  id: CounterAbilityId;
+  labelKey: CounterAbilityLabelKey;
+  requiresUntapped?: boolean;
+}
+
+export type CounterSpellKind = 'clockspinning' | 'ripples_of_potential';
+
+const BATTLEFIELD_ABILITIES: Readonly<Record<string, readonly CounterAbilityDescriptor[]>> = {
+  'power conduit': [
+    { id: 'power_conduit', labelKey: 'CounterBanner.abilityPowerConduit', requiresUntapped: true },
+  ],
+  'goldberry, river-daughter': [
+    { id: 'goldberry_pull', labelKey: 'CounterBanner.abilityGoldberryPull', requiresUntapped: true },
+    { id: 'goldberry_push', labelKey: 'CounterBanner.abilityGoldberryPush', requiresUntapped: true },
+  ],
+  'hex parasite': [
+    { id: 'hex_parasite', labelKey: 'CounterBanner.abilityHexParasite' },
+  ],
+  'thrull parasite': [
+    { id: 'thrull_parasite_remove', labelKey: 'CounterBanner.abilityThrullRemove', requiresUntapped: true },
+    { id: 'thrull_parasite_extort', labelKey: 'CounterBanner.abilityThrullExtort' },
+  ],
+  'o\'aka, traveling merchant': [
+    { id: 'oaka_draw', labelKey: 'CounterBanner.abilityOakaDraw', requiresUntapped: true },
+  ],
+  'satsuki, the living lore': [
+    { id: 'satsuki_lore', labelKey: 'CounterBanner.abilitySatsukiLore', requiresUntapped: true },
+  ],
+  'scholar of new horizons': [
+    { id: 'scholar_search', labelKey: 'CounterBanner.abilityScholarSearch', requiresUntapped: true },
+  ],
+  'sigurd, jarl of ravensthorpe': [
+    { id: 'sigurd_boast', labelKey: 'CounterBanner.abilitySigurdBoast' },
+  ],
+  'xavier sal, infested captain': [
+    { id: 'xavier_populate', labelKey: 'CounterBanner.abilityXavierPopulate', requiresUntapped: true },
+    { id: 'xavier_proliferate', labelKey: 'CounterBanner.abilityXavierProliferate', requiresUntapped: true },
+  ],
+};
+
+export function counterAbilitiesForCard(cardName: string): readonly CounterAbilityDescriptor[] {
+  return BATTLEFIELD_ABILITIES[cardName.toLowerCase()] ?? [];
+}
+
+export function counterSpellKindForCard(cardName: string): CounterSpellKind | null {
+  const lower = cardName.toLowerCase();
+  if (lower === 'clockspinning') {
+    return 'clockspinning';
+  }
+  if (lower === 'ripples of potential') {
+    return 'ripples_of_potential';
+  }
+  return null;
+}
+
+export function activeCountersOf(card: Pick<BattlefieldCardViewModel, 'counters'>): CardCounterEntry[] {
+  return (card.counters ?? []).filter((c) => c.value > 0);
+}
+
+export function hasAnyCounter(card: Pick<BattlefieldCardViewModel, 'counters'>): boolean {
+  return activeCountersOf(card).length > 0;
+}
+
+export function counterValueOf(card: Pick<BattlefieldCardViewModel, 'counters'>, counterId: number): number {
+  return card.counters?.find((c) => c.id === counterId)?.value ?? 0;
+}
+
+export function counterSlotShortName(counterId: number): string {
+  switch (counterId) {
+    case LORE_COUNTER_ID:
+      return 'Lore';
+    case PLUS_ONE_COUNTER_ID:
+      return '+1/+1';
+    case CHARGE_COUNTER_ID:
+      return 'Charge';
+    default:
+      return `#${counterId + 1}`;
+  }
+}
+
+export function formatCardCounters(card: Pick<BattlefieldCardViewModel, 'counters'>): string {
+  return activeCountersOf(card)
+    .map((c) => `${counterSlotShortName(c.id)} ×${c.value}`)
+    .join(', ');
+}
+
+function activeTypeLine(cardName: string, meta: SeatCardMeta | undefined): string {
+  if (!meta) {
+    return '';
+  }
+  if (meta.faces && meta.faces.length > 0) {
+    const lower = cardName.toLowerCase();
+    const matched = meta.faces.find((f) => f.name.toLowerCase() === lower);
+    if (matched?.typeLine) {
+      return matched.typeLine;
+    }
+  }
+  return meta.typeLine ?? '';
+}
+
+export function isCounterCreature(
+  card: { name: string; pt?: string; faceDown?: boolean },
+  meta: SeatCardMeta | undefined,
+): boolean {
+  if (card.faceDown) {
+    return !!card.pt;
+  }
+  const tl = activeTypeLine(card.name, meta);
+  return tl ? /\bCreature\b/i.test(tl) : !!card.pt;
+}
+
+export function isCounterArtifact(cardName: string, meta: SeatCardMeta | undefined): boolean {
+  return /\bArtifact\b/i.test(activeTypeLine(cardName, meta));
+}
+
+export function isCounterNonland(cardName: string, meta: SeatCardMeta | undefined): boolean {
+  const tl = activeTypeLine(cardName, meta);
+  return !tl || !/\bLand\b/i.test(tl);
+}
+
+export function isCounterSaga(cardName: string, meta: SeatCardMeta | undefined): boolean {
+  return /\bSaga\b/i.test(activeTypeLine(cardName, meta));
+}
+
+export function isEnchantmentCreature(cardName: string, meta: SeatCardMeta | undefined): boolean {
+  const tl = activeTypeLine(cardName, meta);
+  return /\bEnchantment\b/i.test(tl) && /\bCreature\b/i.test(tl);
+}
+
+export function computeCardPTAfterDelta(
+  card: Pick<BattlefieldCardViewModel, 'name' | 'pt' | 'faceDown'>,
+  meta: SeatCardMeta | undefined,
+  deltaP: number,
+  deltaT: number,
+): string {
+  const base = card.pt || (!card.faceDown ? meta?.pt : '') || '0/0';
+  return applyPTDelta(base, deltaP, deltaT);
+}
+
+/**
+ * Goldberry, River-Daughter ({T}):
+ * Return the counter IDs present on `source` that are NOT currently on `goldberry` (value === 0).
+ */
+export function goldberryPullableCounterIds(
+  goldberry: Pick<BattlefieldCardViewModel, 'counters'>,
+  source: Pick<BattlefieldCardViewModel, 'counters'>,
+): number[] {
+  const onGoldberry = new Set(activeCountersOf(goldberry).map((c) => c.id));
+  return activeCountersOf(source)
+    .filter((c) => !onGoldberry.has(c.id))
+    .map((c) => c.id);
+}
+
+/**
+ * Compute all counter + P/T updates for proliferating a chosen set of battlefield cards.
+ */
+export function computeProliferateUpdates(
+  cards: readonly BattlefieldCardViewModel[],
+  cardMetaByName: ReadonlyMap<string, SeatCardMeta>,
+): {
+  counterEntries: { cardId: number; counterId: number; value: number }[];
+  ptEntries: { cardId: number; pt: string }[];
+  affectedCardIds: string[];
+} {
+  const counterEntries: { cardId: number; counterId: number; value: number }[] = [];
+  const ptEntries: { cardId: number; pt: string }[] = [];
+  const affectedCardIds: string[] = [];
+
+  for (const card of cards) {
+    const active = activeCountersOf(card);
+    const numericId = Number(card.id);
+    if (active.length === 0 || !Number.isFinite(numericId)) {
+      continue;
+    }
+    affectedCardIds.push(card.id);
+    let hasPlusOne = false;
+    for (const c of active) {
+      counterEntries.push({ cardId: numericId, counterId: c.id, value: c.value + 1 });
+      if (c.id === PLUS_ONE_COUNTER_ID) {
+        hasPlusOne = true;
+      }
+    }
+    if (hasPlusOne) {
+      const meta = cardMetaByName.get(card.name);
+      if (isCounterCreature(card, meta)) {
+        ptEntries.push({
+          cardId: numericId,
+          pt: computeCardPTAfterDelta(card, meta, 1, 1),
+        });
+      }
+    }
+  }
+
+  return { counterEntries, ptEntries, affectedCardIds };
+}
+
+export function appendCounterAnnotation(existing: string | undefined, note: string): string {
+  const trimmed = (existing ?? '').trim();
+  if (!trimmed) {
+    return note;
+  }
+  if (trimmed.toLowerCase().includes(note.toLowerCase())) {
+    return trimmed;
+  }
+  return `${trimmed}; ${note}`;
+}
+
+export function parsedPowerOf(
+  card: Pick<BattlefieldCardViewModel, 'name' | 'pt' | 'faceDown'>,
+  meta: SeatCardMeta | undefined,
+): number {
+  const raw = card.pt || (!card.faceDown ? meta?.pt : '') || '';
+  const tokens = parsePT(raw);
+  return tokens.length >= 1 ? ptTokenToInt(tokens[0]) : 0;
+}

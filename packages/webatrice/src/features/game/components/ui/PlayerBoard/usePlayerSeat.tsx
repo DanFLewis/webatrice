@@ -50,6 +50,9 @@ import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
 import { useLandTapMana } from './useLandTapMana';
 import { useSagaLifecycle } from './useSagaLifecycle';
+import { useLandSearch } from './useLandSearch';
+import { useCounterManipulation } from './useCounterManipulation';
+import { useEnchantressPayoffs } from './useEnchantressPayoffs';
 
 const NO_CARD_IDS: readonly number[] = [];
 
@@ -170,26 +173,6 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     manaCounters,
     counterCommands,
     landManaContext,
-  });
-  const {
-    activeReadAhead,
-    sagaNotices,
-    chooseReadAheadChapter,
-    dismissReadAhead,
-    dismissSagaNotice,
-    sacrificeSaga,
-    transformSaga,
-  } = useSagaLifecycle({
-    isSelf,
-    hydrated,
-    isActive,
-    activePhase,
-    playerId,
-    battlefieldCards: zones.battlefield.cards,
-    cardMetaByName,
-    counterCommands,
-    zoneCommands,
-    cardCommands,
   });
   const { showCardInfo } = useCardPreviewActions();
   const relatedViewItemsFor = (cardName: string): ContextMenuItem[] =>
@@ -318,6 +301,79 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     (sourceCardId: number, sourceCardName: string) => startDrawArrow({ sourceCardId, sourceCardName, sourceZone: ZoneName.TABLE }),
     [startDrawArrow],
   );
+  const landSearch = useLandSearch({
+    isSelf,
+    hydrated,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    stackCards: zones.stack.cards,
+    revealedLibraryCards: zones.library.revealedCards,
+    lifeCounter,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
+    openZoneView,
+    onSay,
+  });
+  const saga = useSagaLifecycle({
+    isSelf,
+    hydrated,
+    isActive,
+    activePhase,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    handCards: zones.hand.cards,
+    graveyardCards: zones.graveyard.cards,
+    deckCount,
+    manaCounters,
+    lifeCounter,
+    opponentBattlefieldCards,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
+    openZoneView,
+    onStartLandSearch: landSearch.startLandSearch,
+    startArrow: startTableArrow,
+    onSay,
+  });
+  const counterManipulation = useCounterManipulation({
+    isSelf,
+    hydrated,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    stackCards: zones.stack.cards,
+    graveyardCards: zones.graveyard.cards,
+    manaCounters,
+    lifeCounter,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
+    openZoneView,
+    startArrow: startTableArrow,
+    onSay,
+  });
+  const enchantressPayoffs = useEnchantressPayoffs({
+    isSelf,
+    hydrated,
+    isActive,
+    activePhase,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    stackCards: zones.stack.cards,
+    graveyardCards: zones.graveyard.cards,
+    exileCards: zones.exile.cards,
+    revealedLibraryCards: zones.library.revealedCards,
+    deckCount,
+    lifeCounter,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
+    onSay,
+  });
   const battlefieldTarget = (card: { id: string; ownerPlayerId?: number }): ArrowTarget => {
     const onTable = zones.battlefield.cards.find((c) => c.id === card.id);
     return {
@@ -560,7 +616,6 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     attachPending,
     attachPicking,
     activeManaChoice,
-    activeReadAhead,
     battlefieldDisplayList,
     battlefieldMenuItems,
     bottomLibraryItems,
@@ -570,21 +625,20 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardMetaByName,
     cardOps,
     chooseManaColor,
-    chooseReadAheadChapter,
     closeSeatCardMenu,
     commanderCounters,
     counterCommands,
+    counterManipulation,
     deck: deckCards,
     deckCount,
     deckTopCard,
     dismissAllManaChoices,
     dismissManaChoice,
-    dismissReadAhead,
-    dismissSagaNotice,
     displayedDeckCount,
     displayedExileCount,
     displayedGraveyardCount,
     draw,
+    enchantressPayoffs,
     exileDisplayList,
     exileMenuItemsOpponent,
     exileMenuItemsSelf,
@@ -611,6 +665,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     isDragging,
     isSelf,
     landManaContext,
+    landSearch,
     libraryMenuItems,
     libraryZoneRef,
     life,
@@ -645,8 +700,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     resolveFaceImageUri,
     revealHandItems,
     revealTargets,
-    sacrificeSaga,
-    sagaNotices,
+    saga,
     seat,
     seatDrag,
     seatGrid,
@@ -669,7 +723,6 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     targetCommands,
     tokenMetaByName,
     topLibraryItems,
-    transformSaga,
     zoneCommands,
     zoneViewCardMenu,
     zones,

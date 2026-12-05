@@ -18,6 +18,8 @@ import { makeHost, makeKnownHostsHook } from '../../feature-widgets/known-hosts/
 import { autoLoginGate } from './useAutoLogin';
 import { LoadingState } from '@app/hooks';
 import { PREFERENCE_DEFAULTS, RouteEnum, type PreferenceKey } from '@app/types';
+import { activationAttempt } from './activationAttempt';
+import { registrationAttempt } from './registrationAttempt';
 import Login from './Login';
 
 const hoisted = vi.hoisted(() => ({
@@ -60,6 +62,8 @@ afterEach(async () => {
 
 beforeEach(() => {
   autoLoginGate.hasChecked = false;
+  registrationAttempt.close();
+  activationAttempt.close();
 
   hoisted.getSettings.mockReset();
   hoisted.getKnownHosts.mockReset();
@@ -414,4 +418,47 @@ test('keeps a connection-closed ban reason visible after DISCONNECTED and CLEAR_
     store.dispatch(server.Actions.clearStore());
   });
   expect(getByText('You are banned until tomorrow')).toBeVisible();
+});
+
+test('keeps AccountActivationDialog open and submits the token after SessionScope remounts on disconnect', async () => {
+  const { store, getByRole, getByLabelText, queryByText } = renderWithProviders(
+    <SessionScope><Login /></SessionScope>,
+    { preloadedState: disconnectedState },
+  );
+  await flushEffects();
+
+  act(() => {
+    store.dispatch({
+      type: server.Types.ACCOUNT_AWAITING_ACTIVATION,
+      payload: { options: { host: 'h.example', port: '4747', userName: 'alice' } },
+    });
+  });
+  expect(getByRole('dialog', { name: /AccountActivationDialog\.title/ })).toBeVisible();
+
+  // Registration/activation disconnect increments sessionEpoch and remounts <Login />.
+  act(() => {
+    store.dispatch(server.Actions.updateStatus({
+      status: { state: WebsocketTypes.StatusEnum.DISCONNECTED, description: 'Connection Closed' },
+    }));
+    store.dispatch(server.Actions.disconnected());
+    store.dispatch(server.Actions.clearStore());
+  });
+  await flushEffects();
+
+  expect(getByRole('dialog', { name: /AccountActivationDialog\.title/ })).toBeVisible();
+  expect(queryByText('Connection Closed')).toBeNull();
+
+  fireEvent.change(getByLabelText('Common.label.token'), { target: { value: 'EMAIL-TOKEN' } });
+  await act(async () => {
+    fireEvent.click(getByRole('button', { name: 'AccountActivationForm.label.activate' }));
+  });
+  await waitFor(() => {
+    expect(hoisted.mockWebClient.request.authentication.activateAccount).toHaveBeenCalledWith({
+      host: 'h.example',
+      port: '4747',
+      userName: 'alice',
+      token: 'EMAIL-TOKEN',
+      password: undefined,
+    });
+  });
 });
