@@ -66,6 +66,7 @@ export default function SeatDragGhostCards({ cards, zone, lent, origin }: SeatDr
                 pt={bc.pt || (bc.faceDown ? undefined : baseMeta?.pt)}
                 basePT={baseMeta?.pt}
                 annotation={bc.annotation}
+                originalOwnerName={bc.originalOwnerName}
                 damage={bc.damage}
                 counters={bc.counters}
                 faceDown={bc.faceDown}

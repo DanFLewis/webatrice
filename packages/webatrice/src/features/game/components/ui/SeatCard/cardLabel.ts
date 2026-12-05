@@ -14,6 +14,7 @@ export interface CardLabelState {
   damage?: number;
   counters?: readonly { id: number; value: number }[];
   annotation?: string;
+  originalOwnerName?: string;
 }
 
 export function counterLetter(id: number): string {
@@ -42,6 +43,9 @@ export function cardLabel(t: TFunction, card: CardLabelState): string {
   }
   for (const counter of card.counters ?? []) {
     parts.push(t('SeatCard.counter', { count: counter.value, letter: counterLetter(counter.id) }));
+  }
+  if (card.originalOwnerName) {
+    parts.push(t('SeatCard.ownerBadge', { name: card.originalOwnerName }));
   }
   if (card.annotation) {
     parts.push(t('SeatCard.annotation', { text: card.annotation }));

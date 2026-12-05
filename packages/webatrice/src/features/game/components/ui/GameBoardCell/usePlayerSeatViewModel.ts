@@ -46,8 +46,43 @@ const EMPTY_CARDS: PlayerCardViewModel[] = [];
 const EMPTY_BATTLEFIELD_CARDS: BattlefieldCardViewModel[] = [];
 const EMPTY_DECK: SeatDeckCard[] = [];
 
-type ZoneCards = { order: number[]; byId: Record<number, ServerInfo_Card> };
-type ForeignCard = { id: number; card: ServerInfo_Card; ownerPlayerId: number };
+type ZoneCards = {
+  order: number[];
+  byId: Record<number, ServerInfo_Card>;
+  cardOwners?: Record<number, number>;
+};
+type ForeignCard = { id: number; card: ServerInfo_Card; ownerPlayerId: number; originalOwnerName?: string };
+
+export function stripDuplicateOwnerAnnotation(
+  annotation: string | undefined,
+  originalOwnerName: string | undefined,
+): string | undefined {
+  if (!annotation) {
+    return undefined;
+  }
+  if (!originalOwnerName) {
+    return annotation;
+  }
+  const target = `owner: ${originalOwnerName.trim().toLowerCase()}`;
+  const remaining = annotation
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0 && part.toLowerCase() !== target);
+  return remaining.length > 0 ? remaining.join('; ') : undefined;
+}
+
+function resolveZoneOwnerName(
+  zone: ZoneCards | undefined,
+  cardId: number,
+  zonePlayerId: number,
+  playerNamesById?: ReadonlyMap<number, string>,
+): string | undefined {
+  const ownerId = zone?.cardOwners?.[cardId];
+  if (ownerId == null || ownerId === zonePlayerId) {
+    return undefined;
+  }
+  return playerNamesById?.get(ownerId) ?? `Player ${ownerId}`;
+}
 
 function opponentBattlefieldCardsOf(
   playerId: number,
@@ -74,7 +109,11 @@ function opponentBattlefieldCardsOf(
   return cards;
 }
 
-function foreignCardsOf(playerId: number, allPlayers: Record<number, PlayerEntry> | undefined): ForeignCard[] {
+function foreignCardsOf(
+  playerId: number,
+  allPlayers: Record<number, PlayerEntry> | undefined,
+  playerNamesById?: ReadonlyMap<number, string>,
+): ForeignCard[] {
   const cards: ForeignCard[] = [];
   for (const [ownerIdStr, otherPlayer] of Object.entries(allPlayers ?? {})) {
     const ownerPlayerId = Number(ownerIdStr);
@@ -85,24 +124,33 @@ function foreignCardsOf(playerId: number, allPlayers: Record<number, PlayerEntry
     for (const id of table.order) {
       const card = table.byId[id];
       if (card && card.attachCardId >= 0 && card.attachZone === ZoneName.TABLE && card.attachPlayerId === playerId) {
-        cards.push({ id, card, ownerPlayerId });
+        const originalOwnerName = resolveZoneOwnerName(table, id, ownerPlayerId, playerNamesById);
+        cards.push({ id, card, ownerPlayerId, ...(originalOwnerName ? { originalOwnerName } : {}) });
       }
     }
   }
   return cards;
 }
 
-export function zoneToSeatCards(zone: ZoneCards | undefined): PlayerCardViewModel[] {
+export function zoneToSeatCards(
+  zone: ZoneCards | undefined,
+  zonePlayerId?: number,
+  playerNamesById?: ReadonlyMap<number, string>,
+): PlayerCardViewModel[] {
   if (!zone) {
     return EMPTY_CARDS;
   }
   return zone.order.map((id) => {
     const card = zone.byId[id];
+    const originalOwnerName = zonePlayerId != null
+      ? resolveZoneOwnerName(zone, id, zonePlayerId, playerNamesById)
+      : undefined;
     return {
       id: String(id),
       name: card?.name ?? '',
       scryfallId: card?.providerId ?? '',
-      annotation: card?.annotation || undefined,
+      annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
+      ...(originalOwnerName ? { originalOwnerName } : {}),
     };
   });
 }
@@ -128,6 +176,7 @@ export function projectBattlefieldCard(
   id: number,
   card: ServerInfo_Card | undefined,
   ownerPlayerId: number,
+  originalOwnerName?: string,
 ): BattlefieldCardViewModel {
   const wireX = Math.max(0, card?.x ?? 0);
   const attachCardId = card?.attachCardId ?? -1;
@@ -148,7 +197,8 @@ export function projectBattlefieldCard(
     damage: card?.damage || undefined,
     doesntUntap: card?.doesntUntap ?? false,
     color: card?.color || undefined,
-    annotation: card?.annotation || undefined,
+    annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
+    ...(originalOwnerName ? { originalOwnerName } : {}),
     attachTargetCardId: attachCardId >= 0 ? attachCardId : undefined,
     attachTargetPlayerId: attachCardId >= 0 ? attachPlayerId : undefined,
     counters: card?.counterList,
@@ -159,6 +209,7 @@ export function projectBattlefield(
   playerId: number,
   tableZone: ZoneCards | undefined,
   foreignCards: readonly ForeignCard[],
+  playerNamesById?: ReadonlyMap<number, string>,
 ): BattlefieldCardViewModel[] {
   const own = tableZone
     ? tableZone.order.reduce<BattlefieldCardViewModel[]>((acc, id) => {
@@ -171,13 +222,15 @@ export function projectBattlefield(
         && attachZone === ZoneName.TABLE
         && attachPlayerId !== playerId;
       if (!attachedElsewhere) {
-        acc.push(projectBattlefieldCard(id, c, playerId));
+        const originalOwnerName = resolveZoneOwnerName(tableZone, id, playerId, playerNamesById);
+        acc.push(projectBattlefieldCard(id, c, playerId, originalOwnerName));
       }
       return acc;
     }, [])
     : EMPTY_BATTLEFIELD_CARDS;
 
-  const foreignChildren = foreignCards.map(({ id, card, ownerPlayerId }) => projectBattlefieldCard(id, card, ownerPlayerId));
+  const foreignChildren = foreignCards.map(({ id, card, ownerPlayerId, originalOwnerName }) =>
+    projectBattlefieldCard(id, card, ownerPlayerId, originalOwnerName));
   return foreignChildren.length === 0 ? own : own.concat(foreignChildren);
 }
 
@@ -328,13 +381,45 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   const revealTargets = useAppSelector((state) => selectRevealTargets(
     gameId != null ? games.Selectors.getSeatedPlayers(state, gameId) : undefined,
   ));
+  const selectPlayerNamesById = useMemo(() => lruMemoize(
+    (players: Record<number, PlayerEntry> | undefined): ReadonlyMap<number, string> => {
+      const map = new Map<number, string>();
+      for (const [idStr, p] of Object.entries(players ?? {})) {
+        const pid = Number(idStr);
+        map.set(pid, p.properties.userInfo?.name ?? t('GameLog.player.number', { id: pid }));
+      }
+      return map;
+    },
+    {
+      resultEqualityCheck: (a, b) => {
+        if (a.size !== b.size) {
+          return false;
+        }
+        for (const [k, v] of a) {
+          if (b.get(k) !== v) {
+            return false;
+          }
+        }
+        return true;
+      },
+    },
+  ), [t]);
+  const playerNamesById = useAppSelector((state) => selectPlayerNamesById(
+    gameId != null ? games.Selectors.getPlayers(state, gameId) : undefined,
+  ));
   const selectForeignCards = useMemo(() => lruMemoize(
-    (players: Record<number, PlayerEntry> | undefined) => foreignCardsOf(playerId, players),
+    (players: Record<number, PlayerEntry> | undefined, names: ReadonlyMap<number, string>) =>
+      foreignCardsOf(playerId, players, names),
     { resultEqualityCheck: (a, b) => a.length === b.length
-      && a.every((entry, i) => entry.id === b[i].id && entry.card === b[i].card && entry.ownerPlayerId === b[i].ownerPlayerId) },
+      && a.every((entry, i) =>
+        entry.id === b[i].id
+        && entry.card === b[i].card
+        && entry.ownerPlayerId === b[i].ownerPlayerId
+        && entry.originalOwnerName === b[i].originalOwnerName) },
   ), [playerId]);
   const foreignCards = useAppSelector((state) => selectForeignCards(
     gameId != null ? games.Selectors.getPlayers(state, gameId) : undefined,
+    playerNamesById,
   ));
   const selectOpponentBattlefieldCards = useMemo(() => lruMemoize(
     (players: Record<number, PlayerEntry> | undefined) => opponentBattlefieldCardsOf(playerId, players),
@@ -400,21 +485,27 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   const tableZone = player?.zones[ZoneName.TABLE];
   const sideboardZone = player?.zones[ZoneName.SIDEBOARD];
 
+  const handOwnerNames = handZone?.cardOwners ? playerNamesById : undefined;
+  const graveOwnerNames = graveZone?.cardOwners ? playerNamesById : undefined;
+  const exileOwnerNames = exileZone?.cardOwners ? playerNamesById : undefined;
+  const stackOwnerNames = stackZone?.cardOwners ? playerNamesById : undefined;
+  const tableOwnerNames = tableZone?.cardOwners ? playerNamesById : undefined;
+
   const hand = useMemo(
-    () => ({ cards: zoneToSeatCards(handZone), cardCount: handZone?.cardCount }),
-    [handZone],
+    () => ({ cards: zoneToSeatCards(handZone, playerId, handOwnerNames), cardCount: handZone?.cardCount }),
+    [handZone, playerId, handOwnerNames],
   );
   const graveyard = useMemo(
-    () => ({ cards: zoneToSeatCards(graveZone), cardCount: graveZone?.cardCount }),
-    [graveZone],
+    () => ({ cards: zoneToSeatCards(graveZone, playerId, graveOwnerNames), cardCount: graveZone?.cardCount }),
+    [graveZone, playerId, graveOwnerNames],
   );
   const exile = useMemo(
-    () => ({ cards: zoneToSeatCards(exileZone), cardCount: exileZone?.cardCount }),
-    [exileZone],
+    () => ({ cards: zoneToSeatCards(exileZone, playerId, exileOwnerNames), cardCount: exileZone?.cardCount }),
+    [exileZone, playerId, exileOwnerNames],
   );
   const stack = useMemo(
-    () => ({ cards: zoneToSeatCards(stackZone), cardCount: stackZone?.cardCount }),
-    [stackZone],
+    () => ({ cards: zoneToSeatCards(stackZone, playerId, stackOwnerNames), cardCount: stackZone?.cardCount }),
+    [stackZone, playerId, stackOwnerNames],
   );
   const library = useMemo(() => {
     const top = deckZone?.topRevealedCard;
@@ -436,8 +527,8 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
     [sideboardCount, sideboardRevealed],
   );
   const battlefield = useMemo(
-    () => ({ cards: projectBattlefield(playerId, tableZone, foreignCards) }),
-    [playerId, tableZone, foreignCards],
+    () => ({ cards: projectBattlefield(playerId, tableZone, foreignCards, tableOwnerNames) }),
+    [playerId, tableZone, foreignCards, tableOwnerNames],
   );
 
   const allZones = player?.zones;

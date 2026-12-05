@@ -85,17 +85,23 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
           }));
         } else {
           const postDispatch = api.getState() as { games: GamesState };
+          const targetZoneAfter = postDispatch.games.games[gameId]?.players[targetPlayerId]?.zones[targetZone];
           const reconcile = planOptimisticReconcile(
-            postDispatch.games.games[gameId]?.players[targetPlayerId]?.zones[targetZone],
+            targetZoneAfter,
             move.cardId,
             movedCard,
           );
           if (reconcile?.kind === 'migrate') {
+            const migratedOwner = targetZoneAfter?.cardOwners?.[move.cardId];
             api.dispatch(Actions.cardRemovedFromZone({
               gameId, playerId: targetPlayerId, zoneName: targetZone, cardId: move.cardId,
             }));
             api.dispatch(Actions.cardInsertedIntoZone({
-              gameId, playerId: targetPlayerId, zoneName: targetZone, card: reconcile.card,
+              gameId,
+              playerId: targetPlayerId,
+              zoneName: targetZone,
+              card: reconcile.card,
+              ...(migratedOwner !== undefined ? { ownerPlayerId: migratedOwner } : {}),
             }));
           } else if (reconcile?.kind === 'patch') {
             api.dispatch(Actions.cardFieldsUpdated({

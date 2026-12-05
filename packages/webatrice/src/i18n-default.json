@@ -3593,6 +3593,7 @@
     "pt": "power and toughness {pt}",
     "counter": "{count, plural, one {# counter {letter}} other {# counters {letter}}}",
     "annotation": "note: {text}",
+    "ownerBadge": "Owner: {name}",
     "damage": "{count, plural, one {# damage} other {# damage}}",
     "lethalDamage": "lethal damage",
     "damageBadge": "Damage: {count}",

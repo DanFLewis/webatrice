@@ -270,6 +270,16 @@ export const Selectors = {
   getHandSizeAlert: ({ games }: State, gameId: number): Enriched.HandSizeAlert | undefined =>
     games.games[gameId]?.handSizeAlert,
 
+  /** Expressly tracked card owner id (falls back to the zone's controller `playerId`). */
+  getCardOwnerId: (
+    { games }: State,
+    gameId: number,
+    playerId: number,
+    zoneName: string,
+    cardId: number,
+  ): number =>
+    games.games[gameId]?.players[playerId]?.zones[zoneName]?.cardOwners?.[cardId] ?? playerId,
+
   getActiveGameIds: createSelector(
     [({ games }: State) => games.games],
     (games) => Object.keys(games).map(Number).filter((id) => !games[id].replay)

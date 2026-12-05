@@ -503,6 +503,7 @@ export default function Battlefield() {
                     pt={shownPT(c)}
                     basePT={cardMetaByName.get(c.name)?.pt}
                     annotation={c.annotation}
+                    originalOwnerName={c.originalOwnerName}
                     damage={c.damage}
                     counters={c.counters}
                     imageUri={resolveFaceImageUri(c.name)}

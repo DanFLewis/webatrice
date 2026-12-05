@@ -17,6 +17,8 @@ export interface PlayerCardViewModel {
   name: string;
   scryfallId: string;
   annotation?: string;
+  /** Original owner's display name when the card is controlled by another player. */
+  originalOwnerName?: string;
 }
 
 export interface BattlefieldCardViewModel extends PlayerCardViewModel {

@@ -1,4 +1,5 @@
 ﻿import { create } from '@bufbuild/protobuf';
+import { ZoneName } from '@cockatrice/sockatrice';
 import { ServerInfo_Card, ServerInfo_PlayerPropertiesSchema } from '@cockatrice/sockatrice/generated';
 import { gamesReducer } from './game.reducer';
 import { GamesState } from './game.interfaces';
@@ -883,6 +884,82 @@ describe('gameMessageAppended', () => {
       gameId: 999, playerId: 1, message: 'hi',
     }));
     expect(result).toBe(state);
+  });
+});
+
+describe('explicit card owner tracking (cardOwners)', () => {
+  it('tracks original owner across steal, stack move, annotation clear, and return to owner', () => {
+    const bear = makeCard({ id: 10, name: 'Grizzly Bears' });
+    let state = makeState({
+      games: {
+        1: makeGameEntry({
+          players: {
+            1: makePlayerEntry({
+              properties: makePlayerProperties({ playerId: 1, userInfo: { name: 'Alice' } }),
+              zones: {
+                [ZoneName.TABLE]: makeZoneEntry({ name: ZoneName.TABLE, order: [10], byId: { 10: bear }, cardCount: 1 }),
+                [ZoneName.GRAVE]: makeZoneEntry({ name: ZoneName.GRAVE }),
+              },
+            }),
+            2: makePlayerEntry({
+              properties: makePlayerProperties({ playerId: 2, userInfo: { name: 'Bob' } }),
+              zones: {
+                [ZoneName.TABLE]: makeZoneEntry({ name: ZoneName.TABLE }),
+                [ZoneName.STACK]: makeZoneEntry({ name: ZoneName.STACK }),
+              },
+            }),
+          },
+        }),
+      },
+    });
+
+    // 1. Bob takes control of Alice's card (P1:table -> P2:table, new id 20)
+    state = gamesReducer(state, Actions.cardMovedBetweenZones({
+      gameId: 1,
+      fromPlayerId: 1,
+      fromZone: ZoneName.TABLE,
+      fromCardId: 10,
+      toPlayerId: 2,
+      toZone: ZoneName.TABLE,
+      card: makeCard({ id: 20, name: 'Grizzly Bears', annotation: 'Owner: Alice' }),
+    }));
+    expect(state.games[1].players[2].zones[ZoneName.TABLE].cardOwners).toEqual({ 20: 1 });
+
+    // 2. Card moves from Bob's table onto Bob's stack (new id 30) and annotation is cleared
+    state = gamesReducer(state, Actions.cardMovedBetweenZones({
+      gameId: 1,
+      fromPlayerId: 2,
+      fromZone: ZoneName.TABLE,
+      fromCardId: 20,
+      toPlayerId: 2,
+      toZone: ZoneName.STACK,
+      card: makeCard({ id: 30, name: 'Grizzly Bears', annotation: '' }),
+    }));
+    expect(state.games[1].players[2].zones[ZoneName.TABLE].cardOwners).toBeUndefined();
+    expect(state.games[1].players[2].zones[ZoneName.STACK].cardOwners).toEqual({ 30: 1 });
+
+    // 3. Clearing or changing annotation on the stack never erases tracked owner
+    state = gamesReducer(state, Actions.cardFieldsUpdated({
+      gameId: 1,
+      playerId: 2,
+      zoneName: ZoneName.STACK,
+      cardId: 30,
+      fields: { annotation: '' },
+    }));
+    expect(state.games[1].players[2].zones[ZoneName.STACK].cardOwners).toEqual({ 30: 1 });
+
+    // 4. Card returns to Alice's graveyard -> owner matches controller, cardOwners cleaned up
+    state = gamesReducer(state, Actions.cardMovedBetweenZones({
+      gameId: 1,
+      fromPlayerId: 2,
+      fromZone: ZoneName.STACK,
+      fromCardId: 30,
+      toPlayerId: 1,
+      toZone: ZoneName.GRAVE,
+      card: makeCard({ id: 40, name: 'Grizzly Bears' }),
+    }));
+    expect(state.games[1].players[2].zones[ZoneName.STACK].cardOwners).toBeUndefined();
+    expect(state.games[1].players[1].zones[ZoneName.GRAVE].cardOwners).toBeUndefined();
   });
 });
 
