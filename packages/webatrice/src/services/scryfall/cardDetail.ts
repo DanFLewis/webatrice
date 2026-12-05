@@ -1,8 +1,16 @@
 import { cleanScryfallName, fetchCardById, fetchNamedCard } from './client';
 
+export interface ScryfallImageUris {
+  small?: string;
+  normal?: string;
+  large?: string;
+  png?: string;
+}
+
 export interface ScryfallDetail {
   id: string;
   name: string;
+  layout?: string;
   mana_cost?: string;
   cmc?: number;
   type_line?: string;
@@ -13,7 +21,7 @@ export interface ScryfallDetail {
   loyalty?: string;
   set?: string;
   collector_number?: string;
-  image_uris?: { small?: string; normal?: string; large?: string };
+  image_uris?: ScryfallImageUris;
   card_faces?: Array<ScryfallDetailFace>;
   all_parts?: Array<{
     id?: string;
@@ -32,7 +40,7 @@ export interface ScryfallDetailFace {
   power?: string;
   toughness?: string;
   loyalty?: string;
-  image_uris?: { small?: string; normal?: string; large?: string };
+  image_uris?: ScryfallImageUris;
 }
 
 export interface DetailTarget {
@@ -52,10 +60,10 @@ export async function fetchScryfallDetail(
   return scryfallId ? fetchCardById(scryfallId, signal) : fetchNamedCard(name, signal);
 }
 
-export function selectCardFace(
-  detail: ScryfallDetail | null,
+export function selectCardFace<F extends Pick<ScryfallDetailFace, 'name'>>(
+  detail: { id?: string; name?: string; card_faces?: readonly F[] } | null | undefined,
   activeName: string,
-): ScryfallDetailFace | undefined {
+): F | undefined {
   const faces = detail?.card_faces;
   if (!faces || faces.length === 0) {
     return undefined;
@@ -70,4 +78,72 @@ export function selectCardFace(
     ?? faces.find((f) => f.name?.toLowerCase().includes(active))
     ?? faces[0]
   );
+}
+
+const FLIPPABLE_LAYOUTS = new Set([
+  'transform',
+  'modal_dfc',
+  'reversible_card',
+  'double_faced_token',
+  'art_series',
+  'flip',
+]);
+
+export function isFlippableDetail(
+  detail: { layout?: string; card_faces?: readonly Pick<ScryfallDetailFace, 'name' | 'image_uris'>[] } | null | undefined,
+): boolean {
+  const faces = detail?.card_faces;
+  if (!faces || faces.length < 2) {
+    return false;
+  }
+  if (detail.layout && FLIPPABLE_LAYOUTS.has(detail.layout)) {
+    return true;
+  }
+  return faces.filter((f) => Boolean(f.image_uris)).length >= 2;
+}
+
+export function selectCardFaceForDisplay<F extends Pick<ScryfallDetailFace, 'name'>>(
+  detail: { id?: string; name?: string; card_faces?: readonly F[] } | null | undefined,
+  activeName: string,
+  flipped: boolean,
+): F | undefined {
+  const faces = detail?.card_faces;
+  if (!faces || faces.length === 0) {
+    return undefined;
+  }
+  const base = selectCardFace(detail, activeName);
+  const baseIndex = base ? Math.max(0, faces.indexOf(base)) : 0;
+  if (!flipped || faces.length < 2) {
+    return faces[baseIndex];
+  }
+  return faces[(baseIndex + 1) % faces.length];
+}
+
+export function otherCardFace<F>(
+  detail: { card_faces?: readonly F[] } | null | undefined,
+  currentFace: F | undefined,
+): F | undefined {
+  const faces = detail?.card_faces;
+  if (!faces || faces.length < 2) {
+    return undefined;
+  }
+  const index = currentFace ? faces.indexOf(currentFace) : 0;
+  return faces[((index < 0 ? 0 : index) + 1) % faces.length];
+}
+
+export function faceImageUrl(
+  face: Pick<ScryfallDetailFace, 'image_uris'> | undefined,
+  preferred: 'png' | 'large' | 'normal' = 'normal',
+): string | undefined {
+  const uris = face?.image_uris;
+  if (!uris) {
+    return undefined;
+  }
+  if (preferred === 'png') {
+    return uris.png ?? uris.large ?? uris.normal ?? uris.small;
+  }
+  if (preferred === 'large') {
+    return uris.large ?? uris.normal ?? uris.png ?? uris.small;
+  }
+  return uris.normal ?? uris.large ?? uris.png ?? uris.small;
 }

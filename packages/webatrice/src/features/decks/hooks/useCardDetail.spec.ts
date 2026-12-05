@@ -81,4 +81,37 @@ describe('useCardDetail', () => {
     rerender({ snapshot: null });
     expect(result.current.detail).toBeNull();
   });
+
+  it('toggles flipped state for dual-faced cards without re-fetching, and resets on snapshot change', async () => {
+    const dfc: ScryfallDetail = {
+      id: 'dfc-1',
+      name: 'Delver of Secrets // Insectile Aberration',
+      layout: 'transform',
+      card_faces: [
+        { name: 'Delver of Secrets', image_uris: { normal: 'front' } },
+        { name: 'Insectile Aberration', image_uris: { normal: 'back' } },
+      ],
+    };
+    vi.mocked(fetchScryfallDetail).mockResolvedValue(dfc);
+    const { result, rerender } = renderHook(({ snapshot }) => useCardDetail(snapshot), {
+      initialProps: { snapshot: { ...row, name: 'Delver of Secrets' } as DeckCard | null },
+    });
+    await waitFor(() => expect(result.current.canFlip).toBe(true));
+    expect(result.current.flipped).toBe(false);
+
+    const fetchCount = vi.mocked(fetchScryfallDetail).mock.calls.length;
+    act(() => result.current.flip());
+    expect(result.current.flipped).toBe(true);
+    expect(vi.mocked(fetchScryfallDetail).mock.calls.length).toBe(fetchCount);
+
+    act(() => result.current.browse({ name: 'Delver of Secrets', kind: 'face' }));
+    expect(result.current.flipped).toBe(false);
+    expect(result.current.browsed).toBeNull();
+    expect(vi.mocked(fetchScryfallDetail).mock.calls.length).toBe(fetchCount);
+
+    act(() => result.current.flip());
+    expect(result.current.flipped).toBe(true);
+    rerender({ snapshot: { ...row, name: 'Other' } });
+    expect(result.current.flipped).toBe(false);
+  });
 });

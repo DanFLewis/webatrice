@@ -1,6 +1,7 @@
 import { usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
 import { useMemo } from 'react';
+import { ZoneName } from '@cockatrice/sockatrice';
 import { games } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
 
@@ -9,7 +10,7 @@ import { EMPTY_CARD_KEYS } from '../../ui/GameSelectionContext';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { toRecipient } from '../../ui/PlayerBoard/revealRecipient';
 import { resolveHandOrZoneCardMenu } from '../CardContextMenu/handCardMenu.actions';
-import { buildRelatedTokenItems } from '../CardContextMenu/relatedCardActions';
+import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/relatedCardActions';
 import { ContextMenuPopup } from '../ContextMenu/ContextMenu';
 import { useGameId } from '../../ui/GameIdContext';
 import { isHiddenZone } from '../../../utils/zones';
@@ -73,6 +74,20 @@ export default function HandCardMenu() {
     promptMoveXFromTop: openMoveXFromTopPrompt,
     startArrow: startDrawArrow,
     relatedViewItems: relatedViewItemsFor,
+    playFlipsideItem: (card) => buildTransformItems(
+      t,
+      cardMetaByName.get(card.name),
+      card.id,
+      card.name,
+      cardCommands.createToken,
+      annotateTokens,
+      {
+        targetZone: ZoneName.HAND,
+        providerId: card.scryfallId || undefined,
+        labelKey: 'CardMenu.playFlipside',
+        playToStack,
+      },
+    )[0],
     tokenItems: (name) =>
       buildRelatedTokenItems(t, cardMetaByName.get(name)?.related ?? [], tokenMetaByName, cardCommands.createToken, annotateTokens),
     close: closeSeatCardMenu,

@@ -192,6 +192,8 @@ export interface CreateTokenRequest {
   destroyOnZoneChange: boolean;
   faceDown: boolean;
   providerId?: string;
+  zone?: ZoneNameValue;
+  targetZone?: ZoneNameValue;
   targetCardId?: number;
   targetMode?: 'transform_into' | 'attach_to';
 }

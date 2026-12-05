@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, RefreshCw } from 'lucide-react';
 
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 
 import { CardRelatedLinks, ManaSymbols, SymbolText } from '@app/components';
-import { getScryfallUrlByIdOrExactName } from '@app/services';
+import {
+  faceImageUrl,
+  getScryfallUrlByIdOrExactName,
+  isFlippableDetail,
+  otherCardFace,
+  selectCardFaceForDisplay,
+} from '@app/services';
 import type { PreviewMode } from '../CardPreviewPane/useCardPreviewPane';
 import type { PreviewCard } from '../ui/CardPreviewContext';
 import PreviewCardImage from '../ui/PreviewCardImage/PreviewCardImage';
@@ -48,6 +54,7 @@ export default function CardPreviewPopupPage() {
   const [detail, setDetail] = useState<CardPreviewDetail | null>(null);
   const [fetchState, setFetchState] = useState<CardPreviewFetchState>('idle');
   const [previousName, setPreviousName] = useState<string | undefined>(undefined);
+  const [flipped, setFlipped] = useState(false);
   const [connected, setConnected] = useState<boolean>(false);
   const lastHeardRef = useRef<number>(Date.now());
 
@@ -62,6 +69,7 @@ export default function CardPreviewPopupPage() {
         setDetail(msg.detail);
         setFetchState(msg.fetchState);
         setPreviousName(msg.previousName);
+        setFlipped(Boolean(msg.flipped));
       }
       // 'heartbeat' just refreshes lastHeardRef; 'close' is a main-window
       // signal not relevant here (the popup owns its own close behaviour).
@@ -88,19 +96,19 @@ export default function CardPreviewPopupPage() {
     };
   }, []);
 
+  // Prefer the face matching the hovered card's name (toggled when
+  // flipped) — mirrors the sidebar's face-selection so a transformed
+  // or flipped DFC surfaces its back face art, oracle, and PT.
+  const canFlip = isFlippableDetail(detail);
+  const face = selectCardFaceForDisplay(detail, card?.name ?? '', flipped);
+  const otherFace = canFlip ? otherCardFace(detail, face) : undefined;
+  const faceArtUrl = faceImageUrl(face, 'png');
   const imageUrl = card
-    ? card.imageUri
-      ? card.imageUri
-      : getScryfallUrlByIdOrExactName(card, ScryfallImageSize.Png)
+    ? faceArtUrl
+      ?? ((!flipped && card.imageUri)
+        ? card.imageUri
+        : getScryfallUrlByIdOrExactName(card, ScryfallImageSize.Png))
     : null;
-
-  // Prefer the face matching the hovered card's name — mirrors the
-  // sidebar's face-selection so a transformed DFC surfaces its back
-  // face oracle/PT instead of the front's.
-  const face =
-    detail?.card_faces?.find(
-      (f) => f.name?.toLowerCase() === card?.name.toLowerCase(),
-    ) ?? detail?.card_faces?.[0];
   const displayName = face?.name ?? detail?.name ?? card?.name ?? '';
   const displayMana = face?.mana_cost ?? detail?.mana_cost ?? '';
   const displayType = face?.type_line ?? detail?.type_line ?? '';
@@ -120,21 +128,39 @@ export default function CardPreviewPopupPage() {
     <div className="min-h-screen w-full flex flex-col bg-bg-base text-text-primary">
       {/* Small header strip — keeps the window identifiable as the
        *  webatrice preview vs. any other tab/window the user opens. */}
-      <div className="shrink-0 px-3 py-1.5 flex items-center justify-between border-b border-border-subtle bg-bg-surface">
+      <div className="shrink-0 px-3 py-1.5 flex items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface">
         <span className="text-[10px] font-semibold uppercase tracking-widest text-text-muted">
           {t('CardPreviewPopup.title')}
         </span>
-        <span
-          className={[
-            'text-[10px] font-medium',
-            connected ? 'text-success' : 'text-warning',
-          ].join(' ')}
-          title={connected
-            ? t('CardPreviewPopup.receiving')
-            : t('CardPreviewPopup.reconnectingDescription')}
-        >
-          {connected ? t('CardPreviewPopup.live') : t('CardPreviewPopup.reconnecting')}
-        </span>
+        <div className="flex items-center gap-2">
+          {canFlip && (
+            <button
+              type="button"
+              onClick={() => postCardPreviewMessage({ kind: 'flip' })}
+              aria-label={otherFace?.name ? t('CardPreviewPane.flipTo', { name: otherFace.name }) : t('CardPreviewPane.flip')}
+              title={otherFace?.name ? t('CardPreviewPane.flipTo', { name: otherFace.name }) : t('CardPreviewPane.flip')}
+              className={[
+                'inline-flex items-center gap-1 rounded border border-border-subtle',
+                'bg-bg-elevated px-2 py-0.5 text-[11px] font-medium text-text-secondary',
+                'hover:border-border-strong hover:text-text-primary board-motion transition-colors',
+              ].join(' ')}
+            >
+              <RefreshCw size={11} aria-hidden />
+              <span>{t('CardPreviewPane.flip')}</span>
+            </button>
+          )}
+          <span
+            className={[
+              'text-[10px] font-medium',
+              connected ? 'text-success' : 'text-warning',
+            ].join(' ')}
+            title={connected
+              ? t('CardPreviewPopup.receiving')
+              : t('CardPreviewPopup.reconnectingDescription')}
+          >
+            {connected ? t('CardPreviewPopup.live') : t('CardPreviewPopup.reconnecting')}
+          </span>
+        </div>
       </div>
 
       {/* Body layout:
@@ -171,7 +197,7 @@ export default function CardPreviewPopupPage() {
             {imageUrl ? (
               <PreviewCardImage
                 src={imageUrl}
-                name={card?.name}
+                name={face?.name ?? card?.name}
                 className={[
                   'shadow-glow rounded-lg shrink-0',
                   // `both`: fit within the 48.75% slot height,
@@ -299,7 +325,7 @@ export default function CardPreviewPopupPage() {
                   onNavigate={(next) =>
                     postCardPreviewMessage({
                       kind: 'navigate',
-                      target: { name: next.name, scryfallId: next.scryfallId },
+                      target: { name: next.name, scryfallId: next.scryfallId, kind: next.kind },
                     })
                   }
                 />
