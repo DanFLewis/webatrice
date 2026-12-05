@@ -21,6 +21,7 @@ import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
 import SagaBanner from './SagaBanner';
+import LandSearchBanner from './LandSearchBanner';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
 import { usePlayerSeat, type PlayerSeatProps } from './usePlayerSeat';
@@ -42,6 +43,7 @@ function PlayerBoard(props: PlayerSeatProps) {
     flights,
     handPlacement,
     isActive,
+    landSearch,
     marquee,
     name,
     onPointerDownBox,
@@ -171,6 +173,19 @@ function PlayerBoard(props: PlayerSeatProps) {
           onSacrifice={saga.sacrificeSaga}
           onTransform={saga.transformSaga}
           onDismissNotice={saga.dismissSagaNotice}
+        />
+
+        <LandSearchBanner
+          prompt={landSearch.activePrompt}
+          ownCards={landSearch.ownCards}
+          revealedLibraryCards={landSearch.revealedLibraryCards}
+          cardMetaByName={cardMetaByName}
+          onCrackFetchland={landSearch.crackFetchland}
+          onStartRamp={landSearch.startRampFromStack}
+          onConfirmSearch={landSearch.confirmLandSearch}
+          onFailToFind={landSearch.failToFind}
+          onConfirmPlazaProtect={landSearch.confirmPlazaProtect}
+          onDismiss={landSearch.dismissPrompt}
         />
 
         {/* Drag ghost — a floating copy of the dragged card(s) tracking the

@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
+import { games } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
+import { useAppDispatch } from '@app/store';
 
 import { useGameId } from '../GameIdContext';
 import type {
@@ -18,6 +20,7 @@ const RANDOM_CARD_FROM_ZONE = -2;
 export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | undefined {
   const gameId = useGameId();
   const webClient = useWebClient();
+  const dispatch = useAppDispatch();
   const moveCard = useMoveCard(gameId);
 
   return useMemo(() => {
@@ -91,6 +94,11 @@ export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | un
         game.changeZoneProperties(gameId, { zoneName: ZoneName.DECK, alwaysRevealTopCard: value }),
       setAlwaysLookAtTopCard: (value) =>
         game.changeZoneProperties(gameId, { zoneName: ZoneName.DECK, alwaysLookAtTopCard: value }),
+      dumpLibrary: () =>
+        game.dumpZone(gameId, { playerId, zoneName: ZoneName.DECK, numberCards: -1, isReversed: false }),
+      clearLibraryDump: () => {
+        dispatch(games.Actions.zoneViewCleared({ gameId, playerId, zoneName: ZoneName.DECK }));
+      },
     };
-  }, [gameId, webClient, moveCard, playerId]);
+  }, [gameId, webClient, dispatch, moveCard, playerId]);
 }

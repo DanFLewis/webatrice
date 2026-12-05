@@ -5,6 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { COMMAND_ZONE } from '../../ui/GameBoardCell/useCommanderCommands';
 import type { BattlefieldCardOps } from '../../ui/PlayerBoard/useBattlefieldCardOps';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
+import {
+  describeLandSearchTarget,
+  resolveFetchlandSpec,
+  resolveLandUtilityKind,
+} from '../../ui/SeatCard/landSearchRules';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 import { buildRelatedActionItems } from '../CardContextMenu/relatedCardActions';
@@ -19,6 +24,7 @@ export default function BattlefieldCardMenu() {
     cardOps,
     closeSeatCardMenu,
     isSelf,
+    landSearch,
     relatedViewItemsFor,
     seat,
     menuShortcut,
@@ -60,6 +66,38 @@ export default function BattlefieldCardMenu() {
     )
     : [];
   const relatedViewItems = card ? relatedViewItemsFor(card.name) : [];
+  const abilityItems: ContextMenuItem[] = [];
+  if (isSelf && card && !card.faceDown) {
+    const fetchSpec = resolveFetchlandSpec(card.name, cardMetaByName.get(card.name));
+    if (fetchSpec) {
+      abilityItems.push({
+        label: t('LandSearchBanner.menuCrackFetch', { target: describeLandSearchTarget(fetchSpec) }),
+        onClick: () => {
+          landSearch.crackFetchland(card);
+          closeSeatCardMenu();
+        },
+      });
+    }
+    const utility = resolveLandUtilityKind(card.name);
+    if (utility === 'plaza_of_heroes') {
+      abilityItems.push({
+        label: t('LandSearchBanner.menuPlazaProtect'),
+        disabled: card.tapped,
+        onClick: () => {
+          landSearch.activateLandUtility(card, 'plaza_of_heroes');
+          closeSeatCardMenu();
+        },
+      });
+    } else if (utility === 'path_of_ancestry') {
+      abilityItems.push({
+        label: t('LandSearchBanner.menuPathScry'),
+        onClick: () => {
+          landSearch.activateLandUtility(card, 'path_of_ancestry');
+          closeSeatCardMenu();
+        },
+      });
+    }
+  }
 
   const items = isSelf
     ? buildCardContextMenu({
@@ -102,6 +140,7 @@ export default function BattlefieldCardMenu() {
       onSetCardCounter: (counterId) => run((o) => o.promptCounter(counterId))(),
       tokenItems,
       relatedViewItems,
+      abilityItems,
     })
     : buildOpponentCardMenu({
       t,
@@ -113,6 +152,7 @@ export default function BattlefieldCardMenu() {
       onSelectRow: run((o) => o.selectRow()),
       tokenItems,
       relatedViewItems,
+      abilityItems,
     });
 
   return (
