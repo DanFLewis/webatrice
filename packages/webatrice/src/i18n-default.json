@@ -3145,6 +3145,12 @@
   "ReconnectBanner": {
     "reconnecting": "Connection lost — reconnecting to resume game…"
   },
+  "ServerPromptBanner": {
+    "waiting": "Waiting for {player} to choose",
+    "waitingCard": "Waiting for {player} to choose for {card}",
+    "secondsLeft": "{count}s",
+    "cancel": "Cancel resolve"
+  },
   "TurnBar": {
     "whoseTurn": "{name}'s turn",
     "noTurn": "No active turn",
@@ -3474,6 +3480,21 @@
     "selectUpToX": "Select up to {x}",
     "confirmDance": "Return {count} (X={x})"
   },
+  "InteractionBanner": {
+    "label": "Interaction spell resolution",
+    "dismiss": "Dismiss",
+    "menuResolveHeroic": "Resolve Heroic Intervention…",
+    "menuResolveOffer": "Resolve An Offer You Can't Refuse…",
+    "menuResolveSwan": "Resolve Swan Song…",
+    "heroicTitle": "Heroic Intervention — Grant hexproof & indestructible until EOT",
+    "resolveHeroic": "Protect All Permanents",
+    "offerTitle": "An Offer You Can't Refuse — Counter target noncreature spell (controller gets 2 Treasures)",
+    "swanTitle": "Swan Song — Counter enchantment/instant/sorcery (controller gets 2/2 Bird)",
+    "targetOpponentSpell": "Target Opponent's Spell",
+    "resolveToGrave": "Resolve (to Graveyard)",
+    "counterOwnOffer": "Counter own {card} (+2 Treasures)",
+    "counterOwnSwan": "Counter own {card} (+2/2 Bird)"
+  },
   "LandSearchBanner": {
     "label": "Land search",
     "dismiss": "Dismiss",
@@ -3711,6 +3732,15 @@
     "validation": {
       "positiveInteger": "Enter an integer ≥ 1"
     }
+  },
+  "ServerPromptDialog": {
+    "title": "{card}: your choice",
+    "titleGeneric": "Your choice",
+    "step": "Question {step} of {count}",
+    "secondsLeft": "{count, plural, one {# second left} other {# seconds left}}",
+    "chooseRange": "Choose {min}–{max} ({count} selected)",
+    "submit": "Confirm",
+    "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   },
   "ZoneViewPanel": {
     "expand": "Expand the card view",

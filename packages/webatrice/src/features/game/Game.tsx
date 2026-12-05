@@ -16,6 +16,7 @@ import CommanderReturnBanner from './components/TurnBar/CommanderReturnBanner';
 import GameNoticeHost from './components/TurnBar/GameNoticeHost';
 import HandSizeBanner from './components/TurnBar/HandSizeBanner';
 import LethalAlertBanner from './components/TurnBar/LethalAlertBanner';
+import ServerPromptBanner from './components/TurnBar/ServerPromptBanner';
 import UndoResolveBanner from './components/TurnBar/UndoResolveBanner';
 import ReconnectBanner from './components/TurnBar/ReconnectBanner';
 import GameDock from './components/GameDock/GameDock';
@@ -29,6 +30,7 @@ import { BigCardPreview } from './components/ui/BigCardPreview/BigCardPreview';
 import { BoardMotionConfig } from './components/ui/BoardMotionConfig/BoardMotionConfig';
 import { CardScaleProvider } from './components/ui/CardScaleContext';
 import IncomingRevealDialog from './dialogs/IncomingRevealDialog/IncomingRevealDialog';
+import ServerPromptDialog from './dialogs/ServerPromptDialog/ServerPromptDialog';
 import TallyOverlay from './components/TallyOverlay/TallyOverlay';
 import { SharedStackProvider } from './components/ui/SharedStack/SharedStackContext';
 import SharedStackPanel from './components/ui/SharedStack/SharedStackPanel';
@@ -48,6 +50,7 @@ import PendingTargetAnnouncer from './components/ui/PendingTargetAnnouncer/Pendi
 import { GameDialogActionsProvider } from './components/ui/GameDialogActionsContext';
 import { GameIdProvider } from './components/ui/GameIdContext';
 import { CardPreviewProvider } from './components/ui/CardPreviewContext';
+import { ClientStackResolverProvider } from './components/ui/ClientStackResolverContext';
 import { SeatShortcutsProvider } from './components/ui/SeatShortcutsContext';
 import { GameSelectionProvider } from './components/ui/GameSelectionContext';
 import { ActiveSeatDragProvider } from './components/ui/SeatDragContext';
@@ -201,200 +204,208 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
         <CardRegistryContext.Provider value={cardRegistry}>
           <GameIdProvider value={gameId}>
             <CardPreviewProvider store={previewStore}>
-              <SeatShortcutsProvider registry={seatShortcuts}>
-                <GameSelectionProvider selectedCardKeys={selectedCardKeys} setSelectedCardKeys={setSelectedCardKeys}>
-                  <CardScaleProvider
-                    containerRef={boardRef}
-                    rows={layout.rows}
-                    inlineHand={layout.handMode === 'inline'}
-                  >
-                    <DndContext
-                      sensors={sensors}
-                      collisionDetection={dnd.collisionDetection}
-                      onDragStart={dnd.handleDragStart}
-                      onDragEnd={dnd.handleDragEnd}
-                      onDragCancel={dnd.handleDragCancel}
+              <ClientStackResolverProvider>
+                <SeatShortcutsProvider registry={seatShortcuts}>
+                  <GameSelectionProvider selectedCardKeys={selectedCardKeys} setSelectedCardKeys={setSelectedCardKeys}>
+                    <CardScaleProvider
+                      containerRef={boardRef}
+                      rows={layout.rows}
+                      inlineHand={layout.handMode === 'inline'}
                     >
-                      <ActiveSeatDragProvider value={dnd.activeSeatDrag}>
-                        <PendingTargetProvider value={arrows.pendingTarget}>
-                          <PendingTargetAnnouncer />
-                          <CardVisualStateProvider
-                            arrowSourceKey={arrows.arrowSourceKey}
-                            arrowTargetKey={arrows.arrowTargetKey}
-                            selectedCardKeys={selectedCardKeys}
-                            canActFor={canActFor}
-                          >
-                            <GameDialogActionsProvider value={dialogActions}>
-                              <GameDialogsProvider value={dialogs}>
-                                <KeyboardMoveProvider moveSeatCards={dnd.moveSeatCards}>
-                                  <SharedStackProvider value>
-                                    <BoardTrayHostProvider host={trayHost}>
-                                      <div
-                                        className={footer ? 'game game--with-footer' : 'game'}
-                                        data-testid="game-container"
-                                        data-readonly={readOnly || undefined}
-                                        data-dock-collapsed={dock.collapsed || undefined}
-                                        ref={gameRef}
-                                        style={{
-                                          '--dock-width': dock.collapsed ? '44px' : `${sidebarWidth}px`,
-                                          '--dock-resizer-width': dock.collapsed ? '0px' : '8px',
-                                        } as React.CSSProperties}
-                                      >
-                                        <TurnBar />
-
+                      <DndContext
+                        sensors={sensors}
+                        collisionDetection={dnd.collisionDetection}
+                        onDragStart={dnd.handleDragStart}
+                        onDragEnd={dnd.handleDragEnd}
+                        onDragCancel={dnd.handleDragCancel}
+                      >
+                        <ActiveSeatDragProvider value={dnd.activeSeatDrag}>
+                          <PendingTargetProvider value={arrows.pendingTarget}>
+                            <PendingTargetAnnouncer />
+                            <CardVisualStateProvider
+                              arrowSourceKey={arrows.arrowSourceKey}
+                              arrowTargetKey={arrows.arrowTargetKey}
+                              selectedCardKeys={selectedCardKeys}
+                              canActFor={canActFor}
+                            >
+                              <GameDialogActionsProvider value={dialogActions}>
+                                <GameDialogsProvider value={dialogs}>
+                                  <KeyboardMoveProvider moveSeatCards={dnd.moveSeatCards}>
+                                    <SharedStackProvider value>
+                                      <BoardTrayHostProvider host={trayHost}>
                                         <div
-                                          className="game__board"
-                                          data-game-board
-                                          ref={boardRef}
-                                          onMouseDown={handleBoardMouseDown}
-                                          {...(readOnly ? READ_ONLY_BOARD_GUARD : undefined)}
+                                          className={footer ? 'game game--with-footer' : 'game'}
+                                          data-testid="game-container"
+                                          data-readonly={readOnly || undefined}
+                                          data-dock-collapsed={dock.collapsed || undefined}
+                                          ref={gameRef}
+                                          style={{
+                                            '--dock-width': dock.collapsed ? '44px' : `${sidebarWidth}px`,
+                                            '--dock-resizer-width': dock.collapsed ? '0px' : '8px',
+                                          } as React.CSSProperties}
                                         >
-                                          {!game && (
-                                            <div className="game__empty" data-testid="game-empty">
-                                              {t('Game.empty')}
-                                            </div>
-                                          )}
+                                          <TurnBar />
 
-                                          {game && layout.cells.length > 0 && (
+                                          <div
+                                            className="game__board"
+                                            data-game-board
+                                            ref={boardRef}
+                                            onMouseDown={handleBoardMouseDown}
+                                            {...(readOnly ? READ_ONLY_BOARD_GUARD : undefined)}
+                                          >
+                                            {!game && (
+                                              <div className="game__empty" data-testid="game-empty">
+                                                {t('Game.empty')}
+                                              </div>
+                                            )}
+
+                                            {game && layout.cells.length > 0 && (
+                                              <div
+                                                className="game__board-grid"
+                                                style={{
+                                                  gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,
+                                                  gridTemplateRows: `repeat(${layout.rows}, minmax(0, 1fr))`,
+                                                }}
+                                              >
+                                                {layout.cells.map((cell) => (
+                                                  <GameBoardCell
+                                                    key={cell.playerId}
+                                                    cell={cell}
+                                                    totalPlayers={layout.cells.length}
+                                                  />
+                                                ))}
+                                              </div>
+                                            )}
+                                            <GameNoticeHost />
                                             <div
-                                              className="game__board-grid"
-                                              style={{
-                                                gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,
-                                                gridTemplateRows: `repeat(${layout.rows}, minmax(0, 1fr))`,
-                                              }}
-                                            >
-                                              {layout.cells.map((cell) => (
-                                                <GameBoardCell
-                                                  key={cell.playerId}
-                                                  cell={cell}
-                                                  totalPlayers={layout.cells.length}
-                                                />
-                                              ))}
-                                            </div>
-                                          )}
-                                          <GameNoticeHost />
-                                          <div
-                                            className={
-                                              'pointer-events-none absolute inset-x-0 top-2.5 z-30 '
+                                              className={
+                                                'pointer-events-none absolute inset-x-0 top-2.5 z-30 '
                                               + 'flex flex-col items-center gap-1.5 px-3'
-                                            }
-                                          >
-                                            <ReconnectBanner inline />
-                                            <LethalAlertBanner inline />
-                                          </div>
-                                          <SharedStackPanel />
-                                          <TallyOverlay />
-                                          <div
-                                            className={
-                                              'pointer-events-none absolute bottom-2.5 left-28 right-3 z-20 '
+                                              }
+                                            >
+                                              <ReconnectBanner inline />
+                                              <LethalAlertBanner inline />
+                                            </div>
+                                            <SharedStackPanel />
+                                            <TallyOverlay />
+                                            <div
+                                              className={
+                                                'pointer-events-none absolute bottom-2.5 left-28 right-3 z-20 '
                                             + 'flex flex-wrap justify-start gap-2 max-sm:left-3'
-                                            }
-                                          >
-                                            <CommanderReturnBanner inline />
-                                            <HandSizeBanner inline />
-                                            <UndoResolveBanner inline />
+                                              }
+                                            >
+                                              <CommanderReturnBanner inline />
+                                              <HandSizeBanner inline />
+                                              <UndoResolveBanner inline />
+                                              <ServerPromptBanner inline />
+                                            </div>
                                           </div>
-                                        </div>
 
-                                        {layout.bottomHand && <BoardTray hostRef={setTrayHost} onMouseDown={handleBoardMouseDown} />}
+                                          {layout.bottomHand && <BoardTray hostRef={setTrayHost} onMouseDown={handleBoardMouseDown} />}
 
-                                        <div className="game__resizer">
-                                          {!dock.collapsed && <SidebarResizer width={sidebarWidth} onResize={setSidebarWidth} />}
-                                        </div>
+                                          <div className="game__resizer">
+                                            {!dock.collapsed && <SidebarResizer width={sidebarWidth} onResize={setSidebarWidth} />}
+                                          </div>
 
-                                        <div className="game__dock" data-chat-dock-avoid>
-                                          <GameDock
-                                            collapsed={dock.collapsed}
-                                            tab={dock.tab}
-                                            onCollapse={dock.setCollapsed}
-                                            onSelectTab={dock.setTab}
+                                          <div className="game__dock" data-chat-dock-avoid>
+                                            <GameDock
+                                              collapsed={dock.collapsed}
+                                              tab={dock.tab}
+                                              onCollapse={dock.setCollapsed}
+                                              onSelectTab={dock.setTab}
+                                            />
+                                          </div>
+
+                                          <GameArrowOverlay
+                                            containerRef={gameRef}
+                                            layoutVersion={layout}
+                                            dragPreview={arrows.dragPreview}
                                           />
-                                        </div>
 
-                                        <GameArrowOverlay containerRef={gameRef} layoutVersion={layout} dragPreview={arrows.dragPreview} />
+                                          {!readOnly && <DeckSelectDialog />}
 
-                                        {!readOnly && <DeckSelectDialog />}
+                                          {dialogs.zoneViews.map((v) => (
+                                            <ZoneViewDialog
+                                              key={`${v.playerId}-${v.zoneName}`}
+                                              view={v}
+                                              handleClose={(shuffleOnClose) =>
+                                                dialogs.handleCloseZoneView(v.playerId, v.zoneName, shuffleOnClose)}
+                                            />
+                                          ))}
 
-                                        {dialogs.zoneViews.map((v) => (
-                                          <ZoneViewDialog
-                                            key={`${v.playerId}-${v.zoneName}`}
-                                            view={v}
-                                            handleClose={(shuffleOnClose) =>
-                                              dialogs.handleCloseZoneView(v.playerId, v.zoneName, shuffleOnClose)}
-                                          />
-                                        ))}
+                                          {dialogs.prompt && (
+                                            <PromptDialog
+                                              isOpen
+                                              {...dialogs.prompt}
+                                              onCancel={dialogs.closePrompt}
+                                            />
+                                          )}
 
-                                        {dialogs.prompt && (
-                                          <PromptDialog
-                                            isOpen
-                                            {...dialogs.prompt}
-                                            onCancel={dialogs.closePrompt}
-                                          />
-                                        )}
+                                          <RollDieDialog />
 
-                                        <RollDieDialog />
+                                          <CreateTokenDialog />
 
-                                        <CreateTokenDialog />
+                                          <MoveTopUntilDialog />
 
-                                        <MoveTopUntilDialog />
-
-                                        {/* Receiver-side popup: opens whenever an
+                                          {/* Receiver-side popup: opens whenever an
                               Event_RevealCards arrives with a populated
                               card list (someone revealed a zone to us,
                               or "to all players" including us). Reads /
                               dismisses via the incomingReveal slice. */}
-                                        <IncomingRevealDialog />
+                                          <IncomingRevealDialog />
+                                          <ServerPromptDialog />
 
-                                        <ConfirmDialog
-                                          isOpen={dialogs.concedeConfirm === 'concede'}
-                                          title={t('GameDock.concede')}
-                                          message={t('Game.confirm.concede.message')}
-                                          confirmLabel={t('GameLink.yes')}
-                                          cancelLabel={t('GameLink.no')}
-                                          destructive
-                                          onConfirm={dialogs.confirmConcede}
-                                          onCancel={dialogs.closeConcedeConfirm}
-                                        />
+                                          <ConfirmDialog
+                                            isOpen={dialogs.concedeConfirm === 'concede'}
+                                            title={t('GameDock.concede')}
+                                            message={t('Game.confirm.concede.message')}
+                                            confirmLabel={t('GameLink.yes')}
+                                            cancelLabel={t('GameLink.no')}
+                                            destructive
+                                            onConfirm={dialogs.confirmConcede}
+                                            onCancel={dialogs.closeConcedeConfirm}
+                                          />
 
-                                        <ConfirmDialog
-                                          isOpen={dialogs.concedeConfirm === 'unconcede'}
-                                          title={t('Game.confirm.unconcede.title')}
-                                          message={t('Game.confirm.unconcede.message')}
-                                          confirmLabel={t('GameLink.yes')}
-                                          cancelLabel={t('GameLink.no')}
-                                          onConfirm={dialogs.confirmUnconcede}
-                                          onCancel={dialogs.closeConcedeConfirm}
-                                        />
+                                          <ConfirmDialog
+                                            isOpen={dialogs.concedeConfirm === 'unconcede'}
+                                            title={t('Game.confirm.unconcede.title')}
+                                            message={t('Game.confirm.unconcede.message')}
+                                            confirmLabel={t('GameLink.yes')}
+                                            cancelLabel={t('GameLink.no')}
+                                            onConfirm={dialogs.confirmUnconcede}
+                                            onCancel={dialogs.closeConcedeConfirm}
+                                          />
 
-                                        <ConfirmDialog
-                                          isOpen={dialogs.leaveConfirm}
-                                          title={t('ShortcutsTab.action.game.leaveGame')}
-                                          message={t('Game.confirm.leave.message')}
-                                          confirmLabel={t('GameLink.yes')}
-                                          cancelLabel={t('GameLink.no')}
-                                          destructive
-                                          onConfirm={dialogs.confirmLeave}
-                                          onCancel={dialogs.closeLeaveConfirm}
-                                        />
+                                          <ConfirmDialog
+                                            isOpen={dialogs.leaveConfirm}
+                                            title={t('ShortcutsTab.action.game.leaveGame')}
+                                            message={t('Game.confirm.leave.message')}
+                                            confirmLabel={t('GameLink.yes')}
+                                            cancelLabel={t('GameLink.no')}
+                                            destructive
+                                            onConfirm={dialogs.confirmLeave}
+                                            onCancel={dialogs.closeLeaveConfirm}
+                                          />
 
-                                        <GameInfoDialog />
+                                          <GameInfoDialog />
 
-                                        {footer && <div className="game__footer">{footer}</div>}
-                                      </div>
-                                    </BoardTrayHostProvider>
-                                  </SharedStackProvider>
-                                </KeyboardMoveProvider>
-                              </GameDialogsProvider>
-                            </GameDialogActionsProvider>
-                          </CardVisualStateProvider>
-                        </PendingTargetProvider>
-                      </ActiveSeatDragProvider>
+                                          {footer && <div className="game__footer">{footer}</div>}
+                                        </div>
+                                      </BoardTrayHostProvider>
+                                    </SharedStackProvider>
+                                  </KeyboardMoveProvider>
+                                </GameDialogsProvider>
+                              </GameDialogActionsProvider>
+                            </CardVisualStateProvider>
+                          </PendingTargetProvider>
+                        </ActiveSeatDragProvider>
 
-                    </DndContext>
-                  </CardScaleProvider>
-                  <BigCardPreview />
-                </GameSelectionProvider>
-              </SeatShortcutsProvider>
+                      </DndContext>
+                    </CardScaleProvider>
+                    <BigCardPreview />
+                  </GameSelectionProvider>
+                </SeatShortcutsProvider>
+              </ClientStackResolverProvider>
             </CardPreviewProvider>
           </GameIdProvider>
         </CardRegistryContext.Provider>

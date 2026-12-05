@@ -359,23 +359,33 @@ export function useCounterManipulation({
     [ownCards, cardMetaByName, counterCommands, tapCardIfNeeded, enqueuePrompt, onSay],
   );
 
-  const activateCounterSpell = useCallback(
-    (stackCard: PlayerCardViewModel) => {
-      const kind = counterSpellKindForCard(stackCard.name);
-      if (kind === 'clockspinning') {
-        enqueuePrompt({ kind: 'clockspinning', stackCardId: stackCard.id });
-      } else if (kind === 'ripples_of_potential') {
-        enqueuePrompt({
-          kind: 'proliferate',
-          sourceCardId: stackCard.id,
-          sourceName: stackCard.name,
-          fromStackCardId: stackCard.id,
-          phaseOutAfter: true,
-        });
-      }
-    },
-    [enqueuePrompt],
-  );
+  const activateCounterSpell = useCallback((stackCard: PlayerCardViewModel) => {
+    const kind = counterSpellKindForCard(stackCard.name);
+    if (kind === 'clockspinning') {
+      setPromptQueue((prev) => {
+        if (prev.some((p) => p.kind === 'clockspinning' && p.stackCardId === stackCard.id)) {
+          return prev;
+        }
+        return [...prev, { kind: 'clockspinning', stackCardId: stackCard.id }];
+      });
+    } else if (kind === 'ripples_of_potential') {
+      setPromptQueue((prev) => {
+        if (prev.some((p) => p.kind === 'proliferate' && p.fromStackCardId === stackCard.id)) {
+          return prev;
+        }
+        return [
+          ...prev,
+          {
+            kind: 'proliferate',
+            sourceCardId: stackCard.id,
+            sourceName: stackCard.name,
+            fromStackCardId: stackCard.id,
+            phaseOutAfter: true,
+          },
+        ];
+      });
+    }
+  }, []);
 
   // --- Interactive step handlers ---
 

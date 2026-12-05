@@ -152,6 +152,8 @@ const game = {
   zoneDumped: vi.fn(),
   zonePropertiesChanged: vi.fn(),
   gameLogNotice: vi.fn(),
+  promptRequest: vi.fn(),
+  promptClosed: vi.fn(),
   deckSelected: vi.fn(),
   deckSelectFailed: vi.fn(),
   nextTurnAnswered: vi.fn(),

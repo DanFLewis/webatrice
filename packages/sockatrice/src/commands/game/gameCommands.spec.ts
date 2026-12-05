@@ -38,6 +38,7 @@ import {
   Command_SetPlaymat_ext,
   Command_ResolveCard_ext,
   Command_UndoResolve_ext,
+  Command_PromptResponse_ext,
   Command_SetDesignation_ext,
   Response_DeckDownload_ext,
   Response_ResponseCode,
@@ -74,6 +75,7 @@ import { setCardCounter } from './setCardCounter';
 import { setCounter } from './setCounter';
 import { resolveCard } from './resolveCard';
 import { undoResolve } from './undoResolve';
+import { promptResponse } from './promptResponse';
 import { setDesignation } from './setDesignation';
 import { setPlaymat } from './setPlaymat';
 import { setSideboardLock } from './setSideboardLock';
@@ -386,6 +388,20 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
   it('undoDraw sends Command_UndoDraw with empty object', () => {
     undoDraw(gameId);
     expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(gameId, Command_UndoDraw_ext, expect.any(Object));
+  });
+
+  it('promptResponse sends the prompt id, chosen options and amounts', () => {
+    promptResponse(gameId, { promptId: 4, option: [1, 2], amount: [3] });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_PromptResponse_ext, expect.objectContaining({ promptId: 4, option: [1, 2], amount: [3] })
+    );
+  });
+
+  it('promptResponse can cancel', () => {
+    promptResponse(gameId, { promptId: 4, cancel: true });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_PromptResponse_ext, expect.objectContaining({ promptId: 4, cancel: true })
+    );
   });
 
   it('undoResolve sends Command_UndoResolve with empty object', () => {
