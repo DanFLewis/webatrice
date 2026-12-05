@@ -60,6 +60,7 @@ export default function StackCardMenu() {
           kickerOptions={payCost.active.kickerOptions}
           kickerChoice={payCost.active.kickerChoice}
           onKickerChange={payCost.chooseKicker}
+          altCostRefused={payCost.active.altCostRefused}
           hasX={payCost.active.hasX}
           x={payCost.active.x}
           onXChange={payCost.chooseX}

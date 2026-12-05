@@ -118,3 +118,39 @@ describe('usePayCost', () => {
     });
   });
 });
+
+describe('usePayCost alternative cost', () => {
+  const opts = { kicker: false, multikicker: false, buyback: false, altCost: true };
+
+  it('hides the alternative cost when the server probe is refused', () => {
+    const payCost = vi.fn<PayCostCommands['payCost']>((p, onResult) => onResult(p.altCost ? { status: 'refused' } : { status: 'plan', plan: PLAN }));
+    const hook = renderHook(() => usePayCost({ payCost }));
+    act(() => hook.result.current.offer(7, 'Not Alt', opts));
+    expect(hook.result.current.active?.kickerOptions).toBeNull();
+  });
+
+  it('re-previews with altCost and confirm sends it', () => {
+    const { payCost, hook } = setup({ status: 'plan', plan: { ...PLAN, altCostPaid: true } });
+    act(() => hook.result.current.offer(7, 'Force', opts));
+    act(() => hook.result.current.chooseKicker({ kicks: 0, buyback: false, altCost: true }));
+    expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, preview: true, altCost: true }, expect.any(Function));
+    act(() => hook.result.current.confirm(PLAN.spend, 0));
+    expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, payment: PLAN.spend, altCost: true }, expect.any(Function));
+  });
+
+  it('puts the normal cost back and flags it when the server refuses the alternative cost', () => {
+    const { payCost, hook } = setup({ status: 'plan', plan: { ...PLAN, altCostPaid: true } });
+    act(() => hook.result.current.offer(7, 'Force', opts));
+    payCost.mockImplementation((_p, onResult) => onResult({ status: 'refused' }));
+    act(() => hook.result.current.chooseKicker({ kicks: 0, buyback: false, altCost: true }));
+    expect(hook.result.current.active?.kickerChoice.altCost).toBe(false);
+    expect(hook.result.current.active?.altCostRefused).toBe(true);
+  });
+
+  it('sends no alt cost by default', () => {
+    const { payCost, hook } = setup({ status: 'plan', plan: { ...PLAN, altCostPaid: true } });
+    act(() => hook.result.current.offer(7, 'Force', opts));
+    act(() => hook.result.current.confirm(PLAN.spend, 0));
+    expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, payment: PLAN.spend }, expect.any(Function));
+  });
+});

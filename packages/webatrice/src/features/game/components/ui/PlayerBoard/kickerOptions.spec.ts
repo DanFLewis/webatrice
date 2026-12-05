@@ -24,3 +24,18 @@ describe('kickerParams', () => {
     expect(kickerParams({ kicks: 3, buyback: true })).toEqual({ kicks: 3, buyback: true });
   });
 });
+
+describe('alternative cost', () => {
+  it('reads "rather than pay" and "without paying" forms, not reminder text', () => {
+    expect(kickerOptionsFromText("You may pay {1}{U} rather than pay this spell's mana cost.\nCounter target spell.")).toEqual({
+      kicker: false, multikicker: false, buyback: false, altCost: true,
+    });
+    expect(kickerOptionsFromText('If you control a commander, you may cast this spell without paying its mana cost.')?.altCost).toBe(true);
+    expect(kickerOptionsFromText('Flash (You may cast it without paying its mana cost.)')).toBeNull();
+  });
+
+  it('sends alt_cost only when chosen', () => {
+    expect(kickerParams({ kicks: 0, buyback: false, altCost: false })).toEqual({});
+    expect(kickerParams({ kicks: 0, buyback: false, altCost: true })).toEqual({ altCost: true });
+  });
+});

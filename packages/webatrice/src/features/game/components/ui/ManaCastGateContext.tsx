@@ -125,6 +125,7 @@ interface ServerPayCostOffer {
   /** The cost has X (sticky once seen); `x` is the caster's choice, null until made. */
   hasX?: boolean;
   x?: number | null;
+  altCostRefused?: boolean;
 }
 
 export interface ManaCastGateController {
@@ -635,7 +636,13 @@ export function useManaCastGateController({
         if (mountedRef.current && result.status === 'plan') {
           setServerPayCost((prev) => (
             prev && prev.cardId === cardId
-              ? { ...prev, plan: result.plan, error: null, hasX: prev.hasX === true || planHasX(result.plan) }
+              ? { ...prev, plan: result.plan, error: null, altCostRefused: false, hasX: prev.hasX === true || planHasX(result.plan) }
+              : prev
+          ));
+        } else if (mountedRef.current && choice.altCost) {
+          setServerPayCost((prev) => (
+            prev && prev.cardId === cardId
+              ? { ...prev, kickerChoice: { ...prev.kickerChoice, altCost: false }, altCostRefused: true }
               : prev
           ));
         }
@@ -762,6 +769,7 @@ export function ManaCastGateProvider({
           kickerOptions={serverPayCost.kickerOptions}
           kickerChoice={serverPayCost.kickerChoice}
           onKickerChange={chooseServerKicker}
+          altCostRefused={serverPayCost.altCostRefused}
           hasX={serverPayCost.hasX}
           x={serverPayCost.x ?? null}
           onXChange={chooseServerPayCostX}
