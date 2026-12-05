@@ -235,6 +235,15 @@ describe('useSeatClickToPlay', () => {
       expect(setTapped).toHaveBeenNthCalledWith(2, [41], false);
     });
 
+    it('leaves a card the server taps for mana out of setTapped, and only asks on a tap', () => {
+      const onTapCards = vi.fn((cards: readonly BattlefieldCardViewModel[]) => cards.map((c) => c.id));
+      const { result, setTapped } = setup({ onTapCards });
+      result.current.onCardDoubleClick('battlefield', onTable(40, false), click);
+      result.current.onCardDoubleClick('battlefield', onTable(41, true), click);
+      expect(onTapCards).toHaveBeenCalledTimes(1);
+      expect(setTapped.mock.calls).toEqual([[[41], false]]);
+    });
+
     it('taps the whole selection unless all of it is tapped, sending only the cards that change', async () => {
       const { result, setTapped } = setup({ selection: { zone: 'battlefield', ids: new Set(['40', '41']) } });
       result.current.onCardDoubleClick('battlefield', onTable(41, true), click);
