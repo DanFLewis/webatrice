@@ -6,6 +6,7 @@ import { createMockWebClient, renderWithProviders } from '../../../../__test-uti
 import { buildSeatGameState, type SeatGameSpec } from '../../__test-utils__/seatFixtures';
 import { GameIdProvider } from '../ui/GameIdContext';
 import CommanderStatus from './CommanderStatus';
+import CommanderReturnBanner from './CommanderReturnBanner';
 
 const SPEC: SeatGameSpec = {
   localPlayerId: 1,
@@ -15,10 +16,18 @@ const SPEC: SeatGameSpec = {
   ],
 };
 
-function renderStatus(commanderRules = true) {
+function renderStatus(
+  { commanderRules = true, started = true, localConceded = false }: {
+    commanderRules?: boolean;
+    started?: boolean;
+    localConceded?: boolean;
+  } = {},
+) {
   const preloadedState = buildSeatGameState(SPEC);
   const game = preloadedState.games.games[1];
+  game.started = started;
   game.info.commanderRules = commanderRules;
+  game.players[1].properties.conceded = localConceded;
   game.players[2].properties.monarch = true;
   game.commanderReturns = [
     { zoneName: 'grave', cardId: 7, position: 0, cardName: 'Atraxa' },
@@ -26,7 +35,10 @@ function renderStatus(commanderRules = true) {
   ];
   const webClient = createMockWebClient();
   const utils = renderWithProviders(
-    <GameIdProvider value={1}><CommanderStatus /></GameIdProvider>,
+    <GameIdProvider value={1}>
+      <CommanderStatus />
+      <CommanderReturnBanner />
+    </GameIdProvider>,
     { preloadedState, webClient },
   );
   return { ...utils, game: webClient.request.game };
@@ -34,12 +46,12 @@ function renderStatus(commanderRules = true) {
 
 describe('CommanderStatus', () => {
   it('renders nothing outside Commander-rules games', () => {
-    renderStatus(false);
+    renderStatus({ commanderRules: false });
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
     expect(screen.queryByTestId('commander-return')).not.toBeInTheDocument();
   });
 
-  it('shows the monarch and lets the local player claim it', () => {
+  it('shows the monarch and lets the local player claim or clear it', () => {
     const { game } = renderStatus();
     expect(screen.getByTestId('commander-status-monarch')).toHaveTextContent('Bob');
     expect(screen.queryByTestId('commander-status-initiative')).not.toBeInTheDocument();
@@ -47,6 +59,24 @@ describe('CommanderStatus', () => {
     expect(game.setDesignation).toHaveBeenCalledWith(1, {
       designation: Command_SetDesignation_Designation.MONARCH, playerId: 1,
     });
+    fireEvent.click(screen.getByTestId('commander-status-clear-monarch'));
+    expect(game.setDesignation).toHaveBeenCalledWith(1, {
+      designation: Command_SetDesignation_Designation.MONARCH, playerId: -1,
+    });
+  });
+
+  it('hides claim, clear and return controls before game start or after local concede', () => {
+    const { unmount } = renderStatus({ started: false });
+    expect(screen.getByTestId('commander-status-monarch')).toBeInTheDocument();
+    expect(screen.queryByTestId('commander-status-claim-monarch')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('commander-status-clear-monarch')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('commander-return')).not.toBeInTheDocument();
+    unmount();
+
+    renderStatus({ localConceded: true });
+    expect(screen.queryByTestId('commander-status-claim-monarch')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('commander-status-clear-monarch')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('commander-return')).not.toBeInTheDocument();
   });
 
   it('returns a commander by card id, or by position from the library', () => {

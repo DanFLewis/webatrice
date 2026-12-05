@@ -2,6 +2,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
 
+import { COMMAND_ZONE } from '../../ui/GameBoardCell/useCommanderCommands';
 import type { BattlefieldCardOps } from '../../ui/PlayerBoard/useBattlefieldCardOps';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
@@ -19,6 +20,7 @@ export default function BattlefieldCardMenu() {
     closeSeatCardMenu,
     isSelf,
     relatedViewItemsFor,
+    seat,
     menuShortcut,
     tokenMetaByName,
   } = usePlayerSeatContext();
@@ -79,6 +81,7 @@ export default function BattlefieldCardMenu() {
       onMoveToHand: run((o) => o.move({ zone: ZoneName.HAND })),
       onMoveToGrave: run((o) => o.move({ zone: ZoneName.GRAVE })),
       onMoveToExile: run((o) => o.move({ zone: ZoneName.EXILE })),
+      onMoveToCommand: seat.commanderRules ? run((o) => o.move({ zone: COMMAND_ZONE })) : undefined,
       onIncP: run((o) => o.changePT(1, 0)),
       onDecP: run((o) => o.changePT(-1, 0)),
       onFlowP: run((o) => o.changePT(1, -1)),

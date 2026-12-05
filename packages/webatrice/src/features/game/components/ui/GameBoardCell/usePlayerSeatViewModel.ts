@@ -15,6 +15,8 @@ import { useGameId } from '../GameIdContext';
 import { isHiddenZone } from '../../../utils/zones';
 import type {
   BattlefieldCardViewModel,
+  CommanderCounterKind,
+  CommanderCounterViewModel,
   HandPlacement,
   ManaSymbol,
   PlayerBoardModel,
@@ -152,6 +154,51 @@ export function projectBattlefield(
   return foreignChildren.length === 0 ? own : own.concat(foreignChildren);
 }
 
+// Counters Servatrice creates in Commander-rules games: poison on every player, plus a
+// commander-tax counter per commander and a commander-damage counter per opposing commander.
+const COMMANDER_POISON_NAME = 'poison';
+const COMMANDER_TAX_PREFIX = 'Tax: ';
+const COMMANDER_DAMAGE_PREFIX = 'Cmdr dmg: ';
+
+const COMMANDER_COUNTER_RANK: Record<CommanderCounterKind, number> = {
+  poison: 0,
+  tax: 1,
+  damage: 2,
+};
+
+export function classifyCommanderCounter(
+  counter: { id: number; name: string; count: number },
+): CommanderCounterViewModel | null {
+  if (counter.name === COMMANDER_POISON_NAME) {
+    return { id: counter.id, kind: 'poison', name: counter.name, count: counter.count };
+  }
+  if (counter.name.startsWith(COMMANDER_TAX_PREFIX)) {
+    return {
+      id: counter.id,
+      kind: 'tax',
+      name: counter.name,
+      target: counter.name.slice(COMMANDER_TAX_PREFIX.length),
+      count: counter.count,
+    };
+  }
+  if (counter.name.startsWith(COMMANDER_DAMAGE_PREFIX)) {
+    return {
+      id: counter.id,
+      kind: 'damage',
+      name: counter.name,
+      target: counter.name.slice(COMMANDER_DAMAGE_PREFIX.length),
+      count: counter.count,
+    };
+  }
+  return null;
+}
+
+export function isCommanderCounter(name: string): boolean {
+  return name === COMMANDER_POISON_NAME
+    || name.startsWith(COMMANDER_TAX_PREFIX)
+    || name.startsWith(COMMANDER_DAMAGE_PREFIX);
+}
+
 function projectCounters(
   countersMap: Record<number, { id: number; name: string; count: number }> | undefined,
 ): PlayerCounterViewModel {
@@ -161,15 +208,26 @@ function projectCounters(
   const counters = Object.values(countersMap);
   const life = counters.find(isLifeCounter);
   const mana: Partial<Record<ManaSymbol, { id: number; count: number }>> = {};
+  const commander: CommanderCounterViewModel[] = [];
   for (const c of counters) {
     const symbol = MANA_SYMBOL_BY_WIRE_NAME[c.name.trim().toLowerCase()];
     if (symbol) {
       mana[symbol] = { id: c.id, count: c.count };
+    } else {
+      const cmd = classifyCommanderCounter(c);
+      if (cmd) {
+        commander.push(cmd);
+      }
     }
   }
+  commander.sort((a, b) =>
+    COMMANDER_COUNTER_RANK[a.kind] - COMMANDER_COUNTER_RANK[b.kind]
+    || a.name.localeCompare(b.name),
+  );
   return {
     life: life ? { id: life.id, value: life.count } : undefined,
     mana,
+    ...(commander.length > 0 ? { commander } : {}),
   };
 }
 
@@ -211,6 +269,9 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   const activePlayerId = useAppSelector((state) =>
     gameId != null ? games.Selectors.getActivePlayerId(state, gameId) : undefined,
   );
+  const commanderRules = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.commanderRules ?? false : false,
+  );
   const selectRevealTargets = useMemo(() => lruMemoize(
     (seatedPlayers: PlayerEntry[] | undefined) =>
       (seatedPlayers ?? [])
@@ -242,6 +303,8 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   const flipHandCardBacks = totalPlayers !== 3;
   const drawSeq = player?.drawSeq ?? 0;
   const lastDrawCount = player?.lastDrawCount ?? 0;
+  const monarch = player?.properties.monarch ?? false;
+  const initiative = player?.properties.initiative ?? false;
 
   const seat = useMemo(
     () => ({
@@ -258,10 +321,11 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
       drawSeq,
       lastDrawCount,
       revealTargets,
+      ...(commanderRules ? { commanderRules, monarch, initiative } : {}),
     }),
     [
       playerId, hydrated, isLocal, mirrored, handPlacement, isActive, realName, avatarUrl,
-      flipHandCardBacks, drawSeq, lastDrawCount, revealTargets, t,
+      flipHandCardBacks, drawSeq, lastDrawCount, revealTargets, commanderRules, monarch, initiative, t,
     ],
   );
 

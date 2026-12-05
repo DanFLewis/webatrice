@@ -52,8 +52,10 @@ describe('rowJoinState', () => {
 
 describe('restrictionKeys', () => {
   it('lists the joining rules other than the password', () => {
-    expect(restrictionKeys(game({ withPassword: true, onlyBuddies: true, onlyRegistered: true, shareDecklistsOnLoad: true })))
-      .toEqual(['buddiesOnly', 'registeredOnly', 'openDecklists']);
+    expect(restrictionKeys(game({
+      withPassword: true, onlyBuddies: true, onlyRegistered: true, shareDecklistsOnLoad: true, commanderRules: true,
+    })))
+      .toEqual(['buddiesOnly', 'registeredOnly', 'openDecklists', 'commanderRules']);
     expect(restrictionKeys(game())).toEqual([]);
   });
 });

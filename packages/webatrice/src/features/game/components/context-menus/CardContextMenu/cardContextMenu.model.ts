@@ -25,6 +25,7 @@ export interface BuildCardContextMenuArgs {
   onMoveToHand: () => void;
   onMoveToGrave: () => void;
   onMoveToExile: () => void;
+  onMoveToCommand?: () => void;
   /** "X cards from the top of library..." — opens a numeric prompt and
    *  moves the source card N positions from the top of its owner's
    *  library on submit. Ports Cockatrice's
@@ -165,6 +166,12 @@ export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMen
           onClick: args.onMoveToGrave,
         },
         { label: args.t('ZoneLabel.title.rfg'), ...args.menuShortcut('game.moveSelectedToExile'), onClick: args.onMoveToExile },
+        ...(args.onMoveToCommand
+          ? [
+            { divider: true } as ContextMenuItem,
+            { label: args.t('ZoneLabel.title.command'), onClick: args.onMoveToCommand },
+          ]
+          : []),
       ],
     },
     { divider: true },

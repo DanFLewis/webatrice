@@ -3,13 +3,22 @@ import type { TFunction } from 'i18next';
 
 import type { ContextMenuItem, MenuShortcutFor } from '../ContextMenu/ContextMenu';
 
-export type HandCardMoveTarget = 'libraryTop' | 'libraryXFromTop' | 'libraryBottom' | 'table' | 'hand' | 'grave' | 'exile';
+export type HandCardMoveTarget =
+  | 'libraryTop'
+  | 'libraryXFromTop'
+  | 'libraryBottom'
+  | 'table'
+  | 'hand'
+  | 'grave'
+  | 'exile'
+  | 'command';
 
 export interface BuildHandOrZoneCardMenuArgs {
   t: TFunction;
   menuShortcut: MenuShortcutFor;
   source: 'hand' | 'zoneView';
   canModify: boolean;
+  commanderRules?: boolean;
   revealTargets: readonly { playerId: number; name: string }[];
   onPlay: () => void;
   onPlayFaceDown: () => void;
@@ -83,6 +92,12 @@ export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): Cont
         { label: args.t('ZoneLabel.title.grave'), ...hints('game.moveSelectedToGrave'), onClick: () => args.onMove('grave') },
         { divider: true },
         { label: args.t('ZoneLabel.title.rfg'), ...hints('game.moveSelectedToExile'), onClick: () => args.onMove('exile') },
+        ...(args.commanderRules
+          ? [
+            { divider: true } as ContextMenuItem,
+            { label: args.t('ZoneLabel.title.command'), onClick: () => args.onMove('command') },
+          ]
+          : []),
       ],
     },
     ...(inHand

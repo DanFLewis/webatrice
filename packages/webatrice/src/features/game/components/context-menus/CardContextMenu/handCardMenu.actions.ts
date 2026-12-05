@@ -17,6 +17,7 @@ import type {
   SeatMoveCard,
   SeatMoveDestination,
 } from '../../ui/PlayerBoard/playerBoard.types';
+import { COMMAND_ZONE } from '../../ui/GameBoardCell/useCommanderCommands';
 import { moveSelectedCards } from '../../ui/PlayerBoard/selectionMoves';
 import type { ContextMenuItem, MenuShortcutFor } from '../ContextMenu/ContextMenu';
 import { buildHandOrZoneCardMenu } from './handCardMenu.model';
@@ -85,6 +86,7 @@ export interface HandOrZoneCardMenuDeps {
   ownerId: number;
   menuShortcut: MenuShortcutFor;
   canModify: boolean;
+  commanderRules?: boolean;
   revealTargets: readonly { playerId: number; name: string }[];
   handCards: readonly PlayerCardViewModel[];
   zoneViewCards: readonly PlayerCardViewModel[];
@@ -166,6 +168,7 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
     menuShortcut: deps.menuShortcut,
     source: zoneView ? 'zoneView' : 'hand',
     canModify: deps.canModify,
+    commanderRules: deps.commanderRules,
     revealTargets: deps.revealTargets,
     onPlay: play(false),
     onPlayFaceDown: play(true),
@@ -198,6 +201,8 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
           return moveTargets({ zone: ZoneName.GRAVE });
         case 'exile':
           return moveTargets({ zone: ZoneName.EXILE });
+        case 'command':
+          return moveTargets({ zone: COMMAND_ZONE });
       }
     })(),
     onDrawArrow: run(() => {

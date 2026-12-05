@@ -40,6 +40,7 @@ export default function RoomGameInfoDialog({ game, gametypeMap, nowSeconds, onCl
     info.onlyBuddies && t('GameRow.restriction.buddiesOnly'),
     info.onlyRegistered && t('GameRow.restriction.registeredOnly'),
     info.shareDecklistsOnLoad && t('GameRow.restriction.openDecklists'),
+    info.commanderRules && t('GameRow.restriction.commanderRules'),
   ].filter(Boolean);
 
   return (
