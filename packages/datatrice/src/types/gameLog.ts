@@ -48,6 +48,7 @@ export interface LogParamsByKind {
   handSizeExceeded: ActorParams & { count: number };
   commanderZoneChange: CardParams & { zoneName: string };
   monarchDraw: ActorParams;
+  emptyLibraryDraw: ActorParams;
   becameMonarch: ActorParams;
   tookInitiative: ActorParams;
   zoneShuffled: ActorParams;

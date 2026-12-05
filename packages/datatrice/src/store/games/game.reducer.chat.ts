@@ -20,6 +20,7 @@ import {
   formatUndoDrawFailed,
   formatCommanderDamageLethal,
   formatCommanderZoneChange,
+  formatEmptyLibraryDraw,
   formatHandSizeExceeded,
   formatLifeLethal,
   formatMonarchDraw,
@@ -112,6 +113,9 @@ export const chatReducers = {
         break;
       case Event_GameLogNotice_NoticeType.MONARCH_DRAW:
         pushEventMessage(game, playerId, formatMonarchDraw(game, playerId), time);
+        break;
+      case Event_GameLogNotice_NoticeType.EMPTY_LIBRARY_DRAW:
+        pushEventMessage(game, playerId, formatEmptyLibraryDraw(game, playerId), time);
         break;
       case Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE: {
         if (!details) {
