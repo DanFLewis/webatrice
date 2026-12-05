@@ -166,6 +166,7 @@ export default function StackCardMenu() {
         const counterSpellKind = card ? counterSpellKindForCard(card.name) : null;
         const interactionKind = card ? interactionSpellKindForCard(card.name) : null;
         const reanimSpellKind = card ? reanimationSpellKindForCard(card.name) : null;
+        const hasClientResolver = Boolean(rampSpec || counterSpellKind || interactionKind || reanimSpellKind);
         const items: ContextMenuItem[] = [
           ...(rampSpec && card
             ? [{
@@ -211,7 +212,7 @@ export default function StackCardMenu() {
               },
             } as ContextMenuItem, { divider: true } as ContextMenuItem]
             : []),
-          ...(automateCardEffects && gameId != null && numeric
+          ...(automateCardEffects && !hasClientResolver && gameId != null && numeric
             ? [{
               label: t('CardMenu.resolve'),
               onClick: () => {
