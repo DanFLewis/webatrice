@@ -280,7 +280,7 @@ function renderLethalDamage(params: LogParamsByKind['lethalDamage'], context: Lo
 }
 
 function renderSagaSacrifice(params: LogParamsByKind['sagaSacrifice'], context: LogContext): FormattedLog | null {
-  return context.line('GameLog.sagaSacrifice.message', { card: context.c(params.cardName), chapters: params.chapters });
+  return context.line('GameLog.sagaSacrifice.message', { card: context.c(params.cardName), chapters: n(params.chapters) });
 }
 
 function renderLoyaltyZero(params: LogParamsByKind['loyaltyZero'], context: LogContext): FormattedLog | null {

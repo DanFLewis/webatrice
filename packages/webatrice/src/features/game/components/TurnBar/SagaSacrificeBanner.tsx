@@ -1,14 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
 import { games } from '@cockatrice/datatrice';
-import { useWebClient } from '@cockatrice/datatrice/react';
-import { ZoneName } from '@cockatrice/sockatrice';
 import { useAppDispatch, useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
 
 import { useLocalIdentity } from '../../hooks/useLocalIdentity';
 import { useGameId } from '../ui/GameIdContext';
 import { useGameReadOnly } from '../ui/GameReadOnlyContext';
+import { useSagaSacrificeCommand } from '../ui/GameBoardCell/useCommanderCommands';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 
 /**
@@ -19,9 +18,9 @@ export default function SagaSacrificeBanner({ inline = false }: { inline?: boole
   const { t } = useTranslation();
   const gameId = useGameId();
   const readOnly = useGameReadOnly();
-  const webClient = useWebClient();
   const dispatch = useAppDispatch();
   const { localPlayerId, isSpectator } = useLocalIdentity();
+  const sacrifice = useSagaSacrificeCommand(localPlayerId);
   const automated = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
@@ -29,7 +28,7 @@ export default function SagaSacrificeBanner({ inline = false }: { inline?: boole
     gameId != null ? games.Selectors.getSagaSacrifices(state, gameId) : [],
   );
 
-  if (gameId == null || localPlayerId == null || !automated || readOnly || isSpectator || offers.length === 0) {
+  if (gameId == null || localPlayerId == null || !sacrifice || !automated || readOnly || isSpectator || offers.length === 0) {
     return null;
   }
 
@@ -49,16 +48,7 @@ export default function SagaSacrificeBanner({ inline = false }: { inline?: boole
           GAME_FOCUS_RING,
         )}
         data-testid="saga-sacrifice"
-        onClick={() => webClient.request.game.moveCard(gameId, {
-          startPlayerId: localPlayerId,
-          startZone: ZoneName.TABLE,
-          cardsToMove: { card: [{ cardId: offer.cardId }] },
-          targetPlayerId: localPlayerId,
-          targetZone: ZoneName.GRAVE,
-          x: 0,
-          y: 0,
-          isReversed: false,
-        })}
+        onClick={() => sacrifice(offer.cardId)}
       >
         <span className="truncate">{t('SagaSacrificeBanner.sacrifice', { card: offer.cardName })}</span>
       </button>

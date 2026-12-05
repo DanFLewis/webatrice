@@ -27,11 +27,17 @@ describe('sagaRules', () => {
       typeLine: 'Enchantment — Saga // Enchantment Creature — Dragon Spirit',
       layout: 'transform',
       faces: [
-        { name: 'The Kami War', typeLine: 'Enchantment — Saga', text: 'I — Exile target nonland permanent.\nIII — Exile this Saga, then return it transformed.' },
+        { name: 'The Kami War', typeLine: 'Enchantment — Saga',
+          text: 'I — Exile target nonland permanent.\nIII — Exile this Saga, then return it transformed.' },
         { name: 'O-Kagachi Made Manifest', typeLine: 'Enchantment Creature — Dragon Spirit' },
       ],
     };
-    expect(resolveSagaInfo({ name: 'The Kami War' }, kamiWar)).toMatchObject({ finalChapter: 3 });
+    expect(resolveSagaInfo({ name: 'The Kami War' }, kamiWar)).toMatchObject({
+      finalChapter: 3,
+      hasReadAhead: false,
+      transformTarget: { name: 'O-Kagachi Made Manifest' },
+    });
+    expect(resolveSagaInfo({ name: 'X' }, { typeLine: 'Enchantment — Saga', text: 'Read ahead\nI — a' })?.hasReadAhead).toBe(true);
     expect(resolveSagaInfo({ name: 'O-Kagachi Made Manifest' }, kamiWar)).toBeNull();
   });
 

@@ -74,3 +74,24 @@ export function useStackCommands(): SharedStackCommands | undefined {
     };
   }, [gameId, webClient]);
 }
+
+/** Moves a Saga the server flagged as finished (SBA_SAGA_SACRIFICE) from the battlefield to its owner's graveyard. */
+export function useSagaSacrificeCommand(localPlayerId: number | undefined): ((cardId: number) => void) | undefined {
+  const gameId = useGameId();
+  const webClient = useWebClient();
+  return useMemo(() => {
+    if (gameId == null || localPlayerId == null) {
+      return undefined;
+    }
+    return (cardId: number) => webClient.request.game.moveCard(gameId, {
+      startPlayerId: localPlayerId,
+      startZone: ZoneName.TABLE,
+      cardsToMove: { card: [{ cardId }] },
+      targetPlayerId: localPlayerId,
+      targetZone: ZoneName.GRAVE,
+      x: 0,
+      y: 0,
+      isReversed: false,
+    });
+  }, [gameId, localPlayerId, webClient]);
+}

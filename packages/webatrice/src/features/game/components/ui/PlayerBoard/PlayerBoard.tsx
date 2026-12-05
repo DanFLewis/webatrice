@@ -20,6 +20,7 @@ import StackColumn from '../StackColumn/StackColumn';
 import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
+import SagaOffersBanner from './SagaOffersBanner';
 import LandSearchBanner from './LandSearchBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
 import InteractionSpellBanner from './InteractionSpellBanner';
@@ -50,6 +51,7 @@ function PlayerBoard(props: PlayerSeatProps) {
     isActive,
     landSearch,
     marquee,
+    saga,
     name,
     onPointerDownBox,
     pendingManaChoiceCount,
@@ -153,6 +155,14 @@ function PlayerBoard(props: PlayerSeatProps) {
             onDismissAll={dismissAllManaChoices}
           />
         )}
+
+        <SagaOffersBanner
+          readAhead={saga.readAhead}
+          transforms={saga.transforms}
+          onChooseChapter={saga.chooseChapter}
+          onDismissReadAhead={saga.dismissReadAhead}
+          onTransform={saga.transform}
+        />
 
         <LandSearchBanner
           prompt={landSearch.activePrompt}

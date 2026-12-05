@@ -3670,6 +3670,12 @@
     "you": "You",
     "undoMana": "Undo mana from {card}"
   },
+  "SagaOffersBanner": {
+    "label": "Saga choices",
+    "readAhead": "Read ahead: choose the starting chapter of {card}",
+    "skip": "Skip",
+    "transform": "Transform {card} into {name}"
+  },
   "SeatCard": {
     "faceDown": "Face-down card {id}",
     "tapped": "tapped",

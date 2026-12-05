@@ -63,6 +63,7 @@ import { useLandTapMana, type ServerManaCommands } from './useLandTapMana';
 import { useGameId } from '../GameIdContext';
 import { useManaCommands } from '../GameBoardCell/useManaCommands';
 import { useGameReadOnly } from '../GameReadOnlyContext';
+import { useSagaOffers } from './useSagaOffers';
 import { useLandSearch } from './useLandSearch';
 import { useCounterManipulation } from './useCounterManipulation';
 import { useInteractionSpells } from './useInteractionSpells';
@@ -370,6 +371,17 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardCommands,
     openZoneView,
     onSay,
+  });
+  const saga = useSagaOffers({
+    isSelf,
+    hydrated,
+    automateCardEffects,
+    gameId,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    cardMetaByName,
+    counterCommands,
+    cardCommands,
   });
   const counterManipulation = useCounterManipulation({
     isSelf,
@@ -745,6 +757,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     isSelf,
     landManaContext,
     landSearch,
+    saga,
     libraryMenuItems,
     libraryZoneRef,
     life,

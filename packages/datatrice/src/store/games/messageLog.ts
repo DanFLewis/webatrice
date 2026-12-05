@@ -491,7 +491,8 @@ export function logTone(kind: LogKind): LogTone {
     case 'activePlayerSet': return 'turn';
     case 'commanderDamageLethal': case 'lifeLethal': case 'poisonLethal': case 'emptyLibraryDraw':
       return 'danger';
-    case 'handSizeExceeded': case 'cardPartiallyResolved': case 'resolveRefused': case 'lethalDamage': case 'loyaltyZero': case 'sagaSacrifice':
+    case 'handSizeExceeded': case 'cardPartiallyResolved': case 'resolveRefused': case 'lethalDamage': case 'loyaltyZero':
+    case 'sagaSacrifice':
     case 'undoResolveFailed': case 'undoDrawFailed': case 'manaRefused': case 'undoManaFailed': case 'combatRefused':
       return 'warning';
     case 'gameStarted': case 'gameClosed': case 'replayStarted':
