@@ -2,6 +2,7 @@ import { applyPTDelta, parsePT, ptTokenToInt } from '../../context-menus/CardCon
 import type { BattlefieldCardViewModel } from '../PlayerBoard/playerBoard.types';
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
 import { LORE_COUNTER_ID } from './sagaRules';
+import { clientRuleFor } from './clientCardRules';
 
 /** Card counter slot B (id 1) stores +1/+1 counters (also reflected in card P/T). */
 export const PLUS_ONE_COUNTER_ID = 1;
@@ -83,18 +84,19 @@ const BATTLEFIELD_ABILITIES: Readonly<Record<string, readonly CounterAbilityDesc
 };
 
 export function counterAbilitiesForCard(cardName: string): readonly CounterAbilityDescriptor[] {
-  return BATTLEFIELD_ABILITIES[cardName.toLowerCase()] ?? [];
+  const table = BATTLEFIELD_ABILITIES[cardName.toLowerCase()] ?? [];
+  return table.filter((d) => clientRuleFor(cardName, d.id, d));
 }
 
 export function counterSpellKindForCard(cardName: string): CounterSpellKind | null {
   const lower = cardName.toLowerCase();
+  let kind: CounterSpellKind | null = null;
   if (lower === 'clockspinning') {
-    return 'clockspinning';
+    kind = 'clockspinning';
+  } else if (lower === 'ripples of potential') {
+    kind = 'ripples_of_potential';
   }
-  if (lower === 'ripples of potential') {
-    return 'ripples_of_potential';
-  }
-  return null;
+  return clientRuleFor(cardName, kind ?? 'counter_spell', kind) ?? null;
 }
 
 export function activeCountersOf(card: Pick<BattlefieldCardViewModel, 'counters'>): CardCounterEntry[] {

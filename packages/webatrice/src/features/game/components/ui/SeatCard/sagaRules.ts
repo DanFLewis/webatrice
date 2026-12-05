@@ -1,4 +1,5 @@
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
+import { clientRuleFor } from './clientCardRules';
 
 /** Cockatrice card counter slot A (id 0) is the standard default counter used for Saga lore counters. */
 export const LORE_COUNTER_ID = 0;
@@ -137,7 +138,8 @@ export function resolveSagaInfo(
   const finalChapter = chapters.length > 0 ? chapters[chapters.length - 1].chapter : 3;
 
   const hasBarbaraWright = ownBattlefield.some(
-    (c) => !c.faceDown && c.name.toLowerCase() === 'barbara wright',
+    (c) => !c.faceDown
+      && !!clientRuleFor(c.name, 'barbara_wright_read_ahead', c.name.toLowerCase() === 'barbara wright' || undefined),
   );
   const hasReadAhead = hasBarbaraWright || /\bread ahead\b/i.test(face.text);
 

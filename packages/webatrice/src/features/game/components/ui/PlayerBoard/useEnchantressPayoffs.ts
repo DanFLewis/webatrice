@@ -25,6 +25,7 @@ import {
   manaValueOf,
 } from '../SeatCard/sagaEffects';
 import { loreCounterValue, resolveSagaInfo } from '../SeatCard/sagaRules';
+import { clientRuleFor, isClientRuleCard } from '../SeatCard/clientCardRules';
 import type {
   BattlefieldCardViewModel,
   PlayerCardCommands,
@@ -150,7 +151,7 @@ export function useEnchantressPayoffs({
     const protectedNow = isTomBombadilProtected(currentOwn, cardMetaByName);
 
     for (const c of currentOwn) {
-      if (c.faceDown || c.name.toLowerCase() !== 'tom bombadil') {
+      if (c.faceDown || !isClientRuleCard(c.name, 'tom_bombadil_cascade', 'tom bombadil')) {
         continue;
       }
       liveTomIds.add(c.id);
@@ -240,7 +241,7 @@ export function useEnchantressPayoffs({
     const additions: EnchantressPrompt[] = [];
 
     // 1. Detect enchantments leaving battlefield to graveyard (Narci, Fable Singer sacrifice draw).
-    const hasNarci = currentOwn.some((c) => !c.faceDown && c.name.toLowerCase() === 'narci, fable singer');
+    const hasNarci = currentOwn.some((c) => !c.faceDown && isClientRuleCard(c.name, 'narci_sacrifice', 'narci, fable singer'));
     for (const id of Array.from(seenBoardIdsRef.current)) {
       if (!liveBoardIds.has(id)) {
         const prev = prevBoardInfoRef.current.get(id);
@@ -267,10 +268,10 @@ export function useEnchantressPayoffs({
       prevBoardInfoRef.current.set(c.id, { name: c.name, isEnchantment: isEnch });
       prevSagaLoreRef.current.set(c.id, loreCounterValue(c));
 
-      if (!c.faceDown && c.name.toLowerCase() === 'terra, magical adept') {
+      if (!c.faceDown && isClientRuleCard(c.name, 'terra_trance', 'terra, magical adept')) {
         additions.push({ kind: 'terra_etb', sourceCardId: c.id });
       }
-      if (!c.faceDown && c.name.toLowerCase() === 'utopia sprawl') {
+      if (!c.faceDown && isClientRuleCard(c.name, 'utopia_sprawl_setup', 'utopia sprawl')) {
         additions.push({ kind: 'utopia_sprawl_setup', sourceCardId: c.id });
       }
       if (isEnch) {
@@ -287,8 +288,8 @@ export function useEnchantressPayoffs({
 
     // 3. Detect Sagas reaching their final chapter (Tom Bombadil, Narci, Historian's Boon).
     const hasTom = !tomUsedThisTurnRef.current
-      && currentOwn.some((c) => !c.faceDown && c.name.toLowerCase() === 'tom bombadil');
-    const hasBoon = currentOwn.some((c) => !c.faceDown && c.name.toLowerCase() === 'historian\'s boon');
+      && currentOwn.some((c) => !c.faceDown && isClientRuleCard(c.name, 'tom_bombadil_cascade', 'tom bombadil'));
+    const hasBoon = currentOwn.some((c) => !c.faceDown && isClientRuleCard(c.name, 'historians_boon', 'historian\'s boon'));
     for (const c of currentOwn) {
       const lore = loreCounterValue(c);
       const prevLore = prevSagaLoreRef.current.get(c.id) ?? 0;
@@ -344,7 +345,7 @@ export function useEnchantressPayoffs({
         continue;
       }
       seenExileIdsRef.current.add(ec.id);
-      if (ec.name.toLowerCase() === 'resurgent belief') {
+      if (isClientRuleCard(ec.name, 'resurgent_belief', 'resurgent belief')) {
         nextSuspended = { cardId: ec.id, timeCounters: 2 };
       }
     }
@@ -408,12 +409,13 @@ export function useEnchantressPayoffs({
   const executeTerraTrance = useCallback(
     (sourceCardId: string, closePrompt: boolean) => {
       const numericId = Number(sourceCardId);
-      if (Number.isFinite(numericId)) {
+      const transform = clientRuleFor('Terra, Magical Adept', 'terra_trance', ESPER_TERRA_TRANSFORM);
+      if (transform && Number.isFinite(numericId)) {
         void cardCommands.createToken({
-          name: ESPER_TERRA_TRANSFORM.name,
-          color: ESPER_TERRA_TRANSFORM.color,
-          pt: ESPER_TERRA_TRANSFORM.pt,
-          annotation: annotateTokens ? ESPER_TERRA_TRANSFORM.annotation : '',
+          name: transform.name,
+          color: transform.color,
+          pt: transform.pt,
+          annotation: annotateTokens ? transform.annotation : '',
           destroyOnZoneChange: false,
           faceDown: false,
           targetCardId: numericId,
