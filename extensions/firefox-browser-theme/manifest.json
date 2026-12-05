@@ -3,10 +3,16 @@
   "name": "Webatrice Browser Theme Sync",
   "version": "1.0.0",
   "description": "Syncs your active Firefox theme (such as Pywalfox) live into Webatrice.",
+  "homepage_url": "https://github.com/DanFLewis/webatrice",
   "browser_specific_settings": {
     "gecko": {
-      "id": "browser-theme-sync@webatrice.app",
-      "strict_min_version": "114.0"
+      "id": "webatrice-browser-theme-sync@danflewis.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
     }
   },
   "icons": {
