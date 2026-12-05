@@ -10,6 +10,7 @@ import {
   hasCombatForceRetry,
   runCombatForceRetry,
   useCombatCommands,
+  type CombatCommands,
 } from '../components/ui/GameBoardCell/useCombatCommands';
 import { useGameId } from '../components/ui/GameIdContext';
 import { useGameReadOnly } from '../components/ui/GameReadOnlyContext';
@@ -49,6 +50,11 @@ export interface CombatApi {
   block(cardId: number, attackerPlayerId: number, attackerCardId: number, force?: boolean): void;
   removeBlock(cardId: number): void;
   confirmBlockers(unconfirm?: boolean, force?: boolean): void;
+  /** The local player may deal combat damage now (active player, combat damage step, attacks declared). */
+  canDealDamage: boolean;
+  previewDamage: CombatCommands['previewDamage'];
+  dealDamage: CombatCommands['dealDamage'];
+  undoDamage(): void;
   /** The server's last refusal of one of the local player's combat commands. */
   refusal: Enriched.CombatRefusal | undefined;
   /** The refused command can be sent again with `force` ("Declare anyway"). */
@@ -95,6 +101,11 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
     && !combat?.blockersConfirmed
     && !combat?.damageStep;
 
+  const canDealDamage = enabled
+    && phase === Phase.CombatDamage
+    && activePlayerId === localPlayerId
+    && (combat?.attack.length ?? 0) > 0;
+
   const opponents = useMemo<CombatOpponent[]>(() => {
     if (!players) {
       return [];
@@ -140,6 +151,10 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
       commands?.declareBlocker(cardId, attackerPlayerId, attackerCardId, force),
     removeBlock: (cardId) => commands?.removeBlocker(cardId),
     confirmBlockers: (unconfirm = false, force = false) => commands?.confirmBlockers(unconfirm, force),
+    canDealDamage,
+    previewDamage: (onPlan, onError) => commands?.previewDamage(onPlan, onError),
+    dealDamage: (onError) => commands?.dealDamage(onError),
+    undoDamage: () => commands?.undoDamage(),
     refusal,
     canForce,
     forceRefused: () => {
@@ -158,6 +173,6 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
     },
   }), [
     enabled, canDeclare, isDefending, canBlock, combat, opponents, blockableAttacks, localPlayerId, commands,
-    refusal, canForce, gameId, dispatch,
+    refusal, canForce, gameId, dispatch, canDealDamage,
   ]);
 }
