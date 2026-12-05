@@ -88,7 +88,16 @@ describe('gameLogNotice event', () => {
     });
     gameLogNotice(data, meta);
     expect(WebClient.instance.response.game.gameLogNotice).toHaveBeenCalledWith(5, 2, Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE,
-      { cardId: 7, cardName: 'Atraxa', zoneName: 'grave', value: 3 });
+      { cardId: 7, cardName: 'Atraxa', zoneName: 'grave', value: 3, reason: '' });
+  });
+
+  it('forwards the reason of a refused resolve', () => {
+    const data = create(Event_GameLogNoticeSchema, {
+      noticeType: Event_GameLogNotice_NoticeType.RESOLVE_REFUSED, cardName: 'Bolt', reason: 'No target',
+    });
+    gameLogNotice(data, meta);
+    expect(WebClient.instance.response.game.gameLogNotice).toHaveBeenCalledWith(5, 2, Event_GameLogNotice_NoticeType.RESOLVE_REFUSED,
+      expect.objectContaining({ cardName: 'Bolt', reason: 'No target' }));
   });
 
   it('forwards notice types newer than this client unchanged (consumers drop unknown ones)', () => {

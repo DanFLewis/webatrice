@@ -49,6 +49,8 @@ export interface LogParamsByKind {
   commanderZoneChange: CardParams & { zoneName: string };
   monarchDraw: ActorParams;
   emptyLibraryDraw: ActorParams;
+  cardResolved: CardParams;
+  resolveRefused: CardParams & { reason: string };
   becameMonarch: ActorParams;
   tookInitiative: ActorParams;
   zoneShuffled: ActorParams;

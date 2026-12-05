@@ -82,6 +82,12 @@
     "commanderZoneChange": {
       "message": "{actor} may return their commander {card} from {zone} to the command zone."
     },
+    "cardResolved": {
+      "message": "{actor} resolved {card}"
+    },
+    "resolveRefused": {
+      "message": "{card} wasn't resolved: {reason}"
+    },
     "monarchDraw": {
       "message": "{actor} draws a card for being the monarch."
     },

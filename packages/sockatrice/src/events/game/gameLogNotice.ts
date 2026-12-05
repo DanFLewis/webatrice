@@ -8,5 +8,6 @@ export function gameLogNotice(data: Event_GameLogNotice, meta: GameEventMeta): v
     cardName: data.cardName,
     zoneName: data.zoneName,
     value: data.value,
+    reason: data.reason,
   });
 }

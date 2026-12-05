@@ -194,6 +194,8 @@ export interface PlayerCardCommands {
   setAnnotation(cardId: number, annotation: string): void;
   setPT(items: readonly { cardId: number; pt: string }[]): void;
   clone(source: CardCloneSource): void;
+  /** Asks the server to resolve a stack card (games with automated card effects). */
+  resolve(cardId: number): void;
   createToken(request: CreateTokenRequest): Promise<void>;
 }
 

@@ -77,6 +77,9 @@ function summaryText(t: TFunction, summary: CreateGameSummary): string {
   if (summary.commanderRules) {
     parts.push(t('CreateGameDialog.summary.commanderRules'));
   }
+  if (summary.automateCardEffects) {
+    parts.push(t('CreateGameDialog.summary.automateCardEffects'));
+  }
   if (summary.hostWatches) {
     parts.push(t('CreateGameDialog.summary.hostWatches'));
   }
@@ -372,6 +375,11 @@ function CreateGameDialog({ isOpen, roomName, gametypeMap, onCancel, onSubmit }:
                   checked={form.commanderRules}
                   onChange={(v) => update('commanderRules', v)}
                   label={t('CreateGameDialog.label.commanderRules')}
+                />
+                <Toggle
+                  checked={form.automateCardEffects}
+                  onChange={(v) => update('automateCardEffects', v)}
+                  label={t('CreateGameDialog.label.automateCardEffects')}
                 />
               </div>
               <div role="group" aria-label={t('CreateGameDialog.section.whoCanJoin')} className="flex flex-col gap-2.5">

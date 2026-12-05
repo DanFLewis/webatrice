@@ -1,7 +1,10 @@
 import { ZoneName } from '@cockatrice/sockatrice';
+import { games } from '@cockatrice/datatrice';
 import { usePreference } from '@app/hooks';
+import { useAppSelector } from '@app/store';
 import { useTranslation } from 'react-i18next';
 
+import { useGameId } from '../../ui/GameIdContext';
 import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/relatedCardActions';
@@ -26,6 +29,10 @@ export default function StackCardMenu() {
     zoneCommands,
   } = usePlayerSeatContext();
   const annotateTokens = usePreference('annotateTokens');
+  const gameId = useGameId();
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
+  );
 
   return (
     <>
@@ -148,6 +155,15 @@ export default function StackCardMenu() {
           zoneCommands.moveCards(ZoneName.STACK, targetIds, { reversed: false, ...to });
         };
         const items: ContextMenuItem[] = [
+          ...(automateCardEffects && gameId != null && numeric
+            ? [{
+              label: t('CardMenu.resolve'),
+              onClick: () => {
+                cardCommands.resolve(cardIdNum);
+                close();
+              },
+            } as ContextMenuItem, { divider: true } as ContextMenuItem]
+            : []),
           {
             label: t('CardMenu.play'),
             onClick: () => {
