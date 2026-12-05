@@ -44,6 +44,7 @@ const READ_ONLY_COMMANDS: PlayerBoardCommands = {
     setDoesntUntap: noop,
     setAnnotation: noop,
     setPT: noop,
+    setDamage: noop,
     clone: noop,
     createToken: async () => {},
   },

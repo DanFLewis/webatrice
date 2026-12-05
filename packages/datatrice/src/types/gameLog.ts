@@ -54,6 +54,8 @@ export interface LogParamsByKind {
   resolveRefused: CardParams & { reason: string };
   triggerOffered: CardParams;
   resolveUndone: CardParams;
+  lethalDamage: CardParams;
+  loyaltyZero: CardParams;
   undoResolveFailed: CardParams & { reason: string };
   becameMonarch: ActorParams;
   tookInitiative: ActorParams;

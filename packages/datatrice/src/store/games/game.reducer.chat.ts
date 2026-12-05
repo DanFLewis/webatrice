@@ -30,6 +30,8 @@ import {
   formatResolveRefused,
   formatTriggerOffered,
   formatResolveUndone,
+  formatLethalDamage,
+  formatLoyaltyZero,
   formatUndoResolveFailed,
   formatPoisonLethal,
   formatZoneDumped,
@@ -156,6 +158,12 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.RESOLVE_UNDONE:
         delete game.lastResolve;
         pushEventMessage(game, playerId, formatResolveUndone(game, playerId, details?.cardName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.LETHAL_DAMAGE:
+        pushEventMessage(game, playerId, formatLethalDamage(game, playerId, details?.cardName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.LOYALTY_ZERO:
+        pushEventMessage(game, playerId, formatLoyaltyZero(game, playerId, details?.cardName ?? ''), time);
         break;
       case Event_GameLogNotice_NoticeType.UNDO_RESOLVE_FAILED:
         pushEventMessage(
