@@ -2535,7 +2535,9 @@
     "removed": "removed from deck",
     "decrease": "Decrease quantity",
     "increase": "Increase quantity",
-    "removeFromDeck": "Remove from deck"
+    "removeFromDeck": "Remove from deck",
+    "flip": "Flip card",
+    "flipTo": "Flip to {name}"
   },
   "CreateDeckDialog": {
     "title": "Create a deck",
@@ -2933,7 +2935,9 @@
     "modeDescription": "Description",
     "modeBoth": "Both",
     "hide": "Hide card info",
-    "show": "Show card info"
+    "show": "Show card info",
+    "flip": "Flip",
+    "flipTo": "Flip to {name}"
   },
   "CardPreviewPopup": {
     "title": "Card Preview",
@@ -3098,6 +3102,7 @@
     "resolve": "Resolve",
     "play": "Play",
     "playFaceDown": "Play Face Down",
+    "playFlipside": "Play \"{name}\"",
     "revealTo": "Reveal to...",
     "allPlayers": "All players",
     "hide": "Hide",

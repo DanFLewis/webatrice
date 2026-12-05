@@ -7,6 +7,7 @@ import { ScryfallImageSize } from '@cockatrice/datatrice';
 import { CardRelatedLinks, ManaSymbols, SymbolText } from '@app/components';
 import {
   detailTargetKey,
+  faceImageUrl,
   fetchScryfallDetail,
   getScryfallUrlById,
   getScryfallUrlByName,
@@ -50,16 +51,6 @@ export function BigCardPreview() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the card identity (`hoverKey`) changes
   }, [hoverKey]);
 
-  // `card.imageUri` wins when set — mirrors PreviewCard.imageUri so
-  // DFC back-face art shows correctly in the zoom modal.
-  const imageUrl = card
-    ? card.imageUri
-      ? card.imageUri
-      : card.scryfallId
-        ? getScryfallUrlById(card.scryfallId, ScryfallImageSize.Large)
-        : getScryfallUrlByName(card.name, ScryfallImageSize.Large)
-    : null;
-
   // Pick the face matching the hovered name — same logic as
   // CardPreviewPane. Falls back to face-0 for classic single-face
   // records. Face-level fields win over top-level so a transformed
@@ -68,6 +59,18 @@ export function BigCardPreview() {
     detail?.card_faces?.find(
       (f) => f.name?.toLowerCase() === card?.name.toLowerCase(),
     ) ?? detail?.card_faces?.[0];
+
+  // `card.imageUri` wins when set — mirrors PreviewCard.imageUri so
+  // DFC back-face art shows correctly in the zoom modal. Falls back
+  // to the matched face's Scryfall image_uris when available.
+  const imageUrl = card
+    ? card.imageUri
+      ? card.imageUri
+      : faceImageUrl(face, 'large')
+        ?? (card.scryfallId
+          ? getScryfallUrlById(card.scryfallId, ScryfallImageSize.Large)
+          : getScryfallUrlByName(card.name, ScryfallImageSize.Large))
+    : null;
   const displayName = face?.name ?? detail?.name ?? card?.name ?? '';
   const displayMana = face?.mana_cost ?? detail?.mana_cost ?? '';
   const displayType = face?.type_line ?? detail?.type_line ?? '';

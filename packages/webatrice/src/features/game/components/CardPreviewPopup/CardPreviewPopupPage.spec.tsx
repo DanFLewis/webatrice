@@ -1,6 +1,6 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
-import type { CardPreviewMessage } from './cardPreviewChannel';
+import { postCardPreviewMessage, type CardPreviewMessage } from './cardPreviewChannel';
 import CardPreviewPopupPage from './CardPreviewPopupPage';
 
 const channel = vi.hoisted(() => ({ handler: null as ((msg: CardPreviewMessage) => void) | null }));
@@ -31,5 +31,31 @@ describe('CardPreviewPopupPage image', () => {
   it('shows a name-only card by its exact name', () => {
     expect(showCard({ name: 'Rhino, Warrior Token' }))
       .toBe('https://api.scryfall.com/cards/named?exact=Rhino%2C%20Warrior%20Token&format=image&version=png');
+  });
+
+  it('shows a Flip button for dual-faced cards and renders the flipped face art and text', () => {
+    const { container } = render(<CardPreviewPopupPage />);
+    const dfcDetail = {
+      name: 'Delver of Secrets // Insectile Aberration',
+      layout: 'transform',
+      card_faces: [
+        { name: 'Delver of Secrets', oracle_text: 'Front text', image_uris: { png: 'https://img/front.png' } },
+        { name: 'Insectile Aberration', oracle_text: 'Flying', image_uris: { png: 'https://img/back.png' } },
+      ],
+    };
+    act(() => {
+      channel.handler?.({ kind: 'card', card: { name: 'Delver of Secrets', scryfallId: ID } });
+      channel.handler?.({ kind: 'mode', mode: 'both', detail: dfcDetail, fetchState: 'loaded', flipped: false });
+    });
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://img/front.png');
+    fireEvent.click(screen.getByRole('button', { name: 'CardPreviewPane.flipTo' }));
+    expect(postCardPreviewMessage).toHaveBeenCalledWith({ kind: 'flip' });
+
+    act(() => {
+      channel.handler?.({ kind: 'mode', mode: 'both', detail: dfcDetail, fetchState: 'loaded', flipped: true });
+    });
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://img/back.png');
+    expect(screen.getByText('Insectile Aberration')).toBeInTheDocument();
   });
 });

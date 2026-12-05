@@ -29,6 +29,9 @@ function detailState(overrides: Partial<CardDetailState> = {}): CardDetailState 
     detailLoading: false,
     browsed: null,
     pending: null,
+    flipped: false,
+    canFlip: false,
+    flip: vi.fn(),
     browse: vi.fn(),
     back: vi.fn(),
     ...overrides,
@@ -137,5 +140,51 @@ describe('CardDetailDialog', () => {
     renderDialog({ prices });
     expect(screen.getByRole('link', { name: /CardDetailDialog.buy/ })).toHaveAttribute('href', 'https://tcg/sol');
     expect(screen.getByText('$2.25')).toBeInTheDocument();
+  });
+
+  it('shows a Flip button for dual-faced cards and renders the flipped face details', () => {
+    const flip = vi.fn();
+    const dfcDetail = {
+      id: 'delver',
+      name: 'Delver of Secrets // Insectile Aberration',
+      layout: 'transform',
+      card_faces: [
+        {
+          name: 'Delver of Secrets',
+          mana_cost: '{U}',
+          type_line: 'Creature — Human Wizard',
+          image_uris: { normal: 'https://img/front' },
+        },
+        {
+          name: 'Insectile Aberration',
+          type_line: 'Creature — Human Insect',
+          oracle_text: 'Flying',
+          image_uris: { normal: 'https://img/back' },
+        },
+      ],
+    };
+    const delverCard: DeckCard = { name: 'Delver of Secrets', quantity: 1, category: 'main', lookupSource: 'scryfall' };
+
+    vi.mocked(useCardDetail).mockReturnValue(detailState({ detail: dfcDetail, canFlip: true, flipped: false, flip }));
+    const { rerender, handlers } = renderDialog({ snapshot: delverCard, deckCards: [delverCard] });
+
+    const flipBtn = screen.getByRole('button', { name: 'CardDetailDialog.flipTo' });
+    expect(screen.getByRole('img', { name: 'Delver of Secrets' })).toHaveAttribute('src', 'https://img/front');
+    fireEvent.click(flipBtn);
+    expect(flip).toHaveBeenCalledTimes(1);
+
+    vi.mocked(useCardDetail).mockReturnValue(detailState({ detail: dfcDetail, canFlip: true, flipped: true, flip }));
+    rerender(
+      <CardDetailDialog
+        snapshot={delverCard}
+        deckCards={[delverCard]}
+        isCommanderDeck
+        prices={emptyPriceLookup()}
+        {...handlers}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Insectile Aberration' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Insectile Aberration' })).toHaveAttribute('src', 'https://img/back');
+    expect(screen.getByText('Flying')).toBeInTheDocument();
   });
 });
