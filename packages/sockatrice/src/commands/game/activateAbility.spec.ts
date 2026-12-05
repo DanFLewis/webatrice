@@ -1,0 +1,57 @@
+vi.mock('../../WebClient');
+
+import type { Mock } from 'vitest';
+import { WebClient } from '../../WebClient';
+import { Command_ActivateAbility_ext, Response_ResponseCode } from '../../generated';
+import { makeCallbackHelpers } from '../../testing/callback-helpers';
+import { activateAbility, type ActivateAbilityResult } from './activateAbility';
+
+const send = WebClient.instance.protobuf.sendGameCommand as Mock;
+const { getLastSendOpts } = makeCallbackHelpers(send, 3);
+const gameId = 4;
+
+function activateAndCapture(params: Parameters<typeof activateAbility>[1]) {
+  const results: ActivateAbilityResult[] = [];
+  activateAbility(gameId, params, (r) => results.push(r));
+  return results;
+}
+
+describe('activateAbility', () => {
+  beforeEach(() => {
+    send.mockClear();
+  });
+
+  it('sends Command_ActivateAbility with the card and ability index', () => {
+    activateAbility(gameId, { cardId: 12, abilityIndex: 2 }, () => {});
+    expect(send).toHaveBeenCalledWith(
+      gameId,
+      Command_ActivateAbility_ext,
+      expect.objectContaining({ cardId: 12, abilityIndex: 2 }),
+      expect.anything(),
+    );
+    expect(send.mock.calls[0][2].payCost).toBeFalsy();
+  });
+
+  it('passes payCost through when asked', () => {
+    activateAbility(gameId, { cardId: 12, abilityIndex: 0, payCost: true }, () => {});
+    expect(send.mock.calls[0][2].payCost).toBe(true);
+  });
+
+  it('reports activated on success', () => {
+    const results = activateAndCapture({ cardId: 1, abilityIndex: 0 });
+    getLastSendOpts().onSuccess({});
+    expect(results).toEqual([{ status: 'activated' }]);
+  });
+
+  it('reports unsupported when the server lacks the command or automation', () => {
+    const results = activateAndCapture({ cardId: 1, abilityIndex: 0 });
+    getLastSendOpts().onError(Response_ResponseCode.RespFunctionNotAllowed, {});
+    expect(results).toEqual([{ status: 'unsupported' }]);
+  });
+
+  it('reports refused when the server says no', () => {
+    const results = activateAndCapture({ cardId: 1, abilityIndex: 0 });
+    getLastSendOpts().onError(Response_ResponseCode.RespContextError, {});
+    expect(results).toEqual([{ status: 'refused' }]);
+  });
+});
