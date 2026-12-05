@@ -50,6 +50,7 @@ export { undoResolve } from './undoResolve';
 export { declareAttacker } from './declareAttacker';
 export { declareBlocker } from './declareBlocker';
 export { confirmCombat } from './confirmCombat';
+export { dealCombatDamage } from './dealCombatDamage';
 export { promptResponse } from './promptResponse';
 export { setDesignation } from './setDesignation';
 export { mulligan } from './mulligan';

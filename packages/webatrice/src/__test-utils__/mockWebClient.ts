@@ -80,6 +80,7 @@ export function createMockWebClient() {
         declareAttacker: vi.fn(),
         declareBlocker: vi.fn(),
         confirmCombat: vi.fn(),
+        dealCombatDamage: vi.fn(),
         promptResponse: vi.fn(),
         setDesignation: vi.fn(),
         sendGameCommands: vi.fn(),

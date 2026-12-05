@@ -6,6 +6,7 @@ import { useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
 
 import { useCombat } from '../../hooks/useCombat';
+import CombatDamagePanel from './CombatDamagePanel';
 import { useGameId } from '../ui/GameIdContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 
@@ -27,7 +28,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
   const gameId = useGameId();
   const {
     enabled, canDeclare, canBlock, isDefending, combat, confirmAttackers, confirmBlockers,
-    refusal, canForce, forceRefused, dismissRefusal,
+    refusal, canForce, forceRefused, dismissRefusal, canDealDamage,
   } = useCombat();
   const phase = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.activePhase : undefined,
@@ -38,7 +39,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
   const confirmed = combat?.attackersConfirmed ?? false;
   const blocksConfirmed = combat?.blockersConfirmed ?? false;
   const mayDeclare = enabled && canDeclare && phase === Phase.DeclareAttackers;
-  const visible = gameId != null && (attackerCount > 0 || confirmed || mayDeclare || refusal != null);
+  const visible = gameId != null && (attackerCount > 0 || confirmed || mayDeclare || refusal != null || canDealDamage);
   if (!visible) {
     return null;
   }
@@ -116,6 +117,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
           </button>
         </span>
       )}
+      <CombatDamagePanel />
       {issues.length > 0 && (
         <span className="flex basis-full flex-col px-2 pb-0.5 text-[12px] text-amber-200">
           <span>{t('CombatBar.issuesTitle')}</span>

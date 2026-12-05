@@ -3230,6 +3230,26 @@
     "dismissRefusal": "Dismiss",
     "issuesTitle": "Not checked:"
   },
+  "CombatDamage": {
+    "deal": "Deal damage",
+    "confirm": "Confirm damage",
+    "cancel": "Cancel",
+    "undo": "Undo damage",
+    "stepFirstStrike": "First strike damage",
+    "stepRegular": "Combat damage",
+    "total": "{player}: {changes}",
+    "life": "{delta} life",
+    "poison": "{delta} poison",
+    "commander": "{amount} commander damage from {source}",
+    "none": "no change",
+    "cannotDeal": "The server will not deal this damage automatically. Adjust life and counters by hand.",
+    "failed": "The server refused to deal damage.",
+    "issue": {
+      "info": "{reason}",
+      "manual": "Handle by hand: {reason}",
+      "refused": "Not dealt automatically: {reason}"
+    }
+  },
   "CardMenu": {
     "tapUntap": "Tap / Untap",
     "skipUntapping": "Skip untapping",
