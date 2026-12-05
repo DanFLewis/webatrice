@@ -59,4 +59,5 @@ export { rollDie } from './rollDie';
 export { tapForMana, type TapForManaResult } from './tapForMana';
 export { payCost, type PayCostResult, type PayCostPlan, type PayCostParams } from './payCost';
 export { undoMana } from './undoMana';
+export { setPhaseStops } from './setPhaseStops';
 export { queryCardSupport } from './queryCardSupport';
