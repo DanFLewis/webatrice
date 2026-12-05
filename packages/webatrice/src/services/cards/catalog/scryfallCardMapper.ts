@@ -73,6 +73,7 @@ export function scryfallToLookup(card: ScryfallCard): LookupResult {
     cmc: card.cmc,
     colors: card.colors && card.colors.length ? card.colors : card.color_identity,
     colorIdentity: card.color_identity,
+    ...(card.produced_mana && card.produced_mana.length > 0 ? { producedMana: card.produced_mana } : {}),
     power: card.power,
     toughness: card.toughness,
     printings: [
