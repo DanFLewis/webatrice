@@ -180,6 +180,11 @@ export class GameResponseImpl implements WebsocketTypes.IGameResponse {
     details?: WebsocketTypes.GameLogNoticeDetails,
   ): void {
     this.store.dispatch(GameActions.gameLogNotice({ gameId, playerId, noticeType, details }));
+    if (noticeType === Event_GameLogNotice_NoticeType.COMBAT_REFUSED) {
+      this.store.dispatch(GameActions.combatRefused({
+        gameId, playerId, cardName: details?.cardName ?? '', reason: details?.reason ?? '',
+      }));
+    }
   }
 
   combatChanged(gameId: number, combat: ServerInfo_Combat | undefined): void {

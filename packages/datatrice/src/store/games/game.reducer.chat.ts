@@ -32,7 +32,22 @@ import {
   formatResolveUndone,
   formatLethalDamage,
   formatLoyaltyZero,
+  formatSagaSacrifice,
   formatUndoResolveFailed,
+  formatTriggerFloodCapped,
+  formatEotBuffsCleared,
+  formatControlChanged,
+  formatSpellCountered,
+  formatEnteredTapped,
+  formatManaAdded,
+  formatCycled,
+  formatManaRefused,
+  formatManaUndone,
+  formatUndoManaFailed,
+  formatCombatRefused,
+  formatCombatDamageDealt,
+  formatLibrarySearched,
+  formatCombatDamageUndone,
   formatPoisonLethal,
   formatZoneDumped,
   formatZoneShuffled,
@@ -165,9 +180,77 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.LOYALTY_ZERO:
         pushEventMessage(game, playerId, formatLoyaltyZero(game, playerId, details?.cardName ?? ''), time);
         break;
+      case Event_GameLogNotice_NoticeType.SBA_SAGA_SACRIFICE: {
+        const chapters = details?.value ?? 0;
+        pushEventMessage(game, playerId, formatSagaSacrifice(game, playerId, details?.cardName ?? '', chapters), time);
+        // The server never sacrifices it; the owner's client offers the move. One offer per card.
+        if (playerId === game.localPlayerId && details && details.cardId >= 0) {
+          const offers = (game.sagaSacrifices ?? []).filter((offer) => offer.cardId !== details.cardId);
+          offers.push({ cardId: details.cardId, cardName: details.cardName, chapters });
+          game.sagaSacrifices = offers;
+        }
+        break;
+      }
       case Event_GameLogNotice_NoticeType.UNDO_RESOLVE_FAILED:
         pushEventMessage(
           game, playerId, formatUndoResolveFailed(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.TRIGGER_FLOOD_CAPPED:
+        pushEventMessage(game, playerId, formatTriggerFloodCapped(game, playerId, details?.value ?? 0), time);
+        break;
+      case Event_GameLogNotice_NoticeType.EOT_BUFFS_CLEARED:
+        pushEventMessage(game, playerId, formatEotBuffsCleared(game, playerId, details?.value ?? 0), time);
+        break;
+      case Event_GameLogNotice_NoticeType.CONTROL_CHANGED:
+        pushEventMessage(
+          game,
+          playerId,
+          formatControlChanged(game, playerId, details?.cardName ?? '', details?.value ?? 0, details?.reason ?? ''),
+          time,
+        );
+        break;
+      case Event_GameLogNotice_NoticeType.SPELL_COUNTERED:
+        pushEventMessage(
+          game, playerId, formatSpellCountered(game, playerId, details?.cardName ?? '', details?.zoneName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.ENTERED_TAPPED:
+        pushEventMessage(game, playerId, formatEnteredTapped(game, playerId, details?.cardName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.MANA_ADDED:
+        pushEventMessage(
+          game, playerId,
+          formatManaAdded(game, playerId, details?.cardName ?? '', details?.value ?? 0, details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.CYCLED:
+        pushEventMessage(game, playerId, formatCycled(game, playerId, details?.cardName ?? '', details?.value ?? 0), time);
+        break;
+      case Event_GameLogNotice_NoticeType.MANA_REFUSED:
+        pushEventMessage(
+          game, playerId, formatManaRefused(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.MANA_UNDONE:
+        pushEventMessage(game, playerId, formatManaUndone(game, playerId, details?.cardName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.UNDO_MANA_FAILED:
+        pushEventMessage(
+          game, playerId, formatUndoManaFailed(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.COMBAT_REFUSED:
+        pushEventMessage(
+          game, playerId, formatCombatRefused(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.LIBRARY_SEARCHED:
+        pushEventMessage(
+          game, playerId,
+          formatLibrarySearched(game, playerId, details?.cardName ?? '', (details?.value ?? 0) > 0, details?.reason ?? ''),
+          time);
+        break;
+      case Event_GameLogNotice_NoticeType.COMBAT_DAMAGE_DEALT:
+        pushEventMessage(
+          game, playerId, formatCombatDamageDealt(game, playerId, details?.value ?? 0, details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.COMBAT_DAMAGE_UNDONE:
+        pushEventMessage(game, playerId, formatCombatDamageUndone(game, playerId), time);
         break;
       case Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE: {
         if (!details) {
@@ -195,6 +278,15 @@ export const chatReducers = {
     gameId: number; playerId: number; noticeType: Event_GameLogNotice_NoticeType;
     details?: { cardId: number; cardName: string; zoneName: string; value: number; reason: string };
   } & EventTime>>),
+
+  sagaSacrificeDismissed: ((state, action) => {
+    const { gameId, cardId } = action.payload;
+    const game = state.games[gameId];
+    if (!game?.sagaSacrifices) {
+      return;
+    }
+    game.sagaSacrifices = game.sagaSacrifices.filter((offer) => offer.cardId !== cardId);
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; cardId: number }>>,
 
   commanderReturnDismissed: ((state, action) => {
     const { gameId, zoneName, cardId } = action.payload;

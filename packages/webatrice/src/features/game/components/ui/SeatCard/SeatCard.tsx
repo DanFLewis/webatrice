@@ -8,6 +8,7 @@ import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './ca
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { counterLetter } from './cardLabel';
 import { counterColorForId } from './counterColors';
+import { CopyOfChip, EotBuffPill, NamedCounterLabel } from './CardBadges';
 import { isLethalDamage } from './damage';
 import { LandManaCircle } from './ManaIndicator';
 import type { LandManaIndicator } from './manaIndicators';
@@ -48,7 +49,12 @@ interface Props {
    *  pills still render (Cockatrice keeps them visible) so a
    *  manifested creature's P/T remains readable. */
   faceDown?: boolean;
-  counters?: readonly { id: number; value: number }[];
+  /** `counterType` names a counter ("shield", "stun"); empty means an unnamed colour counter. */
+  counters?: readonly { id: number; value: number; counterType?: string }[];
+  /** Server `eot_buffs`: active until-end-of-turn buffs such as "+2/+2, Trample". */
+  eotBuffs?: string;
+  /** Server `copy_of`: name of the card this permanent is a copy of; shown as a "Copy of X" chip. */
+  copyOf?: string;
   /** Damage marked on the creature (Cockatrice's `AttrDamage`). Shown as a
    *  badge beside the P/T pill, separate from counter dots; the card is
    *  outlined as lethal once it reaches the toughness read from `pt`. */
@@ -68,19 +74,8 @@ interface Props {
 }
 
 function Card({
-  name,
-  scryfallId,
-  pt,
-  basePT,
-  annotation,
-  originalOwnerName,
-  id,
-  faceDown,
-  counters,
-  damage,
-  imageUri,
-  landMana,
-  saga,
+  name, scryfallId, pt, basePT, annotation, originalOwnerName, id, faceDown,
+  counters, eotBuffs, copyOf, damage, imageUri, landMana, saga,
 }: Props) {
   const hasDamage = damage != null && damage > 0;
   const lethal = isLethalDamage(damage, pt);
@@ -133,7 +128,11 @@ function Card({
       title={[
         displayName,
         ...(originalOwnerName ? [t('SeatCard.ownerBadge', { name: originalOwnerName })] : []),
-        ...(counters ?? []).map((c) => t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value })),
+        ...(counters ?? []).map((c) => (c.counterType
+          ? t('SeatCard.namedCounterBadge', { type: c.counterType, count: c.value })
+          : t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value }))),
+        ...(eotBuffs ? [t('SeatCard.eotBuffsTitle', { buffs: eotBuffs })] : []),
+        ...(copyOf ? [t('SeatCard.copyOfTitle', { name: copyOf })] : []),
         ...(damage && damage > 0 ? [t('SeatCard.damageBadge', { count: damage })] : []),
       ].join('\n')}
       onMouseEnter={(e) => {
@@ -253,6 +252,16 @@ function Card({
           {saga && <SagaChapterBadge saga={saga} />}
         </div>
       )}
+      {copyOf && !faceDown && (
+        <div className="absolute left-1 top-1 max-w-[60%] pointer-events-none">
+          <CopyOfChip name={copyOf} />
+        </div>
+      )}
+      {eotBuffs && !faceDown && (
+        <div className="absolute right-1 top-1 max-w-[70%] pointer-events-none">
+          <EotBuffPill buffs={eotBuffs} />
+        </div>
+      )}
       {/* Card counters — colored circular badges arranged in up to 3
           rows down the card sides. Cockatrice paints them BEFORE the
           annotation (card_item.cpp:85-93 vs :117-129), so the DOM
@@ -275,6 +284,23 @@ function Card({
             const centered =
               (counters.length === 1) || (counters.length === 3 && i === 2);
             const color = counterColorForId(c.id);
+            if (c.counterType) {
+              return (
+                <NamedCounterLabel
+                  key={i}
+                  type={c.counterType}
+                  value={c.value}
+                  style={{
+                    top: rowTop,
+                    ...(centered
+                      ? { left: '50%', transform: 'translateX(-50%)' }
+                      : isLeft
+                        ? { left: '4%' }
+                        : { right: '4%' }),
+                  }}
+                />
+              );
+            }
             return (
               <div
                 key={i}

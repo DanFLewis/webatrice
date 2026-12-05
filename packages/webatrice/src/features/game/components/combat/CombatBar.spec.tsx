@@ -1,7 +1,12 @@
 import { create } from '@bufbuild/protobuf';
-import { fireEvent, screen } from '@testing-library/react';
-import { Phase } from '@cockatrice/datatrice';
-import { Command_ConfirmCombat_Step, ServerInfo_CombatSchema } from '@cockatrice/sockatrice/generated';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { games, Phase } from '@cockatrice/datatrice';
+import {
+  Command_ConfirmCombat_Step,
+  Response_CombatDamagePlan_Issue_Severity as Severity,
+  Response_CombatDamagePlanSchema,
+  ServerInfo_CombatSchema,
+} from '@cockatrice/sockatrice/generated';
 
 import { createMockWebClient, renderWithProviders } from '../../../../__test-utils__';
 import { buildSeatGameState, type SeatGameSpec } from '../../__test-utils__/seatFixtures';
@@ -76,8 +81,138 @@ describe('CombatBar', () => {
     expect(screen.queryByTestId('combat-confirm')).not.toBeInTheDocument();
   });
 
-  it('lists what the server did not check', () => {
-    renderBar({ combat: { ...ATTACK, issue: [{ playerId: 1, cardId: 3, reason: 'Shadow not checked: Bat' }] } });
-    expect(screen.getByTestId('combat-issues')).toHaveTextContent('Shadow not checked: Bat');
+  it('lists each thing the server did not check', () => {
+    renderBar({ combat: { ...ATTACK, issue: [
+      { playerId: 1, cardId: 3, reason: 'Shadow not checked: Bat' },
+      { playerId: 1, cardId: 4, reason: 'Fear not checked: Rat' },
+    ] } });
+    const list = screen.getByTestId('combat-issues');
+    expect(list.querySelectorAll('li')).toHaveLength(2);
+    expect(list).toHaveTextContent('Fear not checked: Rat');
+  });
+
+  describe('blocks', () => {
+    const ON_ME = {
+      attackersConfirmed: true,
+      attack: [{ attackerPlayerId: 2, attackerCardId: 3, defenderPlayerId: 1, defenderCardId: -1, blocker: [{ playerId: 1, cardId: 7 }] }],
+    };
+    const blockStep = (combat: typeof ON_ME & { blockersConfirmed?: boolean }) =>
+      renderBar({ activePlayerId: 2, phase: Phase.DeclareBlockers, combat });
+
+    it('an attacked player confirms the blocks', () => {
+      const { game } = blockStep(ON_ME);
+      expect(screen.getByTestId('combat-blocker-count')).toHaveTextContent('1 blocker');
+      fireEvent.click(screen.getByTestId('combat-confirm-blocks'));
+      expect(game.confirmCombat).toHaveBeenCalledWith(1, { step: Command_ConfirmCombat_Step.BLOCKERS, unconfirm: false, force: false });
+    });
+
+    it('offers to undo confirmed blocks', () => {
+      const { game } = blockStep({ ...ON_ME, blockersConfirmed: true });
+      expect(screen.getByTestId('combat-confirm-blocks')).toHaveTextContent('Undo confirm');
+      fireEvent.click(screen.getByTestId('combat-confirm-blocks'));
+      expect(game.confirmCombat).toHaveBeenCalledWith(1, { step: Command_ConfirmCombat_Step.BLOCKERS, unconfirm: true, force: false });
+    });
+
+    it('a player who is not attacked gets no confirm blocks button', () => {
+      renderBar({ activePlayerId: 2, phase: Phase.DeclareBlockers, combat: {
+        attackersConfirmed: true,
+        attack: [{ attackerPlayerId: 2, attackerCardId: 3, defenderPlayerId: 3, defenderCardId: -1 }],
+      } });
+      expect(screen.queryByTestId('combat-confirm-blocks')).not.toBeInTheDocument();
+    });
+
+    it('shows a refusal with "Declare anyway", which resends the command with force', () => {
+      const { game, store } = blockStep(ON_ME);
+      fireEvent.click(screen.getByTestId('combat-confirm-blocks'));
+      act(() => {
+        store.dispatch(games.Actions.combatRefused({
+          gameId: 1, playerId: 1, cardName: '', reason: 'Serra Angel has menace and needs at least two blockers',
+        }));
+      });
+      expect(screen.getByTestId('combat-refusal')).toHaveTextContent('menace');
+      fireEvent.click(screen.getByTestId('combat-force'));
+      expect(game.confirmCombat).toHaveBeenLastCalledWith(1, { step: Command_ConfirmCombat_Step.BLOCKERS, unconfirm: false, force: true });
+      expect(screen.queryByTestId('combat-refusal')).not.toBeInTheDocument();
+    });
+
+    it('dismissing a refusal drops the retry', () => {
+      const { store } = blockStep(ON_ME);
+      fireEvent.click(screen.getByTestId('combat-confirm-blocks'));
+      act(() => {
+        store.dispatch(games.Actions.combatRefused({ gameId: 1, playerId: 1, cardName: 'Wall', reason: 'Wall is tapped' }));
+      });
+      expect(screen.getByTestId('combat-refusal')).toHaveTextContent('Wall refused: Wall is tapped');
+      fireEvent.click(screen.getByTestId('combat-refusal-dismiss'));
+      expect(screen.queryByTestId('combat-refusal')).not.toBeInTheDocument();
+      act(() => {
+        store.dispatch(games.Actions.combatRefused({ gameId: 1, playerId: 1, cardName: 'Wall', reason: 'Wall is tapped' }));
+      });
+      expect(screen.queryByTestId('combat-force')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('dealing combat damage', () => {
+    const DAMAGE = { ...ATTACK, attackersConfirmed: true, blockersConfirmed: true };
+    const damageStep = (opts: { activePlayerId?: number; combat?: typeof DAMAGE & { damageStep?: number } } = {}) =>
+      renderBar({ activePlayerId: opts.activePlayerId ?? 1, phase: Phase.CombatDamage, combat: opts.combat ?? DAMAGE });
+    const plan = (init: Parameters<typeof create<typeof Response_CombatDamagePlanSchema>>[1]) =>
+      create(Response_CombatDamagePlanSchema, init);
+
+    it('is offered only to the active player', () => {
+      damageStep({ activePlayerId: 2 });
+      expect(screen.queryByTestId('combat-damage-preview')).not.toBeInTheDocument();
+    });
+
+    it('requests a preview first and renders totals and issues', () => {
+      const { game } = damageStep();
+      fireEvent.click(screen.getByTestId('combat-damage-preview'));
+      expect(game.dealCombatDamage).toHaveBeenCalledWith(1, { preview: true }, expect.objectContaining({ onPlan: expect.any(Function) }));
+      const handlers = vi.mocked(game.dealCombatDamage).mock.calls[0][2]!;
+      act(() => handlers.onPlan!(plan({
+        step: 2, canDeal: true,
+        total: [{ playerId: 2, lifeDelta: -5, poisonDelta: 1, commanderDamage: [{ sourcePlayerId: 1, sourceCardId: 3, amount: 5 }] }],
+        issue: [
+          { severity: Severity.MANUAL, playerId: 1, cardId: 3, reason: 'Ward trigger' },
+          { severity: Severity.INFO, playerId: 1, cardId: 4, reason: 'Lifelink applied' },
+        ],
+      })));
+      const total = screen.getByTestId('combat-damage-total-2');
+      expect(total).toHaveTextContent('Bob: -5 life, 1 poison, 5 commander damage from Alice');
+      const issues = screen.getByTestId('combat-damage-issues');
+      expect(issues).toHaveTextContent('Handle by hand: Ward trigger');
+      expect(issues).toHaveTextContent('Lifelink applied');
+      expect(screen.getByTestId('combat-damage-confirm')).toBeEnabled();
+    });
+
+    it('explains a refused plan and disables the confirm button', () => {
+      const { game } = damageStep();
+      fireEvent.click(screen.getByTestId('combat-damage-preview'));
+      const handlers = vi.mocked(game.dealCombatDamage).mock.calls[0][2]!;
+      act(() => handlers.onPlan!(plan({
+        step: 2, canDeal: false,
+        issue: [{ severity: Severity.REFUSED, playerId: 1, cardId: 3, reason: 'Trample needs a split' }],
+      })));
+      expect(screen.getByTestId('combat-damage-cannot-deal')).toBeInTheDocument();
+      expect(screen.getByTestId('combat-damage-issues')).toHaveTextContent('Not dealt automatically: Trample needs a split');
+      expect(screen.getByTestId('combat-damage-confirm')).toBeDisabled();
+    });
+
+    it('confirming sends the deal without preview and then offers undo', () => {
+      const { game, store } = damageStep();
+      fireEvent.click(screen.getByTestId('combat-damage-preview'));
+      const handlers = vi.mocked(game.dealCombatDamage).mock.calls[0][2]!;
+      act(() => handlers.onPlan!(plan({ step: 2, canDeal: true })));
+      fireEvent.click(screen.getByTestId('combat-damage-confirm'));
+      expect(game.dealCombatDamage).toHaveBeenLastCalledWith(1, { preview: false }, expect.any(Object));
+      // The server's snapshot reports the step as dealt; undo is then offered and sends the undo.
+      act(() => {
+        store.dispatch(games.Actions.combatChanged({
+          gameId: 1, combat: create(ServerInfo_CombatSchema, { ...DAMAGE, damageStep: 2 }),
+        }));
+      });
+      expect(screen.queryByTestId('combat-damage-preview')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('combat-damage-undo'));
+      expect(game.undoResolve).toHaveBeenCalledWith(1);
+    });
   });
 });

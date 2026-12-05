@@ -1,11 +1,12 @@
 import { useStore } from 'react-redux';
-import { AlertTriangle, Crown, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Crown, Hand, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { games } from '@cockatrice/datatrice';
 import { Event_GameLogNotice_NoticeType } from '@cockatrice/sockatrice/generated';
 import { usePushToast } from '@app/components';
 import { useReduxEffect } from '@app/hooks';
+import { phaseLabel } from '@app/utils';
 import type { RootState } from '@app/store';
 
 import { useGameId } from '../ui/GameIdContext';
@@ -93,6 +94,38 @@ export default function GameNoticeHost(): null {
         pushToast(t('GameNoticeHost.resolveUndone', { actor: actorName, card: cardName }), {
           severity,
           icon: RotateCcw,
+          sessionScoped: true,
+        });
+        break;
+      case Event_GameLogNotice_NoticeType.MANA_REFUSED:
+        pushToast(
+          cardName
+            ? t('GameNoticeHost.manaRefused', { card: cardName, reason })
+            : t('GameNoticeHost.manaRefusedGeneric', { reason }),
+          { severity, icon: AlertTriangle, sessionScoped: true },
+        );
+        break;
+      case Event_GameLogNotice_NoticeType.UNDO_MANA_FAILED:
+        pushToast(
+          cardName
+            ? t('GameNoticeHost.undoManaFailed', { card: cardName, reason })
+            : t('GameNoticeHost.undoManaFailedGeneric', { reason }),
+          { severity, icon: AlertTriangle, sessionScoped: true },
+        );
+        break;
+      case Event_GameLogNotice_NoticeType.PHASE_STOP:
+        pushToast(
+          t('GameNoticeHost.phaseStop', {
+            actor: actorName,
+            phase: phaseLabel(t, details?.value ?? -1, 'title'),
+          }),
+          { severity, icon: Hand, sessionScoped: true },
+        );
+        break;
+      case Event_GameLogNotice_NoticeType.TRIGGER_FLOOD_CAPPED:
+        pushToast(t('GameNoticeHost.triggerFloodCapped', { count: details?.value ?? 0 }), {
+          severity,
+          icon: AlertTriangle,
           sessionScoped: true,
         });
         break;

@@ -2636,6 +2636,85 @@ describe('2K: Log-only actions', () => {
     expect(result.games[1].messages[0].message).toMatch(/ ends the turn with 9 cards in hand and discards down to 7\.$/);
   });
 
+  it.each([
+    [35, { cardName: '', zoneName: '', value: 3, reason: '' }, /^3 more triggers were not offered; resolve them by hand\.$/],
+    [39, { cardName: '', zoneName: '', value: 2, reason: '' }, /^2 until-end-of-turn effects wore off\.$/],
+    [41, { cardName: 'Bolt', zoneName: 'grave', value: 0, reason: '' }, /^Bolt was countered and put into grave\.$/],
+    [41, { cardName: 'Bolt', zoneName: '', value: 0, reason: '' }, /^Bolt was countered\.$/],
+    [43, { cardName: 'Tapland', zoneName: 'table', value: 0, reason: '' }, /^Tapland entered tapped\.$/],
+    [44, { cardName: 'Forest', zoneName: '', value: 1, reason: 'G' }, / tapped Forest for mana: G$/],
+    [59, { cardName: 'Gone', zoneName: '', value: 1, reason: '' }, / cycled Gone and drew a card\.$/],
+    [45, { cardName: 'Forest', zoneName: '', value: 0, reason: 'already tapped' }, /^Forest wasn't tapped for mana: already tapped$/],
+    [46, { cardName: 'Forest', zoneName: '', value: 0, reason: '' }, / undid tapping Forest for mana\.$/],
+    [47, { cardName: 'Forest', zoneName: '', value: 0, reason: 'card moved' }, /^Couldn't undo mana from Forest: card moved$/],
+    [20, { cardName: '', zoneName: '', value: 1, reason: 'Bob took 2' }, / dealt first-strike combat damage: Bob took 2$/],
+    [20, { cardName: '', zoneName: '', value: 2, reason: 'Bob took 3' }, / dealt combat damage: Bob took 3$/],
+    [21, { cardName: 'Bears', zoneName: '', value: 0, reason: 'summoning sick' }, /^Combat: Bears can't do that: summoning sick$/],
+    [22, { cardName: '', zoneName: '', value: 0, reason: '' }, / undid the last combat damage\.$/],
+  ])('GAME_LOG_NOTICE %i → appends its log line', (noticeType, details, pattern) => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: noticeType as Event_GameLogNotice_NoticeType, details: { cardId: -1, ...details },
+    }));
+    const msgs = result.games[1].messages;
+    expect(msgs.length).toBe(1);
+    expect(msgs[0].kind).toBe('event');
+    expect(msgs[0].message).toMatch(pattern);
+  });
+
+  describe('library search notice', () => {
+    const searched = (value: number, reason: string) => Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.LIBRARY_SEARCHED,
+      details: { cardId: -1, cardName: 'Test Charm', zoneName: 'hand', value, reason },
+    });
+    const oneGame = () => makeState({
+      games: { 1: makeGameEntry({ players: { 1: makePlayerEntry({ properties: makePlayerProperties({ playerId: 1 }) }) } }) },
+    });
+
+    it('logs the server reason', () => {
+      const state = gamesReducer(oneGame(), searched(0, 'Alice searched their library and found nothing'));
+      expect(state.games[1].messages[0].message).toBe('Alice searched their library and found nothing');
+    });
+
+    it('falls back to a generic line without a reason', () => {
+      const state = gamesReducer(oneGame(), searched(1, ''));
+      expect(state.games[1].messages[0].message).toMatch(/searched their library and found a card\.$/);
+    });
+  });
+
+  describe('Saga sacrifice offers', () => {
+    const sagaNotice = (playerId: number, cardId: number) => Actions.gameLogNotice({
+      gameId: 1, playerId, noticeType: Event_GameLogNotice_NoticeType.SBA_SAGA_SACRIFICE,
+      details: { cardId, cardName: 'The Bath Song', zoneName: 'table', value: 3, reason: '' },
+    });
+    const twoPlayers = () => makeState({
+      games: { 1: makeGameEntry({
+        players: {
+          1: makePlayerEntry({ properties: makePlayerProperties({ playerId: 1 }) }),
+          2: makePlayerEntry({ properties: makePlayerProperties({ playerId: 2 }) }),
+        },
+      }) },
+    });
+
+    it('logs the notice and stores one offer for the local owner', () => {
+      let state = gamesReducer(twoPlayers(), sagaNotice(1, 9));
+      state = gamesReducer(state, sagaNotice(1, 9));
+      expect(state.games[1].messages[0].message).toMatch(/^The Bath Song has all 3 chapters done; sacrifice it\.$/);
+      expect(state.games[1].sagaSacrifices).toEqual([{ cardId: 9, cardName: 'The Bath Song', chapters: 3 }]);
+    });
+
+    it('logs a different player Saga but offers nothing', () => {
+      const result = gamesReducer(twoPlayers(), sagaNotice(2, 4));
+      expect(result.games[1].messages).toHaveLength(1);
+      expect(result.games[1].sagaSacrifices).toBeUndefined();
+    });
+
+    it('drops the offer on dismissal', () => {
+      let state = gamesReducer(twoPlayers(), sagaNotice(1, 9));
+      state = gamesReducer(state, Actions.sagaSacrificeDismissed({ gameId: 1, cardId: 9 }));
+      expect(state.games[1].sagaSacrifices).toEqual([]);
+    });
+  });
+
   describe('commander return offers', () => {
     const zoneChange = (playerId: number, zoneName: string, cardId: number, value = 0) => Actions.gameLogNotice({
       gameId: 1, playerId, noticeType: Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE,

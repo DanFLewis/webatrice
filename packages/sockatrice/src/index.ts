@@ -6,6 +6,7 @@ export { ZoneName, isBuiltinZone } from './zoneNames';
 export type { ZoneNameValue } from './zoneNames';
 export { moveTargetPlayerId } from './commands/game/bulk';
 export type { CardLocation, BulkMoveDestination, JudgeTarget } from './commands/game/bulk';
+export type { CardSupport, CardAbility, CardSupportStatus, QueryCardSupportArgs } from './commands/game/queryCardSupport';
 
 export { PROTOCOL_VERSION, SOCKATRICE_FEATURES } from './protocol';
 

@@ -1,5 +1,6 @@
 import type { BattlefieldCardViewModel, PlayerCardViewModel } from '../PlayerBoard/playerBoard.types';
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
+import type { WubrgColor } from './manaIndicators';
 import {
   isEnchantmentCard,
   isLandCard,
@@ -7,12 +8,22 @@ import {
   manaValueOf,
 } from './sagaEffects';
 import { loreCounterValue } from './sagaRules';
+import { clientRuleFor } from './clientCardRules';
 
 export type EnchantressAbilityId =
   | 'tom_bombadil_cascade'
   | 'smothering_tithe_treasure'
   | 'eivor_combat_damage'
-  | 'terra_trance';
+  | 'terra_trance'
+  | 'utopia_sprawl_setup';
+
+export const WUBRG_COLOR_NAME: Readonly<Record<WubrgColor, string>> = {
+  W: 'White',
+  U: 'Blue',
+  B: 'Black',
+  R: 'Red',
+  G: 'Green',
+};
 
 export type ReanimationSpellKind = 'replenish' | 'resurgent_belief' | 'dance_of_the_manse';
 
@@ -26,24 +37,25 @@ const BATTLEFIELD_PAYOFF_ABILITIES: Readonly<Record<string, readonly Enchantress
   'smothering tithe': [{ id: 'smothering_tithe_treasure' }],
   'eivor, wolf-kissed': [{ id: 'eivor_combat_damage' }],
   'terra, magical adept': [{ id: 'terra_trance', requiresUntapped: true }],
+  'utopia sprawl': [{ id: 'utopia_sprawl_setup' }],
 };
 
 export function enchantressAbilitiesForCard(cardName: string): readonly EnchantressAbilityDescriptor[] {
-  return BATTLEFIELD_PAYOFF_ABILITIES[cardName.toLowerCase()] ?? [];
+  const table = BATTLEFIELD_PAYOFF_ABILITIES[cardName.toLowerCase()] ?? [];
+  return table.filter((d) => clientRuleFor(cardName, d.id, d));
 }
 
 export function reanimationSpellKindForCard(cardName: string): ReanimationSpellKind | null {
   const lower = cardName.toLowerCase();
+  let kind: ReanimationSpellKind | null = null;
   if (lower === 'replenish') {
-    return 'replenish';
+    kind = 'replenish';
+  } else if (lower === 'resurgent belief') {
+    kind = 'resurgent_belief';
+  } else if (lower === 'dance of the manse') {
+    kind = 'dance_of_the_manse';
   }
-  if (lower === 'resurgent belief') {
-    return 'resurgent_belief';
-  }
-  if (lower === 'dance of the manse') {
-    return 'dance_of_the_manse';
-  }
-  return null;
+  return clientRuleFor(cardName, kind ?? 'reanimation_spell', kind) ?? null;
 }
 
 export function isAuraCard(cardName: string, meta: SeatCardMeta | undefined): boolean {
@@ -62,6 +74,8 @@ export function isArtifactCard(cardName: string, meta: SeatCardMeta | undefined)
   return /\bArtifact\b/i.test(tl);
 }
 
+export const TOM_PROTECTED_TAG = 'Hexproof, indestructible';
+
 /**
  * Total lore counters across all face-up Sagas you control (Tom Bombadil gains
  * hexproof and indestructible at 4 or more).
@@ -72,7 +86,10 @@ export function totalSagaLoreCounters(
 ): number {
   let total = 0;
   for (const c of ownBattlefield) {
-    if (!c.faceDown && isSagaTypeLine(c.name, cardMetaByName.get(c.name))) {
+    if (
+      !c.faceDown
+      && (isSagaTypeLine(c.name, cardMetaByName.get(c.name)) || /\bSaga\b/i.test(c.annotation ?? ''))
+    ) {
       total += loreCounterValue(c);
     }
   }
@@ -187,6 +204,40 @@ export function partitionEivorMilledCards(
     sagas: fresh.filter((c) => isSagaTypeLine(c.name, cardMetaByName.get(c.name))),
     lands: fresh.filter((c) => isLandCard(c.name, cardMetaByName.get(c.name))),
   };
+}
+
+/**
+ * Face-up Forests you control eligible to be enchanted by Utopia Sprawl
+ * (includes Forest duals/shocks/triomes, plus all lands when Yavimaya or
+ * Dryad of the Ilysian Grove / Prismatic Omen is on board).
+ */
+export function eligibleForestTargets(
+  ownBattlefield: readonly BattlefieldCardViewModel[],
+  cardMetaByName: ReadonlyMap<string, SeatCardMeta>,
+): BattlefieldCardViewModel[] {
+  const allLandsAreForests = ownBattlefield.some((c) => {
+    if (c.faceDown) {
+      return false;
+    }
+    const lower = c.name.toLowerCase();
+    return (
+      lower === 'yavimaya, cradle of growth'
+      || lower === 'dryad of the ilysian grove'
+      || lower === 'prismatic omen'
+    );
+  });
+
+  return ownBattlefield.filter((c) => {
+    if (c.faceDown) {
+      return false;
+    }
+    const meta = cardMetaByName.get(c.name);
+    if (allLandsAreForests && isLandCard(c.name, meta)) {
+      return true;
+    }
+    const tl = meta?.faces?.find((f) => f.name.toLowerCase() === c.name.toLowerCase())?.typeLine ?? meta?.typeLine ?? '';
+    return /\bForest\b/i.test(tl) || c.name.toLowerCase() === 'forest';
+  });
 }
 
 export const ESPER_TERRA_TRANSFORM = {

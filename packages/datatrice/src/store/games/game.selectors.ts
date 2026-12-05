@@ -12,6 +12,7 @@ const EMPTY_ARRAY: ServerInfo_Card[] = [];
 const EMPTY_MESSAGES: Enriched.GameMessage[] = [];
 const EMPTY_OBJECT = {} as Record<string, never>;
 const EMPTY_COMMANDER_RETURNS: Enriched.CommanderReturnOffer[] = [];
+const EMPTY_SAGA_SACRIFICES: Enriched.SagaSacrificeOffer[] = [];
 const EMPTY_STACK_ORDER: readonly Enriched.StackOrderRef[] = [];
 const EMPTY_LETHAL_ALERTS: readonly Enriched.LethalAlert[] = [];
 const EMPTY_PINGS: { [playerId: number]: number } = {};
@@ -130,6 +131,10 @@ export const Selectors = {
   /** The local player's commanders that may return to the command zone right now. */
   getCommanderReturns: ({ games }: State, gameId: number): Enriched.CommanderReturnOffer[] =>
     games.games[gameId]?.commanderReturns ?? EMPTY_COMMANDER_RETURNS,
+
+  /** The local player's Sagas the server says are finished and may be sacrificed now. */
+  getSagaSacrifices: ({ games }: State, gameId: number): Enriched.SagaSacrificeOffer[] =>
+    games.games[gameId]?.sagaSacrifices ?? EMPTY_SAGA_SACRIFICES,
 
   /** The pending "someone revealed their zone to us" notification, or null.
    *  Set by the cardsRevealed listener when Event_RevealCards arrives with
@@ -250,6 +255,9 @@ export const Selectors = {
   getCombat: ({ games }: State, gameId: number): ServerInfo_Combat | undefined =>
     games.games[gameId]?.combat,
 
+  getCombatRefusal: ({ games }: State, gameId: number): Enriched.CombatRefusal | undefined =>
+    games.games[gameId]?.combatRefusal,
+
   getAttackOf: (
     { games }: State,
     gameId: number,
@@ -260,6 +268,9 @@ export const Selectors = {
 
   getServerPrompt: ({ games }: State, gameId: number): Enriched.ServerPromptState | undefined =>
     games.games[gameId]?.serverPrompt,
+
+  getPhaseStops: ({ games }: State, gameId: number): number =>
+    games.games[gameId]?.phaseStops ?? 0,
 
   getStackOrder: ({ games }: State, gameId: number): readonly Enriched.StackOrderRef[] =>
     games.games[gameId]?.stackOrder ?? EMPTY_STACK_ORDER,

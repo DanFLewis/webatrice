@@ -1,0 +1,6 @@
+{
+  "SagaOffersBanner": {
+    "label": "Saga choices",
+    "transform": "Transform {card} into {name}"
+  }
+}

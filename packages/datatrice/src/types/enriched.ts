@@ -71,13 +71,21 @@ export interface GameEntry {
   // Commander rules: commanders of the local player that just went to a graveyard, exile,
   // hand or library and may return to the command zone (rule 903.9). Absent until one does.
   commanderReturns?: CommanderReturnOffer[];
+  // Automated card effects: Sagas of the local player the server flagged (SBA_SAGA_SACRIFICE) as
+  // finished, to sacrifice by hand. Absent until one is.
+  sagaSacrifices?: SagaSacrificeOffer[];
   // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
   lastResolve?: LastResolvedSpell;
   // Automated card effects: the server's combat tracking (declared attackers, confirmations). Absent when there is no combat.
   combat?: ServerInfo_Combat;
+  // Automated card effects: the server's last COMBAT_REFUSED notice for the local player's own
+  // combat command. Cleared by the next combat change or when dismissed.
+  combatRefusal?: CombatRefusal;
   // Automated card effects: the server prompt a card resolve is waiting on (full for the responder,
   // options-stripped for everyone else). Absent when nothing is pending.
   serverPrompt?: ServerPromptState;
+  // The local player's own phase stops as a bitmask (bit n = phase n), from the server snapshot. Absent when none.
+  phaseStops?: number;
   // Cross-player arrival order for cards currently on any player's stack (bottom to top).
   stackOrder?: StackOrderRef[];
   // Active lethal condition alerts (life <= 0, 10+ poison, 21+ commander damage, empty library draw).
@@ -118,6 +126,19 @@ export interface LastResolvedSpell {
   playerId: number;
   /** Present when the spell resolved partially; describes unautomated parts to finish by hand. */
   partialWarning?: string;
+}
+
+export interface CombatRefusal {
+  /** The creature the refused command was about; empty for confirmations and face-down cards. */
+  cardName: string;
+  reason: string;
+}
+
+export interface SagaSacrificeOffer {
+  cardId: number;
+  cardName: string;
+  /** The Saga's final chapter number, as the server counts it. */
+  chapters: number;
 }
 
 export interface CommanderReturnOffer {

@@ -1,9 +1,14 @@
 import { ZoneName } from '@cockatrice/sockatrice';
+import { games } from '@cockatrice/datatrice';
+import { useAppSelector } from '@app/store';
 import { usePreference } from '@app/hooks';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
 import { useCombat } from '../../../hooks/useCombat';
+import { useGameId } from '../../ui/GameIdContext';
+import { useGameReadOnly } from '../../ui/GameReadOnlyContext';
 import { COMMAND_ZONE } from '../../ui/GameBoardCell/useCommanderCommands';
 import type { BattlefieldCardOps } from '../../ui/PlayerBoard/useBattlefieldCardOps';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
@@ -15,6 +20,7 @@ import {
 import { counterAbilitiesForCard, type CounterAbilityId } from '../../ui/SeatCard/counterRules';
 import { enchantressAbilitiesForCard, type EnchantressAbilityId } from '../../ui/SeatCard/enchantressRules';
 import { isLethalDamage } from '../../ui/SeatCard/damage';
+import { useActivateEntries } from './useActivateEntries';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 import { buildRelatedActionItems } from '../CardContextMenu/relatedCardActions';
@@ -42,6 +48,7 @@ function enchantressAbilityLabel(t: TFunction, id: EnchantressAbilityId): string
     case 'smothering_tithe_treasure': return t('EnchantressBanner.menuSmotheringTithe');
     case 'eivor_combat_damage': return t('EnchantressBanner.menuEivorCombat');
     case 'terra_trance': return t('EnchantressBanner.menuTerraTrance');
+    case 'utopia_sprawl_setup': return t('EnchantressBanner.menuUtopiaSprawl');
   }
 }
 
@@ -65,12 +72,27 @@ export default function BattlefieldCardMenu() {
   } = usePlayerSeatContext();
   const annotateTokens = usePreference('annotateTokens');
   const combat = useCombat();
+  const gameId = useGameId();
+  const readOnly = useGameReadOnly();
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
+  );
+  const card = cardContextMenu ? battlefieldDisplayList.find((bc) => bc.id === cardContextMenu.cardId) : undefined;
+  const cardIdNum = Number(cardContextMenu?.cardId);
+  const activateTarget = useMemo(
+    () => (card ? { cardId: cardIdNum, name: card.name, faceDown: card.faceDown ?? false } : undefined),
+    [card, cardIdNum],
+  );
+  const activateEntries = useActivateEntries({
+    gameId,
+    enabled: isSelf && automateCardEffects && !readOnly && cardContextMenu != null,
+    target: activateTarget,
+    onDone: closeSeatCardMenu,
+  });
 
   if (!cardContextMenu) {
     return null;
   }
-  const card = battlefieldDisplayList.find((bc) => bc.id === cardContextMenu.cardId);
-  const cardIdNum = Number(cardContextMenu.cardId);
   const ops = cardOps.forCard(cardContextMenu.cardId);
   const run = (op: (cardOps: BattlefieldCardOps) => void) => () => {
     if (ops) {
@@ -100,7 +122,8 @@ export default function BattlefieldCardMenu() {
     )
     : [];
   const relatedViewItems = card ? relatedViewItemsFor(card.name) : [];
-  const abilityItems: ContextMenuItem[] = [];
+  // Generic entries from the server's ability list; name-keyed entries below stay until DH-D5 removes them.
+  const abilityItems: ContextMenuItem[] = [...activateEntries];
   if (isSelf && card && !card.faceDown) {
     const fetchSpec = resolveFetchlandSpec(card.name, cardMetaByName.get(card.name));
     if (fetchSpec) {
@@ -171,6 +194,30 @@ export default function BattlefieldCardMenu() {
         label: t('CombatBar.removeFromCombat'),
         onClick: () => {
           combat.remove(cardIdNum);
+          closeSeatCardMenu();
+        },
+      });
+    }
+  }
+
+  if (isSelf && card && !Number.isNaN(cardIdNum) && combat.canBlock && combat.blockableAttacks.length > 0) {
+    const blocked = combat.blockOf(cardIdNum);
+    abilityItems.push({
+      label: t('CombatBar.block'),
+      submenu: combat.blockableAttacks.map(({ attack, attackerName }) => ({
+        label: attackerName || t('CombatBar.hiddenAttacker', { id: attack.attackerCardId }),
+        checked: blocked?.attackerPlayerId === attack.attackerPlayerId && blocked.attackerCardId === attack.attackerCardId,
+        onClick: () => {
+          combat.block(cardIdNum, attack.attackerPlayerId, attack.attackerCardId);
+          closeSeatCardMenu();
+        },
+      })),
+    });
+    if (blocked) {
+      abilityItems.push({
+        label: t('CombatBar.removeFromCombat'),
+        onClick: () => {
+          combat.removeBlock(cardIdNum);
           closeSeatCardMenu();
         },
       });

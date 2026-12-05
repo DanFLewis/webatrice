@@ -18,6 +18,7 @@ import {
   RoomCommands,
   SessionCommands,
 } from './commands';
+import { clearCardSupportCache } from './commands/game/queryCardSupport';
 import { GameEvents } from './events/game';
 import { RoomEvents } from './events/room';
 import { SessionEvents } from './events/session';
@@ -249,6 +250,7 @@ export class WebClient {
 
     if (status === StatusEnum.DISCONNECTED || status === StatusEnum.RECONNECTING) {
       this.protobuf.resetCommands();
+      clearCardSupportCache();
     }
   }
 

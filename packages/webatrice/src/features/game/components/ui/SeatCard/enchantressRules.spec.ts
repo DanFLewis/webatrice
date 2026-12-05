@@ -5,6 +5,7 @@ import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
 import {
   computeEnchantmentETBPayoffs,
   eligibleDanceOfTheManseCards,
+  eligibleForestTargets,
   eligibleReplenishCards,
   enchantressAbilitiesForCard,
   findFirstLibrarySaga,
@@ -53,6 +54,10 @@ describe('enchantressRules', () => {
     const board = [makeCard('1', 'The Eldest Reborn', 2), makeCard('2', 'The Bath Song', 1)];
     expect(isTomBombadilProtected(board, meta)).toBe(false);
     expect(isTomBombadilProtected([makeCard('1', 'The Eldest Reborn', 3), makeCard('2', 'The Bath Song', 1)], meta)).toBe(true);
+    expect(isTomBombadilProtected([
+      makeCard('1', 'The Eldest Reborn', 2),
+      { ...makeCard('2', 'Esper Terra', 2), annotation: 'Legendary Enchantment Creature — Saga Wizard. Flying.' },
+    ], meta)).toBe(true);
 
     const hit = findFirstLibrarySaga(
       [
@@ -109,5 +114,23 @@ describe('enchantressRules', () => {
     const eivor = partitionEivorMilledCards(grave, new Set(['1', '2', '3']), meta);
     expect(eivor.sagas.map((c) => c.name)).toEqual(['The Eldest Reborn']);
     expect(eivor.lands.map((c) => c.name)).toEqual(['Forest']);
+  });
+
+  it('finds eligible Forest targets for Utopia Sprawl including shocks/triomes and Yavimaya', () => {
+    const landMeta = new Map<string, SeatCardMeta>([
+      ['Forest', { typeLine: 'Basic Land — Forest' }],
+      ['Temple Garden', { typeLine: 'Land — Forest Plains' }],
+      ['Island', { typeLine: 'Basic Land — Island' }],
+      ['Yavimaya, Cradle of Growth', { typeLine: 'Legendary Land' }],
+    ]);
+    const board = [
+      makeCard('1', 'Forest'),
+      makeCard('2', 'Temple Garden'),
+      makeCard('3', 'Island'),
+    ];
+    expect(eligibleForestTargets(board, landMeta).map((c) => c.name)).toEqual(['Forest', 'Temple Garden']);
+    expect(
+      eligibleForestTargets([...board, makeCard('4', 'Yavimaya, Cradle of Growth')], landMeta).map((c) => c.name),
+    ).toEqual(['Forest', 'Temple Garden', 'Island', 'Yavimaya, Cradle of Growth']);
   });
 });

@@ -8,6 +8,7 @@ import {
   appendCounterAnnotation,
   computeCardPTAfterDelta,
   computeProliferateUpdates,
+  counterAbilitiesForCard,
   counterSpellKindForCard,
   counterValueOf,
   goldberryPullableCounterIds,
@@ -16,6 +17,7 @@ import {
   type CounterAbilityId,
 } from '../SeatCard/counterRules';
 import { LORE_COUNTER_ID, loreCounterValue } from '../SeatCard/sagaRules';
+import { isClientRuleCard } from '../SeatCard/clientCardRules';
 import type {
   BattlefieldCardViewModel,
   PlayerCardCommands,
@@ -29,16 +31,19 @@ import type { SeatCardMeta } from './useSeatCardMetadata';
 export type CounterPrompt =
   | { kind: 'power_conduit_source'; sourceCardId: string }
   | { kind: 'power_conduit_dest'; sourceCardId: string }
+  | { kind: 'goldberry_choose'; sourceCardId: string }
   | { kind: 'goldberry_pull'; sourceCardId: string }
   | { kind: 'goldberry_push'; sourceCardId: string }
   | { kind: 'hex_parasite'; sourceCardId: string }
   | { kind: 'thrull_remove'; sourceCardId: string }
   | { kind: 'thrull_extort'; sourceCardId: string }
   | { kind: 'oaka_draw'; sourceCardId: string }
+  | { kind: 'satsuki_lore'; sourceCardId: string }
   | { kind: 'scholar_search'; sourceCardId: string }
   | { kind: 'sigurd_boast'; sourceCardId: string }
   | { kind: 'sigurd_trigger'; sourceCardId: string; sagaName: string }
   | { kind: 'satsuki_death'; sourceCardId: string }
+  | { kind: 'xavier_choose'; sourceCardId: string }
   | { kind: 'xavier_populate_remove'; sourceCardId: string }
   | { kind: 'xavier_populate_copy'; sourceCardId: string }
   | { kind: 'xavier_proliferate_sac'; sourceCardId: string }
@@ -102,7 +107,14 @@ export function useCounterManipulation({
   );
 
   const enqueuePrompt = useCallback((prompt: CounterPrompt) => {
-    setPromptQueue((prev) => [...prev, prompt]);
+    setPromptQueue((prev) => {
+      const promptId = 'sourceCardId' in prompt ? prompt.sourceCardId : prompt.stackCardId;
+      const alreadyQueued = prev.some((p) => {
+        const existingId = 'sourceCardId' in p ? p.sourceCardId : p.stackCardId;
+        return p.kind === prompt.kind && existingId === promptId;
+      });
+      return alreadyQueued ? prev : [...prev, prompt];
+    });
   }, []);
 
   const closeActivePrompt = useCallback(() => {
@@ -150,7 +162,7 @@ export function useCounterManipulation({
         const prevName = prevBoardNameRef.current.get(id);
         if (
           prevName
-          && prevName.toLowerCase() === 'satsuki, the living lore'
+          && isClientRuleCard(prevName, 'satsuki_lore', 'satsuki, the living lore')
           && graveNames.has('satsuki, the living lore')
         ) {
           newPrompts.push({ kind: 'satsuki_death', sourceCardId: id });
@@ -172,7 +184,7 @@ export function useCounterManipulation({
 
       if (
         !c.faceDown
-        && c.name.toLowerCase() === 'scholar of new horizons'
+        && isClientRuleCard(c.name, 'scholar_search', 'scholar of new horizons')
         && counterValueOf(c, PLUS_ONE_COUNTER_ID) === 0
       ) {
         const numericId = Number(c.id);
@@ -188,7 +200,7 @@ export function useCounterManipulation({
 
     // 3. Detect Saga lore counter increases while Sigurd, Jarl of Ravensthorpe is on board.
     const sigurd = currentOwn.find(
-      (c) => !c.faceDown && c.name.toLowerCase() === 'sigurd, jarl of ravensthorpe',
+      (c) => !c.faceDown && isClientRuleCard(c.name, 'sigurd_boast', 'sigurd, jarl of ravensthorpe'),
     );
     for (const c of currentOwn) {
       const lore = loreCounterValue(c);
@@ -295,28 +307,99 @@ export function useCounterManipulation({
     [manaCounters, counterCommands],
   );
 
+  const executeSatsukiLore = useCallback(
+    (sourceCardId: string, closePrompt: boolean) => {
+      tapCardIfNeeded(sourceCardId);
+      const entries: { cardId: number; counterId: number; value: number }[] = [];
+      for (const c of ownCards) {
+        if (c.faceDown || !isCounterSaga(c.name, cardMetaByName.get(c.name))) {
+          continue;
+        }
+        const numericId = Number(c.id);
+        if (Number.isFinite(numericId)) {
+          entries.push({
+            cardId: numericId,
+            counterId: LORE_COUNTER_ID,
+            value: loreCounterValue(c) + 1,
+          });
+        }
+      }
+      if (entries.length > 0) {
+        counterCommands.setCardCounters(entries);
+      }
+      onSay?.(`Satsuki, the Living Lore: Put a lore counter on ${entries.length} Saga(s).`);
+      if (closePrompt) {
+        closeActivePrompt();
+      }
+    },
+    [ownCards, cardMetaByName, counterCommands, tapCardIfNeeded, onSay, closeActivePrompt],
+  );
+
+  const confirmSatsukiLore = useCallback(
+    (sourceCardId: string) => executeSatsukiLore(sourceCardId, true),
+    [executeSatsukiLore],
+  );
+
+  const chooseTapSubAbility = useCallback(
+    (
+      kind: 'goldberry_pull' | 'goldberry_push' | 'xavier_populate_remove' | 'xavier_proliferate_sac',
+      sourceCardId: string,
+    ) => {
+      replaceActivePrompt({ kind, sourceCardId });
+    },
+    [replaceActivePrompt],
+  );
+
+  const onTapCards = useCallback(
+    (tappedCards: readonly BattlefieldCardViewModel[]) => {
+      if (!isSelf || tappedCards.length === 0) {
+        return;
+      }
+      for (const card of tappedCards) {
+        if (card.faceDown) {
+          continue;
+        }
+        const tapAbilities = counterAbilitiesForCard(card.name).filter((a) => a.requiresUntapped);
+        if (tapAbilities.length === 0) {
+          continue;
+        }
+        if (tapAbilities.length === 1) {
+          switch (tapAbilities[0].id) {
+            case 'power_conduit':
+              enqueuePrompt({ kind: 'power_conduit_source', sourceCardId: card.id });
+              break;
+            case 'thrull_parasite_remove':
+              enqueuePrompt({ kind: 'thrull_remove', sourceCardId: card.id });
+              break;
+            case 'oaka_draw':
+              enqueuePrompt({ kind: 'oaka_draw', sourceCardId: card.id });
+              break;
+            case 'satsuki_lore':
+              enqueuePrompt({ kind: 'satsuki_lore', sourceCardId: card.id });
+              break;
+            case 'scholar_search':
+              enqueuePrompt({ kind: 'scholar_search', sourceCardId: card.id });
+              break;
+            default:
+              break;
+          }
+          continue;
+        }
+        const lower = card.name.toLowerCase();
+        if (lower === 'goldberry, river-daughter') {
+          enqueuePrompt({ kind: 'goldberry_choose', sourceCardId: card.id });
+        } else if (lower === 'xavier sal, infested captain') {
+          enqueuePrompt({ kind: 'xavier_choose', sourceCardId: card.id });
+        }
+      }
+    },
+    [isSelf, enqueuePrompt],
+  );
+
   const activateCounterAbility = useCallback(
     (card: BattlefieldCardViewModel, abilityId: CounterAbilityId) => {
       if (abilityId === 'satsuki_lore') {
-        tapCardIfNeeded(card.id);
-        const entries: { cardId: number; counterId: number; value: number }[] = [];
-        for (const c of ownCards) {
-          if (c.faceDown || !isCounterSaga(c.name, cardMetaByName.get(c.name))) {
-            continue;
-          }
-          const numericId = Number(c.id);
-          if (Number.isFinite(numericId)) {
-            entries.push({
-              cardId: numericId,
-              counterId: LORE_COUNTER_ID,
-              value: loreCounterValue(c) + 1,
-            });
-          }
-        }
-        if (entries.length > 0) {
-          counterCommands.setCardCounters(entries);
-        }
-        onSay?.(`Satsuki, the Living Lore: Put a lore counter on ${entries.length} Saga(s).`);
+        executeSatsukiLore(card.id, false);
         return;
       }
 
@@ -356,7 +439,7 @@ export function useCounterManipulation({
           break;
       }
     },
-    [ownCards, cardMetaByName, counterCommands, tapCardIfNeeded, enqueuePrompt, onSay],
+    [executeSatsukiLore, enqueuePrompt],
   );
 
   const activateCounterSpell = useCallback((stackCard: PlayerCardViewModel) => {
@@ -807,8 +890,11 @@ export function useCounterManipulation({
     pendingCount: promptQueue.length,
     ownCards,
     graveyardCards,
+    onTapCards,
     activateCounterAbility,
     activateCounterSpell,
+    confirmSatsukiLore,
+    chooseTapSubAbility,
     pickPowerConduitSource,
     pickPowerConduitDest,
     pickGoldberryPull,

@@ -17,6 +17,7 @@ import {
   clearPlayerAlerts,
   clearZoneCardOwner,
   invalidateCommanderReturns,
+  invalidateSagaSacrifices,
   parseOwnerAnnotation,
   pushEventMessage,
   pushStackOrder,
@@ -74,6 +75,7 @@ export const primitiveReducers = {
     game.players = players;
     // Full player replacement (game start/restart/resync) invalidates any pending return offers and alerts.
     delete game.commanderReturns;
+    delete game.sagaSacrifices;
     delete game.stackOrder;
     delete game.lethalAlerts;
     delete game.handSizeAlert;
@@ -95,7 +97,7 @@ export const primitiveReducers = {
 
   gameInfoUpdated: withEventTime(((state, action) => {
     const {
-      gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, lastResolve, combat, pendingPrompt,
+      gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, lastResolve, combat, pendingPrompt, phaseStops,
     } = action.payload;
     const game = state.games[gameId];
     if (!game) {
@@ -107,6 +109,7 @@ export const primitiveReducers = {
         delete game.lastResolve;
         delete game.combat;
         delete game.serverPrompt;
+        delete game.phaseStops;
         delete game.lethalAlerts;
         delete game.handSizeAlert;
       }
@@ -139,6 +142,13 @@ export const primitiveReducers = {
     } else if (pendingPrompt !== undefined) {
       game.serverPrompt = { prompt: pendingPrompt, timeReceived: action.payload.timeReceived };
     }
+    if (phaseStops !== undefined) {
+      if (phaseStops === 0) {
+        delete game.phaseStops;
+      } else {
+        game.phaseStops = phaseStops;
+      }
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     gameStarted?: boolean;
@@ -149,6 +159,7 @@ export const primitiveReducers = {
     lastResolve?: Enriched.LastResolvedSpell | null;
     combat?: ServerInfo_Combat | null;
     pendingPrompt?: ServerInfo_Prompt | null;
+    phaseStops?: number;
   } & EventTime>>),
 
   gameTimeSynced: withEventTime(((state, action) => {
@@ -200,6 +211,7 @@ export const primitiveReducers = {
       pushStackOrder(game, toPlayerId, card.id);
     }
     invalidateCommanderReturns(game, fromPlayerId, fromZone, fromCardId);
+    invalidateSagaSacrifices(game, fromPlayerId, fromZone, fromCardId);
     if (toZone === ZoneName.DECK) {
       invalidateCommanderReturns(game, toPlayerId, toZone);
     }
@@ -380,6 +392,7 @@ export const primitiveReducers = {
       return;
     }
     invalidateCommanderReturns(game, playerId, zoneName, cardId);
+    invalidateSagaSacrifices(game, playerId, zoneName, cardId);
     if (zoneName === ZoneName.STACK) {
       removeStackOrder(game, playerId, cardId);
     }
@@ -444,6 +457,7 @@ export const primitiveReducers = {
       clearPlayerAlerts(game, playerId);
       if (playerId === game.localPlayerId) {
         delete game.commanderReturns;
+        delete game.sagaSacrifices;
       }
     }
   }) as CaseReducer<GamesState, PayloadAction<{

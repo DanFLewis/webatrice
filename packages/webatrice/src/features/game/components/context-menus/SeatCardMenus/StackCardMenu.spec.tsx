@@ -1,4 +1,5 @@
-import { ZoneName } from '@cockatrice/sockatrice';
+import { fireEvent, screen } from '@testing-library/react';
+import { ZoneName, type GameCommands } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
 import { chooseMenuPath, menuLabels, openMenus, renderSeatCell, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
@@ -49,6 +50,21 @@ describe('StackCardMenu', () => {
     expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 60 });
   });
 
+  it('treats a server ability token as a plain server Resolve, never a name-keyed client resolver', () => {
+    const spec: SeatGameSpec = {
+      localPlayerId: 1,
+      automateCardEffects: true,
+      seats: [{
+        playerId: 1,
+        stack: [makeCard({ id: 70, name: 'Counterspell', annotation: 'Ability: Draw a card. Resolve to run it.' })],
+      }],
+    };
+    const { game } = renderMenu(1, 70, spec);
+    expect(menuLabels(openMenus()[0])[0]).toBe('Resolve');
+    chooseMenuPath('Resolve');
+    expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 70 });
+  });
+
   it('hides Resolve when the game does not automate card effects', () => {
     renderMenu(1, 50);
     expect(menuLabels(openMenus()[0])).not.toContain('Resolve');
@@ -62,5 +78,47 @@ describe('StackCardMenu', () => {
   it('gives another player\'s stack card only the viewer\'s items', () => {
     renderMenu(2, 51);
     expect(menuLabels(openMenus()[0])).toEqual(['Draw arrow...', 'Clone', 'Select All']);
+  });
+  describe('Pay cost', () => {
+    const NONE = { w: 0, u: 0, b: 0, r: 0, g: 0, c: 0 };
+    const plan = (overrides: Partial<GameCommands.PayCostPlan> = {}): GameCommands.PayCostPlan => ({
+      status: 'forced', paid: false, cost: 'U U', baseCost: 'U U', commanderTax: 0,
+      pool: { ...NONE, u: 2 }, spend: { ...NONE, u: 2 }, life: 0, shortfall: 0,
+      reasons: [], issues: [], sources: [], needsTap: false, adjustments: [], ...overrides,
+    });
+
+    it('offers Pay cost only in an automated game, and never on its own', () => {
+      renderMenu(1, 50);
+      expect(menuLabels(openMenus()[0])).not.toContain('Pay cost...');
+    });
+
+    it('previews the cost, then sends the chosen payment on confirm', () => {
+      const { game } = renderMenu(1, 50, { ...SPEC, automateCardEffects: true });
+      vi.mocked(game.payCost).mockImplementation((_gameId, _params, onResult) => onResult({ status: 'plan', plan: plan() }));
+      chooseMenuPath('Pay cost...');
+      expect(game.payCost).toHaveBeenCalledWith(1, { cardId: 50, preview: true }, expect.any(Function));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.getByTestId('pay-cost-cost')).toHaveTextContent('U U');
+      vi.mocked(game.payCost).mockImplementation((_gameId, _params, onResult) =>
+        onResult({ status: 'plan', plan: plan({ paid: true }) }));
+      fireEvent.click(screen.getByRole('button', { name: 'PayCostDialog.confirm' }));
+      expect(game.payCost).toHaveBeenLastCalledWith(
+        1,
+        { cardId: 50, payment: { ...NONE, u: 2 } },
+        expect.any(Function),
+      );
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('shows a refusal and leaves the spell where it is', () => {
+      const { game } = renderMenu(1, 50, { ...SPEC, automateCardEffects: true });
+      vi.mocked(game.payCost).mockImplementation((_gameId, _params, onResult) => onResult({ status: 'refused' }));
+      chooseMenuPath('Pay cost...');
+      expect(screen.getByRole('dialog')).toHaveTextContent('PayCostDialog.refused');
+      expect(screen.queryByRole('button', { name: 'PayCostDialog.confirm' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'PayCostDialog.cancel' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(game.moveCard).not.toHaveBeenCalled();
+    });
   });
 });

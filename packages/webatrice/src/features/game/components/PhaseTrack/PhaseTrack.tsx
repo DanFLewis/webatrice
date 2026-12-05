@@ -22,6 +22,7 @@ import { useGameId } from '../ui/GameIdContext';
 
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 import { usePhaseBar } from './usePhaseBar';
+import { usePhaseStops } from './usePhaseStops';
 import { phaseLabel } from '@app/utils';
 
 type PhaseTone = 'success' | 'info' | 'danger';
@@ -65,6 +66,8 @@ export default function PhaseTrack() {
     handleDrawOne,
   } = usePhaseBar(gameId);
 
+  const stops = usePhaseStops(gameId);
+
   const [endStepFlashSeq, setEndStepFlashSeq] = useState(0);
   const previousPhaseRef = useRef<Phase | undefined>(undefined);
   useEffect(() => {
@@ -96,42 +99,73 @@ export default function PhaseTrack() {
         const isActive = phase === activePhase;
         const isPast = activePhase !== undefined && phase < activePhase;
         const isEndStep = phase === Phase.EndCleanup;
+        const stopSet = stops.isStop(phase);
         return (
-          <button
+          <span
             key={isEndStep ? `endstep-${endStepFlashSeq}` : `phase-${phase}`}
-            type="button"
-            data-phase={phase}
-            aria-label={label}
-            aria-current={isActive ? 'step' : undefined}
-            aria-disabled={!canAdvancePhase || undefined}
-            onClick={() => {
-              if (!canAdvancePhase) {
-                return;
-              }
-              const wasAlreadyActive = phase === activePhase;
-              handlePhaseClick(phase);
-              if (builtIn === 'untapAll') {
-                handleUntapAll();
-              }
-              if (builtIn === 'drawCard' && wasAlreadyActive) {
-                handleDrawOne();
-              }
-            }}
-            onDoubleClick={canAdvancePhase && builtIn === 'untapAll' ? handleUntapAll : undefined}
-            title={canAdvancePhase ? title : t('PhaseTrack.activePlayerOnly')}
-            className={cx(
-              'flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-ui-sm px-[7px] text-[11.5px] font-medium',
-              'board-motion transition-colors',
-              GAME_FOCUS_RING,
-              groupStart && 'ml-1',
-              isActive ? ACTIVE_TONE[tone] : isPast ? 'text-text-muted' : 'text-text-secondary',
-              !isActive && (canAdvancePhase ? 'hover:bg-bg-elevated cursor-pointer' : 'cursor-not-allowed'),
-              isEndStep && endStepFlashSeq > 0 && 'phase-endstep-flash',
-            )}
+            className={cx('group/phase relative flex shrink-0', groupStart && 'ml-1')}
           >
-            <Icon size={13} aria-hidden />
-            <span className="max-[1359px]:hidden">{label}</span>
-          </button>
+            <button
+              type="button"
+              data-phase={phase}
+              aria-label={label}
+              aria-current={isActive ? 'step' : undefined}
+              aria-disabled={!canAdvancePhase || undefined}
+              onClick={() => {
+                if (!canAdvancePhase) {
+                  return;
+                }
+                const wasAlreadyActive = phase === activePhase;
+                handlePhaseClick(phase);
+                if (builtIn === 'untapAll') {
+                  handleUntapAll();
+                }
+                if (builtIn === 'drawCard' && wasAlreadyActive) {
+                  handleDrawOne();
+                }
+              }}
+              onDoubleClick={canAdvancePhase && builtIn === 'untapAll' ? handleUntapAll : undefined}
+              title={canAdvancePhase ? title : t('PhaseTrack.activePlayerOnly')}
+              className={cx(
+                'flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-ui-sm px-[7px] text-[11.5px] font-medium',
+                'board-motion transition-colors',
+                GAME_FOCUS_RING,
+                isActive ? ACTIVE_TONE[tone] : isPast ? 'text-text-muted' : 'text-text-secondary',
+                !isActive && (canAdvancePhase ? 'hover:bg-bg-elevated cursor-pointer' : 'cursor-not-allowed'),
+                isEndStep && endStepFlashSeq > 0 && 'phase-endstep-flash',
+              )}
+            >
+              <Icon size={13} aria-hidden />
+              <span className="max-[1359px]:hidden">{label}</span>
+            </button>
+            {(stops.canSet || stopSet) && (
+              <button
+                type="button"
+                data-stop-phase={phase}
+                aria-label={t('PhaseTrack.stopAt', { phase: title })}
+                aria-pressed={stopSet}
+                disabled={!stops.canSet}
+                title={t(stopSet ? 'PhaseTrack.stopOn' : 'PhaseTrack.stopOff', { phase: title })}
+                onClick={() => stops.toggle(phase)}
+                className={cx(
+                  'absolute right-[1px] top-[1px] flex h-[10px] w-[10px] items-center justify-center rounded-full',
+                  'board-motion transition-opacity',
+                  GAME_FOCUS_RING,
+                  stopSet
+                    ? 'opacity-100'
+                    : 'opacity-0 group-hover/phase:opacity-100 focus-visible:opacity-100',
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cx(
+                    'block h-[6px] w-[6px] rounded-full border',
+                    stopSet ? 'border-warning bg-warning' : 'border-text-muted bg-transparent',
+                  )}
+                />
+              </button>
+            )}
+          </span>
         );
       })}
     </nav>

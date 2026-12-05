@@ -21,6 +21,7 @@ describe('EnchantressPayoffBanner', () => {
     onConfirmEivorPick: vi.fn(),
     onStartTerraMill: vi.fn(),
     onConfirmTerraPick: vi.fn(),
+    onConfirmTerraTrance: vi.fn(),
     onConfirmReplenish: vi.fn(),
     onCastSuspendedResurgent: vi.fn(),
     onConfirmDanceOfTheManse: vi.fn(),
@@ -72,5 +73,54 @@ describe('EnchantressPayoffBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'EnchantressBanner.selectUpToX' }));
     fireEvent.click(screen.getByRole('button', { name: 'EnchantressBanner.confirmDance' }));
     expect(onConfirmDanceOfTheManse).toHaveBeenCalledWith('90', 6, ['301', '302']);
+  });
+
+  it('renders Utopia Sprawl Forest & color picker and submits chosen Forest and color', () => {
+    const onConfirmUtopiaSprawl = vi.fn();
+    const landMeta = new Map<string, SeatCardMeta>([
+      ...meta,
+      ['Forest', { typeLine: 'Basic Land — Forest' }],
+      ['Temple Garden', { typeLine: 'Land — Forest Plains' }],
+    ]);
+    render(
+      <EnchantressPayoffBanner
+        {...baseHandlers}
+        onConfirmUtopiaSprawl={onConfirmUtopiaSprawl}
+        prompt={{ kind: 'utopia_sprawl_setup', sourceCardId: '11' }}
+        suspendedResurgent={null}
+        tomProtected={false}
+        ownCards={[
+          { id: '10', name: 'Forest', scryfallId: '', slot: { row: 0, col: 0 }, subSlot: 0, tapped: false },
+          { id: '12', name: 'Temple Garden', scryfallId: '', slot: { row: 0, col: 1 }, subSlot: 0, tapped: false },
+          { id: '11', name: 'Utopia Sprawl', scryfallId: '', slot: { row: 1, col: 0 }, subSlot: 0, tapped: false },
+        ]}
+        graveyardCards={[]}
+        revealedLibraryCards={[]}
+        cardMetaByName={landMeta}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Temple Garden/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'PlayerInfoPanel.mana.U' }));
+    expect(onConfirmUtopiaSprawl).toHaveBeenCalledWith('11', '12', 'U');
+  });
+
+  it('confirms Terra Trance transformation from the tap banner', () => {
+    const onConfirmTerraTrance = vi.fn();
+    render(
+      <EnchantressPayoffBanner
+        {...baseHandlers}
+        onConfirmTerraTrance={onConfirmTerraTrance}
+        prompt={{ kind: 'terra_trance', sourceCardId: '8' }}
+        suspendedResurgent={null}
+        tomProtected={false}
+        graveyardCards={[]}
+        revealedLibraryCards={[]}
+        cardMetaByName={meta}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'EnchantressBanner.confirmTerraTrance' }));
+    expect(onConfirmTerraTrance).toHaveBeenCalledWith('8');
   });
 });

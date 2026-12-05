@@ -20,7 +20,7 @@ import StackColumn from '../StackColumn/StackColumn';
 import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
-import SagaBanner from './SagaBanner';
+import SagaOffersBanner from './SagaOffersBanner';
 import LandSearchBanner from './LandSearchBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
 import InteractionSpellBanner from './InteractionSpellBanner';
@@ -51,11 +51,11 @@ function PlayerBoard(props: PlayerSeatProps) {
     isActive,
     landSearch,
     marquee,
+    saga,
     name,
     onPointerDownBox,
     pendingManaChoiceCount,
     playerId,
-    saga,
     seatDrag,
     seatGrid,
     seatPending,
@@ -156,29 +156,9 @@ function PlayerBoard(props: PlayerSeatProps) {
           />
         )}
 
-        <SagaBanner
-          readAhead={saga.activeReadAhead}
-          notices={saga.sagaNotices}
-          handCards={saga.sagaHandCards}
-          graveyardCards={saga.sagaGraveyardCards}
-          ownBattlefieldCards={saga.sagaOwnBattlefieldCards}
-          cardMetaByName={cardMetaByName}
-          onChooseReadAhead={saga.chooseReadAheadChapter}
-          onDismissReadAhead={saga.dismissReadAhead}
-          onResolveChapter={saga.resolveSagaChapter}
-          onPickHandCard={saga.pickHandCard}
-          onPickGraveyardCard={saga.pickGraveyardCard}
-          onShuffleGraveyardSelection={saga.shuffleGraveyardSelection}
-          onPickBattlefieldCards={saga.pickBattlefieldCards}
-          onPickCopyLore={saga.pickCopyLore}
-          onPickNumberValue={saga.pickNumberValue}
-          onSubmitCardName={saga.submitCardName}
-          onConfirmMedomaiDraw={saga.confirmMedomaiDraw}
-          onConfirmAkroanDeaths={saga.confirmAkroanDeaths}
-          onSkipInteraction={saga.skipInteraction}
-          onSacrifice={saga.sacrificeSaga}
-          onTransform={saga.transformSaga}
-          onDismissNotice={saga.dismissSagaNotice}
+        <SagaOffersBanner
+          transforms={saga.transforms}
+          onTransform={saga.transform}
         />
 
         <LandSearchBanner
@@ -199,6 +179,8 @@ function PlayerBoard(props: PlayerSeatProps) {
           ownCards={counterManipulation.ownCards}
           graveyardCards={counterManipulation.graveyardCards}
           cardMetaByName={cardMetaByName}
+          onConfirmSatsukiLore={counterManipulation.confirmSatsukiLore}
+          onChooseTapSubAbility={counterManipulation.chooseTapSubAbility}
           onPickPowerConduitSource={counterManipulation.pickPowerConduitSource}
           onPickPowerConduitDest={counterManipulation.pickPowerConduitDest}
           onPickGoldberryPull={counterManipulation.pickGoldberryPull}
@@ -234,6 +216,7 @@ function PlayerBoard(props: PlayerSeatProps) {
           prompt={enchantressPayoffs.activePrompt}
           suspendedResurgent={enchantressPayoffs.suspendedResurgent}
           tomProtected={enchantressPayoffs.tomProtected}
+          ownCards={enchantressPayoffs.ownCards}
           graveyardCards={enchantressPayoffs.graveyardCards}
           revealedLibraryCards={enchantressPayoffs.revealedLibraryCards}
           cardMetaByName={cardMetaByName}
@@ -246,6 +229,8 @@ function PlayerBoard(props: PlayerSeatProps) {
           onConfirmEivorPick={enchantressPayoffs.confirmEivorPick}
           onStartTerraMill={enchantressPayoffs.startTerraMill}
           onConfirmTerraPick={enchantressPayoffs.confirmTerraPick}
+          onConfirmUtopiaSprawl={enchantressPayoffs.confirmUtopiaSprawl}
+          onConfirmTerraTrance={enchantressPayoffs.confirmTerraTrance}
           onConfirmReplenish={enchantressPayoffs.confirmReplenish}
           onCastSuspendedResurgent={enchantressPayoffs.castSuspendedResurgent}
           onConfirmDanceOfTheManse={enchantressPayoffs.confirmDanceOfTheManse}

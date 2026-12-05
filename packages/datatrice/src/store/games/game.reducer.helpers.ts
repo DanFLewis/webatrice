@@ -44,6 +44,16 @@ export function invalidateCommanderReturns(
     || (zoneName !== ZoneName.DECK && (cardId == null || offer.cardId !== cardId)));
 }
 
+/** Drops a Saga sacrifice offer once its card leaves the battlefield. */
+export function invalidateSagaSacrifices(
+  game: Enriched.GameEntry, playerId: number, zoneName: string, cardId: number,
+): void {
+  if (!game.sagaSacrifices?.length || playerId !== game.localPlayerId || zoneName !== ZoneName.TABLE) {
+    return;
+  }
+  game.sagaSacrifices = game.sagaSacrifices.filter((offer) => offer.cardId !== cardId);
+}
+
 export function pushStackOrder(game: Enriched.GameEntry, playerId: number, cardId: number): void {
   const existing = (game.stackOrder ?? []).filter((entry) => entry.playerId !== playerId || entry.cardId !== cardId);
   existing.push({ playerId, cardId });
@@ -317,15 +327,18 @@ export function mergeCardCounter(
   counterList: ServerInfo_CardCounter[],
   counterId: number,
   counterValue: number,
+  counterType?: string,
 ): ServerInfo_CardCounter[] {
   if (counterValue <= 0) {
     return counterList.filter(c => c.id !== counterId);
   }
+  // A named counter's type rides on the event; keep the stored one when the event leaves it empty.
+  const typeField = counterType ? { counterType } : {};
   const idx = counterList.findIndex(c => c.id === counterId);
   if (idx < 0) {
-    return [...counterList, create(ServerInfo_CardCounterSchema, { id: counterId, value: counterValue })];
+    return [...counterList, create(ServerInfo_CardCounterSchema, { id: counterId, value: counterValue, ...typeField })];
   }
-  return counterList.map((c, i) => (i === idx ? cloneWith(ServerInfo_CardCounterSchema, c, { value: counterValue }) : c));
+  return counterList.map((c, i) => (i === idx ? cloneWith(ServerInfo_CardCounterSchema, c, { value: counterValue, ...typeField }) : c));
 }
 
 // Unattach is an Event_AttachCard with an empty targetZone (proto3 can't tell the
@@ -475,6 +488,8 @@ export interface GameInfoUpdate {
   combat?: ServerInfo_Combat | null;
   /** null = the server reports no pending prompt (a full-state sync without pending_prompt). */
   pendingPrompt?: ServerInfo_Prompt | null;
+  /** The local player's phase stops bitmask; 0 = the server reports none (a full-state sync without phase_stops). */
+  phaseStops?: number;
 }
 
 export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate | null {
@@ -514,6 +529,12 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
   } else if (data.playerList?.length > 0) {
     // A full-state sync lists the players; absent pending_prompt there means none is pending.
     update.pendingPrompt = null;
+  }
+  if (isFieldSet(data, field.phaseStops)) {
+    update.phaseStops = data.phaseStops;
+  } else if (data.playerList?.length > 0) {
+    // A full-state sync lists the players; absent phase_stops there means the recipient has none.
+    update.phaseStops = 0;
   }
   return Object.keys(update).length > 0 ? update : null;
 }

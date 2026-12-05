@@ -13,6 +13,7 @@ import { useCurrentGame } from './hooks/useCurrentGame';
 import GameArrowOverlay from './components/arrows/GameArrowOverlay/GameArrowOverlay';
 import TurnBar from './components/TurnBar/TurnBar';
 import CommanderReturnBanner from './components/TurnBar/CommanderReturnBanner';
+import SagaSacrificeBanner from './components/TurnBar/SagaSacrificeBanner';
 import GameNoticeHost from './components/TurnBar/GameNoticeHost';
 import HandSizeBanner from './components/TurnBar/HandSizeBanner';
 import LethalAlertBanner from './components/TurnBar/LethalAlertBanner';
@@ -26,6 +27,7 @@ import { BoardTrayHostProvider } from './components/BoardTray/BoardTrayContext';
 import SidebarResizer from './components/SidebarResizer/SidebarResizer';
 import { useSidebarWidth } from './hooks/useSidebarWidth';
 import { useDockState } from './hooks/useDockState';
+import { useValidTargetOutline, useValidTargets } from './hooks/useValidTargets';
 import GameBoardCell from './components/ui/GameBoardCell/GameBoardCell';
 import { BigCardPreview } from './components/ui/BigCardPreview/BigCardPreview';
 import { BoardMotionConfig } from './components/ui/BoardMotionConfig/BoardMotionConfig';
@@ -143,6 +145,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
     dnd,
   } = g;
 
+  useValidTargetOutline(useValidTargets(gameId, arrows.arrowSourceKey));
   const { width: sidebarWidth, setWidth: setSidebarWidth } = useSidebarWidth();
   const dock = useDockState();
   const keepGameChatFocus = usePreference('keepGameChatFocus');
@@ -296,6 +299,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                               }
                                             >
                                               <CommanderReturnBanner inline />
+                                              <SagaSacrificeBanner inline />
                                               <HandSizeBanner inline />
                                               <CombatBar inline />
                                               <UndoResolveBanner inline />

@@ -963,3 +963,19 @@ describe('explicit card owner tracking (cardOwners)', () => {
   });
 });
 
+describe('gameInfoUpdated phaseStops', () => {
+  const base = () => makeState({ games: { 1: makeGameEntry({}) } });
+
+  it('stores the local player stops mask and clears it on 0', () => {
+    const set = gamesReducer(base(), Actions.gameInfoUpdated({ gameId: 1, phaseStops: 0b1010 }));
+    expect(set.games[1].phaseStops).toBe(0b1010);
+    const cleared = gamesReducer(set, Actions.gameInfoUpdated({ gameId: 1, phaseStops: 0 }));
+    expect(cleared.games[1].phaseStops).toBeUndefined();
+  });
+
+  it('leaves stops alone when the update carries none', () => {
+    const set = gamesReducer(base(), Actions.gameInfoUpdated({ gameId: 1, phaseStops: 4 }));
+    const after = gamesReducer(set, Actions.gameInfoUpdated({ gameId: 1, activePhase: 2 }));
+    expect(after.games[1].phaseStops).toBe(4);
+  });
+});

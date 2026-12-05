@@ -1,13 +1,17 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import type { GameCommands } from '@cockatrice/sockatrice';
 import {
-  resolveTapManaProduction,
+  resolveLandTapSideEffect,
+  resolveTapManaEntries,
   type LandManaContext,
+  type LandTapSideEffect,
   type ManaColorCode,
 } from '../SeatCard/manaIndicators';
 import type {
   BattlefieldCardViewModel,
   ManaSymbol,
   PlayerCounterCommands,
+  PlayerCounterViewModel,
 } from './playerBoard.types';
 
 export interface ManaChoiceRequest {
@@ -15,52 +19,118 @@ export interface ManaChoiceRequest {
   cardName: string;
   options: readonly ManaColorCode[];
   amount: number;
+  sideEffect?: LandTapSideEffect;
+  /** Set when the options came from the server; the pick is sent back to it instead of added here. */
+  server?: { abilityIndex: number; card: BattlefieldCardViewModel };
+}
+
+const MANA_LETTERS: readonly ManaColorCode[] = ['W', 'U', 'B', 'R', 'G', 'C'];
+
+/**
+ * Tap for mana on the server (games with automated card effects). The server taps the permanent and
+ * adds the mana through ordinary counter events; the client keeps no pool of its own.
+ */
+export interface ServerManaCommands {
+  tapForMana(
+    cardId: number,
+    abilityIndex: number,
+    choice: readonly string[] | undefined,
+    onResult: (result: GameCommands.TapForManaResult) => void,
+  ): void;
+  undoMana(): void;
+  /** Taps by hand (the ordinary setTapped), for a land the server leaves to the player. */
+  tapByHand(cardIds: number[]): void;
 }
 
 export interface UseLandTapManaArgs {
   isSelf: boolean;
   manaCounters: Partial<Record<ManaSymbol, { id: number; count: number }>> | undefined;
+  lifeCounter?: PlayerCounterViewModel['life'];
   counterCommands: PlayerCounterCommands;
   landManaContext: LandManaContext;
+  onSay?: (message: string) => void;
+  /** Present only for the local player in a game with automated card effects. */
+  serverMana?: ServerManaCommands | null;
 }
 
 export function useLandTapMana({
   isSelf,
   manaCounters,
+  lifeCounter,
   counterCommands,
   landManaContext,
+  onSay,
+  serverMana,
 }: UseLandTapManaArgs) {
   const [queue, setQueue] = useState<ManaChoiceRequest[]>([]);
+  const [lastServerMana, setLastServerMana] = useState<{ cardName: string } | null>(null);
 
-  const onTapCards = useCallback(
-    (tappedCards: readonly BattlefieldCardViewModel[]) => {
+  // The client heuristic: today's behaviour, and the fallback when the server does not model an ability.
+  const tapByClient = useCallback(
+    (tappedCards: readonly BattlefieldCardViewModel[], bonusOnly = false) => {
       if (!isSelf || !manaCounters || tappedCards.length === 0) {
         return;
       }
 
       const immediate = new Map<ManaColorCode, number>();
       const choices: ManaChoiceRequest[] = [];
+      let totalLifeLoss = 0;
 
       for (const card of tappedCards) {
-        const meta = landManaContext.cardMetaByName.get(card.name);
-        const prod = resolveTapManaProduction(card, meta, landManaContext);
-        if (!prod || prod.amount <= 0) {
+        if (card.faceDown) {
           continue;
         }
-        const options = prod.options.filter((color) => manaCounters[color] != null);
-        if (options.length === 0) {
+        const meta = landManaContext.cardMetaByName.get(card.name);
+        const sideEffect = bonusOnly ? null : resolveLandTapSideEffect(card.name, meta);
+        if (sideEffect?.lifeLossOn === 'any' && sideEffect.lifeLossAmount) {
+          totalLifeLoss += sideEffect.lifeLossAmount;
+        }
+
+        const entries = resolveTapManaEntries(card, meta, landManaContext)
+          .filter((entry) => !bonusOnly || entry.isBonus);
+        if (entries.length === 0) {
           continue;
         }
 
-        if (prod.mode === 'all') {
-          for (const color of options) {
-            immediate.set(color, (immediate.get(color) ?? 0) + prod.amount);
+        for (const entry of entries) {
+          const prod = entry.production;
+          if (prod.amount <= 0) {
+            continue;
           }
-        } else if (options.length === 1) {
-          const only = options[0];
-          immediate.set(only, (immediate.get(only) ?? 0) + prod.amount);
-        } else {
-          choices.push({ cardId: card.id, cardName: card.name, options, amount: prod.amount });
+          const options = prod.options.filter((color) => manaCounters[color] != null);
+          if (options.length === 0) {
+            continue;
+          }
+          const entrySideEffect = entry.isBonus ? null : sideEffect;
+
+          if (prod.mode === 'all') {
+            for (const color of options) {
+              immediate.set(color, (immediate.get(color) ?? 0) + prod.amount);
+            }
+            if (entrySideEffect?.lifeLossOn === 'colored' && entrySideEffect.lifeLossAmount && options.some((c) => c !== 'C')) {
+              totalLifeLoss += entrySideEffect.lifeLossAmount;
+            }
+            if (entrySideEffect?.chatNote) {
+              onSay?.(entrySideEffect.chatNote);
+            }
+          } else if (options.length === 1) {
+            const only = options[0];
+            immediate.set(only, (immediate.get(only) ?? 0) + prod.amount);
+            if (entrySideEffect?.lifeLossOn === 'colored' && entrySideEffect.lifeLossAmount && only !== 'C') {
+              totalLifeLoss += entrySideEffect.lifeLossAmount;
+            }
+            if (entrySideEffect?.chatNote) {
+              onSay?.(entrySideEffect.chatNote);
+            }
+          } else {
+            choices.push({
+              cardId: card.id,
+              cardName: entry.sourceName,
+              options,
+              amount: prod.amount,
+              ...(entrySideEffect ? { sideEffect: entrySideEffect } : {}),
+            });
+          }
         }
       }
 
@@ -71,33 +141,133 @@ export function useLandTapMana({
         }
       }
 
+      if (totalLifeLoss > 0 && lifeCounter) {
+        counterCommands.increment(lifeCounter.id, -totalLifeLoss);
+      }
+
       if (choices.length > 0) {
         setQueue((prev) => prev.concat(choices));
       }
     },
-    [isSelf, manaCounters, counterCommands, landManaContext],
+    [isSelf, manaCounters, lifeCounter, counterCommands, landManaContext, onSay],
+  );
+  // Server answers arrive later; they use the latest board, not the one at tap time.
+  const tapByClientRef = useRef(tapByClient);
+  tapByClientRef.current = tapByClient;
+
+  const sendServerTap = useCallback(
+    (server: ServerManaCommands, card: BattlefieldCardViewModel, abilityIndex: number, choice?: readonly string[]) => {
+      server.tapForMana(Number(card.id), abilityIndex, choice, (result) => {
+        switch (result.status) {
+          case 'done':
+            setLastServerMana({ cardName: card.name });
+            // Extra mana from auras the server does not model (Utopia Sprawl) stays with the client.
+            tapByClientRef.current([card], true);
+            return;
+          case 'needsChoice': {
+            const options = MANA_LETTERS.filter((letter) => result.options.includes(letter));
+            if (options.length === 0) {
+              server.tapByHand([Number(card.id)]);
+              tapByClientRef.current([card]);
+              return;
+            }
+            setQueue((prev) => prev.concat({
+              cardId: card.id,
+              cardName: card.name,
+              options,
+              amount: result.amount,
+              server: { abilityIndex: result.abilityIndex, card },
+            }));
+            return;
+          }
+          case 'unsupported':
+            server.tapByHand([Number(card.id)]);
+            tapByClientRef.current([card]);
+            return;
+          case 'refused':
+            // The MANA_REFUSED notice tells the player why; nothing else happens.
+            return;
+        }
+      });
+    },
+    [],
+  );
+
+  const onTapCards = useCallback(
+    (tappedCards: readonly BattlefieldCardViewModel[]): readonly string[] => {
+      if (!serverMana || !isSelf) {
+        tapByClient(tappedCards);
+        return [];
+      }
+      // Server first for every face-up card the client thinks makes mana; the rest tap as before.
+      const toServer: BattlefieldCardViewModel[] = [];
+      const byHand: BattlefieldCardViewModel[] = [];
+      for (const card of tappedCards) {
+        const meta = landManaContext.cardMetaByName.get(card.name);
+        const makesMana = !card.faceDown
+          && Number.isFinite(Number(card.id))
+          && resolveTapManaEntries(card, meta, landManaContext).some((e) => !e.isBonus && e.production.amount > 0);
+        (makesMana ? toServer : byHand).push(card);
+      }
+      tapByClient(byHand);
+      for (const card of toServer) {
+        sendServerTap(serverMana, card, 0);
+      }
+      return toServer.map((card) => card.id);
+    },
+    [serverMana, isSelf, tapByClient, landManaContext, sendServerTap],
   );
 
   const activeChoice = queue[0] ?? null;
 
+  // A server choice the player skips leaves the land tapped with no mana, as a skipped client choice does.
+  const tapSkippedByHand = useCallback(
+    (skipped: readonly ManaChoiceRequest[]) => {
+      const ids = skipped.filter((c) => c.server).map((c) => Number(c.cardId));
+      if (serverMana && ids.length > 0) {
+        serverMana.tapByHand(ids);
+      }
+    },
+    [serverMana],
+  );
+
   const chooseManaColor = useCallback(
     (color: ManaColorCode) => {
+      if (activeChoice?.server && serverMana) {
+        sendServerTap(serverMana, activeChoice.server.card, activeChoice.server.abilityIndex, [color]);
+        setQueue((prev) => prev.slice(1));
+        return;
+      }
       const counter = manaCounters?.[color];
       if (activeChoice && counter) {
         counterCommands.increment(counter.id, activeChoice.amount);
+        const eff = activeChoice.sideEffect;
+        if (eff?.lifeLossOn === 'colored' && eff.lifeLossAmount && color !== 'C' && lifeCounter) {
+          counterCommands.increment(lifeCounter.id, -eff.lifeLossAmount);
+        }
+        if (eff?.chatNote) {
+          onSay?.(eff.chatNote);
+        }
       }
       setQueue((prev) => prev.slice(1));
     },
-    [activeChoice, manaCounters, counterCommands],
+    [activeChoice, serverMana, sendServerTap, manaCounters, lifeCounter, counterCommands, onSay],
   );
 
   const dismissManaChoice = useCallback(() => {
+    tapSkippedByHand(queue.slice(0, 1));
     setQueue((prev) => prev.slice(1));
-  }, []);
+  }, [queue, tapSkippedByHand]);
 
   const dismissAllManaChoices = useCallback(() => {
+    tapSkippedByHand(queue);
     setQueue([]);
-  }, []);
+  }, [queue, tapSkippedByHand]);
+
+  const undoServerMana = useCallback(() => {
+    serverMana?.undoMana();
+    setLastServerMana(null);
+  }, [serverMana]);
 
   return {
     onTapCards,
@@ -106,5 +276,8 @@ export function useLandTapMana({
     chooseManaColor,
     dismissManaChoice,
     dismissAllManaChoices,
+    /** The last land tapped for mana by the server, while "Undo mana" can be offered. */
+    lastServerMana: serverMana ? lastServerMana : null,
+    undoServerMana,
   };
 }

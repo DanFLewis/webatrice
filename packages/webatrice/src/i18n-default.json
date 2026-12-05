@@ -1113,12 +1113,62 @@
     "loyaltyZero": {
       "message": "{card} has no loyalty left."
     },
+    "sagaSacrifice": {
+      "message": "{card} has all {chapters} chapters done; sacrifice it."
+    },
     "resolveUndone": {
       "message": "{actor} undid the resolution of {card}."
     },
     "undoResolveFailed": {
       "named": "Couldn't undo {card}: {reason}",
       "generic": "Couldn't undo last resolve: {reason}"
+    },
+    "triggerFloodCapped": {
+      "message": "{count} more triggers were not offered; resolve them by hand."
+    },
+    "eotBuffsCleared": {
+      "message": "{count} until-end-of-turn effects wore off."
+    },
+    "controlChanged": {
+      "gained": "{player} gained control of {card}.",
+      "returned": "{card} returned to {player}.",
+      "undone": "Control of {card} went back to {player} (undo)."
+    },
+    "spellCountered": {
+      "moved": "{card} was countered and put into {zone}.",
+      "removed": "{card} was countered."
+    },
+    "enteredTapped": {
+      "message": "{card} entered tapped."
+    },
+    "manaAdded": {
+      "message": "{actor} tapped {card} for mana: {reason}"
+    },
+    "cycled": {
+      "message": "{actor} cycled {card}.",
+      "drewOne": "{actor} cycled {card} and drew a card.",
+      "drewMany": "{actor} cycled {card} and drew {count} cards."
+    },
+    "manaRefused": {
+      "message": "{card} wasn't tapped for mana: {reason}"
+    },
+    "manaUndone": {
+      "message": "{actor} undid tapping {card} for mana."
+    },
+    "undoManaFailed": {
+      "named": "Couldn't undo mana from {card}: {reason}",
+      "generic": "Couldn't undo last mana: {reason}"
+    },
+    "combatRefused": {
+      "named": "Combat: {card} can't do that: {reason}",
+      "generic": "Combat command refused: {reason}"
+    },
+    "combatDamageDealt": {
+      "firstStrike": "{actor} dealt first-strike combat damage: {reason}",
+      "regular": "{actor} dealt combat damage: {reason}"
+    },
+    "combatDamageUndone": {
+      "message": "{actor} undid the last combat damage."
     },
     "monarchDraw": {
       "message": "{actor} draws a card for being the monarch."
@@ -2998,7 +3048,11 @@
     "hide": "Hide card info",
     "show": "Show card info",
     "flip": "Flip",
-    "flipTo": "Flip to {name}"
+    "flipTo": "Flip to {name}",
+    "supportAutomated": "Automated",
+    "supportPartial": "Partly automated",
+    "supportManual": "Manual",
+    "supportNoScript": "The server has no script for this card; play it by hand."
   },
   "CardPreviewPopup": {
     "title": "Card Preview",
@@ -3080,7 +3134,10 @@
   "PhaseTrack": {
     "label": "Turn phases",
     "activePlayerOnly": "Only the active player can change phases",
-    "passTitle": "Pass to the next turn"
+    "passTitle": "Pass to the next turn",
+    "stopAt": "Stop at {phase}",
+    "stopOff": "Stop here: {phase} (off)",
+    "stopOn": "Stop here: {phase} (on)"
   },
   "SidebarResizer": {
     "label": "Resize sidebar",
@@ -3116,8 +3173,14 @@
     "undoResolveFailed": "Couldn't undo {card}: {reason}",
     "undoResolveFailedGeneric": "Couldn't undo last resolve: {reason}",
     "undoDrawFailed": "Couldn't undo your last draw.",
+    "manaRefused": "{card} wasn't tapped for mana: {reason}",
+    "manaRefusedGeneric": "Couldn't tap for mana: {reason}",
+    "undoManaFailed": "Couldn't undo mana from {card}: {reason}",
+    "undoManaFailedGeneric": "Couldn't undo last mana: {reason}",
+    "triggerFloodCapped": "{count} more triggers were not offered; resolve them by hand.",
     "monarchDraw": "{actor} drew a card for being the monarch.",
-    "resolveUndone": "{actor} undid the resolution of {card}."
+    "resolveUndone": "{actor} undid the resolution of {card}.",
+    "phaseStop": "{actor} stopped at {phase}."
   },
   "HandSizeBanner": {
     "label": "Hand size reminder",
@@ -3144,6 +3207,11 @@
   },
   "ReconnectBanner": {
     "reconnecting": "Connection lost — reconnecting to resume game…"
+  },
+  "SagaSacrificeBanner": {
+    "label": "Finished Sagas",
+    "sacrifice": "Sacrifice {card} (final chapter done)",
+    "dismiss": "Dismiss {card}"
   },
   "ServerPromptBanner": {
     "waiting": "Waiting for {player} to choose",
@@ -3177,7 +3245,36 @@
     "confirmed": "Attackers confirmed",
     "attack": "Attack",
     "removeFromCombat": "Remove from combat",
-    "issues": "Not checked: {issues}"
+    "block": "Block",
+    "hiddenAttacker": "Face-down attacker #{id}",
+    "blockers": "{count, plural, one {# blocker} other {# blockers}}",
+    "confirmBlocks": "Confirm blocks",
+    "blocksConfirmed": "Blocks confirmed",
+    "refused": "Refused: {reason}",
+    "refusedCard": "{card} refused: {reason}",
+    "declareAnyway": "Declare anyway",
+    "dismissRefusal": "Dismiss",
+    "issuesTitle": "Not checked:"
+  },
+  "CombatDamage": {
+    "deal": "Deal damage",
+    "confirm": "Confirm damage",
+    "cancel": "Cancel",
+    "undo": "Undo damage",
+    "stepFirstStrike": "First strike damage",
+    "stepRegular": "Combat damage",
+    "total": "{player}: {changes}",
+    "life": "{delta} life",
+    "poison": "{delta} poison",
+    "commander": "{amount} commander damage from {source}",
+    "none": "no change",
+    "cannotDeal": "The server will not deal this damage automatically. Adjust life and counters by hand.",
+    "failed": "The server refused to deal damage.",
+    "issue": {
+      "info": "{reason}",
+      "manual": "Handle by hand: {reason}",
+      "refused": "Not dealt automatically: {reason}"
+    }
   },
   "CardMenu": {
     "tapUntap": "Tap / Untap",
@@ -3216,6 +3313,11 @@
     "addCounter": "Add counter ({letter})",
     "setCounters": "Set counters ({letter})...",
     "resolve": "Resolve",
+    "payCost": "Pay cost...",
+    "activateAbility": "Activate: {text}",
+    "activateFailed": "{card}: the server could not activate that ability. Play it by hand.",
+    "cycle": "Cycle",
+    "cycleFailed": "{card}: the server could not cycle it. Discard it and draw by hand.",
     "play": "Play",
     "playFaceDown": "Play Face Down",
     "playFlipside": "Play \"{name}\"",
@@ -3409,8 +3511,16 @@
     "titlePowerConduitDest": "Power Conduit — Place +1/+1 on a creature or Charge on an artifact",
     "modePlusOne": "+1/+1 (Creature)",
     "modeCharge": "Charge (Artifact)",
+    "titleGoldberryChoose": "Goldberry, River-Daughter — Choose tap ability",
+    "chooseGoldberryPull": "Pull counters onto Goldberry",
+    "chooseGoldberryPush": "Move counters & draw 1 (U)",
     "titleGoldberryPull": "Goldberry — Pull missing counter kinds from another permanent",
     "titleGoldberryPush": "Goldberry — Move counters to another permanent & draw 1",
+    "titleSatsukiLore": "Satsuki, the Living Lore — Put a lore counter on each Saga you control",
+    "confirmSatsukiLore": "+1 Lore on {count} Saga(s)",
+    "titleXavierChoose": "Xavier Sal — Choose tap ability",
+    "chooseXavierPopulate": "Remove counter → Populate",
+    "chooseXavierProliferate": "Sacrifice creature → Proliferate",
     "titleHexParasite": "Hex Parasite — Remove X counters (+X/+0 until EOT)",
     "payTwoLife": "Pay 2 life",
     "payBlack": "Pay B",
@@ -3449,6 +3559,7 @@
     "menuSmotheringTithe": "Smothering Tithe: Create Treasure token(s)",
     "menuEivorCombat": "Eivor: Combat damage → Mill & play Saga/Land",
     "menuTerraTrance": "Terra: Trance — Transform into Esper Terra (4RG, Tap)",
+    "menuUtopiaSprawl": "Utopia Sprawl: Choose Forest & color",
     "menuResolveReplenish": "Resolve {spell} (return enchantments)…",
     "menuResolveDance": "Resolve Dance of the Manse…",
     "etbTitle": "Enchantment entered: {card}",
@@ -3478,6 +3589,12 @@
     "terraEtbTitle": "Terra, Magical Adept — ETB trigger",
     "millFive": "Mill 5",
     "terraPickTitle": "Terra — Put up to 1 milled enchantment into your hand",
+    "utopiaSprawlTitle": "Utopia Sprawl — Choose a Forest to enchant & a color",
+    "utopiaPickForest": "Forest:",
+    "utopiaNoForests": "No Forests on battlefield (will still set color).",
+    "utopiaPickColor": "Color:",
+    "terraTranceTitle": "Terra, Magical Adept — Trance (4RG, Tap): Transform into Esper Terra?",
+    "confirmTerraTrance": "Transform into Esper Terra",
     "noMatches": "No matching cards.",
     "replenishTitle": "{spell} — Return enchantments from graveyard",
     "returnSelected": "Return {count} to battlefield",
@@ -3538,6 +3655,25 @@
     "skip": "Skip",
     "skipAll": "Skip all"
   },
+  "PayCostDialog": {
+    "title": "Pay for {card}",
+    "cost": "Cost",
+    "commanderTax": "includes {amount} commander tax",
+    "pool": "Your pool",
+    "spend": "Spend",
+    "life": "Also pay {amount} life",
+    "forced": "The server can pay this one way.",
+    "needsChoice": "This can be paid more than one way. Pick what to spend.",
+    "insufficient": "Your pool is {shortfall} short. Tap more lands, or pay by hand.",
+    "unsupported": "The server cannot work this cost out. Pick what to spend, or pay by hand.",
+    "unsupportedCommand": "This server cannot pay costs. Pay by hand.",
+    "refused": "The server refused to pay this cost. Pay by hand.",
+    "increase": "More {color}",
+    "decrease": "Less {color}",
+    "confirm": "Pay",
+    "confirmAnyway": "Pay anyway",
+    "cancel": "Not now"
+  },
   "PlayerBoard": {
     "seat": "{name}'s seat",
     "battlefield": "{name}'s battlefield, {count, plural, one {# card} other {# cards}}",
@@ -3545,45 +3681,12 @@
     "hand": "{name}'s hand, {count, plural, one {# card} other {# cards}}",
     "playerMenu": "Player \"{name}\"",
     "cardKeys": "Arrow keys move between cards and select; Shift and an arrow extends the selection, Ctrl and an arrow moves without selecting, and Space marks or unmarks a card. Enter plays or taps, M moves to a zone and position you choose, Shift+F10 opens the card menu, hold Z to zoom. Tab is Next phase; F6 moves on to the next control.",
-    "you": "You"
+    "you": "You",
+    "undoMana": "Undo mana from {card}"
   },
-  "SagaBanner": {
-    "label": "Saga chapter triggers",
-    "readAheadTitle": "Read ahead: {card}",
-    "readAheadPrompt": "Choose starting chapter",
-    "chapterHeading": "{card} — Chapter {roman}",
-    "smaugDeathHeading": "Smaug died",
-    "smaugDeathBody": "Create fourteen Treasure tokens.",
-    "resolve": "Resolve",
-    "createTreasures": "Create 14 Treasures",
-    "resolved": "Resolved",
-    "sacrifice": "Sacrifice",
-    "transform": "Transform → {name}",
-    "triggers": "Triggers: {names}",
-    "dismiss": "Dismiss {card}",
-    "skip": "Skip",
-    "apply": "Apply ({count})",
-    "shuffleSelected": "Shuffle {count} into library",
-    "promptDiscardToDraw": "Discard a card to draw a card (optional):",
-    "promptDiscard": "Discard {count} card(s) from your hand:",
-    "promptGraveyardToHand": "Return a matching card from graveyard to hand:",
-    "promptGraveyardToBattlefield": "Return a matching card from graveyard to battlefield:",
-    "promptGraveyardExile": "Exile an instant or sorcery from your graveyard:",
-    "promptGraveyardShuffle": "Select cards from graveyard to shuffle into library:",
-    "promptBattlefieldCounters": "Put +{amount}/+{amount} counters on a creature you control:",
-    "promptBattlefieldAnnotate": "Choose up to {max} creature(s) for {note}:",
-    "promptBattlefieldCopy": "Choose a permanent to copy:",
-    "promptBattlefieldExile": "Exile up to one non-Saga, nonland permanent you control:",
-    "promptRingBearer": "Choose your Ring-bearer (optional):",
-    "promptYojimboCount": "Opponents controlling a creature with power 4+ (Treasure count):",
-    "promptCopyLore": "Choose starting lore counters for copied {card}:",
-    "promptCardName": "Choose a card name:",
-    "cardNamePlaceholder": "Card name…",
-    "saveName": "Save",
-    "medomaiDrawNamed": "Cast {name} → Draw {count}",
-    "medomaiDrawGeneric": "Cast chosen card → Draw {count}",
-    "akroanDestroyLethal": "Destroy {count} lethal tapped creature(s)",
-    "noMatches": "No matching cards available."
+  "SagaOffersBanner": {
+    "label": "Saga choices",
+    "transform": "Transform {card} into {name}"
   },
   "SeatCard": {
     "faceDown": "Face-down card {id}",
@@ -3597,7 +3700,11 @@
     "damage": "{count, plural, one {# damage} other {# damage}}",
     "lethalDamage": "lethal damage",
     "damageBadge": "Damage: {count}",
-    "counterBadge": "Counter {letter}: {count}"
+    "counterBadge": "Counter {letter}: {count}",
+    "namedCounterBadge": "{type} counter: {count}",
+    "eotBuffsTitle": "Until end of turn: {buffs}",
+    "copyOfChip": "Copy of {name}",
+    "copyOfTitle": "Copy of {name}"
   },
   "SharedStack": {
     "title": "Stack",
@@ -3751,6 +3858,14 @@
     "secondsLeft": "{count, plural, one {# second left} other {# seconds left}}",
     "chooseRange": "Choose {min}–{max} ({count} selected)",
     "submit": "Confirm",
+    "searchFilter": "Filter by name",
+    "searchCount": "Showing {shown} of {total}",
+    "searchNoMatch": "No card matches that filter.",
+    "findNothing": "Find nothing",
+    "takeCard": "Take card",
+    "unlessPay": "Pay",
+    "unlessDecline": "Don't pay",
+    "unlessHint": "Paying spends mana from your pool. You can also decline and handle it by hand.",
     "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   },
   "ZoneViewPanel": {

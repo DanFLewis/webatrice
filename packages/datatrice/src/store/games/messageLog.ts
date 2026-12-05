@@ -229,6 +229,82 @@ export function formatLoyaltyZero(game: Enriched.GameEntry, playerId: number, ca
   return entry('loyaltyZero', { actor: logPlayer(game, playerId), cardName });
 }
 
+export function formatSagaSacrifice(game: Enriched.GameEntry, playerId: number, cardName: string, chapters: number): LogEntry {
+  return entry('sagaSacrifice', { actor: logPlayer(game, playerId), cardName, chapters });
+}
+
+export function formatTriggerFloodCapped(game: Enriched.GameEntry, playerId: number, count: number): LogEntry {
+  return entry('triggerFloodCapped', { actor: logPlayer(game, playerId), count });
+}
+
+export function formatEotBuffsCleared(game: Enriched.GameEntry, playerId: number, count: number): LogEntry {
+  return entry('eotBuffsCleared', { actor: logPlayer(game, playerId), count });
+}
+
+export function formatControlChanged(
+  game: Enriched.GameEntry, playerId: number, cardName: string, controllerId: number, reason: string,
+): LogEntry {
+  return entry('controlChanged', { actor: logPlayer(game, playerId), cardName, controller: logPlayer(game, controllerId), reason });
+}
+
+export function formatSpellCountered(
+  game: Enriched.GameEntry, playerId: number, cardName: string, zoneName: string,
+): LogEntry {
+  return entry('spellCountered', { actor: logPlayer(game, playerId), cardName, zoneName });
+}
+
+export function formatEnteredTapped(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
+  return entry('enteredTapped', { actor: logPlayer(game, playerId), cardName });
+}
+
+export function formatCycled(game: Enriched.GameEntry, playerId: number, cardName: string, count: number): LogEntry {
+  return entry('cycled', { actor: logPlayer(game, playerId), cardName, count });
+}
+
+export function formatManaAdded(
+  game: Enriched.GameEntry, playerId: number, cardName: string, count: number, reason: string,
+): LogEntry {
+  return entry('manaAdded', { actor: logPlayer(game, playerId), cardName, count, reason });
+}
+
+export function formatManaRefused(
+  game: Enriched.GameEntry, playerId: number, cardName: string, reason: string,
+): LogEntry {
+  return entry('manaRefused', { actor: logPlayer(game, playerId), cardName, reason });
+}
+
+export function formatManaUndone(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
+  return entry('manaUndone', { actor: logPlayer(game, playerId), cardName });
+}
+
+export function formatUndoManaFailed(
+  game: Enriched.GameEntry, playerId: number, cardName: string, reason: string,
+): LogEntry {
+  return entry('undoManaFailed', { actor: logPlayer(game, playerId), cardName, reason });
+}
+
+export function formatCombatRefused(
+  game: Enriched.GameEntry, playerId: number, cardName: string, reason: string,
+): LogEntry {
+  return entry('combatRefused', { actor: logPlayer(game, playerId), cardName, reason });
+}
+
+export function formatLibrarySearched(
+  game: Enriched.GameEntry, playerId: number, cardName: string, found: boolean, reason: string,
+): LogEntry {
+  return entry('librarySearched', { actor: logPlayer(game, playerId), cardName, found, reason });
+}
+
+export function formatCombatDamageDealt(
+  game: Enriched.GameEntry, playerId: number, step: number, reason: string,
+): LogEntry {
+  return entry('combatDamageDealt', { actor: logPlayer(game, playerId), step, reason });
+}
+
+export function formatCombatDamageUndone(game: Enriched.GameEntry, playerId: number): LogEntry {
+  return entry('combatDamageUndone', { actor: logPlayer(game, playerId) });
+}
+
 export function formatUndoResolveFailed(
   game: Enriched.GameEntry, playerId: number, cardName: string, reason: string,
 ): LogEntry {
@@ -432,7 +508,8 @@ export function logTone(kind: LogKind): LogTone {
     case 'commanderDamageLethal': case 'lifeLethal': case 'poisonLethal': case 'emptyLibraryDraw':
       return 'danger';
     case 'handSizeExceeded': case 'cardPartiallyResolved': case 'resolveRefused': case 'lethalDamage': case 'loyaltyZero':
-    case 'undoResolveFailed': case 'undoDrawFailed':
+    case 'sagaSacrifice':
+    case 'undoResolveFailed': case 'undoDrawFailed': case 'manaRefused': case 'undoManaFailed': case 'combatRefused':
       return 'warning';
     case 'gameStarted': case 'gameClosed': case 'replayStarted':
     case 'playerJoined': case 'playerLeft': case 'playerConceded': case 'playerUnconceded':

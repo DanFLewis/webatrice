@@ -43,7 +43,7 @@ describe('ServerPromptDialog', () => {
 
   it('cancels the prompt', () => {
     const game = renderPrompt({ kind: ServerInfo_Prompt_Kind.CONFIRM, options: options('Yes', 'No') });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Common.action.cancel' })[0]);
     expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, cancel: true });
   });
 
@@ -69,6 +69,27 @@ describe('ServerPromptDialog', () => {
     expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [1] });
   });
 
+  it('shows an UNLESS_PAY prompt with its cost text and answers pay as option 0', () => {
+    const game = renderPrompt({
+      kind: ServerInfo_Prompt_Kind.UNLESS_PAY,
+      text: 'Pay 2, or the effect of Test Tithe happens?',
+      options: options('Pay 2', 'Don\'t pay'),
+    });
+    expect(screen.getByText('Pay 2, or the effect of Test Tithe happens?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pay 2' }));
+    expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [0] });
+  });
+
+  it('answers decline as option 1 for an UNLESS_PAY prompt', () => {
+    const game = renderPrompt({
+      kind: ServerInfo_Prompt_Kind.UNLESS_PAY,
+      text: 'Pay 1 W, or the effect of Test Tax happens?',
+      options: options('Pay 1 W', 'Don\'t pay'),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Don\'t pay' }));
+    expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [1] });
+  });
+
   it('tells the responder to resolve by hand for kinds it cannot show', () => {
     renderPrompt({ kind: ServerInfo_Prompt_Kind.DIVIDE, options: options('x') });
     expect(screen.getByTestId('server-prompt-unsupported')).toBeInTheDocument();
@@ -85,5 +106,32 @@ describe('ServerPromptDialog', () => {
   it('shows a countdown from seconds_left', () => {
     renderPrompt({ kind: ServerInfo_Prompt_Kind.CONFIRM, secondsLeft: 90, options: options('Yes') });
     expect(screen.getByTestId('server-prompt-countdown')).toHaveTextContent('90 seconds left');
+  });
+
+  describe('library search', () => {
+    const library = ['Plains', 'Forest', 'Island'].map((label, i) => ({ label, zoneName: 'deck', cardId: i * 7 }));
+    const search = { kind: ServerInfo_Prompt_Kind.PICK_CARDS, min: 0, max: 1, options: library };
+
+    it('lists the candidates by name, filters them and answers with the picked index', () => {
+      const game = renderPrompt(search);
+      expect(screen.getByTestId('server-prompt-library-search')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText('Filter by name'), { target: { value: 'isl' } });
+      expect(screen.queryByLabelText('Plains')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByLabelText('Island'));
+      fireEvent.click(screen.getByRole('button', { name: 'Take card' }));
+      expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [2] });
+    });
+
+    it('lets the searcher find nothing', () => {
+      const game = renderPrompt(search);
+      fireEvent.click(screen.getByRole('button', { name: 'Find nothing' }));
+      expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [] });
+    });
+
+    it('keeps the generic card picker for cards outside the library', () => {
+      renderPrompt({ ...search, options: [{ label: 'Plains', zoneName: 'hand', cardId: 1 }] });
+      expect(screen.queryByTestId('server-prompt-library-search')).not.toBeInTheDocument();
+      expect(screen.getByTestId('server-prompt-cards')).toBeInTheDocument();
+    });
   });
 });

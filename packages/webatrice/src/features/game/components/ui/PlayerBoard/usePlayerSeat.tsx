@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ZoneName, type ZoneNameValue } from '@cockatrice/sockatrice';
+import { games } from '@cockatrice/datatrice';
+import { useAppSelector } from '@app/store';
 import { useMenuShortcut } from '@app/feature-widgets/shortcuts';
 import { useBoardAnimations, usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +16,7 @@ import { useBattlefieldMenuItems } from '../../battlefield/Battlefield/useBattle
 import type { ContextMenuItem } from '../../context-menus/ContextMenu/ContextMenu';
 import { buildRelatedViewItems } from '../../context-menus/CardContextMenu/relatedCardActions';
 import { useCardPreviewActions } from '../CardPreviewContext';
-import { useClientStackResolver } from '../ClientStackResolverContext';
+import { isServerAbilityToken, useClientStackResolver } from '../ClientStackResolverContext';
 import {
   STACK_MIN_CARD_VISIBLE_PX,
   VERTICAL_PILE_X_SPACE_PX,
@@ -30,6 +32,7 @@ import { useLibraryMenuItems } from '../ZoneStack/useLibraryMenuItems';
 import { usePileMenus } from '../ZoneStack/usePileMenus';
 import type {
   ArrowTarget,
+  BattlefieldCardViewModel,
   PlayerBoardCommands,
   PlayerBoardModel,
   PlayerCardViewModel,
@@ -49,12 +52,18 @@ import { resolveCardTableRow } from '../../battlefield/Battlefield/cardPlacement
 import { useSharedStackActive } from '../SharedStack/SharedStackContext';
 import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
+import { useClientRuleGate } from '../SeatCard/clientCardRules';
+import { supportsCardSupportQuery } from '../../CardPreviewPane/CardSupportBadge';
+import { useCardSupportQuery } from '../GameBoardCell/useCardSupportCommands';
 import { counterSpellKindForCard } from '../SeatCard/counterRules';
 import { reanimationSpellKindForCard } from '../SeatCard/enchantressRules';
 import { interactionSpellKindForCard } from '../SeatCard/interactionSpells';
 import { resolveLandRampSpellSpec } from '../SeatCard/landSearchRules';
-import { useLandTapMana } from './useLandTapMana';
-import { useSagaLifecycle } from './useSagaLifecycle';
+import { useLandTapMana, type ServerManaCommands } from './useLandTapMana';
+import { useGameId } from '../GameIdContext';
+import { useManaCommands } from '../GameBoardCell/useManaCommands';
+import { useGameReadOnly } from '../GameReadOnlyContext';
+import { useSagaOffers } from './useSagaOffers';
 import { useLandSearch } from './useLandSearch';
 import { useCounterManipulation } from './useCounterManipulation';
 import { useInteractionSpells } from './useInteractionSpells';
@@ -167,8 +176,29 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     }),
     [cardMetaByName, zones.battlefield.cards, opponentBattlefieldCards, commanderColorIdentity, playerId],
   );
+  // Tap for mana goes to the server first only in games with automated card effects.
+  const gameId = useGameId();
+  const readOnly = useGameReadOnly();
+  const manaCommands = useManaCommands(gameId);
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
+  );
+  const queryCardSupport = useCardSupportQuery();
+  const rulesCapabilities = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.rulesCapabilities : undefined,
+  );
+  // One gate for name-keyed client rules: quiet when automation is off or the server covers the card.
+  useClientRuleGate(gameId, automateCardEffects, queryCardSupport, supportsCardSupportQuery(rulesCapabilities));
+  const serverMana = useMemo<ServerManaCommands | null>(
+    () => (isSelf && automateCardEffects && !readOnly && manaCommands
+      ? { ...manaCommands, tapByHand: (cardIds) => cardCommands.setTapped(cardIds, true) }
+      : null),
+    [isSelf, automateCardEffects, readOnly, manaCommands, cardCommands],
+  );
   const {
-    onTapCards,
+    onTapCards: onLandTapCards,
+    lastServerMana,
+    undoServerMana,
     activeManaChoice,
     pendingManaChoiceCount,
     chooseManaColor,
@@ -177,8 +207,11 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   } = useLandTapMana({
     isSelf,
     manaCounters,
+    lifeCounter,
     counterCommands,
     landManaContext,
+    onSay,
+    serverMana,
   });
   const { showCardInfo } = useCardPreviewActions();
   const relatedViewItemsFor = (cardName: string): ContextMenuItem[] =>
@@ -339,27 +372,14 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     openZoneView,
     onSay,
   });
-  const saga = useSagaLifecycle({
+  const saga = useSagaOffers({
     isSelf,
-    hydrated,
-    isActive,
-    activePhase,
+    automateCardEffects,
+    gameId,
     playerId,
     battlefieldCards: zones.battlefield.cards,
-    handCards: zones.hand.cards,
-    graveyardCards: zones.graveyard.cards,
-    deckCount,
-    manaCounters,
-    lifeCounter,
-    opponentBattlefieldCards,
     cardMetaByName,
-    counterCommands,
-    zoneCommands,
     cardCommands,
-    openZoneView,
-    onStartLandSearch: landSearch.startLandSearch,
-    startArrow: startTableArrow,
-    onSay,
   });
   const counterManipulation = useCounterManipulation({
     isSelf,
@@ -395,14 +415,27 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     counterCommands,
     zoneCommands,
     cardCommands,
+    targetCommands,
     onSay,
   });
+  const onTapCards = useCallback(
+    (tappedCards: readonly BattlefieldCardViewModel[]): readonly string[] => {
+      const byServer = onLandTapCards(tappedCards);
+      counterManipulation.onTapCards(tappedCards);
+      enchantressPayoffs.onTapCards(tappedCards);
+      return byServer;
+    },
+    [onLandTapCards, counterManipulation, enchantressPayoffs],
+  );
   const { registerResolver } = useClientStackResolver();
   useEffect(() => {
     if (!isSelf) {
       return undefined;
     }
     return registerResolver((card, meta) => {
+      if (isServerAbilityToken(card)) {
+        return false;
+      }
       const effectiveMeta = meta ?? cardMetaByName.get(card.name);
       if (resolveLandRampSpellSpec(card.name, effectiveMeta)) {
         landSearch.startRampFromStack(card, true);
@@ -522,7 +555,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     revealHandItems,
   } = useHandMenuItems({ seatId, isSelf, hand: zones.hand, revealTargets, menuShortcut, zoneCommands });
   const {
-    battlefieldMenuItems,
+    battlefieldMenuItems: baseBattlefieldMenuItems,
     opponentBattlefieldMenuItems,
   } = useBattlefieldMenuItems({
     seatId,
@@ -548,6 +581,15 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardCommands,
     counterCommands,
   });
+  const battlefieldMenuItems = useMemo<ContextMenuItem[]>(
+    () => (lastServerMana
+      ? [...baseBattlefieldMenuItems, { divider: true }, {
+        label: t('PlayerBoard.undoMana', { card: lastServerMana.cardName }),
+        onClick: undoServerMana,
+      }]
+      : baseBattlefieldMenuItems),
+    [baseBattlefieldMenuItems, lastServerMana, undoServerMana, t],
+  );
   useSeatShortcutOperations({
     seatId,
     isSelf,
@@ -716,6 +758,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     isSelf,
     landManaContext,
     landSearch,
+    saga,
     libraryMenuItems,
     libraryZoneRef,
     life,
@@ -750,7 +793,6 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     resolveFaceImageUri,
     revealHandItems,
     revealTargets,
-    saga,
     seat,
     seatDrag,
     seatGrid,

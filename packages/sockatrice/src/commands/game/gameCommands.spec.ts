@@ -39,8 +39,11 @@ import {
   Command_ResolveCard_ext,
   Command_UndoResolve_ext,
   Command_DeclareAttacker_ext,
+  Command_DeclareBlocker_ext,
   Command_ConfirmCombat_ext,
   Command_ConfirmCombat_Step,
+  Command_DealCombatDamage_ext,
+  Response_CombatDamagePlan_ext,
   Command_PromptResponse_ext,
   Command_SetDesignation_ext,
   Response_DeckDownload_ext,
@@ -79,7 +82,9 @@ import { setCounter } from './setCounter';
 import { resolveCard } from './resolveCard';
 import { undoResolve } from './undoResolve';
 import { declareAttacker } from './declareAttacker';
+import { declareBlocker } from './declareBlocker';
 import { confirmCombat } from './confirmCombat';
+import { dealCombatDamage } from './dealCombatDamage';
 import { promptResponse } from './promptResponse';
 import { setDesignation } from './setDesignation';
 import { setPlaymat } from './setPlaymat';
@@ -406,6 +411,48 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
     confirmCombat(gameId, { step: Command_ConfirmCombat_Step.ATTACKERS, unconfirm: true });
     expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
       gameId, Command_ConfirmCombat_ext, expect.objectContaining({ unconfirm: true })
+    );
+  });
+
+  it('dealCombatDamage previews with a plan handler that gets the plan only for previews', () => {
+    const onPlan = vi.fn();
+    dealCombatDamage(gameId, { preview: true }, { onPlan });
+    const call = vi.mocked(WebClient.instance.protobuf.sendGameCommand).mock.calls.at(-1)!;
+    expect(call[1]).toBe(Command_DealCombatDamage_ext);
+    expect(call[2]).toEqual(expect.objectContaining({ preview: true }));
+    const options = call[3] as { responseExt: unknown; onSuccess: (p: unknown) => void };
+    expect(options.responseExt).toBe(Response_CombatDamagePlan_ext);
+    const plan = { canDeal: true };
+    options.onSuccess(plan);
+    expect(onPlan).toHaveBeenCalledWith(plan);
+  });
+
+  it('dealCombatDamage without preview sends the deal and ignores the echoed plan', () => {
+    const onPlan = vi.fn();
+    const onError = vi.fn();
+    dealCombatDamage(gameId, { preview: false }, { onPlan, onError });
+    const call = vi.mocked(WebClient.instance.protobuf.sendGameCommand).mock.calls.at(-1)!;
+    expect(call[2]).toEqual(expect.objectContaining({ preview: false }));
+    const options = call[3] as { onSuccess: (p: unknown) => void; onError: (c: number) => void };
+    options.onSuccess({ canDeal: true });
+    expect(onPlan).not.toHaveBeenCalled();
+    options.onError(7);
+    expect(onError).toHaveBeenCalledWith(7);
+  });
+
+  it('declareBlocker sends the blocker, the attacker and flags', () => {
+    declareBlocker(gameId, { cardId: 5, attackerPlayerId: 1, attackerCardId: 4, force: true });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId,
+      Command_DeclareBlocker_ext,
+      expect.objectContaining({ cardId: 5, attackerPlayerId: 1, attackerCardId: 4, force: true })
+    );
+  });
+
+  it('confirmCombat sends the blockers step and force flag', () => {
+    confirmCombat(gameId, { step: Command_ConfirmCombat_Step.BLOCKERS, force: true });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_ConfirmCombat_ext, expect.objectContaining({ step: Command_ConfirmCombat_Step.BLOCKERS, force: true })
     );
   });
 

@@ -2,7 +2,7 @@ import { create } from '@bufbuild/protobuf';
 import { ServerInfo_CombatSchema } from '@cockatrice/sockatrice/generated';
 
 import { makeCardKey, makePlayerKey, type CardRegistry } from '../../../utils/CardRegistry/CardRegistryContext';
-import { combatArrowId, resolveCombatArrows } from './useCombatArrows';
+import { combatArrowId, combatArrowRefs, resolveCombatArrows } from './useCombatArrows';
 
 const rectEl = (left: number, top: number, size: number) => ({
   getBoundingClientRect: () => ({ left, top, width: size, height: size }),
@@ -48,5 +48,49 @@ describe('resolveCombatArrows', () => {
   it('keeps combat arrow ids negative so they never collide with server arrows', () => {
     expect(combatArrowId(0)).toBeLessThan(0);
     expect(combatArrowId(5)).not.toBe(combatArrowId(6));
+  });
+
+  describe('blocks', () => {
+    const blocked = (blockerIds: number[]) => create(ServerInfo_CombatSchema, {
+      attack: [{
+        attackerPlayerId: 1, attackerCardId: 3, defenderPlayerId: 2, defenderCardId: -1,
+        blocker: blockerIds.map((cardId) => ({ playerId: 2, cardId })),
+      }],
+    });
+
+    it('draws a blue arrow from each blocker to the attacker, badged by order when there are several', () => {
+      const registry = registryOf({
+        [makeCardKey(1, 'table', 3)]: rectEl(0, 0, 100),
+        [makePlayerKey(2)]: rectEl(400, 0, 100),
+        [makeCardKey(2, 'table', 7)]: rectEl(200, 300, 100),
+        [makeCardKey(2, 'table', 8)]: rectEl(400, 300, 100),
+      });
+      const arrows = resolveCombatArrows(blocked([7, 8]), registry, container);
+      const blocks = arrows.filter((a) => a.testId?.startsWith('combat-block-arrow'));
+      expect(blocks).toHaveLength(2);
+      expect(blocks[0]).toMatchObject({
+        ownerPlayerId: 2, arrowId: combatArrowId(7), x1: 250, y1: 350, x2: 50, y2: 50, badge: '1', combat: true,
+      });
+      expect(blocks[1].badge).toBe('2');
+      expect(blocks[0].color).not.toBe(arrows.find((a) => a.testId === 'combat-arrow-3')?.color);
+    });
+
+    it('a single blocker has no badge, and a blocker off screen is skipped', () => {
+      const registry = registryOf({
+        [makeCardKey(1, 'table', 3)]: rectEl(0, 0, 100),
+        [makeCardKey(2, 'table', 7)]: rectEl(200, 300, 100),
+      });
+      const blocks = resolveCombatArrows(blocked([7]), registry, container).filter((a) => a.ownerPlayerId === 2);
+      expect(blocks).toHaveLength(1);
+      expect(blocks[0].badge).toBeUndefined();
+      expect(resolveCombatArrows(blocked([9]), registry, container).filter((a) => a.ownerPlayerId === 2)).toEqual([]);
+    });
+
+    it('combatArrowRefs lists attacks and blocks', () => {
+      expect(combatArrowRefs(blocked([7]))).toEqual([
+        { ownerPlayerId: 1, arrowId: combatArrowId(3) },
+        { ownerPlayerId: 2, arrowId: combatArrowId(7) },
+      ]);
+    });
   });
 });

@@ -4,7 +4,11 @@ import { usePreference } from '@app/hooks';
 import { useAppSelector } from '@app/store';
 import { useTranslation } from 'react-i18next';
 
+import { isServerAbilityToken } from '../../ui/ClientStackResolverContext';
 import { useGameId } from '../../ui/GameIdContext';
+import { useManaCommands } from '../../ui/GameBoardCell/useManaCommands';
+import PayCostDialog from '../../ui/PlayerBoard/PayCostDialog';
+import { usePayCost } from '../../ui/PlayerBoard/usePayCost';
 import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { describeLandSearchTarget, resolveLandRampSpellSpec } from '../../ui/SeatCard/landSearchRules';
@@ -42,8 +46,20 @@ export default function StackCardMenu() {
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
 
+  const manaCommands = useManaCommands(gameId);
+  const payCost = usePayCost(automateCardEffects ? manaCommands : undefined);
+
   return (
     <>
+      {payCost.active && (
+        <PayCostDialog
+          cardName={payCost.active.cardName}
+          plan={payCost.active.plan}
+          error={payCost.active.error}
+          onConfirm={payCost.confirm}
+          onCancel={payCost.dismiss}
+        />
+      )}
       {stackCardMenu &&
       (() => {
         const cardIdNum = Number(stackCardMenu.cardId);
@@ -162,10 +178,12 @@ export default function StackCardMenu() {
           }
           zoneCommands.moveCards(ZoneName.STACK, targetIds, { reversed: false, ...to });
         };
-        const rampSpec = card ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
-        const counterSpellKind = card ? counterSpellKindForCard(card.name) : null;
-        const interactionKind = card ? interactionSpellKindForCard(card.name) : null;
-        const reanimSpellKind = card ? reanimationSpellKindForCard(card.name) : null;
+        // An ability token carries its card's name but is never a spell: no name-keyed resolver applies.
+        const abilityToken = isServerAbilityToken(card);
+        const rampSpec = card && !abilityToken ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
+        const counterSpellKind = card && !abilityToken ? counterSpellKindForCard(card.name) : null;
+        const interactionKind = card && !abilityToken ? interactionSpellKindForCard(card.name) : null;
+        const reanimSpellKind = card && !abilityToken ? reanimationSpellKindForCard(card.name) : null;
         const hasClientResolver = Boolean(rampSpec || counterSpellKind || interactionKind || reanimSpellKind);
         const items: ContextMenuItem[] = [
           ...(rampSpec && card
@@ -220,6 +238,15 @@ export default function StackCardMenu() {
                 close();
               },
             } as ContextMenuItem, { divider: true } as ContextMenuItem]
+            : []),
+          ...(automateCardEffects && gameId != null && numeric && card
+            ? [{
+              label: t('CardMenu.payCost'),
+              onClick: () => {
+                payCost.offer(cardIdNum, card.name);
+                close();
+              },
+            } as ContextMenuItem]
             : []),
           {
             label: t('CardMenu.play'),

@@ -1,0 +1,108 @@
+vi.mock('../../WebClient');
+
+import type { Mock } from 'vitest';
+import { create, setExtension } from '@bufbuild/protobuf';
+import { WebClient } from '../../WebClient';
+import {
+  Command_TapForMana_ext,
+  Command_UndoMana_ext,
+  Response_ResponseCode,
+  Response_TapForMana_ext,
+  Response_TapForManaSchema,
+  ResponseSchema,
+} from '../../generated';
+import { makeCallbackHelpers } from '../../testing/callback-helpers';
+import { CommandFailure } from '../../types/CommandFailure';
+import { tapForMana, type TapForManaResult } from './tapForMana';
+import { undoMana } from './undoMana';
+
+const send = WebClient.instance.protobuf.sendGameCommand as Mock;
+const { getLastSendOpts } = makeCallbackHelpers(send, 3);
+const gameId = 4;
+
+function refusal(code: Response_ResponseCode, reason: string) {
+  const raw = create(ResponseSchema, { responseCode: code });
+  setExtension(raw, Response_TapForMana_ext, create(Response_TapForManaSchema, { reason }));
+  return raw;
+}
+
+function tapAndCapture(params: Parameters<typeof tapForMana>[1]) {
+  const results: TapForManaResult[] = [];
+  tapForMana(gameId, params, (r) => results.push(r));
+  return results;
+}
+
+describe('tapForMana', () => {
+  beforeEach(() => {
+    send.mockClear();
+  });
+
+  it('sends Command_TapForMana with the card, ability index and choice', () => {
+    tapForMana(gameId, { cardId: 12, abilityIndex: 1, choice: ['G', 'G'] }, () => {});
+    expect(send).toHaveBeenCalledWith(
+      gameId,
+      Command_TapForMana_ext,
+      expect.objectContaining({ cardId: 12, abilityIndex: 1, choice: ['G', 'G'] }),
+      expect.objectContaining({ responseExt: Response_TapForMana_ext }),
+    );
+  });
+
+  it('defaults to the first ability and no choice', () => {
+    tapForMana(gameId, { cardId: 3 }, () => {});
+    expect(send).toHaveBeenCalledWith(
+      gameId,
+      Command_TapForMana_ext,
+      expect.objectContaining({ cardId: 3, abilityIndex: 0, choice: [] }),
+      expect.anything(),
+    );
+  });
+
+  it('reports done with the amount added', () => {
+    const results = tapAndCapture({ cardId: 3 });
+    getLastSendOpts().onSuccess(create(Response_TapForManaSchema, { amount: 2, restrictionNotTracked: true }));
+    expect(results).toEqual([{ status: 'done', amount: 2, restrictionNotTracked: true }]);
+  });
+
+  it('reports needsChoice with the server options', () => {
+    const results = tapAndCapture({ cardId: 3 });
+    getLastSendOpts().onSuccess(create(Response_TapForManaSchema, {
+      needsChoice: true, options: ['W', 'U'], amount: 1, abilityIndex: 0,
+    }));
+    expect(results).toEqual([{ status: 'needsChoice', abilityIndex: 0, options: ['W', 'U'], amount: 1 }]);
+  });
+
+  it('reports a FunctionNotAllowed refusal as unsupported, with the reason', () => {
+    const results = tapAndCapture({ cardId: 3 });
+    const raw = refusal(Response_ResponseCode.RespFunctionNotAllowed, 'no card script for this card');
+    getLastSendOpts().onError(raw.responseCode, raw);
+    expect(results).toEqual([{ status: 'unsupported', reason: 'no card script for this card' }]);
+  });
+
+  it('reports an unknown command (older server) as unsupported', () => {
+    const results = tapAndCapture({ cardId: 3 });
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespInvalidCommand });
+    getLastSendOpts().onError(raw.responseCode, raw);
+    expect(results).toEqual([{ status: 'unsupported', reason: '' }]);
+  });
+
+  it('reports any other refusal as refused', () => {
+    const results = tapAndCapture({ cardId: 3 });
+    const raw = refusal(Response_ResponseCode.RespContextError, 'it is already tapped');
+    getLastSendOpts().onError(raw.responseCode, raw);
+    expect(results).toEqual([{ status: 'refused', reason: 'it is already tapped' }]);
+  });
+
+  it('reports a transport failure as refused, never as unsupported', () => {
+    const results = tapAndCapture({ cardId: 3 });
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespNotConnected });
+    getLastSendOpts().onError(raw.responseCode, raw, CommandFailure.Timeout);
+    expect(results).toEqual([{ status: 'refused', reason: '', failure: CommandFailure.Timeout }]);
+  });
+});
+
+describe('undoMana', () => {
+  it('sends Command_UndoMana', () => {
+    undoMana(gameId);
+    expect(send).toHaveBeenCalledWith(gameId, Command_UndoMana_ext, expect.any(Object));
+  });
+});

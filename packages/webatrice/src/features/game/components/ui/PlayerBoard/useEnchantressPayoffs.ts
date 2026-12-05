@@ -7,12 +7,17 @@ import { tableRowToGridY } from '../../battlefield/Battlefield/cardPlacement';
 import { PLUS_ONE_COUNTER_ID, computeCardPTAfterDelta, counterValueOf } from '../SeatCard/counterRules';
 import {
   ESPER_TERRA_TRANSFORM,
+  WUBRG_COLOR_NAME,
+  TOM_PROTECTED_TAG,
   computeEnchantmentETBPayoffs,
+  enchantressAbilitiesForCard,
   findFirstLibrarySaga,
   isTomBombadilProtected,
   reanimationSpellKindForCard,
   type EnchantressAbilityId,
 } from '../SeatCard/enchantressRules';
+import type { WubrgColor } from '../SeatCard/manaIndicators';
+import { addTagToAnnotation, removeTagFromAnnotation } from '../SeatCard/interactionSpells';
 import {
   effectivePower,
   isEnchantmentCard,
@@ -20,12 +25,14 @@ import {
   manaValueOf,
 } from '../SeatCard/sagaEffects';
 import { loreCounterValue, resolveSagaInfo } from '../SeatCard/sagaRules';
+import { clientRuleFor, isClientRuleCard } from '../SeatCard/clientCardRules';
 import type {
   BattlefieldCardViewModel,
   PlayerCardCommands,
   PlayerCardViewModel,
   PlayerCounterCommands,
   PlayerCounterViewModel,
+  PlayerTargetCommands,
   PlayerZoneCommands,
   SeatMoveCard,
 } from './playerBoard.types';
@@ -62,6 +69,8 @@ export type EnchantressPrompt =
   | { kind: 'eivor_pick'; excludeIds: readonly string[] }
   | { kind: 'terra_etb'; sourceCardId: string }
   | { kind: 'terra_pick'; excludeIds: readonly string[] }
+  | { kind: 'utopia_sprawl_setup'; sourceCardId: string }
+  | { kind: 'terra_trance'; sourceCardId: string }
   | { kind: 'replenish'; stackCardId: string; spellName: string }
   | { kind: 'resurgent_suspend_cast'; exileCardId: string }
   | { kind: 'dance_of_the_manse'; stackCardId: string };
@@ -83,6 +92,7 @@ export interface UseEnchantressPayoffsArgs {
   counterCommands: PlayerCounterCommands;
   zoneCommands: PlayerZoneCommands;
   cardCommands: PlayerCardCommands;
+  targetCommands?: PlayerTargetCommands;
   onSay?: (message: string) => void;
 }
 
@@ -105,6 +115,7 @@ export function useEnchantressPayoffs({
   counterCommands,
   zoneCommands,
   cardCommands,
+  targetCommands,
   onSay,
 }: UseEnchantressPayoffsArgs) {
   const annotateTokens = usePreference('annotateTokens');
@@ -118,6 +129,7 @@ export function useEnchantressPayoffs({
   const seenStackIdsRef = useRef<Set<string>>(new Set());
   const seenExileIdsRef = useRef<Set<string>>(new Set());
   const tomUsedThisTurnRef = useRef(false);
+  const lastSentTomAnnotationRef = useRef<Map<string, string>>(new Map());
   const prevPhaseRef = useRef<number | undefined>(undefined);
   const prevActiveRef = useRef(false);
 
@@ -125,6 +137,56 @@ export function useEnchantressPayoffs({
     (c) => c.ownerPlayerId == null || c.ownerPlayerId === playerId,
   );
   const tomProtected = isTomBombadilProtected(ownCards, cardMetaByName);
+
+  // Sync Tom Bombadil's "Hexproof, indestructible" battlefield annotation whenever
+  // total lore counters among your Sagas crosses the 4-counter threshold.
+  useEffect(() => {
+    if (!isSelf || !hydrated) {
+      return;
+    }
+    const currentOwn = battlefieldCards.filter(
+      (c) => c.ownerPlayerId == null || c.ownerPlayerId === playerId,
+    );
+    const liveTomIds = new Set<string>();
+    const protectedNow = isTomBombadilProtected(currentOwn, cardMetaByName);
+
+    for (const c of currentOwn) {
+      if (c.faceDown || !isClientRuleCard(c.name, 'tom_bombadil_cascade', 'tom bombadil')) {
+        continue;
+      }
+      liveTomIds.add(c.id);
+      const numericId = Number(c.id);
+      if (!Number.isFinite(numericId)) {
+        continue;
+      }
+      const currentAnnotation = (c.annotation ?? '').trim();
+      let desired: string | null = null;
+      if (protectedNow) {
+        const next = addTagToAnnotation(c.annotation, TOM_PROTECTED_TAG);
+        if (next !== currentAnnotation) {
+          desired = next;
+        }
+      } else {
+        const stripped = removeTagFromAnnotation(c.annotation, TOM_PROTECTED_TAG);
+        if (stripped !== null && stripped !== currentAnnotation) {
+          desired = stripped;
+        }
+      }
+
+      if (desired === null) {
+        lastSentTomAnnotationRef.current.delete(c.id);
+      } else if (lastSentTomAnnotationRef.current.get(c.id) !== desired) {
+        lastSentTomAnnotationRef.current.set(c.id, desired);
+        cardCommands.setAnnotation(numericId, desired);
+      }
+    }
+
+    for (const id of Array.from(lastSentTomAnnotationRef.current.keys())) {
+      if (!liveTomIds.has(id)) {
+        lastSentTomAnnotationRef.current.delete(id);
+      }
+    }
+  }, [isSelf, hydrated, playerId, battlefieldCards, cardMetaByName, cardCommands]);
 
   // Watch Enchantment ETBs, Saga final chapters, Narci sacrifices, Terra ETB,
   // reanimation spells on stack, and Resurgent Belief Suspend 2 upkeep ticks.
@@ -179,7 +241,7 @@ export function useEnchantressPayoffs({
     const additions: EnchantressPrompt[] = [];
 
     // 1. Detect enchantments leaving battlefield to graveyard (Narci, Fable Singer sacrifice draw).
-    const hasNarci = currentOwn.some((c) => !c.faceDown && c.name.toLowerCase() === 'narci, fable singer');
+    const hasNarci = currentOwn.some((c) => !c.faceDown && isClientRuleCard(c.name, 'narci_sacrifice', 'narci, fable singer'));
     for (const id of Array.from(seenBoardIdsRef.current)) {
       if (!liveBoardIds.has(id)) {
         const prev = prevBoardInfoRef.current.get(id);
@@ -206,8 +268,11 @@ export function useEnchantressPayoffs({
       prevBoardInfoRef.current.set(c.id, { name: c.name, isEnchantment: isEnch });
       prevSagaLoreRef.current.set(c.id, loreCounterValue(c));
 
-      if (!c.faceDown && c.name.toLowerCase() === 'terra, magical adept') {
+      if (!c.faceDown && isClientRuleCard(c.name, 'terra_trance', 'terra, magical adept')) {
         additions.push({ kind: 'terra_etb', sourceCardId: c.id });
+      }
+      if (!c.faceDown && isClientRuleCard(c.name, 'utopia_sprawl_setup', 'utopia sprawl')) {
+        additions.push({ kind: 'utopia_sprawl_setup', sourceCardId: c.id });
       }
       if (isEnch) {
         const payoffs = computeEnchantmentETBPayoffs(c, currentOwn);
@@ -223,8 +288,8 @@ export function useEnchantressPayoffs({
 
     // 3. Detect Sagas reaching their final chapter (Tom Bombadil, Narci, Historian's Boon).
     const hasTom = !tomUsedThisTurnRef.current
-      && currentOwn.some((c) => !c.faceDown && c.name.toLowerCase() === 'tom bombadil');
-    const hasBoon = currentOwn.some((c) => !c.faceDown && c.name.toLowerCase() === 'historian\'s boon');
+      && currentOwn.some((c) => !c.faceDown && isClientRuleCard(c.name, 'tom_bombadil_cascade', 'tom bombadil'));
+    const hasBoon = currentOwn.some((c) => !c.faceDown && isClientRuleCard(c.name, 'historians_boon', 'historian\'s boon'));
     for (const c of currentOwn) {
       const lore = loreCounterValue(c);
       const prevLore = prevSagaLoreRef.current.get(c.id) ?? 0;
@@ -233,7 +298,7 @@ export function useEnchantressPayoffs({
         continue;
       }
       const meta = cardMetaByName.get(c.name);
-      const info = resolveSagaInfo(c, meta, currentOwn);
+      const info = resolveSagaInfo(c, meta);
       if (info && lore >= info.finalChapter && prevLore < info.finalChapter && (hasTom || hasNarci || hasBoon)) {
         additions.push({
           kind: 'saga_final_payoffs',
@@ -280,7 +345,7 @@ export function useEnchantressPayoffs({
         continue;
       }
       seenExileIdsRef.current.add(ec.id);
-      if (ec.name.toLowerCase() === 'resurgent belief') {
+      if (isClientRuleCard(ec.name, 'resurgent_belief', 'resurgent belief')) {
         nextSuspended = { cardId: ec.id, timeCounters: 2 };
       }
     }
@@ -341,6 +406,58 @@ export function useEnchantressPayoffs({
     [deckCount, zoneCommands],
   );
 
+  const executeTerraTrance = useCallback(
+    (sourceCardId: string, closePrompt: boolean) => {
+      const numericId = Number(sourceCardId);
+      const transform = clientRuleFor('Terra, Magical Adept', 'terra_trance', ESPER_TERRA_TRANSFORM);
+      if (transform && Number.isFinite(numericId)) {
+        void cardCommands.createToken({
+          name: transform.name,
+          color: transform.color,
+          pt: transform.pt,
+          annotation: annotateTokens ? transform.annotation : '',
+          destroyOnZoneChange: false,
+          faceDown: false,
+          targetCardId: numericId,
+          targetMode: 'transform_into',
+        });
+        onSay?.('Terra, Magical Adept: Trance — transformed into Esper Terra!');
+      }
+      if (closePrompt) {
+        closeActivePrompt();
+      }
+    },
+    [cardCommands, annotateTokens, onSay, closeActivePrompt],
+  );
+
+  const confirmTerraTrance = useCallback(
+    (sourceCardId: string) => executeTerraTrance(sourceCardId, true),
+    [executeTerraTrance],
+  );
+
+  const onTapCards = useCallback(
+    (tappedCards: readonly BattlefieldCardViewModel[]) => {
+      if (!isSelf || tappedCards.length === 0) {
+        return;
+      }
+      for (const card of tappedCards) {
+        if (card.faceDown) {
+          continue;
+        }
+        const tapAbilities = enchantressAbilitiesForCard(card.name).filter((a) => a.requiresUntapped);
+        if (tapAbilities.some((a) => a.id === 'terra_trance')) {
+          setPromptQueue((prev) => {
+            if (prev.some((p) => p.kind === 'terra_trance' && p.sourceCardId === card.id)) {
+              return prev;
+            }
+            return [...prev, { kind: 'terra_trance', sourceCardId: card.id }];
+          });
+        }
+      }
+    },
+    [isSelf],
+  );
+
   const activateEnchantressAbility = useCallback(
     (card: BattlefieldCardViewModel, abilityId: EnchantressAbilityId) => {
       if (abilityId === 'tom_bombadil_cascade') {
@@ -357,24 +474,20 @@ export function useEnchantressPayoffs({
         setPromptQueue((prev) => [...prev, { kind: 'eivor_damage', sourceCardId: card.id, defaultDamage: power }]);
         return;
       }
+      if (abilityId === 'utopia_sprawl_setup') {
+        setPromptQueue((prev) => {
+          if (prev.some((p) => p.kind === 'utopia_sprawl_setup' && p.sourceCardId === card.id)) {
+            return prev;
+          }
+          return [...prev, { kind: 'utopia_sprawl_setup', sourceCardId: card.id }];
+        });
+        return;
+      }
       if (abilityId === 'terra_trance') {
-        const numericId = Number(card.id);
-        if (Number.isFinite(numericId)) {
-          void cardCommands.createToken({
-            name: ESPER_TERRA_TRANSFORM.name,
-            color: ESPER_TERRA_TRANSFORM.color,
-            pt: ESPER_TERRA_TRANSFORM.pt,
-            annotation: annotateTokens ? ESPER_TERRA_TRANSFORM.annotation : '',
-            destroyOnZoneChange: false,
-            faceDown: false,
-            targetCardId: numericId,
-            targetMode: 'transform_into',
-          });
-          onSay?.('Terra, Magical Adept: Trance — transformed into Esper Terra!');
-        }
+        executeTerraTrance(card.id, false);
       }
     },
-    [cardMetaByName, zoneCommands, cardCommands, annotateTokens, onSay],
+    [cardMetaByName, zoneCommands, executeTerraTrance],
   );
 
   const activateReanimationSpell = useCallback((stackCard: PlayerCardViewModel) => {
@@ -573,6 +686,35 @@ export function useEnchantressPayoffs({
     [zoneCommands, closeActivePrompt],
   );
 
+  const confirmUtopiaSprawl = useCallback(
+    (sourceCardId: string, forestCardId: string | null, color: WubrgColor) => {
+      const sprawl = ownCards.find((c) => c.id === sourceCardId);
+      const sprawlNum = Number(sourceCardId);
+      const colorName = WUBRG_COLOR_NAME[color];
+      let forestName: string | null = null;
+      if (forestCardId && Number.isFinite(sprawlNum)) {
+        const forest = ownCards.find((c) => c.id === forestCardId);
+        const forestNum = Number(forestCardId);
+        if (forest && Number.isFinite(forestNum)) {
+          forestName = forest.name;
+          if (sprawl?.attachTargetCardId !== forestNum || sprawl?.attachTargetPlayerId !== playerId) {
+            targetCommands?.attach(sprawlNum, { playerId, cardId: forestNum });
+          }
+        }
+      }
+      if (Number.isFinite(sprawlNum)) {
+        cardCommands.setAnnotation(sprawlNum, colorName);
+      }
+      onSay?.(
+        forestName
+          ? `Utopia Sprawl: Enchanted ${forestName} — chosen color: ${colorName}.`
+          : `Utopia Sprawl: Chosen color: ${colorName}.`,
+      );
+      closeActivePrompt();
+    },
+    [ownCards, playerId, targetCommands, cardCommands, onSay, closeActivePrompt],
+  );
+
   const confirmReplenish = useCallback(
     (stackCardId: string, selectedGraveIds: readonly string[], spellName: string) => {
       const ids = selectedGraveIds.map((id) => Number(id)).filter((id) => Number.isFinite(id));
@@ -649,8 +791,10 @@ export function useEnchantressPayoffs({
     ownCards,
     graveyardCards,
     revealedLibraryCards,
+    onTapCards,
     activateEnchantressAbility,
     activateReanimationSpell,
+    confirmTerraTrance,
     resolveEnchantmentETB,
     resolveSagaFinalPayoffs,
     executeTomCascade,
@@ -660,6 +804,7 @@ export function useEnchantressPayoffs({
     confirmEivorPick,
     startTerraMill,
     confirmTerraPick,
+    confirmUtopiaSprawl,
     confirmReplenish,
     castSuspendedResurgent,
     confirmDanceOfTheManse,

@@ -1,0 +1,107 @@
+vi.mock('../../WebClient');
+
+import { create } from '@bufbuild/protobuf';
+import { WebClient } from '../../WebClient';
+import {
+  Command_QueryCardSupport_ext,
+  Response_CardSupport_ext,
+  Response_CardSupport_SupportStatus,
+  Response_CardSupportSchema,
+} from '../../generated';
+import { clearCardSupportCache, peekCardSupport, queryCardSupport, toCardSupport } from './queryCardSupport';
+
+type Options = { responseExt: unknown; onSuccess: (resp: unknown) => void; onError: (code: number) => void };
+
+const send = () => vi.mocked(WebClient.instance.protobuf.sendGameCommand);
+const lastOptions = () => send().mock.calls[send().mock.calls.length - 1][3] as unknown as Options;
+
+const resp = (status: Response_CardSupport_SupportStatus, reasons: string[] = [], summary = '') =>
+  create(Response_CardSupportSchema, { status, reasons, summary, faceNames: ['Face'] });
+
+describe('queryCardSupport', () => {
+  beforeEach(() => {
+    clearCardSupportCache();
+    send().mockReset();
+  });
+
+  it('sends Command_QueryCardSupport with a Response_CardSupport handler', () => {
+    void queryCardSupport(5, { cardName: 'Fire // Ice', faceName: 'Ice' });
+    expect(send()).toHaveBeenCalledWith(
+      5,
+      Command_QueryCardSupport_ext,
+      expect.objectContaining({ cardName: 'Fire // Ice', faceName: 'Ice' }),
+      expect.objectContaining({ responseExt: Response_CardSupport_ext }),
+    );
+  });
+
+  it('omits face_name when no face is asked for', () => {
+    void queryCardSupport(5, { cardName: 'Some Card' });
+    const value = send().mock.calls[0][2] as { faceName?: string };
+    expect(value.faceName ?? '').toBe('');
+  });
+
+  it('resolves the normalized verdict', async () => {
+    const p = queryCardSupport(5, { cardName: 'Some Card' });
+    lastOptions().onSuccess(resp(Response_CardSupport_SupportStatus.PARTIAL, ['api:Tap'], '1 of 2 abilities automated'));
+    await expect(p).resolves.toEqual({
+      status: 'partial', reasons: ['api:Tap'], summary: '1 of 2 abilities automated', faceNames: ['Face'], abilities: [],
+    });
+  });
+
+  it('maps the activated ability list', () => {
+    const r = create(Response_CardSupportSchema, {
+      status: Response_CardSupport_SupportStatus.PARTIAL,
+      faceNames: ['Face'],
+      abilities: [
+        { abilityIndex: 1, text: 'Draw a card.', cost: '2 T', isManaAbility: false, automated: true },
+        { abilityIndex: 3, text: 'Add G.', isManaAbility: true, isCycling: false, automated: false, reason: 'mana ability' },
+      ],
+    });
+    expect(toCardSupport(r).abilities).toEqual([
+      { index: 1, text: 'Draw a card.', cost: '2 T', isManaAbility: false, isCycling: false, automated: true, reason: '' },
+      { index: 3, text: 'Add G.', cost: '', isManaAbility: true, isCycling: false, automated: false, reason: 'mana ability' },
+    ]);
+  });
+
+  it('maps every status', () => {
+    expect(toCardSupport(resp(Response_CardSupport_SupportStatus.AUTOMATED)).status).toBe('automated');
+    expect(toCardSupport(resp(Response_CardSupport_SupportStatus.PARTIAL)).status).toBe('partial');
+    expect(toCardSupport(resp(Response_CardSupport_SupportStatus.MANUAL)).status).toBe('manual');
+    expect(toCardSupport(resp(Response_CardSupport_SupportStatus.NO_SCRIPT)).status).toBe('no_script');
+  });
+
+  it('caches per (card, face) for the session and shares in-flight queries', async () => {
+    const a = queryCardSupport(5, { cardName: 'Some Card' });
+    const b = queryCardSupport(7, { cardName: 'Some Card' });
+    expect(b).toBe(a);
+    expect(send()).toHaveBeenCalledTimes(1);
+    lastOptions().onSuccess(resp(Response_CardSupport_SupportStatus.AUTOMATED));
+    await a;
+    void queryCardSupport(5, { cardName: 'Some Card' });
+    expect(send()).toHaveBeenCalledTimes(1);
+    void queryCardSupport(5, { cardName: 'Some Card', faceName: 'Back' });
+    expect(send()).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not cache failures', async () => {
+    const p = queryCardSupport(5, { cardName: 'Some Card' });
+    lastOptions().onError(1);
+    await expect(p).resolves.toBeNull();
+    expect(peekCardSupport({ cardName: 'Some Card' })).toBeUndefined();
+    void queryCardSupport(5, { cardName: 'Some Card' });
+    expect(send()).toHaveBeenCalledTimes(2);
+  });
+
+  it('handles a synchronous failure (no socket) without caching it', async () => {
+    send().mockImplementationOnce((_g, _e, _v, opts) => (opts as unknown as Options).onError(1));
+    await expect(queryCardSupport(5, { cardName: 'Some Card' })).resolves.toBeNull();
+    expect(peekCardSupport({ cardName: 'Some Card' })).toBeUndefined();
+  });
+
+  it('clearCardSupportCache drops cached verdicts', () => {
+    void queryCardSupport(5, { cardName: 'Some Card' });
+    expect(peekCardSupport({ cardName: 'Some Card' })).toBeDefined();
+    clearCardSupportCache();
+    expect(peekCardSupport({ cardName: 'Some Card' })).toBeUndefined();
+  });
+});

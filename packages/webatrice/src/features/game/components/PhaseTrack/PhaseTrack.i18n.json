@@ -2,6 +2,9 @@
   "PhaseTrack": {
     "label": "Turn phases",
     "activePlayerOnly": "Only the active player can change phases",
-    "passTitle": "Pass to the next turn"
+    "passTitle": "Pass to the next turn",
+    "stopAt": "Stop at {phase}",
+    "stopOff": "Stop here: {phase} (off)",
+    "stopOn": "Stop here: {phase} (on)"
   }
 }
