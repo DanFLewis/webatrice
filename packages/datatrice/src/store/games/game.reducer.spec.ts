@@ -2619,6 +2619,14 @@ describe('2K: Log-only actions', () => {
     expect(result.games[1].messages[0].message).toMatch(/Lightning Bolt wasn't resolved: No target$/);
   });
 
+  it('GAME_LOG_NOTICE ABILITY_ACTIVATED (40) → names the source, not a created token', () => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.ABILITY_ACTIVATED,
+      details: { cardId: 9, cardName: 'Llanowar Elves', zoneName: '', value: 0, reason: '', sourceCardId: 4 },
+    }));
+    expect(result.games[1].messages[0].message).toMatch(/ activates an ability of Llanowar Elves\.$/);
+  });
+
   it('GAME_LOG_NOTICE TRIGGER_OFFERED (14) → tells the player to resolve or decline', () => {
     const result = gamesReducer(makeState(), Actions.gameLogNotice({
       gameId: 1, playerId: 1, noticeType: 14 as Event_GameLogNotice_NoticeType,

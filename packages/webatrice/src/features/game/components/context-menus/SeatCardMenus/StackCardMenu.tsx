@@ -4,6 +4,7 @@ import { usePreference } from '@app/hooks';
 import { useAppSelector } from '@app/store';
 import { useTranslation } from 'react-i18next';
 
+import { isRemovableStackItem } from '../../ui/SharedStack/SharedStackPanel';
 import { isServerAbilityToken } from '../../ui/ClientStackResolverContext';
 import { useGameId } from '../../ui/GameIdContext';
 import { useManaCommands } from '../../ui/GameBoardCell/useManaCommands';
@@ -81,6 +82,7 @@ export default function StackCardMenu() {
           .filter((n) => Number.isFinite(n));
         // An ability on the stack is not a card: no copy (Clone), no related-card/token items, no name-keyed resolvers.
         const abilityToken = isServerAbilityToken(card);
+        const removable = card != null && (abilityToken || isRemovableStackItem(card));
         if (!isSelf) {
           // Opponent stack — Draw arrow / Clone / Select All only.
           const opponentItems: ContextMenuItem[] = [
@@ -248,6 +250,16 @@ export default function StackCardMenu() {
                 close();
               },
             } as ContextMenuItem]
+            : []),
+          ...(removable
+            ? [{
+              label: t('CardMenu.removeFromStack'),
+              onClick: () => {
+                // The server destroys an ability/trigger token that leaves the stack.
+                moveFromStack({ zone: ZoneName.GRAVE });
+                close();
+              },
+            } as ContextMenuItem, { divider: true } as ContextMenuItem]
             : []),
           {
             label: t('CardMenu.play'),

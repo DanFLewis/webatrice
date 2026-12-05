@@ -67,6 +67,17 @@ export function isStackTriggerOffer(card: { destroyOnZoneChange?: boolean; annot
   return Boolean(card.destroyOnZoneChange && /^Trigger:/i.test(card.annotation ?? ''));
 }
 
+/**
+ * A stack object that is not a real card and can be removed in one click: a server ability token, a
+ * token destroyed when it leaves the stack, or a trigger offer. Removal is a move off the stack, which
+ * the server turns into destroying it.
+ */
+export function isRemovableStackItem(
+  card: { destroyOnZoneChange?: boolean; annotation?: string; abilityToken?: boolean },
+): boolean {
+  return Boolean(card.abilityToken || card.destroyOnZoneChange) || isStackTriggerOffer(card);
+}
+
 function SharedStackCard({
   item,
   index,
@@ -501,6 +512,7 @@ export default function SharedStackPanel() {
   const canResolveTarget = canActInGame && canActFor(activeTarget.playerId);
   const activeMeta = metaByName.get(activeTarget.card.name);
   const activeIsTriggerOffer = isStackTriggerOffer(activeTarget.card);
+  const activeIsRemovable = isRemovableStackItem(activeTarget.card);
   const activeIsAutomatedSpell = automateCardEffects
     && (activeIsTriggerOffer
       || !(activeMeta && (activeMeta.tableRow != null || activeMeta.typeLine) && resolveCardTableRow(activeMeta) !== 3));
@@ -579,7 +591,7 @@ export default function SharedStackPanel() {
 
       {canActInGame && (
         <div className="shrink-0 border-t border-border-subtle px-2.5 py-2">
-          {canResolveTarget && activeIsTriggerOffer && (
+          {canResolveTarget && activeIsRemovable && (
             <button
               type="button"
               data-testid="stack-decline"

@@ -96,11 +96,7 @@ export function formatCardAttached(
   });
 }
 
-export function formatTokenCreated(game: Enriched.GameEntry, playerId: number, data: Event_CreateToken): LogEntry | null {
-  if (data.abilityToken) {
-    // An ability on the stack is not a token the player created; ABILITY_ACTIVATED logs it.
-    return null;
-  }
+export function formatTokenCreated(game: Enriched.GameEntry, playerId: number, data: Event_CreateToken): LogEntry {
   return entry('tokenCreated', {
     actor: logPlayer(game, playerId), cardName: data.cardName, faceDown: data.faceDown, pt: data.pt,
   });

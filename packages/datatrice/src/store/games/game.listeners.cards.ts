@@ -128,7 +128,8 @@ export function registerCardsListeners(mw: ListenerMiddlewareInstance<unknown>):
       const newCard = buildTokenCard(data);
       api.dispatch(Actions.cardInsertedIntoZone({ gameId, playerId, zoneName, card: newCard }));
 
-      const message = formatTokenCreated(game, playerId, data);
+      // An ability on the stack is not a token the player created; ABILITY_ACTIVATED logs it instead.
+      const message = data.abilityToken ? null : formatTokenCreated(game, playerId, data);
       if (message) {
         api.dispatch(Actions.gameMessageAppended({ gameId, playerId, message }));
       }
