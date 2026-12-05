@@ -86,5 +86,5 @@ test('dig: pick the land from the top cards, the rest go to the bottom', async (
   expect(prompt.options).not.toContain('Forest');
   await prompt.answer(0, 1, 2);
   await expectNoPrompt(host);
-  await expect(host.game.handCard('Forest')).toHaveCount(2); // the one left in hand plus the dug one
+  await expect(handCards(host)).toHaveCount(2); // the Forest left in hand plus the dug one
 });
