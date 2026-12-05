@@ -60,10 +60,10 @@ export default function HandCardMenu() {
   );
   const handCard = handCardMenu ? handDisplayList.find((c) => c.id === handCardMenu.cardId) : undefined;
   const cycleTarget = useMemo(
-    () => (handCard ? { cardId: Number(handCard.id), name: handCard.name, text: cardMetaByName.get(handCard.name)?.text } : undefined),
-    [handCard, cardMetaByName],
+    () => (handCard ? { cardId: Number(handCard.id), name: handCard.name } : undefined),
+    [handCard],
   );
-  const cycleEntry = useCycleEntry({
+  const cycleEntries = useCycleEntry({
     gameId,
     enabled: isSelf && automateCardEffects && !readOnly && canModify && handCardMenu != null,
     target: cycleTarget,
@@ -114,6 +114,6 @@ export default function HandCardMenu() {
   if (!menu) {
     return null;
   }
-  const items = cycleEntry ? [cycleEntry, ...menu.items] : menu.items;
+  const items = [...cycleEntries, ...menu.items];
   return <ContextMenuPopup {...menu} items={items} onClose={closeSeatCardMenu} />;
 }
