@@ -147,9 +147,13 @@ describe('SeatCard image', () => {
     render(<Probe />);
     expect(screen.getByText('null')).toBeInTheDocument();
     const root = container.querySelector('.seat-card') as HTMLElement;
-    act(() => { fireEvent.mouseEnter(root); });
+    act(() => {
+      fireEvent.mouseEnter(root);
+    });
     expect(screen.getByText('7')).toBeInTheDocument();
-    act(() => { fireEvent.mouseLeave(root); });
+    act(() => {
+      fireEvent.mouseLeave(root);
+    });
     expect(screen.getByText('null')).toBeInTheDocument();
   });
 

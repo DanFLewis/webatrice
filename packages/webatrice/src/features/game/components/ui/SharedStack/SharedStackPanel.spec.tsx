@@ -198,7 +198,13 @@ describe('SharedStackPanel', () => {
   });
 
   it('shows Decline for an ability token without a Trigger: annotation, with automation off', async () => {
-    const ability = makeCard({ id: 91, name: 'Llanowar Elves', abilityToken: true, abilitySourceId: 4, annotation: 'Ability: Llanowar Elves' });
+    const ability = makeCard({
+      id: 91,
+      name: 'Llanowar Elves',
+      abilityToken: true,
+      abilitySourceId: 4,
+      annotation: 'Ability: Llanowar Elves',
+    });
     const { game } = renderStack({
       localPlayerId: 1,
       automateCardEffects: false,
