@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { GameCommands } from '@cockatrice/sockatrice';
+import { cx } from '@app/utils';
 import { ManaPipCircle } from '../SeatCard/ManaIndicator';
 import type { ManaColorCode, ManaCostPip } from '../SeatCard/manaIndicators';
+import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { GAME_FOCUS_RING } from '../focusRing';
 
 type ManaAmounts = GameCommands.PayCostPlan['pool'];
@@ -62,6 +63,7 @@ export interface PayCostDialogProps {
 export default function PayCostDialog({ cardName, plan, error, onConfirm, onCancel }: PayCostDialogProps) {
   const { t } = useTranslation();
   const confirmRef = useRef<HTMLButtonElement | null>(null);
+  const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
   const [spend, setSpend] = useState<ManaAmounts>(plan?.spend ?? NO_MANA);
 
   useEffect(() => {
@@ -96,31 +98,37 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
     + 'hover:bg-bg-elevated hover:text-text-primary '
     + GAME_FOCUS_RING;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[400] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
-          onCancel();
-        }
-      }}
+  return (
+    <FloatingPromptItem
+      order={1}
+      fallbackClassName="pointer-events-none fixed left-1/2 top-16 z-[400] flex max-w-[92vw] -translate-x-1/2 flex-col items-center"
     >
       <div
         role="dialog"
-        aria-modal="true"
         aria-label={title}
-        className="w-full max-w-sm rounded-xl border border-border-subtle bg-bg-surface p-4 text-text-primary shadow-glow"
+        className={cx(
+          'pointer-events-auto w-full max-w-sm rounded-xl border border-accent/80',
+          'bg-bg-surface/95 p-3.5 text-text-primary shadow-glow backdrop-blur-sm',
+        )}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <h2 className="text-sm font-bold leading-snug text-text-primary">{title}</h2>
-        <p className="mt-0.5 text-xs text-text-muted">
-          {shown && (
-            <>
-              {t('PayCostDialog.cost')}: <span data-testid="pay-cost-cost">{shown.cost}</span>
-              {shown.commanderTax > 0 && ` (${t('PayCostDialog.commanderTax', { amount: shown.commanderTax })})`}
-            </>
+        <div
+          onPointerDown={onDragHandlePointerDown}
+          className={cx(
+            'select-none',
+            onDragHandlePointerDown && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
           )}
-        </p>
+        >
+          <h2 className="text-sm font-bold leading-snug text-text-primary">{title}</h2>
+          <p className="mt-0.5 text-xs text-text-muted">
+            {shown && (
+              <>
+                {t('PayCostDialog.cost')}: <span data-testid="pay-cost-cost">{shown.cost}</span>
+                {shown.commanderTax > 0 && ` (${t('PayCostDialog.commanderTax', { amount: shown.commanderTax })})`}
+              </>
+            )}
+          </p>
+        </div>
 
         <p role="status" className="mt-3 text-xs text-text-secondary">
           {formatStatus(t, statusKey, shown?.shortfall ?? 0)}
@@ -192,7 +200,6 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
           )}
         </div>
       </div>
-    </div>,
-    document.body,
+    </FloatingPromptItem>
   );
 }

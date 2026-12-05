@@ -1,8 +1,8 @@
-import { createPortal } from 'react-dom';
 import { Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '@app/utils';
 
+import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { PickerCardChip } from './PickerCardChip';
 import type { PlayerCardViewModel } from './playerBoard.types';
@@ -40,6 +40,7 @@ export default function InteractionSpellBanner({
   onDismiss,
 }: InteractionSpellBannerProps) {
   const { t } = useTranslation();
+  const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
 
   if (!prompt) {
     return null;
@@ -47,18 +48,20 @@ export default function InteractionSpellBanner({
 
   const otherOwnStack = ownStackCards.filter((c) => c.id !== prompt.stackCardId);
 
-  return createPortal(
-    <div
+  return (
+    <FloatingPromptItem
+      order={10}
       role="status"
-      aria-live="polite"
-      aria-label={t('InteractionBanner.label')}
-      className="pointer-events-none fixed left-1/2 top-16 z-[288] flex max-w-[92vw] -translate-x-1/2 flex-col items-center"
+      ariaLabel={t('InteractionBanner.label')}
+      fallbackClassName="pointer-events-none fixed left-1/2 top-16 z-[288] flex max-w-[92vw] -translate-x-1/2 flex-col items-center"
     >
       <div
         data-testid="interaction-spell-banner"
+        onPointerDown={onDragHandlePointerDown}
         className={cx(
           'pointer-events-auto flex max-w-[600px] items-start gap-2.5 rounded-ui-md border border-accent/80',
           'bg-bg-surface/95 px-3 py-2 shadow-glow backdrop-blur-sm',
+          onDragHandlePointerDown && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
         )}
       >
         <Shield className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
@@ -120,7 +123,6 @@ export default function InteractionSpellBanner({
           ×
         </button>
       </div>
-    </div>,
-    document.body,
+    </FloatingPromptItem>
   );
 }
