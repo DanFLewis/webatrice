@@ -19,7 +19,8 @@ const deck: HydratedDeck = {
 
 describe('commander assigned through the slot bar', () => {
   it('round-trips through .cod as a single main-deck commander', () => {
-    const next = assignCommander(deck, 'Atraxa, Praetors\' Voice', { name: 'Atraxa, Praetors\' Voice', quantity: 1, category: 'main', lookupSource: 'scryfall' });
+    const name = 'Atraxa, Praetors\' Voice';
+    const next = assignCommander(deck, name, { name, quantity: 1, category: 'main', lookupSource: 'scryfall' });
     const parsed = parseCod(serializeDeckForSave(next));
     const commander = parsed.cards.find((c) => c.isCommander);
     expect(commander).toMatchObject({ name: 'Atraxa, Praetors\' Voice', quantity: 1, category: 'main' });

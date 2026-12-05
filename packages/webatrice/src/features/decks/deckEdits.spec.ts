@@ -231,7 +231,8 @@ describe('assignCommander', () => {
 
   it('unmarks the intended row even when rows shifted after the swap target was picked', () => {
     const key = rowIdentity(base.cards[0]);
-    const shifted = { ...base, cards: [{ name: 'Island', quantity: 1, category: 'main' as const, lookupSource: 'scryfall' as const }, ...base.cards] };
+    const island = { name: 'Island', quantity: 1, category: 'main' as const, lookupSource: 'scryfall' as const };
+    const shifted = { ...base, cards: [island, ...base.cards] };
     const next = assignCommander(shifted, 'Edgar Markov', fallback, key);
     expect(next.cards.map((c) => [c.name, c.isCommander === true])).toEqual([['Island', false], ['Atraxa', false], ['Edgar Markov', true]]);
   });

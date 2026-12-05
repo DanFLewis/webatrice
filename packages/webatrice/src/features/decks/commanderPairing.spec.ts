@@ -32,7 +32,7 @@ describe('commanderPairStatus', () => {
   it('accepts Friends forever pairs and Doctor\'s companion with a Doctor', () => {
     const f = { name: 'A', text: 'Friends forever' };
     expect(commanderPairStatus(f, { name: 'B', text: 'Friends forever' })).toBe('legal');
-    const companion = { name: 'Rose', text: "Doctor's companion" };
+    const companion = { name: 'Rose', text: 'Doctor\'s companion' };
     const doctor = { name: 'Ten', text: 'x', typeLine: 'Legendary Creature - Time Lord Doctor' };
     expect(commanderPairStatus(companion, doctor)).toBe('legal');
   });
