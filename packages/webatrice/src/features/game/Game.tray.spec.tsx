@@ -71,6 +71,62 @@ describe('Game board arrangement', () => {
     expect(within(tray).getByRole('button', { name: 'Sideboard, 0 cards' })).toBeInTheDocument();
   });
 
+  it('opens the graveyard and exile views on left-click in the tray (both empty and populated)', () => {
+    renderBoard({
+      ...SPEC,
+      seats: [
+        {
+          ...SPEC.seats[0],
+          grave: [makeCard({ id: 70, name: 'Duress' })],
+          exile: [],
+        },
+        SPEC.seats[1],
+      ],
+    });
+    const tray = screen.getByTestId('board-tray');
+    const graveyard = within(tray).getByRole('button', { name: /^Graveyard, 1 card/ });
+    const exile = within(tray).getByRole('button', { name: /^Exile, 0 cards/ });
+
+    // Full pointer click sequence on a draggable (non-empty) graveyard opens the view once.
+    fireEvent.pointerDown(graveyard, { button: 0, clientX: 20, clientY: 20, isPrimary: true });
+    fireEvent.pointerUp(window, { button: 0, clientX: 20, clientY: 20 });
+    fireEvent.click(graveyard);
+    expect(screen.getByRole('heading', { name: /^Graveyard — Alice/ })).toBeInTheDocument();
+
+    // Left-clicking an empty exile opens its view too.
+    fireEvent.click(exile);
+    expect(screen.getByRole('heading', { name: /^Exile — Alice/ })).toBeInTheDocument();
+  });
+
+  it('drags the top card out of the tray graveyard without opening the graveyard view', () => {
+    let boxes: ReturnType<typeof layoutBoxes> | undefined;
+    try {
+      const { game } = renderBoard({
+        ...SPEC,
+        seats: [
+          {
+            ...SPEC.seats[0],
+            grave: [makeCard({ id: 70, name: 'Duress' })],
+          },
+          SPEC.seats[1],
+        ],
+      });
+      const tray = screen.getByTestId('board-tray');
+      const graveyard = within(tray).getByRole('button', { name: /^Graveyard, 1 card/ });
+      const hand = within(tray).getByTestId('hand-zone-1');
+      boxes = layoutBoxes([
+        [(el) => el === graveyard, { left: 0, top: 500, width: 110, height: 40 }],
+        [(el) => el === hand, { left: 150, top: 500, width: 600, height: 120 }],
+      ]);
+
+      pointerDrag(graveyard, { x: 20, y: 510 }, { x: 250, y: 540 });
+      expect(game.moveCard).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('heading', { name: /^Graveyard — Alice/ })).not.toBeInTheDocument();
+    } finally {
+      boxes?.mockRestore();
+    }
+  });
+
   it('puts the active player, the phases, a shared stack and Pass turn in the turn bar', () => {
     renderBoard();
     const bar = screen.getByTestId('turn-bar');
