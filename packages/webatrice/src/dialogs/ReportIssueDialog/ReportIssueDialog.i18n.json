@@ -1,0 +1,27 @@
+{
+  "ReportIssueDialog": {
+    "title": "Report an issue",
+    "description": "Pre-fill a GitHub issue with your current app context, or copy the report to share anywhere.",
+    "kindLabel": "Issue type",
+    "kind": {
+      "bug": "Bug report",
+      "feature": "Feature request",
+      "cardEffects": "Card automation"
+    },
+    "titleLabel": "Summary",
+    "titlePlaceholder": "Short description of the issue or idea",
+    "detailsLabel": "Details",
+    "detailsPlaceholder": "What happened, and what did you expect?",
+    "detailsPlaceholderFeature": "Describe what you'd like to see and how it would help.",
+    "includeEnvironment": "Include app version, screen, and game flags",
+    "includeGameLog": "Include last {count} game events (chat messages excluded)",
+    "includeDebugLog": "Include recent client debug log ({count} entries)",
+    "preview": "Preview issue markdown",
+    "truncatedHint": "Long logs will be trimmed in the GitHub link — use Copy report to paste the full log.",
+    "copy": "Copy report",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Couldn't access clipboard",
+    "openGitHub": "Open on GitHub",
+    "cancel": "Cancel"
+  }
+}
