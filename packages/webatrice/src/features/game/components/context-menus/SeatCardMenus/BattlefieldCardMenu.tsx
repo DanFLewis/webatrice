@@ -178,6 +178,30 @@ export default function BattlefieldCardMenu() {
     }
   }
 
+  if (isSelf && card && !Number.isNaN(cardIdNum) && combat.canBlock && combat.blockableAttacks.length > 0) {
+    const blocked = combat.blockOf(cardIdNum);
+    abilityItems.push({
+      label: t('CombatBar.block'),
+      submenu: combat.blockableAttacks.map(({ attack, attackerName }) => ({
+        label: attackerName || t('CombatBar.hiddenAttacker', { id: attack.attackerCardId }),
+        checked: blocked?.attackerPlayerId === attack.attackerPlayerId && blocked.attackerCardId === attack.attackerCardId,
+        onClick: () => {
+          combat.block(cardIdNum, attack.attackerPlayerId, attack.attackerCardId);
+          closeSeatCardMenu();
+        },
+      })),
+    });
+    if (blocked) {
+      abilityItems.push({
+        label: t('CombatBar.removeFromCombat'),
+        onClick: () => {
+          combat.removeBlock(cardIdNum);
+          closeSeatCardMenu();
+        },
+      });
+    }
+  }
+
   const items = isSelf
     ? buildCardContextMenu({
       t,

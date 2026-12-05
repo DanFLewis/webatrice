@@ -76,4 +76,28 @@ describe('combat reducers', () => {
     const next = gamesReducer(state, Actions.gameInfoUpdated({ gameId: 1, ...update!, timeReceived: 1 }));
     expect(read(next)?.attack).toHaveLength(1);
   });
+
+  describe('refusals', () => {
+    const refusal = (playerId: number) =>
+      Actions.combatRefused({ gameId: 1, playerId, cardName: 'Grizzly Bears', reason: 'Grizzly Bears is tapped' });
+    const readRefusal = (state: ReturnType<typeof stateWith>) => Selectors.getCombatRefusal({ games: state }, 1);
+
+    it('keeps the refusal sent to the local player', () => {
+      const next = gamesReducer(stateWith(), refusal(1));
+      expect(readRefusal(next)).toEqual({ cardName: 'Grizzly Bears', reason: 'Grizzly Bears is tapped' });
+    });
+
+    it('ignores a refusal sent to another player', () => {
+      expect(readRefusal(gamesReducer(stateWith(), refusal(2)))).toBeUndefined();
+    });
+
+    it('the next combat change or a dismissal clears it', () => {
+      let state = gamesReducer(stateWith(), refusal(1));
+      state = gamesReducer(state, Actions.combatChanged({ gameId: 1, combat: combat() }));
+      expect(readRefusal(state)).toBeUndefined();
+      state = gamesReducer(state, refusal(1));
+      state = gamesReducer(state, Actions.combatRefusalDismissed({ gameId: 1 }));
+      expect(readRefusal(state)).toBeUndefined();
+    });
+  });
 });

@@ -17,5 +17,25 @@ export const combatReducers = {
     } else {
       game.combat = combat;
     }
+    // A change went through, so an earlier refusal no longer describes the declaration.
+    delete game.combatRefusal;
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; combat: ServerInfo_Combat | undefined }>>,
+
+  // COMBAT_REFUSED goes to every player; only the sender's own refusal is kept, so its client can
+  // show the reason next to the combat controls and offer "Declare anyway".
+  combatRefused: ((state, action) => {
+    const { gameId, playerId, cardName, reason } = action.payload;
+    const game = state.games[gameId];
+    if (!game || game.localPlayerId == null || playerId !== game.localPlayerId) {
+      return;
+    }
+    game.combatRefusal = { cardName, reason };
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; playerId: number; cardName: string; reason: string }>>,
+
+  combatRefusalDismissed: ((state, action) => {
+    const game = state.games[action.payload.gameId];
+    if (game) {
+      delete game.combatRefusal;
+    }
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number }>>,
 };

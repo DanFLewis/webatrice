@@ -342,6 +342,16 @@ describe('GameResponseImpl', () => {
     }));
   });
 
+  it('gameLogNotice also dispatches combatRefused for a COMBAT_REFUSED notice', () => {
+    const { impl, dispatch } = setup();
+    impl.gameLogNotice(7, 3, Event_GameLogNotice_NoticeType.COMBAT_REFUSED, {
+      cardId: -1, cardName: 'Wall', zoneName: '', value: 0, reason: 'Wall is tapped',
+    });
+    expect(dispatch).toHaveBeenCalledWith(GameActions.combatRefused({
+      gameId: 7, playerId: 3, cardName: 'Wall', reason: 'Wall is tapped',
+    }));
+  });
+
   it('replayGameLoaded dispatches the replayGameLoaded action', () => {
     const { impl, dispatch } = setup();
     const gameInfo = create(ServerInfo_GameSchema, { gameId: 7, description: 'recorded' });
