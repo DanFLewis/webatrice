@@ -197,6 +197,29 @@ describe('SharedStackPanel', () => {
     });
   });
 
+  it('shows Decline for an ability token without a Trigger: annotation, with automation off', async () => {
+    const ability = makeCard({
+      id: 91,
+      name: 'Llanowar Elves',
+      abilityToken: true,
+      abilitySourceId: 4,
+      annotation: 'Ability: Llanowar Elves',
+    });
+    const { game } = renderStack({
+      localPlayerId: 1,
+      automateCardEffects: false,
+      seats: [{ playerId: 1, name: 'Alex', stack: [ability] }],
+    });
+    await act(async () => {});
+
+    fireEvent.click(screen.getByTestId('stack-decline'));
+    expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
+      startZone: ZoneName.STACK,
+      cardsToMove: { card: [{ cardId: 91 }] },
+      targetZone: ZoneName.GRAVE,
+    });
+  });
+
   it('shows a waiting state when an opponent\'s spell is on top, and lets you select your own lower spell to resolve', async () => {
     vi.mocked(lookupCard).mockImplementation(async (name: string) => found(name, 'Instant'));
     const { game } = renderStack(

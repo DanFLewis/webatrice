@@ -87,6 +87,9 @@
     "cardResolved": {
       "message": "{actor} resolved {card}"
     },
+    "abilityActivated": {
+      "message": "{actor} activates an ability of {card}."
+    },
     "triggerOffered": {
       "message": "{actor}'s {card} triggers. Resolve it to run, or move it off the stack to decline."
     },
@@ -129,6 +132,9 @@
     },
     "enteredTapped": {
       "message": "{card} entered tapped."
+    },
+    "enteredAttacking": {
+      "message": "{card} enters attacking {defender}."
     },
     "manaAdded": {
       "message": "{actor} tapped {card} for mana: {reason}"

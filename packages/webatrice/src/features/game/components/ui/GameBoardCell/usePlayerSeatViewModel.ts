@@ -153,6 +153,10 @@ export function zoneToSeatCards(
       annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
       ...(card?.activeFace && !card.faceDown ? { activeFace: card.activeFace } : {}),
       ...(originalOwnerName ? { originalOwnerName } : {}),
+      ...(card?.destroyOnZoneChange ? { destroyOnZoneChange: true } : {}),
+      ...(card?.abilityToken
+        ? { abilityToken: true, ...(card.abilitySourceId != null ? { abilitySourceId: card.abilitySourceId } : {}) }
+        : {}),
     };
   });
 }

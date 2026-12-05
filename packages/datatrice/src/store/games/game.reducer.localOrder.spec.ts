@@ -121,3 +121,73 @@ describe('zoneOrderReplacedLocally', () => {
     expect(gamesReducer(state, reorder([3, 1, 2]))).toBe(state);
   });
 });
+
+describe('open library view stays aligned with the library (#148)', () => {
+  function viewStore(reversed = false, deckCount = 10) {
+    const middleware = createListenerMiddleware();
+    registerZonesListeners(middleware);
+    const deck = makeZoneEntry({ name: 'deck', cardCount: deckCount });
+    const names = ['A', 'B', 'C'];
+    deck.revealedCards = names.map((name, i) => makeCard({ id: (reversed ? deckCount - 3 : 0) + i, name }));
+    deck.revealedIsReversed = reversed;
+    return configureStore({
+      reducer: { games: gamesReducer },
+      preloadedState: {
+        games: makeState({
+          games: {
+            1: makeGameEntry({
+              players: {
+                1: makePlayerEntry({ zones: { deck, hand: makeZoneEntry({ name: 'hand', cardCount: 0 }) } }),
+              },
+            }),
+          },
+        }),
+      },
+      middleware: (getDefault) => getDefault({ serializableCheck: false, immutableCheck: false })
+        .prepend(middleware.middleware),
+    });
+  }
+  const view = (store: ReturnType<typeof viewStore>) =>
+    store.getState().games.games[1].players[1].zones.deck.revealedCards?.map((c) => [c.id, c.name]);
+
+  it('a draw drops the drawn top card from a top view and reindexes the rest', () => {
+    const store = viewStore();
+    store.dispatch(Actions.cardsDrawn({ gameId: 1, playerId: 1, data: { number: 1, cards: [makeCard({ id: 9 })] } }));
+    expect(view(store)).toEqual([[0, 'B'], [1, 'C']]);
+  });
+
+  it('a draw keeps a bottom view but moves its positions up', () => {
+    const store = viewStore(true);
+    store.dispatch(Actions.cardsDrawn({ gameId: 1, playerId: 1, data: { number: 2, cards: [makeCard({ id: 9 }), makeCard({ id: 8 })] } }));
+    expect(view(store)).toEqual([[5, 'A'], [6, 'B'], [7, 'C']]);
+  });
+
+  it('a hidden server move out of the library drops that card from the view', () => {
+    const store = viewStore();
+    store.dispatch(Actions.cardMoved({
+      gameId: 1,
+      playerId: 1,
+      data: {
+        cardId: -1, cardName: '', startPlayerId: 1, startZone: 'deck',
+        position: 0, targetPlayerId: 1, targetZone: 'hand',
+        x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
+      },
+    }));
+    expect(view(store)).toEqual([[0, 'B'], [1, 'C']]);
+    expect(store.getState().games.games[1].players[1].zones.deck.cardCount).toBe(9);
+  });
+
+  it('a hidden move from the middle of a bottom view removes that card only', () => {
+    const store = viewStore(true);
+    store.dispatch(Actions.cardMoved({
+      gameId: 1,
+      playerId: 1,
+      data: {
+        cardId: -1, cardName: '', startPlayerId: 1, startZone: 'deck',
+        position: 8, targetPlayerId: 1, targetZone: 'hand',
+        x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
+      },
+    }));
+    expect(view(store)).toEqual([[7, 'A'], [8, 'C']]);
+  });
+});

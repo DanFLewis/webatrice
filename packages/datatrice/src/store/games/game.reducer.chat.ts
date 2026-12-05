@@ -28,6 +28,7 @@ import {
   formatCardPartiallyResolved,
   formatMonarchDraw,
   formatResolveRefused,
+  formatAbilityActivated,
   formatTriggerOffered,
   formatResolveUndone,
   formatLethalDamage,
@@ -39,6 +40,7 @@ import {
   formatControlChanged,
   formatSpellCountered,
   formatEnteredTapped,
+  formatEnteredAttacking,
   formatManaAdded,
   formatCycled,
   formatManaRefused,
@@ -170,6 +172,9 @@ export const chatReducers = {
       case TRIGGER_OFFERED_NOTICE_TYPE:
         pushEventMessage(game, playerId, formatTriggerOffered(game, playerId, details?.cardName ?? ''), time);
         break;
+      case Event_GameLogNotice_NoticeType.ABILITY_ACTIVATED:
+        pushEventMessage(game, playerId, formatAbilityActivated(game, playerId, details?.cardName ?? ''), time);
+        break;
       case Event_GameLogNotice_NoticeType.RESOLVE_UNDONE:
         delete game.lastResolve;
         pushEventMessage(game, playerId, formatResolveUndone(game, playerId, details?.cardName ?? ''), time);
@@ -213,6 +218,16 @@ export const chatReducers = {
         pushEventMessage(
           game, playerId, formatSpellCountered(game, playerId, details?.cardName ?? '', details?.zoneName ?? ''), time);
         break;
+      case Event_GameLogNotice_NoticeType.ENTERED_ATTACKING: {
+        pushEventMessage(
+          game, playerId, formatEnteredAttacking(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        // The server also sets the attacking attribute; marking here too keeps the board right whatever the order.
+        const token = details && details.cardId >= 0 ? game.players[playerId]?.zones['table']?.byId[details.cardId] : undefined;
+        if (token) {
+          token.attacking = true;
+        }
+        break;
+      }
       case Event_GameLogNotice_NoticeType.ENTERED_TAPPED:
         pushEventMessage(game, playerId, formatEnteredTapped(game, playerId, details?.cardName ?? ''), time);
         break;

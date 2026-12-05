@@ -19,6 +19,13 @@
     "orderReset": "Start over",
     "divideProgress": "Divided {sum} of {total}",
     "divideInvalid": "Give each at least {min} and divide exactly {total}.",
+    "amountsRange": "Choose {min}–{max} total ({total} selected)",
+    "amountsAvailable": "(up to {max})",
+    "decreaseAmount": "Decrease {label}",
+    "increaseAmount": "Increase {label}",
+    "amountsMax": "Max",
+    "amountsClear": "Clear",
+    "amountsAll": "All",
     "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   }
 }

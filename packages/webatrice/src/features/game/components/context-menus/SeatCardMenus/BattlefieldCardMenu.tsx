@@ -28,8 +28,6 @@ import { buildRelatedActionItems } from '../CardContextMenu/relatedCardActions';
 function counterAbilityLabel(t: TFunction, id: CounterAbilityId): string {
   switch (id) {
     case 'power_conduit': return t('CounterBanner.abilityPowerConduit');
-    case 'goldberry_pull': return t('CounterBanner.abilityGoldberryPull');
-    case 'goldberry_push': return t('CounterBanner.abilityGoldberryPush');
     case 'hex_parasite': return t('CounterBanner.abilityHexParasite');
     case 'thrull_parasite_remove': return t('CounterBanner.abilityThrullRemove');
     case 'thrull_parasite_extort': return t('CounterBanner.abilityThrullExtort');

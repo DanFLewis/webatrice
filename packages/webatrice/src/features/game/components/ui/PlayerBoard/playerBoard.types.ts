@@ -21,6 +21,12 @@ export interface PlayerCardViewModel {
   activeFace?: string;
   /** Original owner's display name when the card is controlled by another player. */
   originalOwnerName?: string;
+  /** Server `ability_token`: a stack object standing for an ability (not a card or a copy of one). */
+  abilityToken?: boolean;
+  /** Server `destroy_on_zone_change`: a token the server destroys when it leaves the stack. */
+  destroyOnZoneChange?: boolean;
+  /** Server `ability_source_id`: card id of the source permanent (undefined when gone or unknown). */
+  abilitySourceId?: number;
 }
 
 export interface BattlefieldCardViewModel extends PlayerCardViewModel {
@@ -190,7 +196,7 @@ export interface PlayerZoneCommands {
   setAlwaysRevealTopCard(value: boolean): void;
   setAlwaysLookAtTopCard(value: boolean): void;
   /** Dump this player's full library privately so automated search/cascade pickers can read `zones.library.revealedCards`. */
-  dumpLibrary?: () => void;
+  dumpLibrary?: (opts?: { numberCards?: number; isReversed?: boolean }) => void;
   /** Clear the private library dump after a search/cascade finishes. */
   clearLibraryDump?: () => void;
 }
