@@ -38,7 +38,7 @@ describe('summarizeStack', () => {
     expect(summarizeStack([{ properties: { playerId: 3 }, zones: {} }])).toEqual([]);
   });
 
-  it('orders cards across seats by stackOrder when provided, appending untracked cards', () => {
+  it('orders cards across seats by stackOrder when provided, placing untracked pre-existing spells underneath', () => {
     const items = summarizeStack(
       [
         seat(1, 'Alice', [makeCard({ id: 10, name: 'Wrath of God' }), makeCard({ id: 11, name: 'Swan Song' })]),
@@ -55,6 +55,12 @@ describe('summarizeStack', () => {
       'Bob:Counterspell',
       'Alice:Swan Song',
     ]);
+
+    const afterResync = summarizeStack(
+      [seat(1, 'Alice', [makeCard({ id: 50, name: 'Beast Within' }), makeCard({ id: 60, name: 'Arcane Denial' })])],
+      [{ playerId: 1, cardId: 60 }],
+    );
+    expect(afterResync.map((i) => i.card.name)).toEqual(['Beast Within', 'Arcane Denial']);
   });
 
   it('surfaces explicit originalOwnerName from cardOwners even without annotation and strips duplicate Owner tag', () => {

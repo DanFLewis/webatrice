@@ -671,6 +671,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     selection,
     setSelection,
     resolveAttachPress,
+    arrowPicking: pendingTarget.pending?.kind === 'arrow',
     printedPT: (cardName) => cardMetaByName.get(cardName)?.pt,
     isLand: (cardName) => {
       const meta = cardMetaByName.get(cardName);
