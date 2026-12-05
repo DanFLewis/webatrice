@@ -6,7 +6,7 @@ import {
   ServerInfo_Zone_ZoneType,
 } from '@cockatrice/sockatrice/generated';
 
-import { renderSeatCell, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
+import { pointerDrag, renderSeatCell, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
 import type { GameDialogs } from '../../../hooks/dialogs/gameDialogs.types';
 
 vi.mock('../../../../../services/cards/catalog/lookup', async () =>
@@ -22,14 +22,16 @@ const SPEC: SeatGameSpec = {
 
 function renderWithCommandZone(
   seatId: number,
-  { commanderRules = true, cards = [{ id: 99, name: 'Atraxa' }], openZoneView }: {
+  { commanderRules = true, cards = [{ id: 99, name: 'Atraxa' }], openZoneView, canAct = true }: {
     commanderRules?: boolean;
     cards?: { id: number; name: string }[];
     openZoneView?: GameDialogs['openZoneView'];
+    canAct?: boolean;
   } = {},
 ) {
   return renderSeatCell(SPEC, seatId, {
     gameDialogs: openZoneView ? { openZoneView } : undefined,
+    cardVisualState: { canActFor: (id: number) => canAct && id === 1 },
     mutateState: (state) => {
       const game = state.games.games[1];
       game.info.commanderRules = commanderRules;
@@ -95,10 +97,25 @@ describe('CommandZonePile', () => {
     expect(openZoneView).toHaveBeenCalledWith({ playerId: 1, zoneName: 'command' });
   });
 
-  it('lets opponents click the command zone card to view the public zone', () => {
+  it('lets opponents view the public command zone but does not let them move it', () => {
     const openZoneView = vi.fn();
-    renderWithCommandZone(2, { openZoneView });
-    fireEvent.click(screen.getByRole('button', { name: 'Atraxa, commander tax 2' }));
+    const { game } = renderWithCommandZone(2, { openZoneView });
+    const tile = screen.getByRole('button', { name: 'Atraxa, commander tax 2' });
+    expect(tile).not.toHaveAttribute('aria-haspopup');
+    pointerDrag(tile, { x: 10, y: 10 }, { x: 11, y: 11 });
+    expect(game.moveCard).not.toHaveBeenCalled();
+    fireEvent.click(tile);
     expect(openZoneView).toHaveBeenCalledWith({ playerId: 2, zoneName: 'command' });
+  });
+
+  it('disables casting and dragging when canActFor denies the local seat (e.g. conceded or pre-start)', () => {
+    const openZoneView = vi.fn();
+    const { game } = renderWithCommandZone(1, { openZoneView, canAct: false });
+    const tile = screen.getByRole('button', { name: 'Atraxa, commander tax 2' });
+    expect(tile).not.toHaveAttribute('aria-haspopup');
+    pointerDrag(tile, { x: 10, y: 10 }, { x: 11, y: 11 });
+    expect(game.moveCard).not.toHaveBeenCalled();
+    fireEvent.click(tile);
+    expect(openZoneView).toHaveBeenCalledWith({ playerId: 1, zoneName: 'command' });
   });
 });
