@@ -1,0 +1,43 @@
+import { useMemo } from 'react';
+
+import type { Enriched } from '@cockatrice/datatrice';
+import { useWebClient } from '@cockatrice/datatrice/react';
+import { ZoneName } from '@cockatrice/sockatrice';
+import type { Command_SetDesignation_Designation } from '@cockatrice/sockatrice/generated';
+
+import { useGameId } from '../GameIdContext';
+
+// The command zone's wire name. Servatrice creates it only in Commander-rules games, so it
+// is not one of the protocol's built-in ZoneName values.
+export const COMMAND_ZONE = 'command';
+
+export interface CommanderCommands {
+  /** Gives the monarch or the initiative to the local player. */
+  claim: (designation: Command_SetDesignation_Designation) => void;
+  /** Moves a commander named in a return offer back to the command zone. */
+  returnCommander: (offer: Enriched.CommanderReturnOffer) => void;
+}
+
+export function useCommanderCommands(localPlayerId: number | undefined): CommanderCommands | undefined {
+  const gameId = useGameId();
+  const webClient = useWebClient();
+  return useMemo(() => {
+    if (gameId == null || localPlayerId == null) {
+      return undefined;
+    }
+    return {
+      claim: (designation) => webClient.request.game.setDesignation(gameId, { designation, playerId: localPlayerId }),
+      returnCommander: (offer) => webClient.request.game.moveCard(gameId, {
+        startPlayerId: localPlayerId,
+        startZone: offer.zoneName,
+        // The library is hidden, so the server addresses its cards by position.
+        cardsToMove: { card: [{ cardId: offer.zoneName === ZoneName.DECK ? offer.position : offer.cardId }] },
+        targetPlayerId: localPlayerId,
+        targetZone: COMMAND_ZONE,
+        x: 0,
+        y: 0,
+        isReversed: false,
+      }),
+    };
+  }, [gameId, localPlayerId, webClient]);
+}

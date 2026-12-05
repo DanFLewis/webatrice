@@ -787,6 +787,20 @@ describe('diffPlayerProperties / formatPropertyDiff', () => {
       .toContain('Alice has locked their sideboard.');
   });
 
+  it('detects gaining the monarch and the initiative', () => {
+    const previous = makePlayerProperties({ playerId: 1, monarch: false, initiative: false });
+    const next = makePlayerProperties({ playerId: 1, monarch: true, initiative: true });
+    const msgs = formatPropertyDiff(game, 1, diffPlayerProperties(previous, next)).map((m) => m.text);
+    expect(msgs).toContain('Alice becomes the monarch.');
+    expect(msgs).toContain('Alice takes the initiative.');
+  });
+
+  it('losing the monarch → no line (the new monarch gets one)', () => {
+    const previous = makePlayerProperties({ playerId: 1, monarch: true });
+    const next = makePlayerProperties({ playerId: 1, monarch: false });
+    expect(formatPropertyDiff(game, 1, diffPlayerProperties(previous, next))).toHaveLength(0);
+  });
+
   it('no diff → no messages', () => {
     const p = makePlayerProperties({ playerId: 1 });
     expect(formatPropertyDiff(game, 1, diffPlayerProperties(p, p))).toHaveLength(0);

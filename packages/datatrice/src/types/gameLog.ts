@@ -43,6 +43,13 @@ export interface LogParamsByKind {
   cardUndoneDraw: CardParams;
   undoDrawFailed: ActorParams;
   commanderDamageLethal: ActorParams;
+  lifeLethal: ActorParams;
+  poisonLethal: ActorParams;
+  handSizeExceeded: ActorParams & { count: number };
+  commanderZoneChange: CardParams & { zoneName: string };
+  monarchDraw: ActorParams;
+  becameMonarch: ActorParams;
+  tookInitiative: ActorParams;
   zoneShuffled: ActorParams;
   cardPeeked: CardParams & { cardId: number };
   cardsRevealed: ActorParams & {

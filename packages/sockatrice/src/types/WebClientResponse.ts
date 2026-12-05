@@ -177,6 +177,14 @@ export interface IRoomResponse<T extends RoomEventMap = WebSocketRoomResponseOve
   createGameFailed?(roomId: number, responseCode: number, failure?: CommandFailure, requestId?: RequestId): void;
 }
 
+/** The optional card and zone fields of Event_GameLogNotice. */
+export interface GameLogNoticeDetails {
+  cardId: number;
+  cardName: string;
+  zoneName: string;
+  value: number;
+}
+
 export interface IGameResponse {
   clearStore(): void;
   gameStateChanged(gameId: number, data: Event_GameStateChanged): void;
@@ -209,7 +217,12 @@ export interface IGameResponse {
   turnReversed(gameId: number, reversed: boolean, playerId?: number): void;
   zoneDumped(gameId: number, playerId: number, data: Event_DumpZone): void;
   zonePropertiesChanged(gameId: number, playerId: number, data: Event_ChangeZoneProperties): void;
-  gameLogNotice?(gameId: number, playerId: number, noticeType: Event_GameLogNotice_NoticeType): void;
+  gameLogNotice?(
+    gameId: number,
+    playerId: number,
+    noticeType: Event_GameLogNotice_NoticeType,
+    details?: GameLogNoticeDetails,
+  ): void;
   replayGameLoaded?(gameId: number, gameInfo: ServerInfo_Game): void;
   replayGameUnloaded?(gameId: number): void;
   replayGameTimeSynced?(gameId: number, secondsElapsed: number): void;
