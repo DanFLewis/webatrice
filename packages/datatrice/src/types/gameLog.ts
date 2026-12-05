@@ -3,7 +3,7 @@ export interface LogPlayer {
   name?: string;
 }
 
-export type LogTone = 'phase' | 'turn' | 'system' | 'action';
+export type LogTone = 'phase' | 'turn' | 'system' | 'action' | 'warning' | 'danger';
 export type LogSegmentKind = 'plain' | 'player' | 'card' | 'number';
 export interface LogSegment {
   text: string;
