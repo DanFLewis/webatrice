@@ -36,7 +36,7 @@ function PileRow({ pile, playerId, compactHeight }: { pile: SeatPile; playerId: 
         title={pile.label}
         className={cx(ROW_BASE_CLASS, compactHeight ? 'h-[32px]' : 'h-[40px]')}
         style={{
-          cursor: pile.onPointerDown ? 'grab' : undefined,
+          cursor: pile.onPointerDown ? 'grab' : pile.pileProps.onClick ? 'pointer' : undefined,
           touchAction: pile.onPointerDown ? 'none' : undefined,
         }}
       >
