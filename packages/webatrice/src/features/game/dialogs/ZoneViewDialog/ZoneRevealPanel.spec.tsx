@@ -86,4 +86,58 @@ describe('ZoneRevealPanel', () => {
       expect(dialog().style.top).toBe('0px');
     });
   });
+
+  describe('moves (#149)', () => {
+    const THREE = [...CARDS, { id: '2', name: 'Swamp', scryfallId: '' }];
+
+    it('offers no moves on a read-only view', () => {
+      renderPanel({ selectedIds: new Set(['0']) });
+      expect(screen.queryByRole('button', { name: 'To bottom' })).not.toBeInTheDocument();
+    });
+
+    it('disables the moves until a card is selected', () => {
+      renderPanel({ onMove: vi.fn(), selectedIds: new Set() });
+      expect(screen.getByRole('button', { name: 'To bottom' })).toBeDisabled();
+    });
+
+    it.each([
+      ['To bottom', 'bottom'],
+      ['To top', 'top'],
+      ['To graveyard', 'graveyard'],
+      ['To exile', 'exile'],
+      ['To hand', 'hand'],
+    ])('%s moves a single selected card at once', (label, move) => {
+      const onMove = vi.fn();
+      renderPanel({ onMove, selectedIds: new Set(['1']) });
+      fireEvent.click(screen.getByRole('button', { name: label }));
+      expect(onMove).toHaveBeenCalledWith(move, [CARDS[1]]);
+    });
+
+    it('moves several cards to the graveyard in view order without asking for an order', () => {
+      const onMove = vi.fn();
+      renderPanel({ onMove, cards: THREE, selectedIds: new Set(['2', '0']) });
+      fireEvent.click(screen.getByRole('button', { name: 'To graveyard' }));
+      expect(onMove).toHaveBeenCalledWith('graveyard', [THREE[0], THREE[2]]);
+    });
+
+    it('asks for the order of several cards going to the bottom, then sends that order', () => {
+      const onMove = vi.fn();
+      renderPanel({ onMove, cards: THREE, selectedIds: new Set(['0', '1', '2']) });
+      fireEvent.click(screen.getByRole('button', { name: 'To bottom' }));
+      expect(onMove).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Move Island later' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Move Swamp earlier' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Move' }));
+      expect(onMove).toHaveBeenCalledWith('bottom', [THREE[1], THREE[2], THREE[0]]);
+    });
+
+    it('cancelling the order moves nothing', () => {
+      const onMove = vi.fn();
+      renderPanel({ onMove, cards: THREE, selectedIds: new Set(['0', '1']) });
+      fireEvent.click(screen.getByRole('button', { name: 'To top' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(onMove).not.toHaveBeenCalled();
+      expect(screen.queryByRole('group', { name: 'Choose the order' })).not.toBeInTheDocument();
+    });
+  });
 });
