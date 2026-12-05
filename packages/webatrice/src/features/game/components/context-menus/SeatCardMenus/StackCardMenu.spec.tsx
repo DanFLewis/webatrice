@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { ZoneName, type GameCommands } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
@@ -92,11 +92,12 @@ describe('StackCardMenu', () => {
       expect(menuLabels(openMenus()[0])).not.toContain('Pay cost...');
     });
 
-    it('previews the cost, then sends the chosen payment on confirm', () => {
+    it('previews the cost, then sends the chosen payment on confirm', async () => {
       const { game } = renderMenu(1, 50, { ...SPEC, automateCardEffects: true });
       vi.mocked(game.payCost).mockImplementation((_gameId, _params, onResult) => onResult({ status: 'plan', plan: plan() }));
       chooseMenuPath('Pay cost...');
-      expect(game.payCost).toHaveBeenCalledWith(1, { cardId: 50, preview: true }, expect.any(Function));
+      // The server's alternative-cost list is asked first, so the preview follows asynchronously.
+      await waitFor(() => expect(game.payCost).toHaveBeenCalledWith(1, { cardId: 50, preview: true }, expect.any(Function)));
       expect(screen.getByRole('dialog')).toBeInTheDocument();
       expect(screen.getByTestId('pay-cost-cost')).toHaveTextContent('U U');
       vi.mocked(game.payCost).mockImplementation((_gameId, _params, onResult) =>
@@ -110,11 +111,11 @@ describe('StackCardMenu', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('shows a refusal and leaves the spell where it is', () => {
+    it('shows a refusal and leaves the spell where it is', async () => {
       const { game } = renderMenu(1, 50, { ...SPEC, automateCardEffects: true });
       vi.mocked(game.payCost).mockImplementation((_gameId, _params, onResult) => onResult({ status: 'refused' }));
       chooseMenuPath('Pay cost...');
-      expect(screen.getByRole('dialog')).toHaveTextContent('PayCostDialog.refused');
+      await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('PayCostDialog.refused'));
       expect(screen.queryByRole('button', { name: 'PayCostDialog.confirm' })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'PayCostDialog.cancel' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
