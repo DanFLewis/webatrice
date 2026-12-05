@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+  <deckname>Rules E2E</deckname>
+  <comments>Tiny deck for the rules-automation browser tests. Every card has a script under rules-e2e/fixtures/cardsfolder.</comments>
+  <zone name="main">
+    <card number="20" name="Forest"/>
+    <card number="10" name="Mountain"/>
+    <card number="5" name="Quick Study"/>
+    <card number="10" name="Lightning Bolt"/>
+    <card number="10" name="Grizzly Bears"/>
+    <card number="5" name="Elvish Visionary"/>
+  </zone>
+</cockatrice_deck>

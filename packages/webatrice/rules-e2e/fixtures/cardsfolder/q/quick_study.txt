@@ -1,0 +1,5 @@
+Name:Quick Study
+ManaCost:G
+Types:Sorcery
+A:SP$ Draw | Defined$ You | NumCards$ 2 | SpellDescription$ Draw two cards.
+Oracle:Draw two cards.
