@@ -48,7 +48,7 @@ function readPersistedPreviewMode(): PreviewMode {
   }
 }
 
-type NamedCard = { name: string; scryfallId?: string };
+type NamedCard = { name: string; scryfallId?: string; generated?: boolean };
 type DetailFetchState = 'idle' | 'loading' | 'loaded' | 'not-found';
 
 export interface PreviewText {
@@ -111,7 +111,7 @@ export function useCardPreviewPane() {
   }, [hoveredKey]);
 
   const activeCard: NamedCard | null = override ?? (hoveredCard
-    ? { name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }
+    ? { name: hoveredCard.name, scryfallId: hoveredCard.scryfallId, generated: hoveredCard.generated }
     : null);
   const previousInStack: NamedCard | null = overrideStack.length > 1
     ? overrideStack[overrideStack.length - 2]
@@ -133,7 +133,7 @@ export function useCardPreviewPane() {
   const [detail, setDetail] = useState<ScryfallDetail | null>(null);
   const [detailFetchState, setDetailFetchState] = useState<DetailFetchState>('idle');
   const [flipped, setFlipped] = useState(false);
-  const activeKey = activeCard ? detailTargetKey(activeCard) : null;
+  const activeKey = activeCard ? `${detailTargetKey(activeCard)}${activeCard.generated ? '|generated' : ''}` : null;
 
   useEffect(() => {
     setFlipped(false);
@@ -176,6 +176,12 @@ export function useCardPreviewPane() {
       setDetailFetchState('idle');
       return;
     }
+    if (activeCard.generated) {
+      // A generated token has no printing: a by-name lookup would show another token.
+      setDetail(null);
+      setDetailFetchState('not-found');
+      return;
+    }
     setDetail(null);
     setDetailFetchState('loading');
     const controller = new AbortController();
@@ -195,7 +201,7 @@ export function useCardPreviewPane() {
   }, [activeKey, hidden]);
 
   const faceArtUrl = faceImageUrl(displayedFace, 'png');
-  const imageUrl = activeCard
+  const imageUrl = activeCard && !activeCard.generated
     ? faceArtUrl
       ?? ((!override && !flipped && hoveredCard?.imageUri)
         ? hoveredCard.imageUri

@@ -74,6 +74,10 @@ interface Props {
    *  URL sourced from `card_faces[N].image_uris`). Falls back to
    *  the default composition when undefined. */
   imageUri?: string;
+  /** A token with no matching printing: draw it as a generated token
+   *  (name, P/T and annotation, no art) instead of looking its art up
+   *  by name, which can return a different token's printing. */
+  generated?: boolean;
   /** Mana production circle rendered in the bottom-left corner of lands on the battlefield. */
   landMana?: LandManaIndicator | null;
   /** Saga chapter tracker rendered in the bottom-left corner of Sagas on the battlefield. */
@@ -82,7 +86,7 @@ interface Props {
 
 function Card({
   name, scryfallId, pt, basePT, annotation, originalOwnerName, id, faceDown,
-  counters, eotBuffs, copyOf, summoningSick, abilityToken, abilitySource, damage, imageUri, landMana, saga,
+  counters, eotBuffs, copyOf, summoningSick, abilityToken, abilitySource, damage, imageUri, generated, landMana, saga,
 }: Props) {
   const sourcePlayerId = abilitySource?.playerId;
   const sourceCardId = abilitySource?.cardId;
@@ -113,9 +117,11 @@ function Card({
   const scryfallLookupName = cleanScryfallName(name) || name;
   const imageUrl = faceDown
     ? CARD_BACK_URL
-    : imageUri
-      ? imageUri
-      : getScryfallUrlByIdOrExactName({ scryfallId, name: scryfallLookupName }, ScryfallImageSize.Large);
+    : generated
+      ? undefined
+      : imageUri
+        ? imageUri
+        : getScryfallUrlByIdOrExactName({ scryfallId, name: scryfallLookupName }, ScryfallImageSize.Large);
 
   // Cockatrice paints a face-down card's label as `"# {id}"` (see
   // `AbstractCardItem::paintPicture`). We use the same "# " prefix so
@@ -171,7 +177,7 @@ function Card({
         if (faceDown) {
           return;
         }
-        setHoveredCard({ name, scryfallId, imageUri, pt, annotation }, anchorOf(e.currentTarget));
+        setHoveredCard({ name, scryfallId, imageUri, pt, annotation, generated }, anchorOf(e.currentTarget));
       }}
       onMouseLeave={() => {
         if (abilitySource) {
@@ -193,7 +199,7 @@ function Card({
           return;
         }
         e.preventDefault();
-        openBigPreview({ name, scryfallId, imageUri }, anchorOf(e.currentTarget));
+        openBigPreview({ name, scryfallId, imageUri, generated }, anchorOf(e.currentTarget));
         const handleUp = (ev: MouseEvent) => {
           if (ev.button !== 1) {
             return;

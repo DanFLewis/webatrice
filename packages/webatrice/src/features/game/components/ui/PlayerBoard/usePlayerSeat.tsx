@@ -165,6 +165,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     setCardMetaByName,
     tokenMetaByName,
     resolveFaceImageUri,
+    tokenArtFor,
     describeCard,
   } = useSeatCardMetadata({ isSelf, deckCards, battlefieldCards: zones.battlefield.cards, otherVisibleCards });
   const manaCastGate = useManaCastGate();
@@ -840,6 +841,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     playerId,
     relatedViewItemsFor,
     resolveFaceImageUri,
+    tokenArtFor,
     revealHandItems,
     revealTargets,
     seat,

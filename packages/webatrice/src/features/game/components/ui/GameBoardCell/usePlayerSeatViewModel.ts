@@ -212,6 +212,7 @@ export function projectBattlefieldCard(
     eotBuffs: card?.eotBuffs || undefined,
     copyOf: card?.copyOf || undefined,
     summoningSick: card?.summoningSick && !card.hasHaste ? true : undefined,
+    ...(card?.destroyOnZoneChange ? { destroyOnZoneChange: true } : {}),
   };
 }
 

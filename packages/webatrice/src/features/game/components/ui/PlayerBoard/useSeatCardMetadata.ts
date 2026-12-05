@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   cardOverride,
   lookupCard,
   lookupCards,
   lookupCardsByIds,
   preferredPrinting,
+  resolveTokenArt,
+  tokenIdentityKey,
   type LookupCardFace,
   type LookupResult,
   type RelatedCardRef,
+  type TokenIdentity,
 } from '@app/services';
 import { useCardDataPreferences } from '@app/hooks';
 
@@ -76,6 +79,21 @@ export function seatCardMetaFromLookup(r: LookupResult): SeatCardMeta {
     faces: r.faces,
     scryfallId: preferredPrinting(r)?.scryfallId,
   };
+}
+
+/** Art for a token the server made from a script: a matching printing's id, or none (draw a generated token). */
+export interface TokenArt {
+  scryfallId?: string;
+  /** The P/T the server created the token with: its printed (base) P/T. */
+  basePT?: string;
+}
+
+/**
+ * A battlefield token with no provider id (the server's Token effect
+ * sends none): its art must match its characteristics, not its name.
+ */
+export function isUnprintedToken(c: BattlefieldCardViewModel): boolean {
+  return !!c.destroyOnZoneChange && !c.scryfallId && !c.faceDown && !c.copyOf && !c.abilityToken && !!c.name;
 }
 
 const NO_OTHER_CARDS: readonly (readonly { name: string }[])[] = [];
@@ -345,6 +363,65 @@ export function useSeatCardMetadata({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [cardMetaByName]);
 
+  // Tokens the server made from a script carry no provider id. Their
+  // art comes from a Scryfall token printing whose name, P/T, colours
+  // and rules text match what the server sent (first seen per card,
+  // so later counters or notes don't swap the art); with no match the
+  // card is drawn as a generated token, never another token's art.
+  const tokenIdentities = useRef(new Map<string, TokenIdentity>());
+  const [tokenArtByKey, setTokenArtByKey] = useState<Map<string, string | null>>(() => new Map());
+  const identityOf = useCallback((c: BattlefieldCardViewModel): TokenIdentity | undefined => {
+    if (!isUnprintedToken(c)) {
+      return undefined;
+    }
+    const known = tokenIdentities.current.get(c.id);
+    if (known && known.name === c.name) {
+      return known;
+    }
+    const identity: TokenIdentity = { name: c.name, pt: c.pt ?? '', color: c.color ?? '', annotation: c.annotation ?? '' };
+    tokenIdentities.current.set(c.id, identity);
+    return identity;
+  }, []);
+  useEffect(() => {
+    const wanted = new Map<string, TokenIdentity>();
+    for (const c of battlefieldCards) {
+      const identity = identityOf(c);
+      const key = identity && tokenIdentityKey(identity);
+      if (identity && key && !tokenArtByKey.has(key)) {
+        wanted.set(key, identity);
+      }
+    }
+    if (wanted.size === 0) {
+      return;
+    }
+    let cancelled = false;
+    void Promise.all([...wanted].map(async ([key, identity]) => [key, await resolveTokenArt(identity)] as const))
+      .then((results) => {
+        if (cancelled) {
+          return;
+        }
+        setTokenArtByKey((prev) => {
+          const next = new Map(prev);
+          for (const [key, id] of results) {
+            next.set(key, id);
+          }
+          return next;
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // tokenArtByKey intentionally omitted: its own updates would re-enter the effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+  }, [battlefieldCards, identityOf]);
+  const tokenArtFor = useCallback((c: BattlefieldCardViewModel): TokenArt | undefined => {
+    const identity = identityOf(c);
+    if (!identity) {
+      return undefined;
+    }
+    return { scryfallId: tokenArtByKey.get(tokenIdentityKey(identity)) ?? undefined, basePT: identity.pt || undefined };
+  }, [identityOf, tokenArtByKey]);
+
   const describeCard = useCallback((cardName: string): FilterableCard => {
     const meta = cardMetaByName.get(cardName);
     return {
@@ -372,6 +449,7 @@ export function useSeatCardMetadata({
     setCardMetaByName,
     tokenMetaByName: currentTokenMetaByName,
     resolveFaceImageUri,
+    tokenArtFor,
     describeCard,
   };
 }

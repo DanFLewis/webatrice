@@ -31,10 +31,10 @@ export function BigCardPreview() {
   const { openBigPreview } = useCardPreviewActions();
   const [detail, setDetail] = useState<ScryfallDetail | null>(null);
 
-  const hoverKey = card ? detailTargetKey(card) : null;
+  const hoverKey = card ? `${detailTargetKey(card)}${card.generated ? '|generated' : ''}` : null;
 
   useEffect(() => {
-    if (!card) {
+    if (!card || card.generated) {
       setDetail(null);
       return;
     }
@@ -63,7 +63,7 @@ export function BigCardPreview() {
   // `card.imageUri` wins when set — mirrors PreviewCard.imageUri so
   // DFC back-face art shows correctly in the zoom modal. Falls back
   // to the matched face's Scryfall image_uris when available.
-  const imageUrl = card
+  const imageUrl = card && !card.generated
     ? card.imageUri
       ? card.imageUri
       : faceImageUrl(face, 'large')
