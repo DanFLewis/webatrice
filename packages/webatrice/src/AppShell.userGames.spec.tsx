@@ -17,8 +17,8 @@ vi.mock('react-i18next', async (importOriginal) => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en-US' } }),
 }));
 vi.mock('./features/shell', () => ({
-  AppAlerts: () => null, AppUpdateNotice: () => null, FeatureDetection: () => null, CommandFailureNotices: () => null, ServerNotices: () => null,
-  MissingFeaturesNotice: () => null,
+  AppAlerts: () => null, FeatureDetection: () => null, CommandFailureNotices: () => null, ServerNotices: () => null,
+  AppUpdateNotice: () => null, MissingFeaturesNotice: () => null,
 }));
 vi.mock('./features/player', () => ({ PrivateMessageNotifier: () => null }));
 vi.mock('./feature-widgets/shortcuts/useShortcutsHydration', () => ({ useShortcutsHydration: () => {} }));

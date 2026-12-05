@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +9,8 @@ import { InputField } from '@app/components';
 import { useCommandFailureMessage, useReduxEffect } from '@app/hooks';
 import { server } from '@cockatrice/datatrice';
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
+
+import { activationAttempt, useActivationAttempt } from '../../activationAttempt';
 
 import {
   buildAccountActivationFormSchema,
@@ -24,12 +25,12 @@ interface AccountActivationFormProps {
 }
 
 const AccountActivationForm = ({ onSubmit }: AccountActivationFormProps) => {
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { error: errorMessage } = useActivationAttempt();
   const { t } = useTranslation();
   const failureMessage = useCommandFailureMessage();
 
   useReduxEffect<{ failure: WebsocketTypes.CommandFailure } | undefined>(({ payload }) => {
-    setErrorMessage(failureMessage(payload?.failure, t('AccountActivationForm.error.failed')));
+    activationAttempt.failed(failureMessage(payload?.failure, t('AccountActivationForm.error.failed')));
   }, server.Types.ACCOUNT_ACTIVATION_FAILED, [failureMessage, t]);
 
   const { control, handleSubmit } = useForm<AccountActivationFormValues>({
@@ -38,7 +39,7 @@ const AccountActivationForm = ({ onSubmit }: AccountActivationFormProps) => {
   });
 
   const submit = handleSubmit((values) => {
-    setErrorMessage(null);
+    activationAttempt.submitted();
     onSubmit(values);
   });
 

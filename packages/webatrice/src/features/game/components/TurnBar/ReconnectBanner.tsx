@@ -12,7 +12,7 @@ import { useGameReadOnly } from '../ui/GameReadOnlyContext';
  * automatically reconnecting after a dropped socket, so the player knows their game
  * state is preserved and will resume automatically.
  */
-export default function ReconnectBanner() {
+export default function ReconnectBanner({ inline = false }: { inline?: boolean }) {
   const { t } = useTranslation();
   const readOnly = useGameReadOnly();
   const isReconnectingSession = useAppSelector(server.Selectors.getIsReconnectingSession);
@@ -22,23 +22,29 @@ export default function ReconnectBanner() {
     return null;
   }
 
-  return (
+  const pill = (
     <div
       role="status"
       aria-live="polite"
       data-testid="reconnect-banner"
-      className="pointer-events-none absolute inset-x-0 top-2.5 z-30 flex justify-center px-3"
+      className={cx(
+        'pointer-events-auto flex items-center gap-2 rounded-ui-md border border-status-warning/70',
+        'bg-bg-surface/95 px-3 py-1.5 text-[12px] font-medium text-text-primary shadow-lg backdrop-blur-sm',
+      )}
     >
-      <div
-        className={cx(
-          'pointer-events-auto flex items-center gap-2 rounded-ui-md border border-status-warning/70',
-          'bg-bg-surface/95 px-3 py-1.5 text-[12px] font-medium text-text-primary shadow-lg backdrop-blur-sm',
-        )}
-      >
-        <WifiOff className="h-3.5 w-3.5 shrink-0 text-status-warning" aria-hidden="true" />
-        <span>{t('ReconnectBanner.reconnecting')}</span>
-        {description && <span className="text-text-muted">({description})</span>}
-      </div>
+      <WifiOff className="h-3.5 w-3.5 shrink-0 text-status-warning" aria-hidden="true" />
+      <span>{t('ReconnectBanner.reconnecting')}</span>
+      {description && <span className="text-text-muted">({description})</span>}
+    </div>
+  );
+
+  if (inline) {
+    return pill;
+  }
+
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-2.5 z-30 flex justify-center px-3">
+      {pill}
     </div>
   );
 }

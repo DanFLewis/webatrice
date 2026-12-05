@@ -485,6 +485,31 @@
     "copied": "Copied",
     "copyFailed": "The browser blocked the clipboard. Select the text and copy it instead."
   },
+  "ReportIssueDialog": {
+    "title": "Report an issue",
+    "description": "Pre-fill a GitHub issue with your current app context, or copy the report to share anywhere.",
+    "kindLabel": "Issue type",
+    "kind": {
+      "bug": "Bug report",
+      "feature": "Feature request",
+      "cardEffects": "Card automation"
+    },
+    "titleLabel": "Summary",
+    "titlePlaceholder": "Short description of the issue or idea",
+    "detailsLabel": "Details",
+    "detailsPlaceholder": "What happened, and what did you expect?",
+    "detailsPlaceholderFeature": "Describe what you'd like to see and how it would help.",
+    "includeEnvironment": "Include app version, screen, and game flags",
+    "includeGameLog": "Include last {count} game events (chat messages excluded)",
+    "includeDebugLog": "Include recent client debug log ({count} entries)",
+    "preview": "Preview issue markdown",
+    "truncatedHint": "Long logs will be trimmed in the GitHub link — use Copy report to paste the full log.",
+    "copy": "Copy report",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Couldn't access clipboard",
+    "openGitHub": "Open on GitHub",
+    "cancel": "Cancel"
+  },
   "ReportUserDialog": {
     "title": "Report User",
     "info": "Reports are reviewed by moderators. False reports may result in account penalties.",
@@ -1581,6 +1606,7 @@
       "tab": "Replays"
     },
     "replayTab": "Replay",
+    "reportIssue": "Report an issue",
     "tab": {
       "lobby": "Lobby",
       "room": "Room {id}",
@@ -1635,6 +1661,7 @@
     "developer": "Developer",
     "importCards": "Import cards",
     "debugLog": "Debug log",
+    "reportIssue": "Report an issue",
     "onTheBoard": "On the board",
     "staff": "Staff tools",
     "roleOnServer": "{role} · {server}",
@@ -2307,6 +2334,29 @@
     },
     "noCards": "No cards yet."
   },
+  "CommanderSlots": {
+    "title": "Commander",
+    "choose": "Choose commander",
+    "addPartner": "Add partner or background",
+    "addSecond": "Add second commander",
+    "illegalPair": "These two commanders are not a legal pair (they need Partner, matching Partner with, Friends forever, Doctor's companion, or a Background). You can still play them.",
+    "swapNamed": "Swap {name}",
+    "unmarkNamed": "Unmark {name} as commander",
+    "detailsNamed": "Details for {name}",
+    "swap": "Swap",
+    "unmark": "Unmark",
+    "details": "Details",
+    "colorIdentity": "Color identity {colors}",
+    "picker": {
+      "title": "Choose a commander",
+      "search": "Search for a card",
+      "results": "Search results",
+      "fromDeck": "Legendary cards already in the deck",
+      "deckCandidates": "Deck candidates",
+      "cancel": "Cancel",
+      "keepCurrent": "Keep current commander"
+    }
+  },
   "DeckBanner": {
     "label": "Banner Card"
   },
@@ -2974,7 +3024,9 @@
     "rejoin": "Rejoin",
     "sideboardTitle": "Open sideboard",
     "sideboard": "Sideboard",
-    "gameInfo": "Game info"
+    "gameInfo": "Game info",
+    "reportIssue": "Report issue",
+    "reportIssueTitle": "Report an issue or suggest an improvement"
   },
   "GameInvite": {
     "copyLink": "Copy game link",
@@ -3045,6 +3097,38 @@
     "claimTitle": {
       "monarch": "You become the monarch (for example, after dealing combat damage to the monarch)",
       "initiative": "You take the initiative (for example, after dealing combat damage to its holder)"
+    }
+  },
+  "GameNoticeHost": {
+    "resolveRefused": "{card} wasn't resolved: {reason}",
+    "resolveRefusedGeneric": "Spell wasn't resolved: {reason}",
+    "undoResolveFailed": "Couldn't undo {card}: {reason}",
+    "undoResolveFailedGeneric": "Couldn't undo last resolve: {reason}",
+    "undoDrawFailed": "Couldn't undo your last draw.",
+    "monarchDraw": "{actor} drew a card for being the monarch.",
+    "resolveUndone": "{actor} undid the resolution of {card}."
+  },
+  "HandSizeBanner": {
+    "label": "Hand size reminder",
+    "discard": "End step: discard {discardCount, plural, one {1 card} other {# cards}} ({count}/7 in hand)",
+    "dismiss": "Dismiss hand size reminder"
+  },
+  "LethalAlertBanner": {
+    "label": "Lethal game state alerts",
+    "concede": "Concede",
+    "dismissSelf": "Keep playing",
+    "dismiss": "Dismiss alert",
+    "self": {
+      "life": "You dropped to 0 life.",
+      "poison": "You reached 10 poison counters.",
+      "commanderDamage": "You took 21 or more commander damage.",
+      "emptyLibrary": "You drew from an empty library."
+    },
+    "other": {
+      "life": "{name} dropped to 0 life.",
+      "poison": "{name} reached 10 poison counters.",
+      "commanderDamage": "{name} took 21 or more commander damage.",
+      "emptyLibrary": "{name} drew from an empty library."
     }
   },
   "ReconnectBanner": {
@@ -3212,6 +3296,13 @@
     "commander": "Commander: {name}",
     "disconnected": "Disconnected",
     "disconnectedHint": "Player disconnected — their seat and game state are held until they reconnect.",
+    "lethal": "Lethal",
+    "lethalHint": {
+      "life": "Player dropped to 0 life.",
+      "poison": "Player reached 10 or more poison counters.",
+      "commanderDamage": "Player took 21 or more commander damage from a single commander.",
+      "emptyLibrary": "Player attempted to draw from an empty library."
+    },
     "mana": {
       "W": "White",
       "U": "Blue",
@@ -3341,10 +3432,38 @@
     "readAheadTitle": "Read ahead: {card}",
     "readAheadPrompt": "Choose starting chapter",
     "chapterHeading": "{card} — Chapter {roman}",
+    "smaugDeathHeading": "Smaug died",
+    "smaugDeathBody": "Create fourteen Treasure tokens.",
+    "resolve": "Resolve",
+    "createTreasures": "Create 14 Treasures",
+    "resolved": "Resolved",
     "sacrifice": "Sacrifice",
     "transform": "Transform → {name}",
     "triggers": "Triggers: {names}",
-    "dismiss": "Dismiss {card}"
+    "dismiss": "Dismiss {card}",
+    "skip": "Skip",
+    "apply": "Apply ({count})",
+    "shuffleSelected": "Shuffle {count} into library",
+    "promptDiscardToDraw": "Discard a card to draw a card (optional):",
+    "promptDiscard": "Discard {count} card(s) from your hand:",
+    "promptGraveyardToHand": "Return a matching card from graveyard to hand:",
+    "promptGraveyardToBattlefield": "Return a matching card from graveyard to battlefield:",
+    "promptGraveyardExile": "Exile an instant or sorcery from your graveyard:",
+    "promptGraveyardShuffle": "Select cards from graveyard to shuffle into library:",
+    "promptBattlefieldCounters": "Put +{amount}/+{amount} counters on a creature you control:",
+    "promptBattlefieldAnnotate": "Choose up to {max} creature(s) for {note}:",
+    "promptBattlefieldCopy": "Choose a permanent to copy:",
+    "promptBattlefieldExile": "Exile up to one non-Saga, nonland permanent you control:",
+    "promptRingBearer": "Choose your Ring-bearer (optional):",
+    "promptYojimboCount": "Opponents controlling a creature with power 4+ (Treasure count):",
+    "promptCopyLore": "Choose starting lore counters for copied {card}:",
+    "promptCardName": "Choose a card name:",
+    "cardNamePlaceholder": "Card name…",
+    "saveName": "Save",
+    "medomaiDrawNamed": "Cast {name} → Draw {count}",
+    "medomaiDrawGeneric": "Cast chosen card → Draw {count}",
+    "akroanDestroyLethal": "Destroy {count} lethal tapped creature(s)",
+    "noMatches": "No matching cards available."
   },
   "SeatCard": {
     "faceDown": "Face-down card {id}",
@@ -3779,6 +3898,9 @@
   "RegisterForm": {
     "label": {
       "register": "Register"
+    },
+    "validation": {
+      "invalidEmail": "Enter a valid email address"
     },
     "toast": {
       "registerSuccess": "Registration Successful!"

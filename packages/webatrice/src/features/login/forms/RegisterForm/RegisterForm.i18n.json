@@ -3,6 +3,9 @@
     "label": {
       "register": "Register"
     },
+    "validation": {
+      "invalidEmail": "Enter a valid email address"
+    },
     "toast": {
       "registerSuccess": "Registration Successful!"
     }

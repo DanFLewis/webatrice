@@ -24,6 +24,7 @@ vi.mock('react-i18next', async (orig) => {
 });
 
 import { useKnownHosts } from '../../feature-widgets/known-hosts/useKnownHosts';
+import { activationAttempt } from './activationAttempt';
 import { registrationAttempt } from './registrationAttempt';
 import { useLogin } from './useLogin';
 import { loginAttempt } from './loginAttempt';
@@ -64,6 +65,8 @@ const makeLoginValues = (overrides: any = {}) => ({
 describe('useLogin', () => {
   beforeEach(() => {
     loginAttempt.reset();
+    registrationAttempt.close();
+    activationAttempt.close();
   });
 
   describe('loginFailed', () => {
@@ -308,18 +311,47 @@ describe('useLogin', () => {
       expect(call.password).toBe('pw2');
     });
 
-    it('drops the retained password when the activation dialog is cancelled', () => {
+    it('drops the retained password and pending context when the activation dialog is cancelled', () => {
       const { result, webClient } = registerThenAwaitActivation();
 
       act(() => {
         result.current.closeActivateAccountDialog();
       });
+      expect(activationAttempt.get().password).toBeUndefined();
+      expect(activationAttempt.get().pending).toBeNull();
+
       act(() => {
         result.current.handleAccountActivationDialogSubmit({ token: 'tok' });
       });
 
-      const call = vi.mocked(webClient.request.authentication.activateAccount).mock.calls[0][0];
-      expect(call.password).toBeUndefined();
+      expect(webClient.request.authentication.activateAccount).not.toHaveBeenCalled();
+    });
+
+    it('preserves activation dialog state and password across a disconnect remount', () => {
+      const first = registerThenAwaitActivation();
+      expect(first.result.current.dialogState.activationDialog).toBe(true);
+
+      // Simulate SessionScope remounting useLogin after the registration disconnect.
+      const remounted = setup({
+        ...disconnectedState,
+        server: {
+          ...(disconnectedState.server as any),
+          status: { ...(disconnectedState.server as any).status, description: 'Connection Closed' },
+        },
+      });
+      expect(remounted.result.current.dialogState.activationDialog).toBe(true);
+      expect(remounted.result.current.description).toBeUndefined();
+      expect(remounted.result.current.showDescription()).toBe(false);
+
+      act(() => {
+        remounted.result.current.handleAccountActivationDialogSubmit({ token: 'tok' });
+      });
+
+      expect(remounted.webClient.request.authentication.activateAccount).toHaveBeenCalledWith({
+        ...pending,
+        token: 'tok',
+        password: 'secret',
+      });
     });
   });
 

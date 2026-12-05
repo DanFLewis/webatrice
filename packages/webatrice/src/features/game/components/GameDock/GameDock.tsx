@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, Flag, Info, Layers, LogOut, MessageSquare, PanelRightClose, PanelRightOpen, Users, type LucideIcon } from 'lucide-react';
+import { Bug, Eye, Flag, Info, Layers, LogOut, MessageSquare, PanelRightClose, PanelRightOpen, Users, type LucideIcon } from 'lucide-react';
 
 import { games } from '@cockatrice/datatrice';
 import { Button, IconButton } from '@app/components';
+import { useReportIssue } from '@app/dialogs';
 import { useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
 
@@ -48,6 +49,7 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
   const { isSpectator } = useLocalIdentity();
   const readOnly = useGameReadOnly();
   const { onRequestConcede, onRequestUnconcede, onRequestGameInfo, onRequestViewSideboard, onRequestLeave } = useGameDialogActions();
+  const { openReportIssue } = useReportIssue();
   const { canConcede, canUnconcede } = useGameAffordances(gameId ?? undefined);
   const players = useAppSelector((state) => (gameId != null ? games.Selectors.getPlayers(state, gameId) : undefined));
   const entries = players ? Object.values(players) : [];
@@ -167,6 +169,14 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
           )}
         </IconButton>
       ))}
+      <IconButton
+        size="sm"
+        className="board-motion"
+        label={t('GameDock.reportIssueTitle')}
+        onClick={() => openReportIssue({ gameId })}
+      >
+        <Bug size={15} />
+      </IconButton>
       {spectatingTag}
     </div>
   );
@@ -281,6 +291,16 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
             {t('GameDock.gameInfo')}
           </Button>
         )}
+        <Button
+          size="sm"
+          className="board-motion"
+          icon={<Bug size={13} />}
+          data-testid="gamedock-report-issue"
+          onClick={() => openReportIssue({ gameId })}
+          title={t('GameDock.reportIssueTitle')}
+        >
+          {t('GameDock.reportIssue')}
+        </Button>
         <Button
           size="sm"
           className="board-motion"

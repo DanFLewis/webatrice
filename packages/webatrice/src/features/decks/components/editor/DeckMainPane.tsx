@@ -12,6 +12,7 @@ import { useElementWidth } from '../../hooks/useElementWidth';
 import type { DeckCard, HydratedDeck } from '../../types';
 import { DeckCardGroup } from './DeckCardGroup';
 import { EmptyCardsHint } from './DeckEditorShells';
+import { CommanderSlots } from './CommanderSlots';
 import { PlainCardList } from './PlainCardList';
 
 export interface DeckMainPaneProps {
@@ -24,6 +25,8 @@ export interface DeckMainPaneProps {
   onDelete: (index: number) => void;
   onSetCategory: (index: number, category: DeckCategory) => void;
   onSetCommander: (index: number, isCommander: boolean) => void;
+  /** Enables the pinned commander slots (commander formats, editable decks only). */
+  onAssignCommander?: (name: string, replaceIndex?: number) => void;
   onChangePrinting: (index: number, card: DeckCard) => void;
   onShowDetails?: (card: DeckCard) => void;
   onLastRowRemoved?: () => void;
@@ -50,6 +53,7 @@ export const DeckMainPane = memo(function DeckMainPane({
   onDelete,
   onSetCategory,
   onSetCommander,
+  onAssignCommander,
   onChangePrinting,
   onShowDetails,
   onLastRowRemoved,
@@ -91,6 +95,14 @@ export const DeckMainPane = memo(function DeckMainPane({
   return (
     <div className="relative min-h-0 flex-1 overflow-y-auto px-5 pb-10 pt-4">
       <div ref={measureRef} aria-hidden className="h-0" />
+      {isCommander && !readOnly && !placeholderRows && !waitingMessage && onAssignCommander && (
+        <CommanderSlots
+          cards={deck.cards}
+          onAssign={onAssignCommander}
+          onUnmark={(index) => onSetCommander(index, false)}
+          onShowDetails={onShowDetails}
+        />
+      )}
       {placeholderRows ? (
         <ul aria-label={t('DeckEditor.shell.loadingDeck')} aria-busy="true" className="max-w-md">
           {placeholderRows.map((row) => (
