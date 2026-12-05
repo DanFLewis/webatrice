@@ -782,6 +782,60 @@ export function resolveLandMana(
 }
 
 /**
+ * Determine the selectable mana colors a land can produce when tapped for mana.
+ *
+ * - Single-element result (e.g. `['G']` or `['C']`) → caller can add mana directly.
+ * - Multi-element result (e.g. `['W', 'U']` or `['W', 'U', 'C']`) → caller should prompt the player to choose.
+ * - Empty result `[]` → card is not a mana-producing land (do nothing).
+ */
+export function resolveLandTapOptions(
+  card: LandBoardCard,
+  meta: SeatCardMeta | undefined,
+  ctx: LandManaContext,
+): ManaColorCode[] {
+  const indicator = resolveLandMana(card, meta, ctx);
+  if (!indicator) {
+    return [];
+  }
+
+  const options: ManaColorCode[] = indicator.hasDynamicWildcard
+    ? [...WUBRG_ORDER]
+    : [...indicator.colors];
+
+  if (options.length === 0) {
+    return [];
+  }
+
+  // If the land can also tap for {C} (e.g. pain lands, Cavern of Souls, Opal Palace)
+  // and isn't locked by Blood Moon / Harbinger / Spreading Seas, offer C as an option too.
+  if (!options.includes('C')) {
+    const face = getActiveFaceMeta(card.name, meta);
+    if (face) {
+      const globals = detectGlobalModifiers(ctx.ownBattlefield, ctx.opponentBattlefield ?? []);
+      const isNonbasic = !/\bBasic\b/i.test(face.typeLine);
+      const lockedByMoon = isNonbasic && (globals.bloodMoon || globals.harbinger);
+      const lockedBySeas = card.id != null && ctx.ownBattlefield.some((other) => (
+        !other.faceDown
+        && other.attachTargetCardId != null
+        && String(other.attachTargetCardId) === card.id
+        && other.name.toLowerCase() === 'spreading seas'
+        && (ctx.ownPlayerId == null || other.attachTargetPlayerId == null || other.attachTargetPlayerId === ctx.ownPlayerId)
+      ));
+      if (!lockedByMoon && !lockedBySeas) {
+        const isMultiFace = (meta?.faces?.length ?? 0) > 1;
+        const textHasC = parseAddedManaFromText(face.text).includes('C');
+        const prodHasC = !isMultiFace && !!face.producedMana?.some((m) => m.toUpperCase() === 'C');
+        if (textHasC || prodHasC) {
+          options.push('C');
+        }
+      }
+    }
+  }
+
+  return options;
+}
+
+/**
  * Derive a seat's commander color identity from deck commander entries and/or
  * visible cards in the command zone. Returns `undefined` when no commander is
  * known (so non-commander games or unrevealed opponents gracefully fall back).

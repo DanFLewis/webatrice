@@ -46,6 +46,7 @@ import { useSeatPrompts } from './useSeatPrompts';
 import { useSeatShortcutOperations } from './useSeatShortcutOperations';
 import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
+import { useLandTapMana } from './useLandTapMana';
 
 const NO_CARD_IDS: readonly number[] = [];
 
@@ -151,6 +152,19 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     }),
     [cardMetaByName, zones.battlefield.cards, opponentBattlefieldCards, commanderColorIdentity, playerId],
   );
+  const {
+    onTapCards,
+    activeManaChoice,
+    pendingManaChoiceCount,
+    chooseManaColor,
+    dismissManaChoice,
+    dismissAllManaChoices,
+  } = useLandTapMana({
+    isSelf,
+    manaCounters,
+    counterCommands,
+    landManaContext,
+  });
   const { showCardInfo } = useCardPreviewActions();
   const relatedViewItemsFor = (cardName: string): ContextMenuItem[] =>
     buildRelatedViewItems(
@@ -306,6 +320,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     setLastToken,
     startAttach,
     startArrow: startTableArrow,
+    onTapCards,
   });
   const handOps = useHandCardOps({ cards: zones.hand.cards, selection, cardMetaByName, zoneCommands });
   // Displayed counts mirror Cockatrice desktop: read straight from the
@@ -438,6 +453,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     setCardMetaByName,
     zoneCommands,
     cardCommands,
+    onTapCards,
   });
 
   const activateCard = (
@@ -510,6 +526,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     activateCard,
     attachPending,
     attachPicking,
+    activeManaChoice,
     battlefieldDisplayList,
     battlefieldMenuItems,
     bottomLibraryItems,
@@ -518,12 +535,15 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardContextMenu,
     cardMetaByName,
     cardOps,
+    chooseManaColor,
     closeSeatCardMenu,
     commanderCounters,
     counterCommands,
     deck: deckCards,
     deckCount,
     deckTopCard,
+    dismissAllManaChoices,
+    dismissManaChoice,
     displayedDeckCount,
     displayedExileCount,
     displayedGraveyardCount,
@@ -581,6 +601,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     openViewLibraryCountPrompt,
     openZoneView,
     opponentBattlefieldMenuItems,
+    pendingManaChoiceCount,
     pileCardMenu,
     playerId,
     relatedViewItemsFor,
