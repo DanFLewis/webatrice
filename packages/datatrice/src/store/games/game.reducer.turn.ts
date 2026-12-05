@@ -18,6 +18,9 @@ export const turnReducers = {
     if (!game) {
       return;
     }
+    if (game.activePlayerId !== action.payload.activePlayerId) {
+      delete game.handSizeAlert;
+    }
     game.activePlayerId = action.payload.activePlayerId;
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; activePlayerId: number }>>,
 
