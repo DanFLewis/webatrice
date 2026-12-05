@@ -512,6 +512,15 @@ function renderCombatRefused(params: LogParamsByKind['combatRefused']): LegacyLo
   return L`Combat command refused: ${params.reason}`;
 }
 
+function renderLibrarySearched(params: LogParamsByKind['librarySearched']): LegacyLogText | null {
+  if (params.reason) {
+    return L`${params.reason}`;
+  }
+  return params.found
+    ? L`${p(playerName(params.actor))} searched their library and found a card.`
+    : L`${p(playerName(params.actor))} searched their library and found nothing.`;
+}
+
 function renderCombatDamageDealt(params: LogParamsByKind['combatDamageDealt']): LegacyLogText | null {
   if (params.step === 1) {
     return L`${p(playerName(params.actor))} dealt first-strike combat damage: ${params.reason}`;
@@ -796,6 +805,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'manaUndone': return renderManaUndone(entry.params)!;
     case 'undoManaFailed': return renderUndoManaFailed(entry.params)!;
     case 'combatRefused': return renderCombatRefused(entry.params)!;
+    case 'librarySearched': return renderLibrarySearched(entry.params)!;
     case 'combatDamageDealt': return renderCombatDamageDealt(entry.params)!;
     case 'combatDamageUndone': return renderCombatDamageUndone(entry.params)!;
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params)!;
