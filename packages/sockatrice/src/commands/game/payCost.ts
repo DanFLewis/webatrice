@@ -1,8 +1,9 @@
-import { create } from '@bufbuild/protobuf';
+import { create, isFieldSet } from '@bufbuild/protobuf';
 import {
   Command_PayCostSchema,
   Command_PayCost_ext,
   Response_PayCost_Status,
+  Response_PayCostSchema,
   Response_PayCost_ext,
   Response_ResponseCode,
   type Response_PayCost,
@@ -131,7 +132,7 @@ export function toPayCostPlan(resp: Response_PayCost): PayCostPlan {
       cardName: a.cardName ?? '',
       raise: a.raise ?? false,
     })),
-    ...(resp.xPaid !== undefined ? { xPaid: resp.xPaid } : {}),
+    ...(isFieldSet(resp, Response_PayCostSchema.field.xPaid) ? { xPaid: resp.xPaid } : {}),
   };
 }
 
