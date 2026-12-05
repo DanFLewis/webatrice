@@ -11,7 +11,7 @@ import {
 } from '@cockatrice/sockatrice/generated';
 import { cloneWith, mergeSetFields } from '../../common';
 import { GamesState } from './game.interfaces';
-import { invalidateCommanderReturns, pushEventMessage } from './game.reducer.helpers';
+import { invalidateCommanderReturns, pushEventMessage, pushStackOrder, removeStackOrder } from './game.reducer.helpers';
 import type { LogEntry } from './messageLog';
 
 const pingField = ServerInfo_PlayerPropertiesSchema.field.pingSeconds;
@@ -62,6 +62,7 @@ export const primitiveReducers = {
     game.players = players;
     // Full player replacement (game start/restart/resync) invalidates any pending return offers.
     delete game.commanderReturns;
+    delete game.stackOrder;
     // Seat order from the server's ordered player list when provided; otherwise
     // fall back to the map's key order (numeric). Keep only ids that are present.
     const ids = order ?? Object.keys(players).map(Number);
@@ -152,6 +153,12 @@ export const primitiveReducers = {
     targetZone.byId[card.id] = card;
     targetZone.cardCount++;
 
+    if (fromZone === ZoneName.STACK) {
+      removeStackOrder(game, fromPlayerId, fromCardId);
+    }
+    if (toZone === ZoneName.STACK) {
+      pushStackOrder(game, toPlayerId, card.id);
+    }
     invalidateCommanderReturns(game, fromPlayerId, fromZone, fromCardId);
     if (toZone === ZoneName.DECK) {
       invalidateCommanderReturns(game, toPlayerId, toZone);
@@ -292,6 +299,10 @@ export const primitiveReducers = {
     zone.order.push(card.id);
     zone.byId[card.id] = card;
     zone.cardCount++;
+    const game = state.games[gameId];
+    if (game && zoneName === ZoneName.STACK) {
+      pushStackOrder(game, playerId, card.id);
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     playerId: number;
@@ -307,6 +318,9 @@ export const primitiveReducers = {
       return;
     }
     invalidateCommanderReturns(game, playerId, zoneName, cardId);
+    if (zoneName === ZoneName.STACK) {
+      removeStackOrder(game, playerId, cardId);
+    }
     const idx = zone.order.indexOf(cardId);
     if (idx >= 0) {
       zone.order.splice(idx, 1);
@@ -356,6 +370,9 @@ export const primitiveReducers = {
     const next = clone(ServerInfo_PlayerPropertiesSchema, player.properties);
     mergeSetFields(ServerInfo_PlayerPropertiesSchema, next, properties);
     player.properties = next;
+    if (next.conceded) {
+      removeStackOrder(game, playerId);
+    }
     if (playerId === game.localPlayerId && next.conceded) {
       delete game.commanderReturns;
     }

@@ -263,6 +263,16 @@ describe('resolveHandOrZoneCardMenu', () => {
     expect(relatedViewItems).toHaveBeenCalledWith('Shock');
     expect(tokenItems).toHaveBeenCalledWith('Shock');
   });
+
+  it('includes playFlipsideItem for a hand card and closes the menu when clicked', () => {
+    const onFlipPlay = vi.fn();
+    const playFlipsideItem = vi.fn(() => ({ label: 'Play "Backside"', onClick: onFlipPlay }));
+    const deps = makeDeps({ menu: handMenu('11'), playFlipsideItem });
+    click(itemsOf(deps), 'Play "Backside"');
+    expect(playFlipsideItem).toHaveBeenCalledWith({ id: 11, name: 'Grizzly Bears', scryfallId: 'sf-11' });
+    expect(onFlipPlay).toHaveBeenCalledTimes(1);
+    expect(deps.close).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('playCardMove', () => {

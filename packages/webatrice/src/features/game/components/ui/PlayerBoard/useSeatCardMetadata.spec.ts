@@ -167,11 +167,12 @@ describe('useSeatCardMetadata', () => {
     }));
   });
 
-  it('resolves the face image of a transformed card, and nothing for a single-faced one', async () => {
+  it('resolves the face image of a transformed card, and nothing for a single-faced or unknown one', async () => {
     const { result } = renderMetadata({ battlefieldCards: [battlefieldCard(1, 'Delver'), battlefieldCard(2, 'Bear')] });
     await waitFor(() => expect(result.current.cardMetaByName.has('Delver')).toBe(true));
-    expect(result.current.resolveFaceImageUri('Insectile Aberration')).toBeUndefined();
+    expect(result.current.resolveFaceImageUri('Insectile Aberration')).toBe('back.jpg');
     expect(result.current.resolveFaceImageUri('Delver')).toBe('front.jpg');
     expect(result.current.resolveFaceImageUri('Bear')).toBeUndefined();
+    expect(result.current.resolveFaceImageUri('Unknown')).toBeUndefined();
   });
 });

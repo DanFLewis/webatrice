@@ -21,6 +21,7 @@ export interface UseSeatDndArgs {
   setSelection: SeatSelectionApi['setSelection'];
   resolveAttachPress: (card: HandCard) => boolean;
   printedPT: (cardName: string) => string | undefined;
+  isLand?: (cardName: string) => boolean | undefined;
   stackDisplayList: readonly PlayerCardViewModel[];
   handDisplayList: readonly PlayerCardViewModel[];
   horizontalHand: boolean;
@@ -42,6 +43,7 @@ export function useSeatDnd({
   setSelection,
   resolveAttachPress,
   printedPT,
+  isLand,
   stackDisplayList,
   handDisplayList,
   horizontalHand,
@@ -60,7 +62,11 @@ export function useSeatDnd({
       ? cards
       : cards.map((card) => {
         const pt = printedPT(card.name);
-        return pt ? { ...card, printedPT: pt } : card;
+        const land = zone === 'hand' ? isLand?.(card.name) : undefined;
+        if (!pt && land === undefined) {
+          return card;
+        }
+        return { ...card, ...(pt ? { printedPT: pt } : {}), ...(land !== undefined ? { isLand: land } : {}) };
       });
 
   const startPileDrag = (

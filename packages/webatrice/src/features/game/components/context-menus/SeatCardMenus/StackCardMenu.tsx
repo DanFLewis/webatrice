@@ -321,6 +321,7 @@ export default function StackCardMenu() {
                 card.name,
                 cardCommands.createToken,
                 annotateTokens,
+                { targetZone: ZoneName.STACK, zone: ZoneName.STACK },
               ),
             ];
             return tokens.length > 0

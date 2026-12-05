@@ -15,10 +15,12 @@ import { TRAY_CARD_HEIGHT_VAR, TRAY_CARD_WIDTH_VAR } from '../../BoardTray/Board
 import HandZone from '../HandZone/HandZone';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../SeatCard/cardSize';
 import { SeatDragGhost } from '../SeatDragContext';
+import { useSharedStackActive } from '../SharedStack/SharedStackContext';
 import StackColumn from '../StackColumn/StackColumn';
 import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
+import SagaBanner from './SagaBanner';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
 import { usePlayerSeat, type PlayerSeatProps } from './usePlayerSeat';
@@ -28,13 +30,18 @@ function PlayerBoard(props: PlayerSeatProps) {
   const controller = usePlayerSeat(props);
   const { t } = useTranslation();
   const trayHost = useBoardTrayHost();
+  const sharedStack = useSharedStackActive();
   const {
     DRAW_ANIMATION_MS,
     activeManaChoice,
+    activeReadAhead,
     boxRef,
     chooseManaColor,
+    chooseReadAheadChapter,
     dismissAllManaChoices,
     dismissManaChoice,
+    dismissReadAhead,
+    dismissSagaNotice,
     flights,
     handPlacement,
     isActive,
@@ -43,9 +50,12 @@ function PlayerBoard(props: PlayerSeatProps) {
     onPointerDownBox,
     pendingManaChoiceCount,
     playerId,
+    sacrificeSaga,
+    sagaNotices,
     seatDrag,
     seatGrid,
     seatPending,
+    transformSaga,
   } = controller;
 
   return (
@@ -70,7 +80,7 @@ function PlayerBoard(props: PlayerSeatProps) {
       >
         <PlayerInfoPanel />
 
-        <StackColumn />
+        {!sharedStack && <StackColumn />}
 
         <Battlefield />
 
@@ -142,6 +152,16 @@ function PlayerBoard(props: PlayerSeatProps) {
             onDismissAll={dismissAllManaChoices}
           />
         )}
+
+        <SagaBanner
+          readAhead={activeReadAhead}
+          notices={sagaNotices}
+          onChooseReadAhead={chooseReadAheadChapter}
+          onDismissReadAhead={dismissReadAhead}
+          onSacrifice={sacrificeSaga}
+          onTransform={transformSaga}
+          onDismissNotice={dismissSagaNotice}
+        />
 
         {/* Drag ghost — a floating copy of the dragged card(s) tracking the
           pointer. Group drags stack the cards with a small diagonal offset

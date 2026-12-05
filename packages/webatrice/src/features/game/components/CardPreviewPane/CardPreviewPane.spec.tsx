@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { CardPreviewProvider, createCardPreviewStore } from '../ui/CardPreviewContext';
 import CardPreviewPane from './CardPreviewPane';
@@ -72,5 +72,62 @@ describe('CardPreviewPane', () => {
     expect(screen.getByRole('radiogroup', { name: 'CardPreviewPane.modes' })).toBeInTheDocument();
     window.localStorage.removeItem('webatrice.cardPreviewHidden');
     window.localStorage.removeItem('webatrice.cardPreviewMode');
+  });
+
+  it('offers a Flip button for dual-faced cards and swaps both image and text between faces', async () => {
+    const dfc = {
+      id: ID,
+      name: 'Delver of Secrets // Insectile Aberration',
+      layout: 'transform',
+      card_faces: [
+        {
+          name: 'Delver of Secrets',
+          type_line: 'Creature — Human Wizard',
+          oracle_text: 'At the beginning of your upkeep, look at the top card of your library.',
+          power: '1',
+          toughness: '1',
+          image_uris: { png: 'https://cards.scryfall.io/png/front/delver.png' },
+        },
+        {
+          name: 'Insectile Aberration',
+          type_line: 'Creature — Human Insect',
+          oracle_text: 'Flying',
+          power: '3',
+          toughness: '2',
+          image_uris: { png: 'https://cards.scryfall.io/png/back/delver.png' },
+        },
+      ],
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => dfc })));
+
+    const store = createCardPreviewStore();
+    const { container } = render(
+      <CardPreviewProvider store={store}>
+        <CardPreviewPane />
+      </CardPreviewProvider>,
+    );
+    act(() => store.setHoveredCard({ name: 'Delver of Secrets', scryfallId: ID }));
+
+    // In default Image mode, the Flip button appears once detail resolves.
+    const flipButton = await screen.findByRole('button', { name: 'CardPreviewPane.flipTo' });
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cards.scryfall.io/png/front/delver.png');
+
+    // Switch to Both mode so we verify both art and face text flip together.
+    fireEvent.click(screen.getByRole('radio', { name: 'CardPreviewPane.modeBoth' }));
+    expect(screen.getByText('Delver of Secrets')).toBeInTheDocument();
+
+    fireEvent.click(flipButton);
+    await waitFor(() => {
+      expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cards.scryfall.io/png/back/delver.png');
+    });
+    expect(screen.getByText('Insectile Aberration')).toBeInTheDocument();
+    expect(screen.getByText('Flying')).toBeInTheDocument();
+
+    // Clicking Flip again returns to the front face.
+    fireEvent.click(screen.getByRole('button', { name: 'CardPreviewPane.flipTo' }));
+    await waitFor(() => {
+      expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cards.scryfall.io/png/front/delver.png');
+    });
+    expect(screen.getByText('Delver of Secrets')).toBeInTheDocument();
   });
 });

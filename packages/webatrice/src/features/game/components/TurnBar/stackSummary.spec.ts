@@ -31,4 +31,23 @@ describe('summarizeStack', () => {
   it('skips seats without a stack zone', () => {
     expect(summarizeStack([{ properties: { playerId: 3 }, zones: {} }])).toEqual([]);
   });
+
+  it('orders cards across seats by stackOrder when provided, appending untracked cards', () => {
+    const items = summarizeStack(
+      [
+        seat(1, 'Alice', [makeCard({ id: 10, name: 'Wrath of God' }), makeCard({ id: 11, name: 'Swan Song' })]),
+        seat(2, 'Bob', [makeCard({ id: 20, name: 'Counterspell' })]),
+      ],
+      [
+        { playerId: 1, cardId: 10 },
+        { playerId: 2, cardId: 20 },
+        { playerId: 1, cardId: 11 },
+      ],
+    );
+    expect(items.map((i) => `${i.playerName}:${i.card.name}`)).toEqual([
+      'Alice:Wrath of God',
+      'Bob:Counterspell',
+      'Alice:Swan Song',
+    ]);
+  });
 });

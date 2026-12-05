@@ -35,9 +35,9 @@ import {
 } from './messageLog';
 
 // Event_GameLogNotice.NoticeType.TRIGGER_OFFERED. The vendored protocol (commander-rules) does not define
-// value 13 yet, so the generated enum lacks it. Switch to the generated enum member once the server's
+// value 14 yet, so the generated enum lacks it. Switch to the generated enum member once the server's
 // etb-triggers PR merges and the submodule is bumped, then delete this constant.
-export const TRIGGER_OFFERED_NOTICE_TYPE = 13 as Event_GameLogNotice_NoticeType;
+export const TRIGGER_OFFERED_NOTICE_TYPE = 14 as Event_GameLogNotice_NoticeType;
 
 export const chatReducers = {
   gameSay: ((state, action) => {

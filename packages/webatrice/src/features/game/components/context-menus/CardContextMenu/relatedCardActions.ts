@@ -1,8 +1,10 @@
 
+import { ZoneName, type ZoneNameValue } from '@cockatrice/sockatrice';
 import type { MenuShortcut } from '@app/feature-widgets/shortcuts';
 import type { LookupCardFace, LookupResult, RelatedCardRef } from '@app/services';
 import type { TFunction } from 'i18next';
 
+import { resolveCardTableRow, STACK_TABLE_ROW } from '../../battlefield/Battlefield/cardPlacement';
 import type { CreateTokenRequest } from '../../ui/PlayerBoard/playerBoard.types';
 import type { ContextMenuItem } from '../ContextMenu/ContextMenu';
 
@@ -98,11 +100,33 @@ const TRANSFORMABLE_LAYOUTS = new Set(['transform', 'modal_dfc', 'reversible_car
 
 type TransformMeta = { layout?: string; faces?: LookupCardFace[] } | undefined;
 
+export interface TransformItemOptions {
+  targetZone?: ZoneNameValue;
+  zone?: ZoneNameValue;
+  providerId?: string;
+  labelKey?: 'CardMenu.transform' | 'CardMenu.playFlipside';
+  playToStack?: boolean;
+}
+
+function resolveTransformZone(target: LookupCardFace, options?: TransformItemOptions): ZoneNameValue | undefined {
+  if (options?.zone) {
+    return options.zone;
+  }
+  if (options?.targetZone !== ZoneName.HAND || !target.typeLine) {
+    return undefined;
+  }
+  const tableRow = resolveCardTableRow({ typeLine: target.typeLine });
+  return (options.playToStack ? tableRow !== 0 : tableRow === STACK_TABLE_ROW)
+    ? ZoneName.STACK
+    : ZoneName.TABLE;
+}
+
 function transformAction(
   parentMeta: TransformMeta,
   sourceCardId: number | undefined,
   parentName: string,
   annotate: boolean,
+  options?: TransformItemOptions,
 ): RelatedTokenAction | null {
   if (!parentMeta || sourceCardId == null) {
     return null;
@@ -131,8 +155,11 @@ function transformAction(
       ? 'm'
       : target.colors[0].toLowerCase()
     : '';
+  const zone = resolveTransformZone(target, options);
   return {
-    label: (t) => t('CardMenu.transform', { name: target.name }),
+    label: (t) => options?.labelKey === 'CardMenu.playFlipside'
+      ? t('CardMenu.playFlipside', { name: target.name })
+      : t('CardMenu.transform', { name: target.name }),
     requests: [{
       name: target.name,
       color: targetColor,
@@ -140,6 +167,9 @@ function transformAction(
       annotation: annotate ? target.text ?? '' : '',
       destroyOnZoneChange: false,
       faceDown: false,
+      ...(options?.providerId ? { providerId: options.providerId } : {}),
+      ...(zone ? { zone } : {}),
+      ...(options?.targetZone ? { targetZone: options.targetZone } : {}),
       targetCardId: sourceCardId,
       targetMode: 'transform_into',
     }],
@@ -153,8 +183,9 @@ export function buildTransformItems(
   parentName: string,
   onCreateToken: CreateTokenHandler | undefined,
   annotate = false,
+  options?: TransformItemOptions,
 ): ContextMenuItem[] {
-  const action = onCreateToken ? transformAction(parentMeta, sourceCardId, parentName, annotate) : null;
+  const action = onCreateToken ? transformAction(parentMeta, sourceCardId, parentName, annotate, options) : null;
   return action ? [actionItem(t, action, onCreateToken)] : [];
 }
 

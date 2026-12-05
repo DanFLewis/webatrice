@@ -44,6 +44,7 @@ export interface PlayerSeatViewModel {
   mirrored: boolean;
   handPlacement: HandPlacement;
   isActive: boolean;
+  activePhase?: number;
   displayName: string;
   username: string;
   avatarUrl: string | null;
@@ -192,6 +193,8 @@ export interface CreateTokenRequest {
   destroyOnZoneChange: boolean;
   faceDown: boolean;
   providerId?: string;
+  zone?: ZoneNameValue;
+  targetZone?: ZoneNameValue;
   targetCardId?: number;
   targetMode?: 'transform_into' | 'attach_to';
 }
