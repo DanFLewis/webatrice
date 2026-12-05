@@ -1,0 +1,7 @@
+Name:Twin Study
+ManaCost:G
+Types:Sorcery
+A:SP$ Charm | Choices$ DBDraw,DBGain | CharmNum$ 1 | SpellDescription$ Choose one.
+SVar:DBDraw:DB$ Draw | Defined$ You | NumCards$ 1 | SpellDescription$ Draw a card.
+SVar:DBGain:DB$ GainLife | Defined$ You | LifeAmount$ 3 | SpellDescription$ You gain 3 life.
+Oracle:Choose one -\n- Draw a card.\n- You gain 3 life.
