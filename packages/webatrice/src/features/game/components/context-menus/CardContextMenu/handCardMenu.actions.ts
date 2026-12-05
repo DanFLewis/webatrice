@@ -132,7 +132,7 @@ export interface HandOrZoneCardMenuDeps {
   tokenItems: (cardName: string) => ContextMenuItem[];
   playFlipsideItem?: (card: { id: number; name: string; scryfallId: string }) => ContextMenuItem | undefined;
   /** Faces a card in hand can be cast as (empty for one-face cards); drives the per-face play entries. */
-  castFaces?: (cardName: string) => readonly { name: string; typeLine?: string }[];
+  castFaces?: (cardName: string) => readonly { name: string; typeLine?: string; pt?: string }[];
   close: () => void;
 }
 
@@ -185,7 +185,10 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
     label: deps.t('CardMenu.playFlipside', { name: face.name }),
     onClick: run(() => {
       const base = deps.cardMeta(cardName);
-      const meta = base && face.typeLine ? { ...base, typeLine: face.typeLine } : base;
+      // Route and size by the chosen face: drop the front face's cards.xml table row and P/T.
+      const meta = base && face.typeLine
+        ? { ...base, typeLine: face.typeLine, tableRow: undefined, pt: face.pt }
+        : base;
       for (const c of targets) {
         const { card, to } = playCardMove(Number(c.id), meta, {
           playToStack: deps.playToStack,

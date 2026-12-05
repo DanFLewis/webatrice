@@ -100,7 +100,11 @@ export default function HandCardMenu() {
     castFaces: (name) => {
       const meta = cardMetaByName.get(name);
       return supportsActiveFace(rulesCapabilities)
-        ? castableFaceNames(meta).map((n) => ({ name: n, typeLine: meta?.faces?.find((f) => f.name === n)?.typeLine }))
+        ? castableFaceNames(meta).map((n) => {
+          const face = meta?.faces?.find((f) => f.name === n);
+          const pt = face?.power != null && face.toughness != null ? `${face.power}/${face.toughness}` : undefined;
+          return { name: n, typeLine: face?.typeLine, pt };
+        })
         : [];
     },
     playFlipsideItem: (card) => buildTransformItems(

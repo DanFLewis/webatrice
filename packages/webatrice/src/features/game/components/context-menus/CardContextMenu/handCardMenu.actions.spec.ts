@@ -358,6 +358,25 @@ describe('face choice', () => {
     );
   });
 
+  it('routes by the face type even when cards.xml gives the front face a table row', () => {
+    const moveCards = vi.fn();
+    const popup = resolveHandOrZoneCardMenu(makeDeps({
+      menu: handMenu('40'),
+      handCards: [MDFC],
+      cardMeta: () => ({ typeLine: 'Creature', tableRow: 2, pt: '3/3' }),
+      castFaces: () => [{ name: 'Front', typeLine: 'Creature', pt: '3/3' }, { name: 'Back', typeLine: 'Instant' }],
+      moveCards,
+    }))!;
+    const back = popup.items.find((i) => 'label' in i && i.label === 'Play "Back"') as { onClick: () => void };
+    back.onClick();
+    expect(moveCards).toHaveBeenCalledWith(
+      ZoneName.HAND,
+      [expect.objectContaining({ id: 40, activeFace: 'Back' })],
+      expect.objectContaining({ zone: ZoneName.STACK }),
+    );
+    expect(moveCards.mock.calls[0][1][0]).not.toHaveProperty('pt');
+  });
+
   it('plain play sends no activeFace', () => {
     expect(playCardMove(40, { typeLine: 'Creature' })).toEqual({
       card: 40,
