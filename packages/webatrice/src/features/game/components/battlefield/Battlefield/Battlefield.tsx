@@ -13,6 +13,7 @@ import { cardLabel } from '../../ui/SeatCard/cardLabel';
 import { GAME_FOCUS_RING } from '../../ui/focusRing';
 import { CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../../ui/SeatCard/cardSize';
 import Card from '../../ui/SeatCard/SeatCard';
+import { resolveLandMana } from '../../ui/SeatCard/manaIndicators';
 import { SEAT_DROP_PRIORITY } from '../../../hooks/seatDropPlan';
 import { useHorizontalWheelScroll } from '../../../hooks/useHorizontalWheelScroll';
 import { SeatDropPreview, useSeatDropZone } from '../../ui/SeatDragContext';
@@ -138,6 +139,7 @@ export default function Battlefield() {
     handOnTop,
     isDragging,
     isSelf,
+    landManaContext,
     lifeControl,
     menuOwnerId,
     name,
@@ -501,6 +503,7 @@ export default function Battlefield() {
                     annotation={c.annotation}
                     counters={c.counters}
                     imageUri={resolveFaceImageUri(c.name)}
+                    landMana={resolveLandMana(c, cardMetaByName.get(c.name), landManaContext)}
                   />
                 </div>
               );

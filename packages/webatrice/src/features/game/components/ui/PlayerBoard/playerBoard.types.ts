@@ -117,6 +117,12 @@ export interface CustomZoneViewModel {
   cards: readonly PlayerCardViewModel[];
 }
 
+export interface OpponentBoardCardRef {
+  name: string;
+  annotation?: string;
+  faceDown?: boolean;
+}
+
 export interface PlayerBoardModel {
   seat: PlayerSeatViewModel;
   deck: readonly SeatDeckCard[];
@@ -132,6 +138,9 @@ export interface PlayerBoardModel {
   };
   counters: PlayerCounterViewModel;
   permissions: PlayerBoardPermissions;
+  /** Non-local players' battlefield cards, used by dynamic land indicators
+   *  (Exotic Orchard, Urborg, Yavimaya, Blood Moon, Harbinger of the Seas). */
+  opponentBattlefieldCards?: readonly OpponentBoardCardRef[];
 }
 
 export type RevealRecipient = number | 'all';

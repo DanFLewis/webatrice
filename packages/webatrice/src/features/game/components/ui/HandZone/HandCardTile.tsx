@@ -2,6 +2,8 @@ import type { HTMLAttributes, MouseEvent, PointerEvent } from 'react';
 import { ZoneName } from '@cockatrice/sockatrice';
 
 import { CARD_CORNER_RADIUS } from '../SeatCard/cardSize';
+import { HandManaBar } from '../SeatCard/ManaIndicator';
+import type { LandManaIndicator, ManaCostPip } from '../SeatCard/manaIndicators';
 import Card from '../SeatCard/SeatCard';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { SELECTED_RING } from '../seatColors/seatColors';
@@ -12,6 +14,8 @@ export interface HandCardTileProps {
   ownerId: number;
   scryfallId: string | undefined;
   pt: string | undefined;
+  costPips?: readonly ManaCostPip[];
+  landMana?: LandManaIndicator | null;
   dragging: boolean;
   selected: boolean;
   focusProps: HTMLAttributes<HTMLElement>;
@@ -25,6 +29,8 @@ export default function HandCardTile({
   ownerId,
   scryfallId,
   pt,
+  costPips,
+  landMana,
   dragging,
   selected,
   focusProps,
@@ -35,7 +41,7 @@ export default function HandCardTile({
   return (
     <div
       {...focusProps}
-      className={GAME_FOCUS_RING}
+      className={`flex flex-col items-center gap-[2px] ${GAME_FOCUS_RING}`}
       data-card
       data-zone="hand"
       data-card-id={card.id}
@@ -49,11 +55,18 @@ export default function HandCardTile({
         touchAction: 'none',
         cursor: 'grab',
         opacity: dragging ? 0 : 1,
-        boxShadow: selected ? SELECTED_RING : undefined,
         borderRadius: CARD_CORNER_RADIUS,
       }}
     >
-      <Card name={card.name} scryfallId={scryfallId} pt={pt} />
+      <HandManaBar costPips={costPips} landMana={landMana} />
+      <div
+        style={{
+          boxShadow: selected ? SELECTED_RING : undefined,
+          borderRadius: CARD_CORNER_RADIUS,
+        }}
+      >
+        <Card name={card.name} scryfallId={scryfallId} pt={pt} />
+      </div>
     </div>
   );
 }

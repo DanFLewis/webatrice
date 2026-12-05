@@ -11,6 +11,7 @@ import { useSeatCardFocus } from '../ui/PlayerBoard/useSeatCardFocus';
 import { useHorizontalWheelScroll } from '../../hooks/useHorizontalWheelScroll';
 import HandCardTile from '../ui/HandZone/HandCardTile';
 import { cardLabel } from '../ui/SeatCard/cardLabel';
+import { resolveCardManaCost, resolveLandMana } from '../ui/SeatCard/manaIndicators';
 import ZoneBackground from '../ui/ZoneBackground/ZoneBackground';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 import type { PlayerCardViewModel } from '../ui/PlayerBoard/playerBoard.types';
@@ -90,6 +91,7 @@ export default function HandTray() {
     handSize,
     handZoneRef,
     isDragging,
+    landManaContext,
     menuOwnerId,
     name,
     onCardDoubleClick,
@@ -111,25 +113,32 @@ export default function HandTray() {
   });
   const handButtonLabel = t('HandZone.button', { count: handSize });
 
-  const renderCard = (c: PlayerCardViewModel) => (
-    <HandCardTile
-      key={c.id}
-      card={c}
-      ownerId={playerId}
-      scryfallId={c.scryfallId || cardMetaByName.get(c.name)?.scryfallId}
-      pt={cardMetaByName.get(c.name)?.pt}
-      dragging={isDragging(c.id, 'hand')}
-      selected={selection?.zone === 'hand' && selection.ids.has(c.id)}
-      focusProps={cardProps(c)}
-      onPointerDown={(e) => startSeatCardDrag(e, c, 'hand', handDisplayList)}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        openSeatCardMenu({ kind: 'hand', playerId: menuOwnerId, cardId: c.id, x: e.clientX, y: e.clientY });
-      }}
-      onDoubleClick={(e) => onCardDoubleClick('hand', c, e)}
-    />
-  );
+  const renderCard = (c: PlayerCardViewModel) => {
+    const meta = cardMetaByName.get(c.name);
+    const costPips = resolveCardManaCost(c.name, meta);
+    const landMana = costPips.length === 0 ? resolveLandMana(c, meta, landManaContext) : null;
+    return (
+      <HandCardTile
+        key={c.id}
+        card={c}
+        ownerId={playerId}
+        scryfallId={c.scryfallId || meta?.scryfallId}
+        pt={meta?.pt}
+        costPips={costPips}
+        landMana={landMana}
+        dragging={isDragging(c.id, 'hand')}
+        selected={selection?.zone === 'hand' && selection.ids.has(c.id)}
+        focusProps={cardProps(c)}
+        onPointerDown={(e) => startSeatCardDrag(e, c, 'hand', handDisplayList)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openSeatCardMenu({ kind: 'hand', playerId: menuOwnerId, cardId: c.id, x: e.clientX, y: e.clientY });
+        }}
+        onDoubleClick={(e) => onCardDoubleClick('hand', c, e)}
+      />
+    );
+  };
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 gap-2" onPointerDown={onPointerDownBox}>

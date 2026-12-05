@@ -19,6 +19,7 @@ import type {
   CommanderCounterViewModel,
   HandPlacement,
   ManaSymbol,
+  OpponentBoardCardRef,
   PlayerBoardModel,
   PlayerCardViewModel,
   PlayerCounterViewModel,
@@ -47,6 +48,31 @@ const EMPTY_DECK: SeatDeckCard[] = [];
 
 type ZoneCards = { order: number[]; byId: Record<number, ServerInfo_Card> };
 type ForeignCard = { id: number; card: ServerInfo_Card; ownerPlayerId: number };
+
+function opponentBattlefieldCardsOf(
+  playerId: number,
+  allPlayers: Record<number, PlayerEntry> | undefined,
+): OpponentBoardCardRef[] {
+  const cards: OpponentBoardCardRef[] = [];
+  for (const [ownerIdStr, otherPlayer] of Object.entries(allPlayers ?? {})) {
+    const ownerPlayerId = Number(ownerIdStr);
+    const table = otherPlayer.zones[ZoneName.TABLE];
+    if (ownerPlayerId === playerId || !table) {
+      continue;
+    }
+    for (const id of table.order) {
+      const card = table.byId[id];
+      if (card?.name) {
+        cards.push({
+          name: card.name,
+          annotation: card.annotation || undefined,
+          faceDown: card.faceDown || undefined,
+        });
+      }
+    }
+  }
+  return cards;
+}
 
 function foreignCardsOf(playerId: number, allPlayers: Record<number, PlayerEntry> | undefined): ForeignCard[] {
   const cards: ForeignCard[] = [];
@@ -306,6 +332,14 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   const foreignCards = useAppSelector((state) => selectForeignCards(
     gameId != null ? games.Selectors.getPlayers(state, gameId) : undefined,
   ));
+  const selectOpponentBattlefieldCards = useMemo(() => lruMemoize(
+    (players: Record<number, PlayerEntry> | undefined) => opponentBattlefieldCardsOf(playerId, players),
+    { resultEqualityCheck: (a, b) => a.length === b.length
+      && a.every((entry, i) => entry.name === b[i].name && entry.annotation === b[i].annotation && entry.faceDown === b[i].faceDown) },
+  ), [playerId]);
+  const opponentBattlefieldCards = useAppSelector((state) => selectOpponentBattlefieldCards(
+    gameId != null ? games.Selectors.getPlayers(state, gameId) : undefined,
+  ));
 
   const realName = player?.properties.userInfo?.name;
   const avatarBmp = player?.properties.userInfo?.avatarBmp;
@@ -418,7 +452,7 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   );
 
   return useMemo(
-    () => ({ seat, deck, zones, counters, permissions }),
-    [seat, deck, zones, counters, permissions],
+    () => ({ seat, deck, zones, counters, permissions, opponentBattlefieldCards }),
+    [seat, deck, zones, counters, permissions, opponentBattlefieldCards],
   );
 }
