@@ -456,6 +456,10 @@ function renderLoyaltyZero(params: LogParamsByKind['loyaltyZero']): LegacyLogTex
   return L`${c(params.cardName)} has no loyalty left.`;
 }
 
+function renderSagaSacrifice(params: LogParamsByKind['sagaSacrifice']): LegacyLogText | null {
+  return L`${c(params.cardName)} has all ${n(params.chapters)} chapters done; sacrifice it.`;
+}
+
 function renderUndoResolveFailed(params: LogParamsByKind['undoResolveFailed']): LegacyLogText | null {
   if (params.cardName) {
     return L`Couldn't undo ${c(params.cardName)}: ${params.reason}`;
@@ -780,6 +784,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'resolveUndone': return renderResolveUndone(entry.params)!;
     case 'lethalDamage': return renderLethalDamage(entry.params)!;
     case 'loyaltyZero': return renderLoyaltyZero(entry.params)!;
+    case 'sagaSacrifice': return renderSagaSacrifice(entry.params)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;
     case 'triggerFloodCapped': return renderTriggerFloodCapped(entry.params)!;

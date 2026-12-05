@@ -1,0 +1,7 @@
+{
+  "SagaSacrificeBanner": {
+    "label": "Finished Sagas",
+    "sacrifice": "Sacrifice {card} (final chapter done)",
+    "dismiss": "Dismiss {card}"
+  }
+}

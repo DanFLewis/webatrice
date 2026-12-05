@@ -63,7 +63,7 @@ import { useLandTapMana, type ServerManaCommands } from './useLandTapMana';
 import { useGameId } from '../GameIdContext';
 import { useManaCommands } from '../GameBoardCell/useManaCommands';
 import { useGameReadOnly } from '../GameReadOnlyContext';
-import { useSagaLifecycle } from './useSagaLifecycle';
+import { useSagaOffers } from './useSagaOffers';
 import { useLandSearch } from './useLandSearch';
 import { useCounterManipulation } from './useCounterManipulation';
 import { useInteractionSpells } from './useInteractionSpells';
@@ -372,27 +372,16 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     openZoneView,
     onSay,
   });
-  const saga = useSagaLifecycle({
+  const saga = useSagaOffers({
     isSelf,
     hydrated,
-    isActive,
-    activePhase,
+    automateCardEffects,
+    gameId,
     playerId,
     battlefieldCards: zones.battlefield.cards,
-    handCards: zones.hand.cards,
-    graveyardCards: zones.graveyard.cards,
-    deckCount,
-    manaCounters,
-    lifeCounter,
-    opponentBattlefieldCards,
     cardMetaByName,
     counterCommands,
-    zoneCommands,
     cardCommands,
-    openZoneView,
-    onStartLandSearch: landSearch.startLandSearch,
-    startArrow: startTableArrow,
-    onSay,
   });
   const counterManipulation = useCounterManipulation({
     isSelf,
@@ -771,6 +760,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     isSelf,
     landManaContext,
     landSearch,
+    saga,
     libraryMenuItems,
     libraryZoneRef,
     life,
@@ -805,7 +795,6 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     resolveFaceImageUri,
     revealHandItems,
     revealTargets,
-    saga,
     seat,
     seatDrag,
     seatGrid,

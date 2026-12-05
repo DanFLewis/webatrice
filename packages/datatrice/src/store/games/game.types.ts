@@ -53,6 +53,7 @@ export const Types = {
   SERVER_PROMPT_RECEIVED: a.serverPromptReceived.type,
   SERVER_PROMPT_CLOSED: a.serverPromptClosed.type,
   COMMANDER_RETURN_DISMISSED: a.commanderReturnDismissed.type,
+  SAGA_SACRIFICE_DISMISSED: a.sagaSacrificeDismissed.type,
 } as const;
 
 export { MAX_GAME_MESSAGES } from './game.reducer';

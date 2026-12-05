@@ -2660,6 +2660,40 @@ describe('2K: Log-only actions', () => {
     expect(msgs[0].message).toMatch(pattern);
   });
 
+  describe('Saga sacrifice offers', () => {
+    const sagaNotice = (playerId: number, cardId: number) => Actions.gameLogNotice({
+      gameId: 1, playerId, noticeType: Event_GameLogNotice_NoticeType.SBA_SAGA_SACRIFICE,
+      details: { cardId, cardName: 'The Bath Song', zoneName: 'table', value: 3, reason: '' },
+    });
+    const twoPlayers = () => makeState({
+      games: { 1: makeGameEntry({
+        players: {
+          1: makePlayerEntry({ properties: makePlayerProperties({ playerId: 1 }) }),
+          2: makePlayerEntry({ properties: makePlayerProperties({ playerId: 2 }) }),
+        },
+      }) },
+    });
+
+    it('logs the notice and stores one offer for the local owner', () => {
+      let state = gamesReducer(twoPlayers(), sagaNotice(1, 9));
+      state = gamesReducer(state, sagaNotice(1, 9));
+      expect(state.games[1].messages[0].message).toMatch(/^The Bath Song has all 3 chapters done; sacrifice it\.$/);
+      expect(state.games[1].sagaSacrifices).toEqual([{ cardId: 9, cardName: 'The Bath Song', chapters: 3 }]);
+    });
+
+    it('logs a different player Saga but offers nothing', () => {
+      const result = gamesReducer(twoPlayers(), sagaNotice(2, 4));
+      expect(result.games[1].messages).toHaveLength(1);
+      expect(result.games[1].sagaSacrifices).toBeUndefined();
+    });
+
+    it('drops the offer on dismissal', () => {
+      let state = gamesReducer(twoPlayers(), sagaNotice(1, 9));
+      state = gamesReducer(state, Actions.sagaSacrificeDismissed({ gameId: 1, cardId: 9 }));
+      expect(state.games[1].sagaSacrifices).toEqual([]);
+    });
+  });
+
   describe('commander return offers', () => {
     const zoneChange = (playerId: number, zoneName: string, cardId: number, value = 0) => Actions.gameLogNotice({
       gameId: 1, playerId, noticeType: Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE,

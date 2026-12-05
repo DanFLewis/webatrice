@@ -5,7 +5,6 @@ import {
   parseSagaChapters,
   resolveSagaBadge,
   resolveSagaInfo,
-  sagaFinalChapterWatchers,
 } from './sagaRules';
 
 describe('sagaRules', () => {
@@ -23,45 +22,26 @@ describe('sagaRules', () => {
     ]);
   });
 
-  it('detects Read ahead from Barbara Wright and transform targets on double-faced Sagas', () => {
+  it('treats the back face of a double-faced Saga as no longer a Saga', () => {
     const kamiWar: SeatCardMeta = {
       typeLine: 'Enchantment — Saga // Enchantment Creature — Dragon Spirit',
       layout: 'transform',
       faces: [
-        {
-          name: 'The Kami War',
-          typeLine: 'Enchantment — Saga',
-          text: 'I — Exile target nonland permanent.\nII — Return target permanent.\nIII — Exile this Saga, then return it transformed.',
-        },
-        {
-          name: 'O-Kagachi Made Manifest',
-          typeLine: 'Enchantment Creature — Dragon Spirit',
-          colors: ['W', 'U', 'B', 'R', 'G'],
-          power: '6',
-          toughness: '6',
-        },
+        { name: 'The Kami War', typeLine: 'Enchantment — Saga',
+          text: 'I — Exile target nonland permanent.\nIII — Exile this Saga, then return it transformed.' },
+        { name: 'O-Kagachi Made Manifest', typeLine: 'Enchantment Creature — Dragon Spirit' },
       ],
     };
-
-    const withoutBarbara = resolveSagaInfo({ name: 'The Kami War' }, kamiWar, []);
-    expect(withoutBarbara).toMatchObject({
+    expect(resolveSagaInfo({ name: 'The Kami War' }, kamiWar)).toMatchObject({
       finalChapter: 3,
       hasReadAhead: false,
-      transformTarget: { name: 'O-Kagachi Made Manifest', pt: '6/6', color: 'm' },
+      transformTarget: { name: 'O-Kagachi Made Manifest' },
     });
-
-    const withBarbara = resolveSagaInfo(
-      { name: 'The Kami War' },
-      kamiWar,
-      [{ name: 'Barbara Wright' }],
-    );
-    expect(withBarbara?.hasReadAhead).toBe(true);
-
-    // Back face is no longer a Saga
-    expect(resolveSagaInfo({ name: 'O-Kagachi Made Manifest' }, kamiWar, [])).toBeNull();
+    expect(resolveSagaInfo({ name: 'X' }, { typeLine: 'Enchantment — Saga', text: 'Read ahead\nI — a' })?.hasReadAhead).toBe(true);
+    expect(resolveSagaInfo({ name: 'O-Kagachi Made Manifest' }, kamiWar)).toBeNull();
   });
 
-  it('computes Saga badge state and detects final-chapter watchers', () => {
+  it('computes Saga badge state', () => {
     const bahamut: SeatCardMeta = {
       typeLine: 'Enchantment Creature — Saga Dragon',
       text: 'I, II — Destroy target permanent.\nIII — Draw two cards.\nIV — Mega Flare.',
@@ -72,13 +52,5 @@ describe('sagaRules', () => {
         bahamut,
       ),
     ).toEqual({ currentLore: 2, finalChapter: 4 });
-
-    expect(
-      sagaFinalChapterWatchers([
-        { name: 'Tom Bombadil' },
-        { name: 'Narci, Fable Singer' },
-        { name: 'Historian\'s Boon', faceDown: true },
-      ]),
-    ).toEqual(['Tom Bombadil', 'Narci, Fable Singer']);
   });
 });
