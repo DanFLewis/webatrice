@@ -15,6 +15,7 @@ import type { LoginFormValues } from './forms/LoginForm/LoginForm';
 import type { RegisterFormValues } from './forms/RegisterForm/RegisterForm';
 import type { RequestPasswordResetFormValues } from './forms/RequestPasswordResetForm/RequestPasswordResetForm';
 import type { ResetPasswordFormValues } from './forms/ResetPasswordForm/ResetPasswordForm';
+import { activationAttempt, useActivationAttempt } from './activationAttempt';
 import { loginAttempt, useLoginAttemptFailed } from './loginAttempt';
 import { useAutoLogin } from './useAutoLogin';
 import { describeUsernameRules } from './usernameRules';
@@ -75,6 +76,7 @@ export function useLogin(): Login {
   const loginFailureCode = useAppSelector(server.Selectors.getLoginFailureCode);
   const loginUsernameRules = useAppSelector(server.Selectors.getLoginUsernameRules);
   const registration = useRegistrationAttempt();
+  const activation = useActivationAttempt();
   const webClient = useWebClient();
   const { t } = useTranslation();
 
@@ -88,28 +90,27 @@ export function useLogin(): Login {
     description = describeUsernameRules(t, loginUsernameRules);
   } else if (!isConnected && loginFailureKey) {
     description = t(loginFailureKey);
-  } else if (!isConnected && registration.failed) {
-    // The registration dialog explains the rejection; the "Connection Closed"
+  } else if (!isConnected && (registration.failed || activation.dialogOpen)) {
+    // The registration/activation dialog explains what happened; the "Connection Closed"
     // left by the disconnect that followed it says nothing useful.
     description = undefined;
   }
 
-  const [pendingActivationOptions, setPendingActivationOptions] =
-    useState<WebsocketTypes.PendingActivationContext | null>(null);
-
   const rememberLoginRef = useRef<LoginFormValues | RegisterFormValues | null>(null);
-  const pendingActivationPasswordRef = useRef<string | undefined>(undefined);
   const knownHosts = useKnownHosts();
   const selectedHost = knownHosts.value?.selectedHost;
   const attemptFailed = useLoginAttemptFailed(selectedHost ? getHostKey(selectedHost) : null);
   const loginFailed = !isConnected && attemptFailed;
-  const [otherDialogs, setDialogState] = useState<Omit<LoginDialogState, 'registrationDialog'>>({
+  const [otherDialogs, setDialogState] = useState<Omit<LoginDialogState, 'registrationDialog' | 'activationDialog'>>({
     passwordResetRequestDialog: false,
     resetPasswordDialog: false,
-    activationDialog: false,
   });
-  // Kept outside React: a rejected registration disconnects, which remounts this page.
-  const dialogState: LoginDialogState = { ...otherDialogs, registrationDialog: registration.dialogOpen };
+  // Kept outside React: rejected registrations and activation prompts disconnect, which remounts this page.
+  const dialogState: LoginDialogState = {
+    ...otherDialogs,
+    registrationDialog: registration.dialogOpen,
+    activationDialog: activation.dialogOpen,
+  };
   const [userToResetPassword, setUserToResetPassword] = useState<string | null>(null);
 
   const passwordResetToast = useToast({
@@ -146,12 +147,7 @@ export function useLogin(): Login {
   };
 
   const closeActivateAccountDialog = () => {
-    pendingActivationPasswordRef.current = undefined;
-    setDialogState((s) => ({ ...s, activationDialog: false }));
-  };
-
-  const openActivateAccountDialog = () => {
-    setDialogState((s) => ({ ...s, activationDialog: true }));
+    activationAttempt.close();
   };
 
   useReduxEffect(() => {
@@ -166,15 +162,13 @@ export function useLogin(): Login {
 
   useReduxEffect(() => {
     accountActivatedToast.openToast();
-    closeActivateAccountDialog();
-    setPendingActivationOptions(null);
+    activationAttempt.close();
   }, server.Types.ACCOUNT_ACTIVATION_SUCCESS, []);
 
   useReduxEffect<{ options: WebsocketTypes.PendingActivationContext }>(({ payload: { options } }) => {
-    setPendingActivationOptions(options);
-    pendingActivationPasswordRef.current = rememberLoginRef.current?.password || undefined;
+    const password = rememberLoginRef.current?.password || registrationAttempt.get().values?.password || undefined;
+    activationAttempt.open(options, password);
     closeRegistrationDialog();
-    openActivateAccountDialog();
   }, server.Types.ACCOUNT_AWAITING_ACTIVATION, []);
 
   const onSubmitLogin = useCallback((loginForm: LoginFormValues) => {
@@ -193,6 +187,7 @@ export function useLogin(): Login {
     }
 
     registrationAttempt.close();
+    activationAttempt.close();
     loginAttempt.started(getHostKey(selectedHost));
     webClient.request.authentication.login(options);
   }, [webClient]);
@@ -212,6 +207,7 @@ export function useLogin(): Login {
     rememberLoginRef.current = null;
     loginAttempt.succeeded();
     registrationAttempt.close();
+    activationAttempt.close();
   }, server.Types.LOGIN_SUCCESSFUL, []);
 
   useAutoLogin(handleLogin, connectionAttemptMade);
@@ -236,15 +232,17 @@ export function useLogin(): Login {
   };
 
   const handleAccountActivationDialogSubmit = ({ token }: { token: string }) => {
-    if (!pendingActivationOptions) {
+    const { pending, password } = activationAttempt.get();
+    if (!pending) {
       return;
     }
+    activationAttempt.submitted();
     webClient.request.authentication.activateAccount({
-      host: pendingActivationOptions.host,
-      port: pendingActivationOptions.port,
-      userName: pendingActivationOptions.userName,
+      host: pending.host,
+      port: pending.port,
+      userName: pending.userName,
       token,
-      password: pendingActivationPasswordRef.current,
+      password,
     });
   };
 

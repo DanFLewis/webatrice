@@ -23,12 +23,17 @@ export function activate(options: ConnectTarget & ActivateParams, password?: str
     onResponseCode: {
       [Response_ResponseCode.RespActivationAccepted]: () => {
         WebClient.instance.response.session.accountActivationSuccess();
-        login({
-          host: options.host,
-          port: options.port,
-          userName: options.userName,
-          hashedPassword,
-        }, password);
+        if (password || hashedPassword) {
+          login({
+            host: options.host,
+            port: options.port,
+            userName: options.userName,
+            hashedPassword,
+          }, password);
+        } else {
+          updateStatus(StatusEnum.DISCONNECTED, 'Account activated');
+          disconnect();
+        }
       },
     },
     onError: (_responseCode, _raw, failure) => {
