@@ -6,6 +6,7 @@ import { ManaPipCircle } from '../SeatCard/ManaIndicator';
 import type { ManaColorCode, ManaCostPip } from '../SeatCard/manaIndicators';
 import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { GAME_FOCUS_RING } from '../focusRing';
+import type { KickerChoice, KickerOptions } from './kickerOptions';
 
 type ManaAmounts = GameCommands.PayCostPlan['pool'];
 type ManaKey = keyof ManaAmounts;
@@ -51,6 +52,16 @@ export interface PayCostDialogProps {
   /** The server's plan; null when the server gave none (see `error`). */
   plan: GameCommands.PayCostPlan | null;
   error?: PayCostError | null;
+  /** Kicker, multikicker and buyback the spell offers; the toggles show only when present. */
+  kickerOptions?: KickerOptions | null;
+  kickerChoice?: KickerChoice;
+  onKickerChange?: (choice: KickerChoice) => void;
+  /** The cost has X: show an X input. Confirm waits until an X is chosen. */
+  hasX?: boolean;
+  /** The X chosen so far (null: none yet). */
+  x?: number | null;
+  /** The caster chose an X: the owner re-asks the server for a plan priced at it. */
+  onXChange?: (x: number) => void;
   onConfirm: (payment: ManaAmounts, life: number) => void;
   onCancel: () => void;
 }
@@ -60,7 +71,19 @@ export interface PayCostDialogProps {
  * spend, lets the caster adjust the spend, and sends it on confirm. Never required: dismissing it
  * leaves the spell as it was and manual payment keeps working.
  */
-export default function PayCostDialog({ cardName, plan, error, onConfirm, onCancel }: PayCostDialogProps) {
+export default function PayCostDialog({
+  cardName,
+  plan,
+  error,
+  kickerOptions,
+  kickerChoice,
+  onKickerChange,
+  hasX = false,
+  x = null,
+  onXChange,
+  onConfirm,
+  onCancel,
+}: PayCostDialogProps) {
   const { t } = useTranslation();
   const confirmRef = useRef<HTMLButtonElement | null>(null);
   const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
@@ -89,6 +112,10 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
   const adjust = (key: ManaKey, delta: number) => {
     setSpend((prev) => ({ ...prev, [key]: Math.max(0, Math.min(plan?.pool[key] ?? 0, prev[key] + delta)) }));
   };
+
+  const choice: KickerChoice = kickerChoice ?? { kicks: 0, buyback: false };
+  const showKicker = !!kickerOptions && !!onKickerChange && !error;
+  const setKicks = (kicks: number) => onKickerChange?.({ ...choice, kicks: Math.max(0, kicks) });
 
   const title = t('PayCostDialog.title', { card: cardName });
   const shown = error ? null : plan;
@@ -134,8 +161,80 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
           {formatStatus(t, statusKey, shown?.shortfall ?? 0)}
         </p>
 
+        {showKicker && kickerOptions && (
+          <div className="mt-3 flex flex-col gap-1.5 text-xs text-text-secondary">
+            {kickerOptions.kicker && (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={choice.kicks > 0}
+                  onChange={(e) => setKicks(e.target.checked ? 1 : 0)}
+                />
+                {t('PayCostDialog.kick')}
+              </label>
+            )}
+            {kickerOptions.multikicker && (
+              <div className="flex items-center gap-2">
+                <span>{t('PayCostDialog.multikick')}</span>
+                <button
+                  type="button"
+                  aria-label={t('PayCostDialog.fewerKicks')}
+                  disabled={choice.kicks <= 0}
+                  onClick={() => setKicks(choice.kicks - 1)}
+                  className={`rounded px-1 ${GAME_FOCUS_RING} disabled:opacity-40`}
+                >
+                  -
+                </button>
+                <span aria-label={t('PayCostDialog.kickCount')} className="min-w-[1ch] font-semibold tabular-nums">
+                  {choice.kicks}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t('PayCostDialog.moreKicks')}
+                  onClick={() => setKicks(choice.kicks + 1)}
+                  className={`rounded px-1 ${GAME_FOCUS_RING}`}
+                >
+                  +
+                </button>
+              </div>
+            )}
+            {kickerOptions.buyback && (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={choice.buyback}
+                  onChange={(e) => onKickerChange?.({ ...choice, buyback: e.target.checked })}
+                />
+                {t('PayCostDialog.buyback')}
+              </label>
+            )}
+          </div>
+        )}
+
         {shown && (
           <div className="mt-3 flex flex-col gap-2">
+            {hasX && (
+              <label className="flex items-center gap-2 text-xs text-text-secondary">
+                {t('PayCostDialog.x')}
+                <input
+                  type="number"
+                  min={0}
+                  max={99}
+                  step={1}
+                  value={x ?? ''}
+                  onChange={(e) => {
+                    const n = Math.floor(Number(e.target.value));
+                    if (e.target.value !== '' && Number.isFinite(n)) {
+                      onXChange?.(Math.max(0, Math.min(99, n)));
+                    }
+                  }}
+                  className={`w-16 rounded border border-border-subtle bg-bg-elevated px-1.5 py-0.5 text-text-primary ${GAME_FOCUS_RING}`}
+                />
+                {shown.xPaid !== undefined && (
+                  <span data-testid="pay-cost-x-paid">{t('PayCostDialog.xPaid', { amount: shown.xPaid })}</span>
+                )}
+              </label>
+            )}
             <div className="grid grid-cols-6 gap-1.5 text-center text-[11px] text-text-muted">
               {MANA_KEYS.map((key) => (
                 <div key={key} className="flex flex-col items-center gap-1">
@@ -191,7 +290,7 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
             <button
               ref={confirmRef}
               type="button"
-              disabled={total(spend) === 0 && shown.life === 0}
+              disabled={(total(spend) === 0 && shown.life === 0) || (hasX && x === null)}
               onClick={() => onConfirm(spend, shown.life)}
               className={`${buttonClass} disabled:opacity-40`}
             >

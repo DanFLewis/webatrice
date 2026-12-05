@@ -14,6 +14,7 @@ import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/
 import { ContextMenuPopup } from '../ContextMenu/ContextMenu';
 import { useGameId } from '../../ui/GameIdContext';
 import { useGameReadOnly } from '../../ui/GameReadOnlyContext';
+import { castableFaceNames, supportsActiveFace } from '../CardContextMenu/castFaces';
 import { useCycleEntry } from './useCycleEntry';
 import { isHiddenZone } from '../../../utils/zones';
 import { revealedCardsToSeatCards, zoneToSeatCards } from '../../ui/GameBoardCell/usePlayerSeatViewModel';
@@ -58,6 +59,9 @@ export default function HandCardMenu() {
   const automateCardEffects = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
+  const rulesCapabilities = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.rulesCapabilities : undefined,
+  );
   const handCard = handCardMenu ? handDisplayList.find((c) => c.id === handCardMenu.cardId) : undefined;
   const cycleTarget = useMemo(
     () => (handCard ? { cardId: Number(handCard.id), name: handCard.name } : undefined),
@@ -93,6 +97,16 @@ export default function HandCardMenu() {
     promptMoveXFromTop: openMoveXFromTopPrompt,
     startArrow: startDrawArrow,
     relatedViewItems: relatedViewItemsFor,
+    castFaces: (name) => {
+      const meta = cardMetaByName.get(name);
+      return supportsActiveFace(rulesCapabilities)
+        ? castableFaceNames(meta).map((n) => {
+          const face = meta?.faces?.find((f) => f.name === n);
+          const pt = face?.power != null && face.toughness != null ? `${face.power}/${face.toughness}` : undefined;
+          return { name: n, typeLine: face?.typeLine, pt };
+        })
+        : [];
+    },
     playFlipsideItem: (card) => buildTransformItems(
       t,
       cardMetaByName.get(card.name),

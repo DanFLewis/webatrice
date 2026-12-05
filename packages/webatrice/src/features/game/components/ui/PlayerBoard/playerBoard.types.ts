@@ -17,6 +17,8 @@ export interface PlayerCardViewModel {
   name: string;
   scryfallId: string;
   annotation?: string;
+  /** Face the server reports for a card on the stack or battlefield (ServerInfo_Card.active_face). */
+  activeFace?: string;
   /** Original owner's display name when the card is controlled by another player. */
   originalOwnerName?: string;
   /** Server `ability_token`: a stack object standing for an ability (not a card or a copy of one). */
@@ -45,6 +47,8 @@ export interface BattlefieldCardViewModel extends PlayerCardViewModel {
   eotBuffs?: string;
   /** Server `copy_of`: the card this permanent is a copy of; undefined when it is not a copy. */
   copyOf?: string;
+  /** Server `summoning_sick` without `has_haste`: cannot attack or tap for a cost yet; undefined otherwise. */
+  summoningSick?: boolean;
 }
 
 export type ManaSymbol = 'W' | 'U' | 'B' | 'R' | 'G' | 'C' | 'O';
@@ -164,6 +168,8 @@ export type RevealRecipient = number | 'all';
 export type SeatMoveCard = number | {
   id: number;
   faceDown?: true;
+  /** Face the card is cast or played as (Command_MoveCard active_face); omitted for the front face. */
+  activeFace?: string;
   pt?: string;
   tapped?: true;
 };

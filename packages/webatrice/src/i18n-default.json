@@ -3266,6 +3266,7 @@
     "blockers": "{count, plural, one {# blocker} other {# blockers}}",
     "confirmBlocks": "Confirm blocks",
     "blocksConfirmed": "Blocks confirmed",
+    "blocksConfirmedProgress": "{confirmed} of {total} defenders confirmed",
     "refused": "Refused: {reason}",
     "refusedCard": "{card} refused: {reason}",
     "declareAnyway": "Declare anyway",
@@ -3742,6 +3743,8 @@
     "commanderTax": "includes {amount} commander tax",
     "pool": "Your pool",
     "spend": "Spend",
+    "x": "X",
+    "xPaid": "Paying X = {amount}",
     "life": "Also pay {amount} life",
     "forced": "The server can pay this one way.",
     "needsChoice": "This can be paid more than one way. Pick what to spend.",
@@ -3753,7 +3756,13 @@
     "decrease": "Less {color}",
     "confirm": "Pay",
     "confirmAnyway": "Pay anyway",
-    "cancel": "Not now"
+    "cancel": "Not now",
+    "kick": "Kick it (pay the kicker cost)",
+    "multikick": "Kicker times",
+    "fewerKicks": "Fewer kicks",
+    "moreKicks": "More kicks",
+    "kickCount": "Kicks",
+    "buyback": "Buyback (return it to hand)"
   },
   "PlayerBoard": {
     "seat": "{name}'s seat",
@@ -3786,6 +3795,8 @@
     "eotBuffsTitle": "Until end of turn: {buffs}",
     "copyOfChip": "Copy of {name}",
     "copyOfTitle": "Copy of {name}",
+    "summoningSickBadge": "zz",
+    "summoningSickTitle": "Summoning sick: cannot attack or use tap abilities yet",
     "abilityChip": "Ability: {name}",
     "abilityTitle": "An ability of {name}, not a card"
   },
@@ -3954,6 +3965,8 @@
     "orderProgress": "Click the cards in order ({placed} of {total} placed)",
     "orderPlaced": "{position}: {name}",
     "orderReset": "Start over",
+    "divideProgress": "Divided {sum} of {total}",
+    "divideInvalid": "Give each at least {min} and divide exactly {total}.",
     "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   },
   "ZoneViewPanel": {

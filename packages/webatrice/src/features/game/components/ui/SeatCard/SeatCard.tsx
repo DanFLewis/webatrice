@@ -8,7 +8,7 @@ import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './ca
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { counterLetter } from './cardLabel';
 import { counterColorForId } from './counterColors';
-import { AbilityChip, CopyOfChip, EotBuffPill, NamedCounterLabel } from './CardBadges';
+import { AbilityChip, CopyOfChip, EotBuffPill, NamedCounterLabel, SummoningSickMarker } from './CardBadges';
 import { setHoveredAbilitySource, type AbilitySourceRef } from '../abilitySourceHighlight';
 import { isLethalDamage } from './damage';
 import { LandManaCircle } from './ManaIndicator';
@@ -56,6 +56,8 @@ interface Props {
   eotBuffs?: string;
   /** Server `copy_of`: name of the card this permanent is a copy of; shown as a "Copy of X" chip. */
   copyOf?: string;
+  /** Show the summoning-sickness marker (server `summoning_sick`, no haste, automation on). */
+  summoningSick?: boolean;
   /** Server `ability_token`: this stack object is an ability, not a card or a copy; shown as an "Ability: X" chip. */
   abilityToken?: boolean;
   /** Hovering an ability token rings this permanent (the seat whose battlefield holds the source). */
@@ -80,7 +82,7 @@ interface Props {
 
 function Card({
   name, scryfallId, pt, basePT, annotation, originalOwnerName, id, faceDown,
-  counters, eotBuffs, copyOf, abilityToken, abilitySource, damage, imageUri, landMana, saga,
+  counters, eotBuffs, copyOf, summoningSick, abilityToken, abilitySource, damage, imageUri, landMana, saga,
 }: Props) {
   const sourcePlayerId = abilitySource?.playerId;
   const sourceCardId = abilitySource?.cardId;
@@ -149,6 +151,7 @@ function Card({
           : t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value }))),
         ...(eotBuffs ? [t('SeatCard.eotBuffsTitle', { buffs: eotBuffs })] : []),
         ...(copyOf ? [t('SeatCard.copyOfTitle', { name: copyOf })] : []),
+        ...(summoningSick && !faceDown ? [t('SeatCard.summoningSickTitle')] : []),
         ...(abilityToken ? [t('SeatCard.abilityTitle', { name })] : []),
         ...(damage && damage > 0 ? [t('SeatCard.damageBadge', { count: damage })] : []),
       ].join('\n')}
@@ -285,6 +288,11 @@ function Card({
       {copyOf && !faceDown && (
         <div className="absolute left-1 top-1 max-w-[60%] pointer-events-none">
           <CopyOfChip name={copyOf} />
+        </div>
+      )}
+      {summoningSick && !faceDown && (
+        <div className="absolute bottom-1 right-1 pointer-events-none">
+          <SummoningSickMarker />
         </div>
       )}
       {eotBuffs && !faceDown && (

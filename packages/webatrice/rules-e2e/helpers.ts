@@ -138,7 +138,10 @@ export async function drawAll(player: Player, count?: number): Promise<number> {
   return drawn;
 }
 
-/** Hand context menu > Move to > Top of library (random order): fixes the next draw when the library is otherwise empty, as after drawAll on a custom deck. */
+/**
+ * Hand context menu > Move to > Top of library (random order): fixes the next draw when the library is otherwise
+ * empty, as after drawAll on a custom deck.
+ */
 export async function putOnLibraryTop(player: Player, cardName: string): Promise<void> {
   const card = player.game.handCard(cardName);
   await card.scrollIntoViewIfNeeded();

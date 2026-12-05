@@ -5,6 +5,8 @@
     "commanderTax": "includes {amount} commander tax",
     "pool": "Your pool",
     "spend": "Spend",
+    "x": "X",
+    "xPaid": "Paying X = {amount}",
     "life": "Also pay {amount} life",
     "forced": "The server can pay this one way.",
     "needsChoice": "This can be paid more than one way. Pick what to spend.",
@@ -16,6 +18,12 @@
     "decrease": "Less {color}",
     "confirm": "Pay",
     "confirmAnyway": "Pay anyway",
-    "cancel": "Not now"
+    "cancel": "Not now",
+    "kick": "Kick it (pay the kicker cost)",
+    "multikick": "Kicker times",
+    "fewerKicks": "Fewer kicks",
+    "moreKicks": "More kicks",
+    "kickCount": "Kicks",
+    "buyback": "Buyback (return it to hand)"
   }
 }

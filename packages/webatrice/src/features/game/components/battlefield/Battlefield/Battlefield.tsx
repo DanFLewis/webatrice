@@ -2,6 +2,9 @@ import { useId } from 'react';
 import { useForkRef } from '@mui/material/utils';
 import { useTranslation } from 'react-i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
+import { games } from '@cockatrice/datatrice';
+import { useAppSelector } from '@app/store';
+import { useGameId } from '../../ui/GameIdContext';
 import { useAnimationPreference, useSnapGridVisible } from '@app/hooks';
 
 import ContextMenu from '../../context-menus/ContextMenu/ContextMenu';
@@ -12,6 +15,7 @@ import { useSeatCardFocus } from '../../ui/PlayerBoard/useSeatCardFocus';
 import { cardLabel } from '../../ui/SeatCard/cardLabel';
 import { GAME_FOCUS_RING } from '../../ui/focusRing';
 import { CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../../ui/SeatCard/cardSize';
+import { shownFaceName } from '../../context-menus/CardContextMenu/castFaces';
 import Card from '../../ui/SeatCard/SeatCard';
 import { resolveBattlefieldMana } from '../../ui/SeatCard/manaIndicators';
 import { resolveSagaBadge } from '../../ui/SeatCard/sagaRules';
@@ -157,6 +161,11 @@ export default function Battlefield() {
     tokenMetaByName,
   } = usePlayerSeatContext();
   const keysHintId = useId();
+  const gameId = useGameId();
+  // The marker is automation information: show it only in games with card effects automated.
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
+  );
   const playmat = usePlayerPlaymat(playerId, isSelf);
   const abilitySourceCardId = useHighlightedAbilitySource(playerId);
   const justRewound = useJustRewound();
@@ -499,7 +508,7 @@ export default function Battlefield() {
                   }}
                 >
                   <Card
-                    name={c.name}
+                    name={shownFaceName(c)}
                     scryfallId={
                       c.scryfallId
                     || cardMetaByName.get(c.name)?.scryfallId
@@ -522,7 +531,8 @@ export default function Battlefield() {
                     counters={c.counters}
                     eotBuffs={c.eotBuffs}
                     copyOf={c.copyOf}
-                    imageUri={resolveFaceImageUri(c.name)}
+                    summoningSick={automateCardEffects && c.summoningSick}
+                    imageUri={resolveFaceImageUri(shownFaceName(c))}
                     landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}
                     saga={resolveSagaBadge(c, cardMetaByName.get(c.name))}
                   />

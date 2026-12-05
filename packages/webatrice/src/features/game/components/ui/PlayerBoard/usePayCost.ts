@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { GameCommands } from '@cockatrice/sockatrice';
 import type { PayCostError } from './PayCostDialog';
+import { kickerParams, NO_KICKER_CHOICE, type KickerChoice, type KickerOptions } from './kickerOptions';
 
 /** Pay-cost command port (games with automated card effects). */
 export interface PayCostCommands {
@@ -12,6 +13,18 @@ export interface PayCostOffer {
   cardName: string;
   plan: GameCommands.PayCostPlan | null;
   error: PayCostError | null;
+  /** Kicker, multikicker and buyback the card offers; null when it has none. */
+  kickerOptions: KickerOptions | null;
+  kickerChoice: KickerChoice;
+  /** The cost has X (the dialog shows an X input); stays true once seen, even after the server priced it. */
+  hasX: boolean;
+  /** The X the caster chose; null until they choose one. */
+  x: number | null;
+}
+
+/** Does this plan's cost contain X, or did the server say it cannot price one? */
+export function planHasX(plan: GameCommands.PayCostPlan): boolean {
+  return /\bX\b/i.test(plan.baseCost) || /\bX\b/i.test(plan.cost) || plan.reasons.includes('cost:X');
 }
 
 /**
@@ -22,25 +35,86 @@ export interface PayCostOffer {
 export function usePayCost(commands: PayCostCommands | undefined) {
   const [active, setActive] = useState<PayCostOffer | null>(null);
 
+  const answer = useCallback(
+    (
+      cardId: number,
+      cardName: string,
+      prev: { kickerOptions: KickerOptions | null; kickerChoice: KickerChoice; hasX: boolean; x: number | null },
+      result: GameCommands.PayCostResult,
+    ): PayCostOffer => {
+      if (result.status === 'plan') {
+        return {
+          cardId,
+          cardName,
+          plan: result.plan,
+          error: null,
+          kickerOptions: prev.kickerOptions,
+          kickerChoice: prev.kickerChoice,
+          hasX: prev.hasX || planHasX(result.plan),
+          x: prev.x,
+        };
+      }
+      return {
+        cardId,
+        cardName,
+        plan: null,
+        error: result.status === 'unsupported' ? 'unsupportedCommand' : 'refused',
+        kickerOptions: prev.kickerOptions,
+        kickerChoice: prev.kickerChoice,
+        hasX: prev.hasX,
+        x: prev.x,
+      };
+    },
+    [],
+  );
+
   const offer = useCallback(
-    (cardId: number, cardName: string) => {
+    (cardId: number, cardName: string, kickerOptions: KickerOptions | null = null) => {
       if (!commands) {
         return;
       }
       commands.payCost({ cardId, preview: true }, (result) => {
+        setActive(
+          answer(cardId, cardName, { kickerOptions, kickerChoice: NO_KICKER_CHOICE, hasX: false, x: null }, result),
+        );
+      });
+    },
+    [commands, answer],
+  );
+
+  /** Re-asks the server for a plan priced at this X (nothing changes). */
+  const chooseX = useCallback(
+    (x: number) => {
+      if (!commands || !active) {
+        return;
+      }
+      const { cardId, cardName, kickerOptions, kickerChoice, hasX } = active;
+      setActive({ ...active, x });
+      commands.payCost({ cardId, preview: true, ...kickerParams(kickerChoice), x }, (result) => {
+        setActive(answer(cardId, cardName, { kickerOptions, kickerChoice, hasX, x }, result));
+      });
+    },
+    [commands, active, answer],
+  );
+
+  const chooseKicker = useCallback(
+    (choice: KickerChoice) => {
+      if (!commands || !active) {
+        return;
+      }
+      const { cardId, hasX, x } = active;
+      setActive((prev) => (prev ? { ...prev, kickerChoice: choice } : prev));
+      commands.payCost({ cardId, preview: true, ...kickerParams(choice), ...(hasX && x !== null ? { x } : {}) }, (result) => {
         if (result.status === 'plan') {
-          setActive({ cardId, cardName, plan: result.plan, error: null });
-        } else {
-          setActive({
-            cardId,
-            cardName,
-            plan: null,
-            error: result.status === 'unsupported' ? 'unsupportedCommand' : 'refused',
-          });
+          setActive((prev) => (
+            prev && prev.cardId === cardId
+              ? { ...prev, plan: result.plan, error: null, hasX: prev.hasX || planHasX(result.plan) }
+              : prev
+          ));
         }
       });
     },
-    [commands],
+    [commands, active],
   );
 
   const confirm = useCallback(
@@ -48,26 +122,28 @@ export function usePayCost(commands: PayCostCommands | undefined) {
       if (!commands || !active) {
         return;
       }
-      const { cardId, cardName } = active;
-      commands.payCost({ cardId, payment, ...(life > 0 ? { life } : {}) }, (result) => {
-        if (result.status === 'plan' && result.plan.paid) {
-          setActive(null);
-        } else if (result.status === 'plan') {
-          setActive({ cardId, cardName, plan: result.plan, error: null });
-        } else {
-          setActive({
-            cardId,
-            cardName,
-            plan: null,
-            error: result.status === 'unsupported' ? 'unsupportedCommand' : 'refused',
-          });
-        }
-      });
+      const { cardId, cardName, kickerOptions, kickerChoice, hasX, x } = active;
+      commands.payCost(
+        {
+          cardId,
+          payment,
+          ...(life > 0 ? { life } : {}),
+          ...kickerParams(kickerChoice),
+          ...(hasX && x !== null ? { x } : {}),
+        },
+        (result) => {
+          if (result.status === 'plan' && result.plan.paid) {
+            setActive(null);
+          } else {
+            setActive(answer(cardId, cardName, { kickerOptions, kickerChoice, hasX, x }, result));
+          }
+        },
+      );
     },
-    [commands, active],
+    [commands, active, answer],
   );
 
   const dismiss = useCallback(() => setActive(null), []);
 
-  return { active, offer, confirm, dismiss };
+  return { active, offer, chooseKicker, chooseX, confirm, dismiss };
 }

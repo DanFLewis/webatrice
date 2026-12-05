@@ -76,6 +76,29 @@ describe('Battlefield', () => {
     expect(game.setCardAttr).not.toHaveBeenCalled();
   });
 
+  describe('summoning-sickness marker', () => {
+    const sick = (id: number, extra: Record<string, unknown> = {}) =>
+      makeCard({ id, name: `Sick${id}`, x: id * 3, y: 0, summoningSick: true, ...extra });
+    const spec = (automateCardEffects: boolean, ...table: ReturnType<typeof makeCard>[]): SeatGameSpec => ({
+      localPlayerId: 1,
+      automateCardEffects,
+      seats: [{ playerId: 1, table }],
+    });
+    const marked = (id: number) => cardEl(id, 'battlefield').querySelector('[data-summoning-sick]') !== null;
+
+    it('marks a sick creature in an automated game, but not one with haste or one the server did not flag', () => {
+      renderSeatCell(spec(true, sick(1), sick(2, { hasHaste: true }), makeCard({ id: 3, name: 'Plain', x: 9, y: 0 })));
+      expect(marked(1)).toBe(true);
+      expect(marked(2)).toBe(false);
+      expect(marked(3)).toBe(false);
+    });
+
+    it('shows no marker when card effects are not automated', () => {
+      renderSeatCell(spec(false, sick(1)));
+      expect(marked(1)).toBe(false);
+    });
+  });
+
   describe('damage wash', () => {
     type Store = ReturnType<typeof renderSeatCell>['store'];
     const setLife = (store: Store, value: number) => act(() => {

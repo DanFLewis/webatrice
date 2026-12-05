@@ -23,6 +23,8 @@ export interface BuildHandOrZoneCardMenuArgs {
   onPlay: () => void;
   onPlayFaceDown: () => void;
   playFlipsideItem?: ContextMenuItem;
+  /** One play entry per castable face (modal DFC, adventure, split); replaces the flipside entry. */
+  playFaceItems?: ContextMenuItem[];
   onReveal: (targetPlayerId: number) => void;
   onClone: () => void;
   onMove: (target: HandCardMoveTarget) => void;
@@ -61,6 +63,7 @@ export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): Cont
   return [
     { label: args.t('CardMenu.play'), ...hints('game.playCard'), onClick: args.onPlay },
     { label: args.t('CardMenu.playFaceDown'), ...hints('game.playCardFaceDown'), onClick: args.onPlayFaceDown },
+    ...(inHand && args.playFaceItems ? args.playFaceItems : []),
     ...(inHand && args.playFlipsideItem ? [args.playFlipsideItem] : []),
     {
       label: args.t('CardMenu.revealTo'),

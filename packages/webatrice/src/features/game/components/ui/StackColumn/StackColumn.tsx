@@ -10,6 +10,7 @@ import { GAME_FOCUS_RING } from '../focusRing';
 import { layoutVerticalPile } from '../VerticalPile/verticalPile';
 import ZoneBackground from '../ZoneBackground/ZoneBackground';
 import { CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../SeatCard/cardSize';
+import { shownFaceName } from '../../context-menus/CardContextMenu/castFaces';
 import Card from '../SeatCard/SeatCard';
 import { SELECTED_RING } from '../seatColors/seatColors';
 
@@ -19,6 +20,7 @@ export default function StackColumn() {
     CARD_H_PX,
     CARD_W_PX,
     cardMetaByName,
+    resolveFaceImageUri,
     isDragging,
     isSelf,
     menuOwnerId,
@@ -138,7 +140,8 @@ export default function StackColumn() {
                 }}
               >
                 <Card
-                  name={c.name}
+                  name={shownFaceName(c)}
+                  imageUri={resolveFaceImageUri(shownFaceName(c))}
                   scryfallId={
                     c.scryfallId
                   || cardMetaByName.get(c.name)?.scryfallId
