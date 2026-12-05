@@ -6,7 +6,7 @@ import { useWebClient } from '@cockatrice/datatrice/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
 import { useAppDispatch, type RootState } from '@app/store';
-import { useManaCastGate, type ManaCastGate } from '../ManaCastGateContext';
+import { useManaCastGate, type ManaCastGate, type MoveCommitCallbacks } from '../ManaCastGateContext';
 
 export function resolveBattlefieldDropX(params: MoveCardParams, targetBattlefield: ZoneEntry): number {
   const x = params.x ?? 0;
@@ -81,7 +81,7 @@ export function useMoveCard(
     }
     const game = webClient.request.game;
 
-    const commitMove = (baseParams: MoveCardParams) => {
+    const commitMove = (baseParams: MoveCardParams, callbacks?: MoveCommitCallbacks) => {
       let params = baseParams;
       if (baseParams.targetZone === ZoneName.TABLE) {
         const targetBattlefield = games.Selectors.getZone(
@@ -99,8 +99,18 @@ export function useMoveCard(
 
       const cardIdsFromParams = cardsToMove?.card ?? [];
       const isHiddenSource = startZone === ZoneName.DECK || startZone === ZoneName.SIDEBOARD;
+      const sendPassthrough = () => {
+        if (callbacks) {
+          game.moveCard(gameId, params, undefined, {
+            ...(callbacks.onSuccess ? { onSuccess: callbacks.onSuccess } : {}),
+            ...(callbacks.onError ? { onError: () => callbacks.onError?.() } : {}),
+          });
+        } else {
+          game.moveCard(gameId, params);
+        }
+      };
       if (isHiddenSource || cardIdsFromParams.length !== 1) {
-        game.moveCard(gameId, params);
+        sendPassthrough();
         return;
       }
 
@@ -109,13 +119,13 @@ export function useMoveCard(
       const sourceCard = sourceZoneEntry?.byId[cardId];
       const sourceIndex = sourceZoneEntry?.order.indexOf(cardId) ?? -1;
       if (!sourceCard || sourceIndex < 0) {
-        game.moveCard(gameId, params);
+        sendPassthrough();
         return;
       }
 
       const leavingBattlefield = startZone === ZoneName.TABLE && targetZone !== ZoneName.TABLE;
       if (sourceCard.destroyOnZoneChange && leavingBattlefield) {
-        game.moveCard(gameId, params);
+        sendPassthrough();
         return;
       }
 
@@ -184,16 +194,18 @@ export function useMoveCard(
       }
 
       game.moveCard(gameId, params, undefined, {
+        ...(callbacks?.onSuccess ? { onSuccess: callbacks.onSuccess } : {}),
         onError: (responseCode) => {
           console.warn(`Command_MoveCard rejected with code ${responseCode}; rolling back cardId ${cardId}`);
           games.rollbackOptimistic(opKey);
+          callbacks?.onError?.();
         },
       });
     };
 
     return (baseParams: MoveCardParams) => {
       if (manaCastGate) {
-        manaCastGate.gateMove(baseParams, () => commitMove(baseParams));
+        manaCastGate.gateMove(baseParams, (callbacks) => commitMove(baseParams, callbacks));
       } else {
         commitMove(baseParams);
       }
