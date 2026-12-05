@@ -1,0 +1,128 @@
+vi.mock('../../WebClient');
+
+import type { Mock } from 'vitest';
+import { create } from '@bufbuild/protobuf';
+import { WebClient } from '../../WebClient';
+import {
+  Command_PayCost_ext,
+  Response_PayCostSchema,
+  Response_PayCost_Status,
+  Response_PayCost_ext,
+  Response_ResponseCode,
+  ResponseSchema,
+} from '../../generated';
+import { makeCallbackHelpers } from '../../testing/callback-helpers';
+import { CommandFailure } from '../../types/CommandFailure';
+import { payCost, type PayCostResult } from './payCost';
+
+const send = WebClient.instance.protobuf.sendGameCommand as Mock;
+const { getLastSendOpts } = makeCallbackHelpers(send, 3);
+const gameId = 4;
+
+function payAndCapture(params: Parameters<typeof payCost>[1]) {
+  const results: PayCostResult[] = [];
+  payCost(gameId, params, (r) => results.push(r));
+  return results;
+}
+
+describe('payCost', () => {
+  beforeEach(() => {
+    send.mockClear();
+  });
+
+  it('sends Command_PayCost for the card with no payment by default', () => {
+    payCost(gameId, { cardId: 7 }, () => {});
+    expect(send).toHaveBeenCalledWith(
+      gameId,
+      Command_PayCost_ext,
+      expect.objectContaining({ cardId: 7, sources: [] }),
+      expect.objectContaining({ responseExt: Response_PayCost_ext }),
+    );
+    expect(send.mock.calls[0][2].payment).toBeUndefined();
+  });
+
+  it('sends preview, payment, life and sources', () => {
+    payCost(gameId, {
+      cardId: 7,
+      preview: true,
+      payment: { w: 1, c: 2 },
+      life: 2,
+      sources: [{ cardId: 3, choice: ['G'] }],
+    }, () => {});
+    expect(send).toHaveBeenCalledWith(
+      gameId,
+      Command_PayCost_ext,
+      expect.objectContaining({
+        cardId: 7,
+        preview: true,
+        life: 2,
+        payment: expect.objectContaining({ w: 1, c: 2, u: 0 }),
+        sources: [expect.objectContaining({ cardId: 3, abilityIndex: 0, choice: ['G'] })],
+      }),
+      expect.anything(),
+    );
+  });
+
+  it('turns the response into a plan with the cost, pool, spend and sources', () => {
+    const results = payAndCapture({ cardId: 7, preview: true });
+    getLastSendOpts().onSuccess(create(Response_PayCostSchema, {
+      status: Response_PayCost_Status.NEEDS_CHOICE,
+      cost: '2 W',
+      commanderTax: 2,
+      pool: { w: 1, g: 2 },
+      spend: { w: 1, g: 2 },
+      issues: ['pool holds extra'],
+      sources: [{ cardId: 5, cardName: 'Forest', abilityIndex: 0, produces: 'G', choose: false, amount: 1 }],
+      needsTap: true,
+    }));
+    expect(results).toHaveLength(1);
+    const result = results[0];
+    expect(result.status).toBe('plan');
+    if (result.status !== 'plan') {
+      return;
+    }
+    expect(result.plan).toMatchObject({
+      status: 'needsChoice',
+      paid: false,
+      cost: '2 W',
+      baseCost: '2 W',
+      commanderTax: 2,
+      pool: { w: 1, u: 0, b: 0, r: 0, g: 2, c: 0 },
+      spend: { w: 1, g: 2 },
+      issues: ['pool holds extra'],
+      needsTap: true,
+      sources: [{ cardId: 5, cardName: 'Forest', produces: 'G', choose: false, amount: 1 }],
+    });
+  });
+
+  it.each([
+    [Response_PayCost_Status.FORCED, 'forced'],
+    [Response_PayCost_Status.INSUFFICIENT, 'insufficient'],
+    [Response_PayCost_Status.UNSUPPORTED, 'unsupported'],
+  ])('maps status %s to %s', (status, expected) => {
+    const results = payAndCapture({ cardId: 7 });
+    getLastSendOpts().onSuccess(create(Response_PayCostSchema, { status, paid: true }));
+    expect(results[0]).toMatchObject({ status: 'plan', plan: { status: expected, paid: true } });
+  });
+
+  it('reports an unknown command (older server) as unsupported', () => {
+    const results = payAndCapture({ cardId: 7 });
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespInvalidCommand });
+    getLastSendOpts().onError(raw.responseCode, raw);
+    expect(results).toEqual([{ status: 'unsupported' }]);
+  });
+
+  it('reports any other refusal as refused', () => {
+    const results = payAndCapture({ cardId: 7 });
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespContextError });
+    getLastSendOpts().onError(raw.responseCode, raw);
+    expect(results).toEqual([{ status: 'refused' }]);
+  });
+
+  it('reports a transport failure as refused, never as unsupported', () => {
+    const results = payAndCapture({ cardId: 7 });
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespNotConnected });
+    getLastSendOpts().onError(raw.responseCode, raw, CommandFailure.Timeout);
+    expect(results).toEqual([{ status: 'refused', failure: CommandFailure.Timeout }]);
+  });
+});
