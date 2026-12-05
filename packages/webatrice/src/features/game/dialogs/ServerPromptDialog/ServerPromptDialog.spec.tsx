@@ -69,6 +69,27 @@ describe('ServerPromptDialog', () => {
     expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [1] });
   });
 
+  it('shows an UNLESS_PAY prompt with its cost text and answers pay as option 0', () => {
+    const game = renderPrompt({
+      kind: ServerInfo_Prompt_Kind.UNLESS_PAY,
+      text: 'Pay 2, or the effect of Test Tithe happens?',
+      options: options('Pay 2', 'Don\'t pay'),
+    });
+    expect(screen.getByText('Pay 2, or the effect of Test Tithe happens?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pay 2' }));
+    expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [0] });
+  });
+
+  it('answers decline as option 1 for an UNLESS_PAY prompt', () => {
+    const game = renderPrompt({
+      kind: ServerInfo_Prompt_Kind.UNLESS_PAY,
+      text: 'Pay 1 W, or the effect of Test Tax happens?',
+      options: options('Pay 1 W', 'Don\'t pay'),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Don\'t pay' }));
+    expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [1] });
+  });
+
   it('tells the responder to resolve by hand for kinds it cannot show', () => {
     renderPrompt({ kind: ServerInfo_Prompt_Kind.DIVIDE, options: options('x') });
     expect(screen.getByTestId('server-prompt-unsupported')).toBeInTheDocument();
