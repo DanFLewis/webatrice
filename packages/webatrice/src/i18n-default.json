@@ -1120,6 +1120,43 @@
       "named": "Couldn't undo {card}: {reason}",
       "generic": "Couldn't undo last resolve: {reason}"
     },
+    "triggerFloodCapped": {
+      "message": "{count} more triggers were not offered; resolve them by hand."
+    },
+    "eotBuffsCleared": {
+      "message": "{count} until-end-of-turn effects wore off."
+    },
+    "spellCountered": {
+      "moved": "{card} was countered and put into {zone}.",
+      "removed": "{card} was countered."
+    },
+    "enteredTapped": {
+      "message": "{card} entered tapped."
+    },
+    "manaAdded": {
+      "message": "{actor} tapped {card} for mana: {reason}"
+    },
+    "manaRefused": {
+      "message": "{card} wasn't tapped for mana: {reason}"
+    },
+    "manaUndone": {
+      "message": "{actor} undid tapping {card} for mana."
+    },
+    "undoManaFailed": {
+      "named": "Couldn't undo mana from {card}: {reason}",
+      "generic": "Couldn't undo last mana: {reason}"
+    },
+    "combatRefused": {
+      "named": "Combat: {card} can't do that: {reason}",
+      "generic": "Combat command refused: {reason}"
+    },
+    "combatDamageDealt": {
+      "firstStrike": "{actor} dealt first-strike combat damage: {reason}",
+      "regular": "{actor} dealt combat damage: {reason}"
+    },
+    "combatDamageUndone": {
+      "message": "{actor} undid the last combat damage."
+    },
     "monarchDraw": {
       "message": "{actor} draws a card for being the monarch."
     },
@@ -3116,6 +3153,11 @@
     "undoResolveFailed": "Couldn't undo {card}: {reason}",
     "undoResolveFailedGeneric": "Couldn't undo last resolve: {reason}",
     "undoDrawFailed": "Couldn't undo your last draw.",
+    "manaRefused": "{card} wasn't tapped for mana: {reason}",
+    "manaRefusedGeneric": "Couldn't tap for mana: {reason}",
+    "undoManaFailed": "Couldn't undo mana from {card}: {reason}",
+    "undoManaFailedGeneric": "Couldn't undo last mana: {reason}",
+    "triggerFloodCapped": "{count} more triggers were not offered; resolve them by hand.",
     "monarchDraw": "{actor} drew a card for being the monarch.",
     "resolveUndone": "{actor} undid the resolution of {card}."
   },
