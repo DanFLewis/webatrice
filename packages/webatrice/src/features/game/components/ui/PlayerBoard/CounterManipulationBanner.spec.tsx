@@ -122,4 +122,26 @@ describe('CounterManipulationBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CounterBanner.confirmSatsukiLore' }));
     expect(onConfirmSatsukiLore).toHaveBeenCalledWith('24');
   });
+
+  it('displays server canonical named counters cleanly on Scholar of New Horizons prompt', () => {
+    const onPickScholarSearch = vi.fn();
+    const scholar: BattlefieldCardViewModel = {
+      ...makeCard('6', 'Scholar of New Horizons'),
+      counters: [{ id: 100, value: 1, counterType: '+1/+1' }],
+    };
+    render(
+      <CounterManipulationBanner
+        {...baseHandlers}
+        onPickScholarSearch={onPickScholarSearch}
+        prompt={{ kind: 'scholar_search', sourceCardId: '6' }}
+        ownCards={[scholar]}
+        graveyardCards={[]}
+        cardMetaByName={new Map()}
+      />,
+    );
+
+    const chip = screen.getByRole('button', { name: 'Scholar of New Horizons (+1/+1 ×1)' });
+    fireEvent.click(chip);
+    expect(onPickScholarSearch).toHaveBeenCalledWith('6', '6', 100);
+  });
 });

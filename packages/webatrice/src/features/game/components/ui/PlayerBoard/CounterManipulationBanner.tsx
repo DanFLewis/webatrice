@@ -105,7 +105,7 @@ function CounterChipList({
             key={`${c.id}-${cnt.id}`}
             card={c}
             cardMetaByName={cardMetaByName}
-            label={`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
+            label={`${c.name} (${counterSlotShortName(cnt.id, cnt.counterType)} ×${cnt.value})`}
             onClick={() => onPick(c.id, cnt.id)}
           />
         )),
@@ -307,7 +307,7 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
                   key={`${c.id}-${cnt.id}`}
                   card={c}
                   cardMetaByName={cardMetaByName}
-                  label={`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
+                  label={`${c.name} (${counterSlotShortName(cnt.id, cnt.counterType)} ×${cnt.value})`}
                   onClick={() =>
                     props.onConfirmHexParasite(prompt.sourceCardId, c.id, cnt.id, hexAmount, hexPayLife)}
                 />
@@ -339,7 +339,7 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
                   key={`${c.id}-${cnt.id}`}
                   card={c}
                   cardMetaByName={cardMetaByName}
-                  label={`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
+                  label={`${c.name} (${counterSlotShortName(cnt.id, cnt.counterType)} ×${cnt.value})`}
                   onClick={() => props.onConfirmThrullRemove(prompt.sourceCardId, c.id, cnt.id)}
                 />
               )),
@@ -653,7 +653,7 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
                   className="inline-flex items-center gap-1 rounded-ui-sm border border-border-subtle px-1.5 py-0.5"
                 >
                   <span className="text-[11px] font-semibold text-text-primary">
-                    {`${c.name} (${counterSlotShortName(cnt.id)} ×${cnt.value})`}
+                    {`${c.name} (${counterSlotShortName(cnt.id, cnt.counterType)} ×${cnt.value})`}
                   </span>
                   <button
                     type="button"
