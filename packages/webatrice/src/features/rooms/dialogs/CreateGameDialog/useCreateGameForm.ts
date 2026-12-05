@@ -31,14 +31,22 @@ export interface UseCreateGameFormArgs {
   gametypeMap: Record<number, string>;
   isRegistered: boolean;
   isJudge: boolean;
+  // False only when the server says it has no card scripts; undefined (legacy servers) leaves it enabled.
+  cardEffectsSupported?: boolean | undefined;
 }
 
-export function useCreateGameForm({ isOpen, gametypeMap, isRegistered, isJudge }: UseCreateGameFormArgs) {
-  const [form, setForm] = useState<CreateGameForm>(() => defaultCreateGameForm(isRegistered));
+export function useCreateGameForm({ isOpen, gametypeMap, isRegistered, isJudge, cardEffectsSupported }: UseCreateGameFormArgs) {
+  const [rawForm, setForm] = useState<CreateGameForm>(() => defaultCreateGameForm(isRegistered));
   const [pickedPreset, setPickedPreset] = useState<PresetId | null>(() =>
     matchingPreset(defaultCreateGameForm(isRegistered), { gametypeMap, isRegistered }));
   const [remember, setRemember] = useState(true);
   const [invalidField, setInvalidField] = useState<InvalidField | null>(null);
+  const cardEffectsUnavailable = cardEffectsSupported === false;
+  // Clamp rather than rewrite stored state, so a remembered default returns on a server that supports it.
+  const form = useMemo(
+    () => (cardEffectsUnavailable && rawForm.automateCardEffects ? { ...rawForm, automateCardEffects: false } : rawForm),
+    [rawForm, cardEffectsUnavailable],
+  );
   const gametypeMapRef = useRef(gametypeMap);
   gametypeMapRef.current = gametypeMap;
 
@@ -79,12 +87,13 @@ export function useCreateGameForm({ isOpen, gametypeMap, isRegistered, isJudge }
     if (invalid) {
       return { field: invalid };
     }
-    writeCreateGameDefaults(remember, form, gametypeMap, pickedPreset);
+    writeCreateGameDefaults(remember, cardEffectsUnavailable ? rawForm : form, gametypeMap, pickedPreset);
     return { params: toCreateGameParams(form, isJudge) };
-  }, [form, gametypeMap, isJudge, pickedPreset, remember]);
+  }, [form, rawForm, cardEffectsUnavailable, gametypeMap, isJudge, pickedPreset, remember]);
 
   return {
     form,
+    cardEffectsUnavailable,
     update,
     pickPreset,
     pickedPreset,

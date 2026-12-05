@@ -153,6 +153,7 @@ function CreateGameDialog({ isOpen, roomName, gametypeMap, onCancel, onSubmit }:
   const advancedId = useId();
   const isRegistered = useAppSelector(server.Selectors.getIsUserRegistered);
   const isJudge = useAppSelector(server.Selectors.getIsUserJudge);
+  const cardEffectsSupported = useAppSelector(server.Selectors.getSupportsCardEffectAutomation);
   const [advancedOpen, setAdvancedOpen] = useState(true);
   const revealAdvanced = useRef(false);
   const advancedRef = useRef<HTMLDivElement>(null);
@@ -161,6 +162,7 @@ function CreateGameDialog({ isOpen, roomName, gametypeMap, onCancel, onSubmit }:
   const [focusField, setFocusField] = useState<InvalidField | null>(null);
   const {
     form,
+    cardEffectsUnavailable,
     update,
     pickPreset,
     pickedPreset,
@@ -170,7 +172,7 @@ function CreateGameDialog({ isOpen, roomName, gametypeMap, onCancel, onSubmit }:
     remember,
     setRemember,
     submit,
-  } = useCreateGameForm({ isOpen, gametypeMap, isRegistered, isJudge });
+  } = useCreateGameForm({ isOpen, gametypeMap, isRegistered, isJudge, cardEffectsSupported });
 
   const gameTypes = useMemo(
     () => Object.entries(gametypeMap).map(([id, name]) => ({ id: Number(id), name })),
@@ -380,6 +382,8 @@ function CreateGameDialog({ isOpen, roomName, gametypeMap, onCancel, onSubmit }:
                   checked={form.automateCardEffects}
                   onChange={(v) => update('automateCardEffects', v)}
                   label={t('CreateGameDialog.label.automateCardEffects')}
+                  disabled={cardEffectsUnavailable}
+                  hint={cardEffectsUnavailable ? t('CreateGameDialog.hint.automateCardEffectsUnavailable') : undefined}
                 />
               </div>
               <div role="group" aria-label={t('CreateGameDialog.section.whoCanJoin')} className="flex flex-col gap-2.5">

@@ -4,7 +4,9 @@ import { ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated'
 import CreateGameDialog from './CreateGameDialog';
 import { CREATE_GAME_DEFAULTS_KEY } from './createGameDefaults';
 
-function renderDialog(opts: { isJudge?: boolean; isRegistered?: boolean; gametypeMap?: Record<number, string> } = {}) {
+function renderDialog(opts: {
+  isJudge?: boolean; isRegistered?: boolean; gametypeMap?: Record<number, string>; supportsCardEffectAutomation?: boolean;
+} = {}) {
   const userLevel =
     (opts.isRegistered ? ServerInfo_User_UserLevelFlag.IsRegistered : 0) |
     (opts.isJudge ? ServerInfo_User_UserLevelFlag.IsJudge : 0);
@@ -22,6 +24,7 @@ function renderDialog(opts: { isJudge?: boolean; isRegistered?: boolean; gametyp
       preloadedState: makeStoreState({
         server: {
           user: makeUser({ userLevel }),
+          info: { message: null, name: null, version: null, supportsCardEffectAutomation: opts.supportsCardEffectAutomation },
         } as any,
       }),
     },
@@ -244,6 +247,30 @@ describe('CreateGameDialog', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'CreateGameDialog.label.remember' }));
     create();
     expect(JSON.parse(window.localStorage.getItem(CREATE_GAME_DEFAULTS_KEY) ?? '{}')).toEqual({ remember: false });
+  });
+
+  it('leaves automated card effects enabled when the server does not report the capability', () => {
+    renderDialog({ isRegistered: true });
+    expect(screen.getByRole('switch', { name: 'CreateGameDialog.label.automateCardEffects' })).toBeEnabled();
+  });
+
+  it('disables automated card effects and submits false when the server has no card scripts', () => {
+    window.localStorage.setItem(
+      CREATE_GAME_DEFAULTS_KEY,
+      JSON.stringify({ remember: true, automateCardEffects: true }),
+    );
+    const { onSubmit } = renderDialog({ isRegistered: true, supportsCardEffectAutomation: false });
+    const sw = screen.getByRole('switch', { name: /CreateGameDialog.label.automateCardEffects/ });
+    expect(sw).toBeDisabled();
+    expect(sw).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByText('CreateGameDialog.hint.automateCardEffectsUnavailable')).toBeInTheDocument();
+    create();
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ automateCardEffects: false });
+  });
+
+  it('keeps automated card effects usable when the server supports them', () => {
+    renderDialog({ isRegistered: true, supportsCardEffectAutomation: true });
+    expect(screen.getByRole('switch', { name: 'CreateGameDialog.label.automateCardEffects' })).toBeEnabled();
   });
 
   it('Cancel calls onCancel', () => {
