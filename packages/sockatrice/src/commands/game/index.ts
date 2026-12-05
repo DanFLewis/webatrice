@@ -58,4 +58,5 @@ export { mulligan } from './mulligan';
 export { rollDie } from './rollDie';
 export { tapForMana, type TapForManaResult } from './tapForMana';
 export { undoMana } from './undoMana';
+export { setPhaseStops } from './setPhaseStops';
 export { queryCardSupport } from './queryCardSupport';

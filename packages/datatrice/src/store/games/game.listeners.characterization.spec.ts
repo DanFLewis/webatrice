@@ -1360,6 +1360,7 @@ describe('game listeners: branch recordings', () => {
               "combat": null,
               "gameStarted": true,
               "pendingPrompt": null,
+              "phaseStops": 0,
             },
           },
           {

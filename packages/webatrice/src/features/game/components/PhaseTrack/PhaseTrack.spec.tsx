@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Phase } from '@cockatrice/datatrice';
 
@@ -6,13 +6,16 @@ import { createMockWebClient, renderWithProviders } from '../../../../__test-uti
 import { buildSeatGameState } from '../../__test-utils__/seatFixtures';
 import PhaseTrack from './PhaseTrack';
 
-function renderTrack({ activePlayerId = 1 }: { activePlayerId?: number } = {}) {
+function renderTrack({ activePlayerId = 1, phaseStops }: { activePlayerId?: number; phaseStops?: number } = {}) {
   const preloadedState = buildSeatGameState({
     localPlayerId: 1,
     activePlayerId,
     seats: [{ playerId: 1, name: 'Alice' }, { playerId: 2, name: 'Bob' }],
   });
   preloadedState.games!.games![1]!.activePhase = Phase.Upkeep;
+  if (phaseStops !== undefined) {
+    preloadedState.games!.games![1]!.phaseStops = phaseStops;
+  }
   const webClient = createMockWebClient();
   renderWithProviders(<PhaseTrack />, { preloadedState, webClient });
   return { game: webClient.request.game, track: screen.getByRole('navigation', { name: 'PhaseTrack.label' }) };
@@ -68,5 +71,49 @@ describe('PhaseTrack', () => {
     expect(game.setActivePhase).not.toHaveBeenCalled();
     expect(game.setCardAttr).not.toHaveBeenCalled();
     expect(within(track).getByRole('button', { current: 'step' })).toHaveAccessibleName('Upkeep');
+  });
+
+  describe('phase stops', () => {
+    it('reads each toggle from the players own state', () => {
+      const { track } = renderTrack({ phaseStops: (1 << Phase.Draw) | (1 << Phase.EndCleanup) });
+      const pressed = within(track)
+        .getAllByRole('button', { name: /^PhaseTrack\.stopAt/ })
+        .filter((button) => button.getAttribute('aria-pressed') === 'true')
+        .map((button) => button.dataset.stopPhase);
+      expect(pressed).toEqual([String(Phase.Draw), String(Phase.EndCleanup)]);
+    });
+
+    it('sends the whole new mask when a stop is turned on, without changing phase', async () => {
+      const user = userEvent.setup();
+      const { game, track } = renderTrack({ phaseStops: 1 << Phase.Draw });
+      await user.click(track.querySelector(`[data-stop-phase="${Phase.Upkeep}"]`)!);
+      expect(game.setPhaseStops).toHaveBeenCalledWith(
+        1,
+        { phaseMask: (1 << Phase.Draw) | (1 << Phase.Upkeep) },
+        expect.anything(),
+      );
+      expect(game.setActivePhase).not.toHaveBeenCalled();
+      expect(track.querySelector(`[data-stop-phase="${Phase.Upkeep}"]`)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('turns a stop off and rolls the toggle back when the server refuses', async () => {
+      const user = userEvent.setup();
+      const { game, track } = renderTrack({ phaseStops: 1 << Phase.Draw });
+      const draw = track.querySelector(`[data-stop-phase="${Phase.Draw}"]`)!;
+      await user.click(draw);
+      expect(game.setPhaseStops).toHaveBeenCalledWith(1, { phaseMask: 0 }, expect.anything());
+      expect(draw).toHaveAttribute('aria-pressed', 'false');
+      await act(async () => {
+        game.setPhaseStops.mock.calls[0][2].onError(1);
+      });
+      expect(track.querySelector(`[data-stop-phase="${Phase.Draw}"]`)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('lets a player who is not the active player set stops', async () => {
+      const user = userEvent.setup();
+      const { game, track } = renderTrack({ activePlayerId: 2 });
+      await user.click(track.querySelector(`[data-stop-phase="${Phase.EndCleanup}"]`)!);
+      expect(game.setPhaseStops).toHaveBeenCalledWith(1, { phaseMask: 1 << Phase.EndCleanup }, expect.anything());
+    });
   });
 });

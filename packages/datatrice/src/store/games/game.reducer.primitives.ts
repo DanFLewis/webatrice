@@ -92,7 +92,7 @@ export const primitiveReducers = {
 
   gameInfoUpdated: withEventTime(((state, action) => {
     const {
-      gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, lastResolve, combat, pendingPrompt,
+      gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, lastResolve, combat, pendingPrompt, phaseStops,
     } = action.payload;
     const game = state.games[gameId];
     if (!game) {
@@ -104,6 +104,7 @@ export const primitiveReducers = {
         delete game.lastResolve;
         delete game.combat;
         delete game.serverPrompt;
+        delete game.phaseStops;
         delete game.lethalAlerts;
         delete game.handSizeAlert;
       }
@@ -136,6 +137,13 @@ export const primitiveReducers = {
     } else if (pendingPrompt !== undefined) {
       game.serverPrompt = { prompt: pendingPrompt, timeReceived: action.payload.timeReceived };
     }
+    if (phaseStops !== undefined) {
+      if (phaseStops === 0) {
+        delete game.phaseStops;
+      } else {
+        game.phaseStops = phaseStops;
+      }
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     gameStarted?: boolean;
@@ -146,6 +154,7 @@ export const primitiveReducers = {
     lastResolve?: Enriched.LastResolvedSpell | null;
     combat?: ServerInfo_Combat | null;
     pendingPrompt?: ServerInfo_Prompt | null;
+    phaseStops?: number;
   } & EventTime>>),
 
   gameTimeSynced: withEventTime(((state, action) => {

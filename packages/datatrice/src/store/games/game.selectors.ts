@@ -264,6 +264,9 @@ export const Selectors = {
   getServerPrompt: ({ games }: State, gameId: number): Enriched.ServerPromptState | undefined =>
     games.games[gameId]?.serverPrompt,
 
+  getPhaseStops: ({ games }: State, gameId: number): number =>
+    games.games[gameId]?.phaseStops ?? 0,
+
   getStackOrder: ({ games }: State, gameId: number): readonly Enriched.StackOrderRef[] =>
     games.games[gameId]?.stackOrder ?? EMPTY_STACK_ORDER,
 
