@@ -283,6 +283,12 @@ export function formatCombatRefused(
   return entry('combatRefused', { actor: logPlayer(game, playerId), cardName, reason });
 }
 
+export function formatLibrarySearched(
+  game: Enriched.GameEntry, playerId: number, cardName: string, found: boolean, reason: string,
+): LogEntry {
+  return entry('librarySearched', { actor: logPlayer(game, playerId), cardName, found, reason });
+}
+
 export function formatCombatDamageDealt(
   game: Enriched.GameEntry, playerId: number, step: number, reason: string,
 ): LogEntry {

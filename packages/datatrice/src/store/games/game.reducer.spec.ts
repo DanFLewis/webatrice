@@ -2661,6 +2661,26 @@ describe('2K: Log-only actions', () => {
     expect(msgs[0].message).toMatch(pattern);
   });
 
+  describe('library search notice', () => {
+    const searched = (value: number, reason: string) => Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.LIBRARY_SEARCHED,
+      details: { cardId: -1, cardName: 'Test Charm', zoneName: 'hand', value, reason },
+    });
+    const oneGame = () => makeState({
+      games: { 1: makeGameEntry({ players: { 1: makePlayerEntry({ properties: makePlayerProperties({ playerId: 1 }) }) } }) },
+    });
+
+    it('logs the server reason', () => {
+      const state = gamesReducer(oneGame(), searched(0, 'Alice searched their library and found nothing'));
+      expect(state.games[1].messages[0].message).toBe('Alice searched their library and found nothing');
+    });
+
+    it('falls back to a generic line without a reason', () => {
+      const state = gamesReducer(oneGame(), searched(1, ''));
+      expect(state.games[1].messages[0].message).toMatch(/searched their library and found a card\.$/);
+    });
+  });
+
   describe('Saga sacrifice offers', () => {
     const sagaNotice = (playerId: number, cardId: number) => Actions.gameLogNotice({
       gameId: 1, playerId, noticeType: Event_GameLogNotice_NoticeType.SBA_SAGA_SACRIFICE,
