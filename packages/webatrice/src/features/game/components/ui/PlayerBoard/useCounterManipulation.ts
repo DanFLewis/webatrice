@@ -385,10 +385,9 @@ export function useCounterManipulation({
           }
           continue;
         }
-        const lower = card.name.toLowerCase();
-        if (lower === 'goldberry, river-daughter') {
+        if (isClientRuleCard(card.name, 'goldberry_choose', 'goldberry, river-daughter')) {
           enqueuePrompt({ kind: 'goldberry_choose', sourceCardId: card.id });
-        } else if (lower === 'xavier sal, infested captain') {
+        } else if (isClientRuleCard(card.name, 'xavier_choose', 'xavier sal, infested captain')) {
           enqueuePrompt({ kind: 'xavier_choose', sourceCardId: card.id });
         }
       }

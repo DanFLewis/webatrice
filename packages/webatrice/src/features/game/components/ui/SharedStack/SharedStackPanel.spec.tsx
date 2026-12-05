@@ -168,6 +168,35 @@ describe('SharedStackPanel', () => {
     expect(game.moveCard).not.toHaveBeenCalled();
   });
 
+  it('declines a trigger offer with the Decline button and does not let it be dragged (#119)', async () => {
+    vi.mocked(lookupCard).mockImplementation(async (name: string) =>
+      found(name, 'Creature — Elemental', { power: '2', toughness: '2' }));
+    const triggerOffer = makeCard({
+      id: 78,
+      name: 'Mulldrifter',
+      destroyOnZoneChange: true,
+      annotation: 'Trigger: when this enters. Resolve to run it, or decline it.',
+    });
+    const { game } = renderStack({
+      localPlayerId: 1,
+      automateCardEffects: true,
+      seats: [{ playerId: 1, name: 'Alex', stack: [triggerOffer] }],
+    });
+    await act(async () => {});
+
+    fireEvent.pointerDown(cardEl(78, 'stack'), { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 200, clientY: 200 });
+    expect(document.querySelector('[data-testid="seat-drag-overlay"]')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('stack-decline'));
+    expect(game.moveCard).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
+      startZone: ZoneName.STACK,
+      cardsToMove: { card: [{ cardId: 78 }] },
+      targetZone: ZoneName.GRAVE,
+    });
+  });
+
   it('shows a waiting state when an opponent\'s spell is on top, and lets you select your own lower spell to resolve', async () => {
     vi.mocked(lookupCard).mockImplementation(async (name: string) => found(name, 'Instant'));
     const { game } = renderStack(
