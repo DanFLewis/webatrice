@@ -80,12 +80,26 @@ export default function CastManaDialog({
 
   const [spend, setSpend] = useState<ManaPool>(plan.spend);
   const [life, setLife] = useState<number>(plan.life);
+  const planRef = useRef(plan);
+  planRef.current = plan;
 
-  // Resync suggested spend whenever the selected face or live pool changes.
+  // Resync suggested spend only when the live mana pool values, face, cost, or tax actually change,
+  // so unrelated counter updates (life, poison, etc.) never wipe out the user's manual spend edits.
   useEffect(() => {
-    setSpend(plan.spend);
-    setLife(plan.life);
-  }, [plan.spend, plan.life, faceIndex]);
+    setSpend(planRef.current.spend);
+    setLife(planRef.current.life);
+  }, [
+    pool.W,
+    pool.U,
+    pool.B,
+    pool.R,
+    pool.G,
+    pool.C,
+    faceIndex,
+    activeFace.isLand,
+    activeFace.manaCost,
+    effectiveTax,
+  ]);
 
   useEffect(() => {
     primaryRef.current?.focus();

@@ -32,6 +32,7 @@ const META = new Map<string, SeatCardMeta>([
   ['Cultivate', { typeLine: 'Sorcery', manaCost: '{2}{G}' }],
   ['Tom Bombadil', { typeLine: 'Legendary Creature — God Bard', manaCost: '{W}{U}{B}{R}{G}' }],
   ['Sol Ring', { typeLine: 'Artifact', manaCost: '{1}' }],
+  ['Hungering Puppetbeast', { typeLine: 'Creature — Horror', manaCost: '3RG' }],
 ]);
 
 function makePayCostPlan(overrides: Partial<GameCommands.PayCostPlan> = {}): GameCommands.PayCostPlan {
@@ -83,6 +84,7 @@ function setup({
           makeCard({ id: 11, name: 'Llanowar Elves' }),
           makeCard({ id: 12, name: 'Cultivate' }),
           makeCard({ id: 13, name: 'Sol Ring' }),
+          makeCard({ id: 14, name: 'Hungering Puppetbeast' }),
         ],
         stack: [makeCard({ id: 20, name: 'Cultivate' })],
         grave: [makeCard({ id: 21, name: 'Sol Ring' })],
@@ -364,5 +366,35 @@ describe('ManaCastGateContext', () => {
     expect(commit).not.toHaveBeenCalled();
     expect(screen.getByTestId('cast-mana-dialog')).toBeInTheDocument();
     expect(screen.getByText('CastManaDialog.commanderTax')).toBeInTheDocument();
+  });
+
+  it('prompts CastManaDialog for unbraced XML mana costs and deducts chosen reduced spend when server declines auto-pay', () => {
+    const { gate, incCounter, payCost, commitToStack } = setup({
+      mana: { g: 2 },
+      payCostImpl: (_gameId, _params, onResult) =>
+        onResult({
+          status: 'plan',
+          plan: makePayCostPlan({ status: 'insufficient', paid: false, cost: '3RG', shortfall: 3 }),
+        }),
+    });
+    const commit = commitToStack(14, 214, 'Hungering Puppetbeast');
+
+    act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 14 }] } }), commit));
+
+    expect(commit).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cast-mana-dialog')).toBeInTheDocument();
+    expect(within(screen.getByTestId('cast-mana-dialog')).getByRole('status')).toHaveTextContent(
+      'CastManaDialog.insufficientMissingColors',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.payReducedAndCast' }));
+
+    expect(commit).toHaveBeenCalledOnce();
+    expect(payCost).toHaveBeenCalledWith(
+      1,
+      { cardId: 214, payment: { w: 0, u: 0, b: 0, r: 0, g: 2, c: 0 } },
+      expect.any(Function),
+    );
+    expect(incCounter).toHaveBeenCalledWith(1, { counterId: MANA_COUNTER_IDS.g, delta: -2 }, expect.any(Object));
   });
 });
