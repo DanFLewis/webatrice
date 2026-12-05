@@ -15,6 +15,7 @@ export type ArrowPlan =
   | { kind: 'arrow'; source: ArrowSource; target: ArrowTarget }
   | { kind: 'playThenArrow'; source: ArrowSource; target: ArrowTarget }
   | { kind: 'attack'; cardId: number; defenderPlayerId: number }
+  | { kind: 'block'; cardId: number; attackerPlayerId: number; attackerCardId: number }
   | { kind: 'attach'; sourcePlayerId: number; sourceCardIds: readonly number[]; target: { playerId: number; cardId: number } };
 
 const isSameCard = (source: ArrowSource, target: ArrowTarget) =>
@@ -27,15 +28,31 @@ const isSameCard = (source: ArrowSource, target: ArrowTarget) =>
  * `canAttack` is true while the local player may declare attackers (automated card effects,
  * their declare attackers step). Then a battlefield card of theirs dropped on an opponent's seat
  * declares an attack on that player instead of drawing an arrow.
+ *
+ * `canBlockAttacker` is set while the local player may declare blockers; it answers whether a
+ * battlefield card is an attacker they may block. A battlefield card of theirs dropped on such an
+ * attacker declares a block instead of drawing an arrow.
  */
 export function planArrow(
   source: ArrowSource,
   target: ArrowTarget,
   localPlayerId: number | undefined,
   canAttack = false,
+  canBlockAttacker?: (playerId: number, cardId: number) => boolean,
 ): ArrowPlan {
   if (isSameCard(source, target)) {
     return { kind: 'none' };
+  }
+  if (
+    canBlockAttacker
+    && source.zone === ZoneName.TABLE
+    && source.playerId === localPlayerId
+    && target.kind === 'card'
+    && target.zone === ZoneName.TABLE
+    && target.playerId !== localPlayerId
+    && canBlockAttacker(target.playerId, target.cardId)
+  ) {
+    return { kind: 'block', cardId: source.cardId, attackerPlayerId: target.playerId, attackerCardId: target.cardId };
   }
   if (
     canAttack
@@ -81,10 +98,14 @@ export function sendArrowPlan(
   commandsFor: (playerId: number) => PlayerTargetCommands,
   color: ColorRGBA = ArrowColor.RED,
   declareAttack?: (cardId: number, defenderPlayerId: number) => void,
+  declareBlock?: (cardId: number, attackerPlayerId: number, attackerCardId: number) => void,
 ): void {
   switch (plan.kind) {
     case 'attack':
       declareAttack?.(plan.cardId, plan.defenderPlayerId);
+      return;
+    case 'block':
+      declareBlock?.(plan.cardId, plan.attackerPlayerId, plan.attackerCardId);
       return;
     case 'arrow':
       commandsFor(plan.source.playerId).createArrow(plan.source.cardId, plan.source.zone, plan.target, color);

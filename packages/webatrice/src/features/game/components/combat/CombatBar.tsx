@@ -1,4 +1,4 @@
-import { Swords } from 'lucide-react';
+import { Shield, Swords, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { games, Phase } from '@cockatrice/datatrice';
@@ -9,28 +9,44 @@ import { useCombat } from '../../hooks/useCombat';
 import { useGameId } from '../ui/GameIdContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 
+const BUTTON_CLASS = cx(
+  'flex h-7 items-center rounded-ui-sm bg-accent/15 px-2.5 text-[12px] font-medium text-text-primary',
+  'hover:bg-accent/25 board-motion transition-colors disabled:opacity-50',
+  GAME_FOCUS_RING,
+);
+
 /**
- * Attack declaration status: how many attackers are declared and a button for the active player
- * to lock them in (which taps the attackers without vigilance on the server). Shown to everyone
- * while there is a combat or the active player may still declare.
+ * Combat status and controls: declared attackers and blockers, a button for the active player to
+ * lock the attackers (which taps those without vigilance on the server) and for an attacked player
+ * to lock the blocks, what the server did not check, and the server's last refusal of the local
+ * player's own combat command with a "Declare anyway" retry. Shown to everyone while there is a
+ * combat or the active player may still declare.
  */
 export default function CombatBar({ inline = false }: { inline?: boolean }) {
   const { t } = useTranslation();
   const gameId = useGameId();
-  const { enabled, canDeclare, combat, confirmAttackers } = useCombat();
+  const {
+    enabled, canDeclare, canBlock, isDefending, combat, confirmAttackers, confirmBlockers,
+    refusal, canForce, forceRefused, dismissRefusal,
+  } = useCombat();
   const phase = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.activePhase : undefined,
   );
 
   const attackerCount = combat?.attack.length ?? 0;
+  const blockerCount = combat?.attack.reduce((n, a) => n + a.blocker.length, 0) ?? 0;
   const confirmed = combat?.attackersConfirmed ?? false;
+  const blocksConfirmed = combat?.blockersConfirmed ?? false;
   const mayDeclare = enabled && canDeclare && phase === Phase.DeclareAttackers;
-  const visible = gameId != null && (attackerCount > 0 || confirmed || mayDeclare);
+  const visible = gameId != null && (attackerCount > 0 || confirmed || mayDeclare || refusal != null);
   if (!visible) {
     return null;
   }
-  const issues = (combat?.issue ?? []).map((i) => i.reason).filter(Boolean).join('; ');
+  const issues = (combat?.issue ?? []).filter((i) => i.reason);
   const canConfirm = enabled && (canDeclare || confirmed) && phase === Phase.DeclareAttackers;
+  const showBlocks = phase === Phase.DeclareBlockers || blockerCount > 0 || blocksConfirmed;
+  const canConfirmBlocks = enabled && isDefending && phase === Phase.DeclareBlockers
+    && (canBlock || (blocksConfirmed && !combat?.damageStep));
 
   const pill = (
     <span
@@ -49,20 +65,65 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
         <button
           type="button"
           data-testid="combat-confirm"
-          className={cx(
-            'flex h-7 items-center rounded-ui-sm bg-accent/15 px-2.5 text-[12px] font-medium text-text-primary',
-            'hover:bg-accent/25 board-motion transition-colors disabled:opacity-50',
-            GAME_FOCUS_RING,
-          )}
+          className={BUTTON_CLASS}
           disabled={!confirmed && attackerCount === 0}
           onClick={() => confirmAttackers(confirmed)}
         >
           {confirmed ? t('CombatBar.unconfirm') : t('CombatBar.confirm')}
         </button>
       )}
-      {issues && (
-        <span data-testid="combat-issues" title={issues} className="max-w-[320px] truncate px-2 text-[12px] text-amber-200">
-          {t('CombatBar.issues', { issues })}
+      {showBlocks && (
+        <span className="flex h-7 items-center gap-1.5 px-2 text-[12px] font-medium text-text-primary">
+          <Shield className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
+          <span data-testid="combat-blocker-count">{t('CombatBar.blockers', { count: blockerCount })}</span>
+          {blocksConfirmed && <span className="text-text-muted">{t('CombatBar.blocksConfirmed')}</span>}
+        </span>
+      )}
+      {canConfirmBlocks && (
+        <button
+          type="button"
+          data-testid="combat-confirm-blocks"
+          className={BUTTON_CLASS}
+          onClick={() => confirmBlockers(blocksConfirmed)}
+        >
+          {blocksConfirmed ? t('CombatBar.unconfirm') : t('CombatBar.confirmBlocks')}
+        </button>
+      )}
+      {refusal && (
+        <span
+          role="alert"
+          data-testid="combat-refusal"
+          className="flex min-h-7 items-center gap-1 px-2 text-[12px] text-amber-200"
+        >
+          <span>
+            {refusal.cardName
+              ? t('CombatBar.refusedCard', { card: refusal.cardName, reason: refusal.reason })
+              : t('CombatBar.refused', { reason: refusal.reason })}
+          </span>
+          {canForce && (
+            <button type="button" data-testid="combat-force" className={BUTTON_CLASS} onClick={forceRefused}>
+              {t('CombatBar.declareAnyway')}
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="combat-refusal-dismiss"
+            aria-label={t('CombatBar.dismissRefusal')}
+            className={cx('flex h-6 w-6 items-center justify-center rounded-ui-sm hover:bg-accent/15', GAME_FOCUS_RING)}
+            onClick={dismissRefusal}
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </span>
+      )}
+      {issues.length > 0 && (
+        <span className="flex basis-full flex-col px-2 pb-0.5 text-[12px] text-amber-200">
+          <span>{t('CombatBar.issuesTitle')}</span>
+          <ul data-testid="combat-issues" className="max-h-24 list-disc overflow-y-auto pl-4">
+            {issues.map((issue, index) => (
+              <li key={`${issue.playerId}-${issue.cardId}-${index}`}>{issue.reason}</li>
+            ))}
+          </ul>
         </span>
       )}
     </span>

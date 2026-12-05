@@ -140,10 +140,26 @@ function GameArrowOverlay({ containerRef, layoutVersion, dragPreview = null }: G
           y2={a.y2}
           color={applyAlpha(a.color, COMMITTED_ALPHA)}
           onClick={a.combat ? undefined : () => handleArrowClick(a.arrowId)}
-          testId={a.combat ? `combat-arrow-${-a.arrowId - 1}` : `arrow-${a.arrowId}`}
+          testId={a.testId ?? `arrow-${a.arrowId}`}
           className="game-arrow-overlay__shape"
           drawIn={{ id: `${clipScope}-${a.ownerPlayerId}-${a.arrowId}`, animate: arrowDrawAnimation && arriving.has(arrowKey(a)) }}
         />
+      ))}
+      {arrows.filter((a) => a.badge).map((a) => (
+        <g key={`badge-${arrowKey(a)}`} data-testid={`${a.testId ?? `arrow-${a.arrowId}`}-badge`} pointerEvents="none">
+          <circle cx={a.x1} cy={a.y1} r={9} fill={applyAlpha(a.color, COMMITTED_ALPHA)} stroke="white" strokeWidth={1} />
+          <text
+            x={a.x1}
+            y={a.y1}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={11}
+            fontWeight={600}
+            fill="white"
+          >
+            {a.badge}
+          </text>
+        </g>
       ))}
       {dragPreview && (
         <ArrowShape

@@ -39,6 +39,7 @@ import {
   Command_ResolveCard_ext,
   Command_UndoResolve_ext,
   Command_DeclareAttacker_ext,
+  Command_DeclareBlocker_ext,
   Command_ConfirmCombat_ext,
   Command_ConfirmCombat_Step,
   Command_PromptResponse_ext,
@@ -79,6 +80,7 @@ import { setCounter } from './setCounter';
 import { resolveCard } from './resolveCard';
 import { undoResolve } from './undoResolve';
 import { declareAttacker } from './declareAttacker';
+import { declareBlocker } from './declareBlocker';
 import { confirmCombat } from './confirmCombat';
 import { promptResponse } from './promptResponse';
 import { setDesignation } from './setDesignation';
@@ -406,6 +408,22 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
     confirmCombat(gameId, { step: Command_ConfirmCombat_Step.ATTACKERS, unconfirm: true });
     expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
       gameId, Command_ConfirmCombat_ext, expect.objectContaining({ unconfirm: true })
+    );
+  });
+
+  it('declareBlocker sends the blocker, the attacker and flags', () => {
+    declareBlocker(gameId, { cardId: 5, attackerPlayerId: 1, attackerCardId: 4, force: true });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId,
+      Command_DeclareBlocker_ext,
+      expect.objectContaining({ cardId: 5, attackerPlayerId: 1, attackerCardId: 4, force: true })
+    );
+  });
+
+  it('confirmCombat sends the blockers step and force flag', () => {
+    confirmCombat(gameId, { step: Command_ConfirmCombat_Step.BLOCKERS, force: true });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_ConfirmCombat_ext, expect.objectContaining({ step: Command_ConfirmCombat_Step.BLOCKERS, force: true })
     );
   });
 

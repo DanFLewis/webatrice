@@ -57,6 +57,17 @@ export interface LogParamsByKind {
   lethalDamage: CardParams;
   loyaltyZero: CardParams;
   undoResolveFailed: CardParams & { reason: string };
+  triggerFloodCapped: ActorParams & { count: number };
+  eotBuffsCleared: ActorParams & { count: number };
+  spellCountered: CardParams & { zoneName: string };
+  enteredTapped: CardParams;
+  manaAdded: CardParams & { count: number; reason: string };
+  manaRefused: CardParams & { reason: string };
+  manaUndone: CardParams;
+  undoManaFailed: CardParams & { reason: string };
+  combatRefused: CardParams & { reason: string };
+  combatDamageDealt: ActorParams & { step: number; reason: string };
+  combatDamageUndone: ActorParams;
   becameMonarch: ActorParams;
   tookInitiative: ActorParams;
   zoneShuffled: ActorParams;

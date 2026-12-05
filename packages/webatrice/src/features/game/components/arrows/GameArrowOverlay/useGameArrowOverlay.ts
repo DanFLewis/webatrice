@@ -11,7 +11,7 @@ import {
 } from '@cockatrice/sockatrice/generated';
 import { PlayerEntry } from '@cockatrice/datatrice';
 import { ArrowColor, rgbaToCss } from '@app/types';
-import { combatArrowId, resolveCombatArrows } from './useCombatArrows';
+import { combatArrowRefs, resolveCombatArrows } from './useCombatArrows';
 import { makeCardKey, makePlayerKey, useCardRegistry } from '../../../utils/CardRegistry/CardRegistryContext';
 
 // Fallback DOM lookup for consumers that don't wire the CardRegistry
@@ -58,6 +58,10 @@ export interface ResolvedArrow {
   color: string;
   /** Derived from the server's combat tracking, not a Server_Arrow: not deletable by clicking. */
   combat?: boolean;
+  /** Overrides the default `arrow-<id>` test id (combat arrows). */
+  testId?: string;
+  /** Short label drawn at the arrow's tail (a blocker's place in the declaration order). */
+  badge?: string;
 }
 
 const ARROW_FALLBACK_CSS = rgbaToCss(ArrowColor.RED);
@@ -272,8 +276,8 @@ export function useGameArrowOverlay({
         keys.add(arrowKey({ ownerPlayerId: player.properties.playerId, arrowId: a.id }));
       }
     }
-    for (const a of combat?.attack ?? []) {
-      keys.add(arrowKey({ ownerPlayerId: a.attackerPlayerId, arrowId: combatArrowId(a.attackerCardId) }));
+    for (const ref of combatArrowRefs(combat)) {
+      keys.add(arrowKey(ref));
     }
     return keys;
   }, [measured, players, combat]);

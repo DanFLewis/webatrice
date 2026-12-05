@@ -1,10 +1,16 @@
 import { useMemo } from 'react';
 
-import { games, Phase } from '@cockatrice/datatrice';
+import { games, Phase, type Enriched } from '@cockatrice/datatrice';
+import { ZoneName } from '@cockatrice/sockatrice';
 import type { ServerInfo_Combat, ServerInfo_Combat_Attack } from '@cockatrice/sockatrice/generated';
-import { useAppSelector } from '@app/store';
+import { useAppDispatch, useAppSelector } from '@app/store';
 
-import { useCombatCommands } from '../components/ui/GameBoardCell/useCombatCommands';
+import {
+  clearCombatForceRetry,
+  hasCombatForceRetry,
+  runCombatForceRetry,
+  useCombatCommands,
+} from '../components/ui/GameBoardCell/useCombatCommands';
 import { useGameId } from '../components/ui/GameIdContext';
 import { useGameReadOnly } from '../components/ui/GameReadOnlyContext';
 
@@ -13,17 +19,42 @@ export interface CombatOpponent {
   name: string;
 }
 
+/** An attack on the local player (or a permanent they control), with the attacker's display name. */
+export interface BlockableAttack {
+  attack: ServerInfo_Combat_Attack;
+  /** Empty when the attacker is face down or no longer visible. */
+  attackerName: string;
+}
+
 export interface CombatApi {
   /** Combat tracking applies: automated card effects, started game, not a replay or spectator. */
   enabled: boolean;
   /** The local player may declare attackers right now (their declare attackers step, not yet confirmed). */
   canDeclare: boolean;
+  /** The local player is attacked (directly or through a permanent they control). */
+  isDefending: boolean;
+  /** The local player may declare blockers right now (declare blockers step, attackers confirmed, blocks not yet confirmed). */
+  canBlock: boolean;
   combat: ServerInfo_Combat | undefined;
   opponents: CombatOpponent[];
+  /** Attacks the local player may block, in declaration order. */
+  blockableAttacks: BlockableAttack[];
   attackOf(cardId: number): ServerInfo_Combat_Attack | undefined;
+  /** The attack a local creature blocks, if any. */
+  blockOf(cardId: number): ServerInfo_Combat_Attack | undefined;
+  isBlockableAttacker(playerId: number, cardId: number): boolean;
   declare(cardId: number, defenderPlayerId: number, defenderCardId?: number, force?: boolean): void;
   remove(cardId: number): void;
   confirmAttackers(unconfirm?: boolean): void;
+  block(cardId: number, attackerPlayerId: number, attackerCardId: number, force?: boolean): void;
+  removeBlock(cardId: number): void;
+  confirmBlockers(unconfirm?: boolean, force?: boolean): void;
+  /** The server's last refusal of one of the local player's combat commands. */
+  refusal: Enriched.CombatRefusal | undefined;
+  /** The refused command can be sent again with `force` ("Declare anyway"). */
+  canForce: boolean;
+  forceRefused(): void;
+  dismissRefusal(): void;
 }
 
 export interface UseCombatOptions {
@@ -39,6 +70,7 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
   const gameId = options.gameId ?? contextGameId;
   const readOnly = options.readOnly ?? contextReadOnly;
   const commands = useCombatCommands(gameId);
+  const dispatch = useAppDispatch();
 
   const game = useAppSelector((state) => (gameId != null ? games.Selectors.getGame(state, gameId) : undefined));
   const automate = game?.info.automateCardEffects ?? false;
@@ -46,6 +78,7 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
   const phase = game?.activePhase;
   const activePlayerId = game?.activePlayerId;
   const combat = game?.combat;
+  const refusal = game?.combatRefusal;
   const players = game?.players;
   const localPlayerId = game?.localPlayerId;
   const isSpectator = game?.spectator ?? false;
@@ -55,6 +88,12 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
     && phase === Phase.DeclareAttackers
     && activePlayerId === localPlayerId
     && !combat?.attackersConfirmed;
+  const isDefending = enabled && (combat?.attack.some((a) => a.defenderPlayerId === localPlayerId) ?? false);
+  const canBlock = isDefending
+    && phase === Phase.DeclareBlockers
+    && !!combat?.attackersConfirmed
+    && !combat?.blockersConfirmed
+    && !combat?.damageStep;
 
   const opponents = useMemo<CombatOpponent[]>(() => {
     if (!players) {
@@ -65,16 +104,60 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
       .map((p) => ({ id: p.properties.playerId, name: p.properties.userInfo?.name ?? `#${p.properties.playerId}` }));
   }, [players, localPlayerId]);
 
+  const blockableAttacks = useMemo<BlockableAttack[]>(() => {
+    if (!isDefending || !combat) {
+      return [];
+    }
+    return combat.attack
+      .filter((a) => a.defenderPlayerId === localPlayerId)
+      .map((attack) => {
+        const card = players?.[attack.attackerPlayerId]?.zones[ZoneName.TABLE]?.byId[attack.attackerCardId];
+        return { attack, attackerName: card && !card.faceDown ? card.name : '' };
+      });
+  }, [isDefending, combat, players, localPlayerId]);
+
+  const canForce = refusal != null && hasCombatForceRetry(gameId);
+
   return useMemo<CombatApi>(() => ({
     enabled,
     canDeclare,
+    isDefending,
+    canBlock,
     combat,
     opponents,
+    blockableAttacks,
     attackOf: (cardId) =>
       combat?.attack.find((a) => a.attackerPlayerId === localPlayerId && a.attackerCardId === cardId),
+    blockOf: (cardId) =>
+      combat?.attack.find((a) => a.blocker.some((b) => b.playerId === localPlayerId && b.cardId === cardId)),
+    isBlockableAttacker: (playerId, cardId) =>
+      blockableAttacks.some((b) => b.attack.attackerPlayerId === playerId && b.attack.attackerCardId === cardId),
     declare: (cardId, defenderPlayerId, defenderCardId = -1, force = false) =>
       commands?.declareAttacker(cardId, defenderPlayerId, defenderCardId, force),
     remove: (cardId) => commands?.removeAttacker(cardId),
     confirmAttackers: (unconfirm = false) => commands?.confirmAttackers(unconfirm),
-  }), [enabled, canDeclare, combat, opponents, localPlayerId, commands]);
+    block: (cardId, attackerPlayerId, attackerCardId, force = false) =>
+      commands?.declareBlocker(cardId, attackerPlayerId, attackerCardId, force),
+    removeBlock: (cardId) => commands?.removeBlocker(cardId),
+    confirmBlockers: (unconfirm = false, force = false) => commands?.confirmBlockers(unconfirm, force),
+    refusal,
+    canForce,
+    forceRefused: () => {
+      if (gameId == null) {
+        return;
+      }
+      dispatch(games.Actions.combatRefusalDismissed({ gameId }));
+      runCombatForceRetry(gameId);
+    },
+    dismissRefusal: () => {
+      if (gameId == null) {
+        return;
+      }
+      clearCombatForceRetry(gameId);
+      dispatch(games.Actions.combatRefusalDismissed({ gameId }));
+    },
+  }), [
+    enabled, canDeclare, isDefending, canBlock, combat, opponents, blockableAttacks, localPlayerId, commands,
+    refusal, canForce, gameId, dispatch,
+  ]);
 }

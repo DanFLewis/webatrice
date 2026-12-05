@@ -33,6 +33,17 @@ import {
   formatLethalDamage,
   formatLoyaltyZero,
   formatUndoResolveFailed,
+  formatTriggerFloodCapped,
+  formatEotBuffsCleared,
+  formatSpellCountered,
+  formatEnteredTapped,
+  formatManaAdded,
+  formatManaRefused,
+  formatManaUndone,
+  formatUndoManaFailed,
+  formatCombatRefused,
+  formatCombatDamageDealt,
+  formatCombatDamageUndone,
   formatPoisonLethal,
   formatZoneDumped,
   formatZoneShuffled,
@@ -168,6 +179,46 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.UNDO_RESOLVE_FAILED:
         pushEventMessage(
           game, playerId, formatUndoResolveFailed(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.TRIGGER_FLOOD_CAPPED:
+        pushEventMessage(game, playerId, formatTriggerFloodCapped(game, playerId, details?.value ?? 0), time);
+        break;
+      case Event_GameLogNotice_NoticeType.EOT_BUFFS_CLEARED:
+        pushEventMessage(game, playerId, formatEotBuffsCleared(game, playerId, details?.value ?? 0), time);
+        break;
+      case Event_GameLogNotice_NoticeType.SPELL_COUNTERED:
+        pushEventMessage(
+          game, playerId, formatSpellCountered(game, playerId, details?.cardName ?? '', details?.zoneName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.ENTERED_TAPPED:
+        pushEventMessage(game, playerId, formatEnteredTapped(game, playerId, details?.cardName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.MANA_ADDED:
+        pushEventMessage(
+          game, playerId,
+          formatManaAdded(game, playerId, details?.cardName ?? '', details?.value ?? 0, details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.MANA_REFUSED:
+        pushEventMessage(
+          game, playerId, formatManaRefused(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.MANA_UNDONE:
+        pushEventMessage(game, playerId, formatManaUndone(game, playerId, details?.cardName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.UNDO_MANA_FAILED:
+        pushEventMessage(
+          game, playerId, formatUndoManaFailed(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.COMBAT_REFUSED:
+        pushEventMessage(
+          game, playerId, formatCombatRefused(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.COMBAT_DAMAGE_DEALT:
+        pushEventMessage(
+          game, playerId, formatCombatDamageDealt(game, playerId, details?.value ?? 0, details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.COMBAT_DAMAGE_UNDONE:
+        pushEventMessage(game, playerId, formatCombatDamageUndone(game, playerId), time);
         break;
       case Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE: {
         if (!details) {
