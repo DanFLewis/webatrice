@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { cx } from '@app/utils';
+import { useGameViewportContext } from '../ui/GameViewportContext';
+import { GAME_FOCUS_RING } from '../ui/focusRing';
 
 export const TRAY_CARD_HEIGHT_VAR = '--tray-card-height';
 export const TRAY_CARD_WIDTH_VAR = '--tray-card-width';
@@ -44,8 +48,11 @@ interface BoardTrayProps {
 
 export default function BoardTray({ hostRef, onMouseDown, children }: BoardTrayProps) {
   const { t } = useTranslation();
+  const { isMobile } = useGameViewportContext();
+  const [mobileCollapsed, setMobileCollapsed] = useState(false);
   const trayRef = useRef<HTMLDivElement | null>(null);
   const seatRef = useRef<HTMLDivElement | null>(null);
+  const collapsed = isMobile && mobileCollapsed;
   const setHost = useCallback((el: HTMLDivElement | null) => {
     seatRef.current = el;
     hostRef(el);
@@ -105,14 +112,40 @@ export default function BoardTray({ hostRef, onMouseDown, children }: BoardTrayP
     <div
       ref={trayRef}
       data-testid="board-tray"
+      data-mobile-hand-collapsed={collapsed || undefined}
       aria-label={t('BoardTray.label')}
       role="region"
       onMouseDown={onMouseDown}
-      className="game__tray flex shrink-0 gap-2 border-t border-border-subtle bg-bg-surface p-2"
+      className={cx(
+        'game__tray flex shrink-0 border-t border-border-subtle bg-bg-surface',
+        isMobile ? 'flex-col gap-1 px-2 py-1.5' : 'gap-2 p-2',
+      )}
       style={TRAY_STYLE}
     >
-      <div ref={setHost} className="flex min-h-0 min-w-0 flex-1" data-testid="board-tray-seat" />
-      {children}
+      {isMobile && (
+        <button
+          type="button"
+          data-testid="mobile-hand-toggle"
+          aria-expanded={!collapsed}
+          onClick={() => setMobileCollapsed((prev) => !prev)}
+          className={cx(
+            'flex h-7 w-full shrink-0 items-center justify-center gap-1.5 rounded-md border border-border-subtle',
+            'bg-bg-elevated/80 px-2 text-xs font-semibold text-text-secondary hover:text-text-primary touch-manipulation',
+            GAME_FOCUS_RING,
+          )}
+        >
+          {collapsed
+            ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
+          <span>{collapsed ? t('BoardTray.showHand') : t('BoardTray.hideHand')}</span>
+        </button>
+      )}
+      <div
+        ref={setHost}
+        className={cx('flex min-h-0 min-w-0 flex-1', collapsed && 'hidden')}
+        data-testid="board-tray-seat"
+      />
+      {!collapsed && children}
     </div>
   );
 }

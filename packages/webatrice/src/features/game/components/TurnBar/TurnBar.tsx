@@ -1,4 +1,4 @@
-import { Layers, LayoutGrid, PanelBottom } from 'lucide-react';
+import { Layers, LayoutGrid, PanelBottom, PanelRightOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@app/components';
@@ -9,6 +9,7 @@ import { formatElapsed } from '../ChatLog/useGameLog';
 import PhaseTrack from '../PhaseTrack/PhaseTrack';
 import { useCardPreviewActions } from '../ui/CardPreviewContext';
 import { useBoardLayoutControls } from '../ui/BoardLayoutContext';
+import { useGameViewportContext } from '../ui/GameViewportContext';
 import { useGameId } from '../ui/GameIdContext';
 import { useGameReadOnly } from '../ui/GameReadOnlyContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
@@ -21,6 +22,7 @@ export default function TurnBar() {
   const readOnly = useGameReadOnly();
   const { activePlayerName, elapsedSeconds, stack, canPassTurn, handlePass } = useTurnBar(gameId ?? undefined);
   const { setHoveredCard, showCardInfo } = useCardPreviewActions();
+  const { isCompact, dockDrawerOpen, toggleDockDrawer } = useGameViewportContext();
   const boardLayout = useBoardLayoutControls();
   const passKeys = useMenuShortcut()('game.endTurn');
 
@@ -122,6 +124,24 @@ export default function TurnBar() {
           );
         })}
       </div>
+      {isCompact && (
+        <button
+          type="button"
+          data-testid="mobile-dock-toggle"
+          aria-expanded={dockDrawerOpen}
+          aria-label={t('TurnBar.toggleDock')}
+          title={t('TurnBar.toggleDock')}
+          onClick={toggleDockDrawer}
+          className={cx(
+            'flex h-8 shrink-0 items-center gap-1 rounded-ui-sm border border-border-subtle bg-bg-elevated px-2',
+            'text-xs font-medium text-text-secondary hover:border-accent/60 hover:text-text-primary touch-manipulation',
+            dockDrawerOpen && 'border-accent bg-accent/15 text-accent-bright',
+            GAME_FOCUS_RING,
+          )}
+        >
+          <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       {!readOnly && (
         <Button
           size="sm"

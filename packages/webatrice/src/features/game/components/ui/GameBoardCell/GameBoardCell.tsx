@@ -64,9 +64,13 @@ export interface GameBoardCellProps {
    *  normal for 3-player (opponents on the sides, flipping looks
    *  off). */
   totalPlayers: number;
+  /** On mobile single-board focus view, hides non-selected seats while keeping them mounted. */
+  mobileHidden?: boolean;
+  /** On mobile single-board focus view, places the visible seat in the single full-size slot. */
+  mobileSingle?: boolean;
 }
 
-function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
+function GameBoardCell({ cell, totalPlayers, mobileHidden = false, mobileSingle = false }: GameBoardCellProps) {
   const { t } = useTranslation();
   const readOnly = useGameReadOnly();
   const boardLayout = useBoardLayoutControls();
@@ -91,11 +95,13 @@ function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
   );
   const style = useMemo(
     () => ({
-      gridColumn: cell.colSpan && cell.colSpan > 1 ? `${cell.col + 1} / span ${cell.colSpan}` : cell.col + 1,
-      gridRow: cell.row + 1,
+      gridColumn: mobileSingle
+        ? 1
+        : (cell.colSpan && cell.colSpan > 1 ? `${cell.col + 1} / span ${cell.colSpan}` : cell.col + 1),
+      gridRow: mobileSingle ? 1 : cell.row + 1,
       ...cardScaleVars(scale),
     }),
-    [cell.col, cell.colSpan, cell.row, scale],
+    [cell.col, cell.colSpan, cell.row, mobileSingle, scale],
   );
   const canSpotlight = boardLayout?.mode === 'focus' && cell.row === 0;
   const isSpotlighted = canSpotlight && boardLayout.spotlightPlayerId === cell.playerId;
@@ -109,7 +115,8 @@ function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
     <div
       ref={cellRef}
       className={cx('game__board-cell', {
-        'game__board-cell--mirrored': cell.mirrored,
+        'game__board-cell--mirrored': cell.mirrored && !mobileSingle,
+        'game__board-cell--mobile-hidden': mobileHidden,
         'game__board-cell--spotlight': isSpotlighted,
       })}
       data-card-scale={scale}

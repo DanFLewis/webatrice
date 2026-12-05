@@ -1,0 +1,13 @@
+{
+  "MobileSelectionActionBar": {
+    "label": "Selected card actions",
+    "selectedCount": "{count} cards selected",
+    "play": "Play",
+    "playFaceDown": "Face down",
+    "tap": "Tap",
+    "untap": "Untap",
+    "inspect": "Inspect",
+    "more": "Actions",
+    "clear": "Clear selection"
+  }
+}

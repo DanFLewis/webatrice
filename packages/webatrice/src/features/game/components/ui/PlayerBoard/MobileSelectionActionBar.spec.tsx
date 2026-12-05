@@ -1,0 +1,93 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { CardPreviewProvider, createCardPreviewStore } from '../CardPreviewContext';
+import { GameViewportProvider, type GameViewportContextValue } from '../GameViewportContext';
+import { PlayerSeatProvider } from './PlayerSeatContext';
+import MobileSelectionActionBar from './MobileSelectionActionBar';
+
+const MOBILE_VIEWPORT: GameViewportContextValue = {
+  viewport: 'mobile',
+  isMobile: true,
+  isTablet: false,
+  isCompact: true,
+  isCoarsePointer: true,
+  dockDrawerOpen: false,
+  setDockDrawerOpen: vi.fn(),
+  toggleDockDrawer: vi.fn(),
+};
+
+const DESKTOP_VIEWPORT: GameViewportContextValue = {
+  viewport: 'desktop',
+  isMobile: false,
+  isTablet: false,
+  isCompact: false,
+  isCoarsePointer: false,
+  dockDrawerOpen: false,
+  setDockDrawerOpen: vi.fn(),
+  toggleDockDrawer: vi.fn(),
+};
+
+function renderBar({
+  viewport = MOBILE_VIEWPORT,
+  zone = 'hand' as 'hand' | 'battlefield',
+  tapped = false,
+} = {}) {
+  const play = vi.fn();
+  const toggleTapped = vi.fn();
+  const setSelection = vi.fn();
+  const openSeatCardMenu = vi.fn();
+  const store = createCardPreviewStore();
+
+  const seat = {
+    isSelf: true,
+    menuOwnerId: 1,
+    cardMetaByName: new Map(),
+    handDisplayList: [{ id: '10', name: 'Sol Ring', scryfallId: 'abc' }],
+    battlefieldDisplayList: [{ id: '20', name: 'Forest', scryfallId: 'def', tapped }],
+    stackDisplayList: [],
+    selection: { zone, ids: new Set([zone === 'hand' ? '10' : '20']) },
+    setSelection,
+    openSeatCardMenu,
+    handOps: { forSelection: () => ({ play, move: vi.fn() }) },
+    cardOps: { forSelection: () => ({ toggleTapped }) },
+  } as unknown as Parameters<typeof PlayerSeatProvider>[0]['value'];
+
+  render(
+    <CardPreviewProvider store={store}>
+      <GameViewportProvider value={viewport}>
+        <PlayerSeatProvider value={seat}>
+          <MobileSelectionActionBar />
+        </PlayerSeatProvider>
+      </GameViewportProvider>
+    </CardPreviewProvider>,
+  );
+
+  return { play, toggleTapped, setSelection, openSeatCardMenu };
+}
+
+describe('MobileSelectionActionBar', () => {
+  it('stays hidden on fine-pointer desktop viewports', () => {
+    renderBar({ viewport: DESKTOP_VIEWPORT });
+    expect(screen.queryByTestId('mobile-selection-bar')).not.toBeInTheDocument();
+  });
+
+  it('shows Play, Face down, Inspect, and Actions for selected hand cards on mobile', () => {
+    const { play, setSelection, openSeatCardMenu } = renderBar({ zone: 'hand' });
+
+    expect(screen.getByTestId('mobile-selection-bar')).toHaveTextContent('Sol Ring');
+    fireEvent.click(screen.getByRole('button', { name: 'MobileSelectionActionBar.play' }));
+    expect(play).toHaveBeenCalledWith(false);
+    expect(setSelection).toHaveBeenCalledWith(null);
+
+    fireEvent.click(screen.getByRole('button', { name: 'MobileSelectionActionBar.more' }));
+    expect(openSeatCardMenu).toHaveBeenCalledWith(expect.objectContaining({ kind: 'hand', cardId: '10' }));
+  });
+
+  it('shows Tap / Untap for selected battlefield cards on mobile', () => {
+    const { toggleTapped } = renderBar({ zone: 'battlefield', tapped: false });
+
+    fireEvent.click(screen.getByRole('button', { name: 'MobileSelectionActionBar.tap' }));
+    expect(toggleTapped).toHaveBeenCalledOnce();
+  });
+});
