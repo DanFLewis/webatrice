@@ -316,6 +316,8 @@ export function cardAttrFields(attribute: CardAttribute, attrValue: string): Par
       return { annotation: attrValue };
     case CardAttribute.AttrDoesntUntap:
       return { doesntUntap: attrValue === '1' };
+    case CardAttribute.AttrActiveFace:
+      return { activeFace: attrValue };
     case CardAttribute.AttrDamage:
       return { damage: parseDamage(attrValue) };
     default:

@@ -3750,7 +3750,13 @@
     "decrease": "Less {color}",
     "confirm": "Pay",
     "confirmAnyway": "Pay anyway",
-    "cancel": "Not now"
+    "cancel": "Not now",
+    "kick": "Kick it (pay the kicker cost)",
+    "multikick": "Kicker times",
+    "fewerKicks": "Fewer kicks",
+    "moreKicks": "More kicks",
+    "kickCount": "Kicks",
+    "buyback": "Buyback (return it to hand)"
   },
   "PlayerBoard": {
     "seat": "{name}'s seat",
@@ -3949,6 +3955,8 @@
     "orderProgress": "Click the cards in order ({placed} of {total} placed)",
     "orderPlaced": "{position}: {name}",
     "orderReset": "Start over",
+    "divideProgress": "Divided {sum} of {total}",
+    "divideInvalid": "Give each at least {min} and divide exactly {total}.",
     "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   },
   "ZoneViewPanel": {

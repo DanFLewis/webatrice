@@ -6,6 +6,7 @@ import { ManaPipCircle } from '../SeatCard/ManaIndicator';
 import type { ManaColorCode, ManaCostPip } from '../SeatCard/manaIndicators';
 import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { GAME_FOCUS_RING } from '../focusRing';
+import type { KickerChoice, KickerOptions } from './kickerOptions';
 
 type ManaAmounts = GameCommands.PayCostPlan['pool'];
 type ManaKey = keyof ManaAmounts;
@@ -51,6 +52,10 @@ export interface PayCostDialogProps {
   /** The server's plan; null when the server gave none (see `error`). */
   plan: GameCommands.PayCostPlan | null;
   error?: PayCostError | null;
+  /** Kicker, multikicker and buyback the spell offers; the toggles show only when present. */
+  kickerOptions?: KickerOptions | null;
+  kickerChoice?: KickerChoice;
+  onKickerChange?: (choice: KickerChoice) => void;
   onConfirm: (payment: ManaAmounts, life: number) => void;
   onCancel: () => void;
 }
@@ -60,7 +65,16 @@ export interface PayCostDialogProps {
  * spend, lets the caster adjust the spend, and sends it on confirm. Never required: dismissing it
  * leaves the spell as it was and manual payment keeps working.
  */
-export default function PayCostDialog({ cardName, plan, error, onConfirm, onCancel }: PayCostDialogProps) {
+export default function PayCostDialog({
+  cardName,
+  plan,
+  error,
+  kickerOptions,
+  kickerChoice,
+  onKickerChange,
+  onConfirm,
+  onCancel,
+}: PayCostDialogProps) {
   const { t } = useTranslation();
   const confirmRef = useRef<HTMLButtonElement | null>(null);
   const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
@@ -89,6 +103,10 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
   const adjust = (key: ManaKey, delta: number) => {
     setSpend((prev) => ({ ...prev, [key]: Math.max(0, Math.min(plan?.pool[key] ?? 0, prev[key] + delta)) }));
   };
+
+  const choice: KickerChoice = kickerChoice ?? { kicks: 0, buyback: false };
+  const showKicker = !!kickerOptions && !!onKickerChange && !error;
+  const setKicks = (kicks: number) => onKickerChange?.({ ...choice, kicks: Math.max(0, kicks) });
 
   const title = t('PayCostDialog.title', { card: cardName });
   const shown = error ? null : plan;
@@ -133,6 +151,56 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
         <p role="status" className="mt-3 text-xs text-text-secondary">
           {formatStatus(t, statusKey, shown?.shortfall ?? 0)}
         </p>
+
+        {showKicker && kickerOptions && (
+          <div className="mt-3 flex flex-col gap-1.5 text-xs text-text-secondary">
+            {kickerOptions.kicker && (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={choice.kicks > 0}
+                  onChange={(e) => setKicks(e.target.checked ? 1 : 0)}
+                />
+                {t('PayCostDialog.kick')}
+              </label>
+            )}
+            {kickerOptions.multikicker && (
+              <div className="flex items-center gap-2">
+                <span>{t('PayCostDialog.multikick')}</span>
+                <button
+                  type="button"
+                  aria-label={t('PayCostDialog.fewerKicks')}
+                  disabled={choice.kicks <= 0}
+                  onClick={() => setKicks(choice.kicks - 1)}
+                  className={`rounded px-1 ${GAME_FOCUS_RING} disabled:opacity-40`}
+                >
+                  -
+                </button>
+                <span aria-label={t('PayCostDialog.kickCount')} className="min-w-[1ch] font-semibold tabular-nums">
+                  {choice.kicks}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t('PayCostDialog.moreKicks')}
+                  onClick={() => setKicks(choice.kicks + 1)}
+                  className={`rounded px-1 ${GAME_FOCUS_RING}`}
+                >
+                  +
+                </button>
+              </div>
+            )}
+            {kickerOptions.buyback && (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={choice.buyback}
+                  onChange={(e) => onKickerChange?.({ ...choice, buyback: e.target.checked })}
+                />
+                {t('PayCostDialog.buyback')}
+              </label>
+            )}
+          </div>
+        )}
 
         {shown && (
           <div className="mt-3 flex flex-col gap-2">
