@@ -60,6 +60,7 @@ export interface LogParamsByKind {
   undoResolveFailed: CardParams & { reason: string };
   triggerFloodCapped: ActorParams & { count: number };
   eotBuffsCleared: ActorParams & { count: number };
+  controlChanged: CardParams & { controller: LogPlayer; reason: string };
   spellCountered: CardParams & { zoneName: string };
   enteredTapped: CardParams;
   manaAdded: CardParams & { count: number; reason: string };

@@ -36,6 +36,7 @@ import {
   formatUndoResolveFailed,
   formatTriggerFloodCapped,
   formatEotBuffsCleared,
+  formatControlChanged,
   formatSpellCountered,
   formatEnteredTapped,
   formatManaAdded,
@@ -199,6 +200,14 @@ export const chatReducers = {
         break;
       case Event_GameLogNotice_NoticeType.EOT_BUFFS_CLEARED:
         pushEventMessage(game, playerId, formatEotBuffsCleared(game, playerId, details?.value ?? 0), time);
+        break;
+      case Event_GameLogNotice_NoticeType.CONTROL_CHANGED:
+        pushEventMessage(
+          game,
+          playerId,
+          formatControlChanged(game, playerId, details?.cardName ?? '', details?.value ?? 0, details?.reason ?? ''),
+          time,
+        );
         break;
       case Event_GameLogNotice_NoticeType.SPELL_COUNTERED:
         pushEventMessage(

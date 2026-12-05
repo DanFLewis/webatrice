@@ -241,6 +241,12 @@ export function formatEotBuffsCleared(game: Enriched.GameEntry, playerId: number
   return entry('eotBuffsCleared', { actor: logPlayer(game, playerId), count });
 }
 
+export function formatControlChanged(
+  game: Enriched.GameEntry, playerId: number, cardName: string, controllerId: number, reason: string,
+): LogEntry {
+  return entry('controlChanged', { actor: logPlayer(game, playerId), cardName, controller: logPlayer(game, controllerId), reason });
+}
+
 export function formatSpellCountered(
   game: Enriched.GameEntry, playerId: number, cardName: string, zoneName: string,
 ): LogEntry {

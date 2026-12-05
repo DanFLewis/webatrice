@@ -24,6 +24,29 @@ export const EotBuffPill = memo(function EotBuffPill({ buffs }: { buffs: string 
   );
 });
 
+/** Chip naming the card a permanent is a copy of ("Copy of Grizzly Bears"), from the server's `copy_of`. */
+export const CopyOfChip = memo(function CopyOfChip({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const text = name.trim();
+  if (!text) {
+    return null;
+  }
+  return (
+    <span
+      data-copy-of={text}
+      title={t('SeatCard.copyOfTitle', { name: text })}
+      aria-label={t('SeatCard.copyOfTitle', { name: text })}
+      className={[
+        'inline-block max-w-full truncate rounded bg-over-art-backdrop px-1 py-[1px]',
+        'font-bold leading-none text-over-art-text shadow',
+      ].join(' ')}
+      style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)' }}
+    >
+      {t('SeatCard.copyOfChip', { name: text })}
+    </span>
+  );
+});
+
 /**
  * Label for a named counter ("shield", "stun", ...) shown instead of an anonymous colour circle.
  * Positioning is left to the caller via `style`.

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import Card from './SeatCard';
-import { EotBuffPill, NamedCounterLabel } from './CardBadges';
+import { CopyOfChip, EotBuffPill, NamedCounterLabel } from './CardBadges';
 
 describe('CardBadges', () => {
   it('shows the end-of-turn buffs with the detail as hover title', () => {
@@ -33,6 +33,15 @@ describe('CardBadges', () => {
     expect(container.querySelectorAll('[data-counter-type]')).toHaveLength(1);
     expect(container.querySelector('[data-eot-buffs="+1/+1"]')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
+  });
+
+  it('shows a copy-of chip for a copied permanent and omits it otherwise', () => {
+    const { container } = render(<CopyOfChip name="Grizzly Bears" />);
+    expect(container.querySelector('[data-copy-of="Grizzly Bears"]')).toHaveAttribute('title');
+    const card = render(<Card name="Clone" copyOf="Grizzly Bears" />);
+    expect(card.container.querySelector('[data-copy-of]')).toBeInTheDocument();
+    const plain = render(<Card name="Clone" />);
+    expect(plain.container.querySelector('[data-copy-of]')).toBeNull();
   });
 
   it('SeatCard omits the pill when there are no buffs', () => {

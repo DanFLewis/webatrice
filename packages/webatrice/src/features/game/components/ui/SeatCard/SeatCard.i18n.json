@@ -12,6 +12,8 @@
     "damageBadge": "Damage: {count}",
     "counterBadge": "Counter {letter}: {count}",
     "namedCounterBadge": "{type} counter: {count}",
-    "eotBuffsTitle": "Until end of turn: {buffs}"
+    "eotBuffsTitle": "Until end of turn: {buffs}",
+    "copyOfChip": "Copy of {name}",
+    "copyOfTitle": "Copy of {name}"
   }
 }
