@@ -247,6 +247,9 @@ export const Selectors = {
   getLastResolve: ({ games }: State, gameId: number): Enriched.LastResolvedSpell | undefined =>
     games.games[gameId]?.lastResolve,
 
+  getServerPrompt: ({ games }: State, gameId: number): Enriched.ServerPromptState | undefined =>
+    games.games[gameId]?.serverPrompt,
+
   getStackOrder: ({ games }: State, gameId: number): readonly Enriched.StackOrderRef[] =>
     games.games[gameId]?.stackOrder ?? EMPTY_STACK_ORDER,
 
