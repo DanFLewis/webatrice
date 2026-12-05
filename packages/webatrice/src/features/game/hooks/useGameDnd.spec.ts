@@ -1,11 +1,21 @@
 import { ZoneName } from '@cockatrice/sockatrice';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { DragEndEvent } from '@dnd-kit/core';
 
 const { mockUseWebClient } = vi.hoisted(() => ({ mockUseWebClient: vi.fn() }));
 vi.mock('@cockatrice/datatrice/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@cockatrice/datatrice/react')>();
   return { ...actual, useWebClient: mockUseWebClient };
+});
+
+const { mockState, mockLookupCard } = vi.hoisted(() => ({ mockState: { current: {} as unknown }, mockLookupCard: vi.fn() }));
+vi.mock('react-redux', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-redux')>();
+  return { ...actual, useStore: () => ({ getState: () => mockState.current }) };
+});
+vi.mock('@app/services', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@app/services')>();
+  return { ...actual, lookupCard: mockLookupCard };
 });
 
 import { useGameDnd } from './useGameDnd';
@@ -27,6 +37,7 @@ function clientRect(left: number, top: number, width: number, height: number) {
 describe('useGameDnd', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockState.current = { games: { games: {} } };
   });
 
   describe('handleDragStart', () => {
@@ -225,6 +236,80 @@ describe('useGameDnd', () => {
       result.current.handleDragEnd(seatDrop(seatSource(), null));
 
       expect(moveCard).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('face chooser', () => {
+    const MDFC = { name: 'Front // Back', layout: 'modal_dfc', faces: [{ name: 'Front' }, { name: 'Back' }] };
+    const handSource = { kind: 'seat', seatPlayerId: 2, zone: 'hand', cards: [{ id: '5' }], activationDistance: 4 };
+    const stackZone = {
+      id: 'stack',
+      node: { current: null },
+      data: { current: { kind: 'seat-drop', seatPlayerId: 2, priority: 40, resolve: () => ({ zone: 'stack' }) } },
+    };
+    const drop = () => ({
+      active: { id: 'h', data: { current: handSource }, rect: { current: { initial: null } } },
+      over: { id: 'stack', data: stackZone.data },
+      delta: { x: 10, y: 20 },
+      activatorEvent: { clientX: 100, clientY: 200 },
+    }) as unknown as DragEndEvent;
+    const setup = (rulesCapabilities: bigint) => {
+      mockState.current = {
+        games: { games: { 42: {
+          info: { rulesCapabilities },
+          players: { 2: { zones: { hand: { byId: { 5: { name: 'Front // Back' } } } } } },
+        } } },
+      };
+      mockUseWebClient.mockReturnValue(makeWebClient());
+      const moveCard = vi.fn();
+      const { result } = renderHook(() =>
+        useGameDnd({ gameId: 42, judgeTarget: () => undefined, cancelPendingArrow: vi.fn(), moveCard }));
+      return { result, moveCard };
+    };
+
+    it('offers the faces and sends the chosen one as activeFace', async () => {
+      mockLookupCard.mockResolvedValue(MDFC);
+      const { result, moveCard } = setup(2n);
+      result.current.handleDragEnd(drop());
+      await vi.waitFor(() => expect(result.current.faceChooser).not.toBeNull());
+      expect(moveCard).not.toHaveBeenCalled();
+      expect(result.current.faceChooser!.anchor).toEqual({ x: 110, y: 220 });
+      const back = result.current.faceChooser!.items.find((i) => 'label' in i && i.label === 'Back') as { onClick: () => void };
+      act(() => back.onClick());
+      expect(moveCard).toHaveBeenCalledTimes(1);
+      expect(moveCard.mock.calls[0][0].cardsToMove.card).toEqual([{ cardId: 5, activeFace: 'Back' }]);
+      expect(result.current.faceChooser).toBeNull();
+    });
+
+    it('plays the front face, once, when the popup is dismissed', async () => {
+      mockLookupCard.mockResolvedValue(MDFC);
+      const { result, moveCard } = setup(2n);
+      result.current.handleDragEnd(drop());
+      await vi.waitFor(() => expect(result.current.faceChooser).not.toBeNull());
+      const { dismiss } = result.current.faceChooser!;
+      act(() => {
+        dismiss();
+        dismiss();
+      });
+      expect(moveCard).toHaveBeenCalledTimes(1);
+      expect(moveCard.mock.calls[0][0].cardsToMove.card).toEqual([{ cardId: 5 }]);
+    });
+
+    it('plays the front face without a popup when the server lacks the capability', async () => {
+      mockLookupCard.mockResolvedValue(MDFC);
+      const { result, moveCard } = setup(0n);
+      result.current.handleDragEnd(drop());
+      await vi.waitFor(() => expect(moveCard).toHaveBeenCalledTimes(1));
+      expect(result.current.faceChooser).toBeNull();
+      expect(moveCard.mock.calls[0][0].cardsToMove.card).toEqual([{ cardId: 5 }]);
+    });
+
+    it('plays a one-face card straight away', async () => {
+      mockLookupCard.mockResolvedValue({ name: 'Front // Back', layout: 'normal' });
+      const { result, moveCard } = setup(2n);
+      result.current.handleDragEnd(drop());
+      await vi.waitFor(() => expect(moveCard).toHaveBeenCalledTimes(1));
+      expect(result.current.faceChooser).toBeNull();
     });
   });
 });

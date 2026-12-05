@@ -12,6 +12,7 @@ import { useSeatCardFocus } from '../../ui/PlayerBoard/useSeatCardFocus';
 import { cardLabel } from '../../ui/SeatCard/cardLabel';
 import { GAME_FOCUS_RING } from '../../ui/focusRing';
 import { CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../../ui/SeatCard/cardSize';
+import { shownFaceName } from '../../context-menus/CardContextMenu/castFaces';
 import Card from '../../ui/SeatCard/SeatCard';
 import { resolveBattlefieldMana } from '../../ui/SeatCard/manaIndicators';
 import { resolveSagaBadge } from '../../ui/SeatCard/sagaRules';
@@ -493,7 +494,7 @@ export default function Battlefield() {
                   }}
                 >
                   <Card
-                    name={c.name}
+                    name={shownFaceName(c)}
                     scryfallId={
                       c.scryfallId
                     || cardMetaByName.get(c.name)?.scryfallId
@@ -516,7 +517,7 @@ export default function Battlefield() {
                     counters={c.counters}
                     eotBuffs={c.eotBuffs}
                     copyOf={c.copyOf}
-                    imageUri={resolveFaceImageUri(c.name)}
+                    imageUri={resolveFaceImageUri(shownFaceName(c))}
                     landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}
                     saga={resolveSagaBadge(c, cardMetaByName.get(c.name))}
                   />
