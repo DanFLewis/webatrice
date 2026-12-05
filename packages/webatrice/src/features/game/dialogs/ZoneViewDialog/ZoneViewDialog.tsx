@@ -29,6 +29,8 @@ import { EMPTY_SELECTION } from '../../utils/selection';
 import ZoneRevealPanel from './ZoneRevealPanel';
 import ZoneViewPanel, { type ZoneViewCardScope } from './ZoneViewPanel';
 import { useZoneViewDialog } from './useZoneViewDialog';
+import { planLibraryReposition, type LibraryViewMove } from './libraryMoves';
+import { usePlayerZoneCommands } from '../../components/ui/GameBoardCell/usePlayerZoneCommands';
 import { readShuffleOnClose } from '../shared/zoneViewPreferences';
 import { isOrderedView, offersShuffleOnClose } from './zoneViewTarget';
 
@@ -147,6 +149,28 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
     }
     : undefined;
 
+  const zoneCommands = usePlayerZoneCommands(playerId);
+  const onLibraryMove = ordered && zoneName === ZoneName.DECK && !readOnly && isLocal && canActFor(playerId) && zoneCommands
+    ? (move: LibraryViewMove, picked: readonly { id: string }[]) => {
+      const ids = picked.map((c) => Number(c.id)).filter((id) => Number.isFinite(id));
+      if (ids.length === 0) {
+        return;
+      }
+      if (move === 'top' || move === 'bottom') {
+        for (const step of planLibraryReposition(ids, move)) {
+          zoneCommands.moveCards(
+            ZoneName.DECK,
+            [step.cardId],
+            step.to === 'top' ? { zone: ZoneName.DECK, index: 0, reversed: false } : { zone: ZoneName.DECK, reversed: true },
+          );
+        }
+        return;
+      }
+      const zone = { hand: ZoneName.HAND, graveyard: ZoneName.GRAVE, exile: ZoneName.EXILE }[move];
+      zoneCommands.moveCards(ZoneName.DECK, ids, { zone, reversed: false });
+    }
+    : undefined;
+
   const { openSeatCardMenu } = useGameDialogsContext();
   const { pending, pickArrowAt, cancel: cancelPick } = usePendingTargetContext();
 
@@ -202,6 +226,8 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
         dropRef={panelDropRef}
         draggingCardIds={draggingCardIds}
         cardInteraction={orderedCardProps}
+        onMove={onLibraryMove}
+        selectedIds={selectedIds}
         onClose={() => handleClose(false)}
       />
     );
