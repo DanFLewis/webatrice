@@ -169,15 +169,19 @@ export function renderSeatCell(
   {
     rewindCount,
     mutateState,
+    setupGame,
     ...options
   }: Omit<Parameters<typeof renderWithProviders>[1], 'preloadedState' | 'webClient'> & {
     rewindCount?: () => number;
+    /** Stub game commands before the first render (e.g. what the server answers to a query). */
+    setupGame?: (game: ReturnType<typeof createMockWebClient>['request']['game']) => void;
     mutateState?: (state: ReturnType<typeof buildSeatGameState>) => void;
   } = {},
 ) {
   const preloadedState = buildSeatGameState(spec);
   mutateState?.(preloadedState);
   const webClient = createMockWebClient();
+  setupGame?.(webClient.request.game);
   const isLocal = playerId === spec.localPlayerId;
   const canAct = isLocal || !!spec.judge;
   const cell: BoardCell = { playerId, isLocal, mirrored: !isLocal, canAct, showHand: isLocal, row: 0, col: 0 };

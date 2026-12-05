@@ -37,6 +37,8 @@
     "setCounters": "Set counters ({letter})...",
     "resolve": "Resolve",
     "payCost": "Pay cost...",
+    "activateAbility": "Activate: {text}",
+    "activateFailed": "{card}: the server could not activate that ability. Play it by hand.",
     "play": "Play",
     "playFaceDown": "Play Face Down",
     "playFlipside": "Play \"{name}\"",

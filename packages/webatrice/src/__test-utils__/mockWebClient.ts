@@ -79,6 +79,8 @@ export function createMockWebClient() {
         queryValidTargets: vi.fn(),
         resolveCard: vi.fn(),
         payCost: vi.fn(),
+        activateAbility: vi.fn(),
+        queryCardSupport: vi.fn(() => Promise.resolve(null)),
         undoResolve: vi.fn(),
         declareAttacker: vi.fn(),
         declareBlocker: vi.fn(),
