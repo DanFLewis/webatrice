@@ -68,20 +68,19 @@ export function summarizeStack(
   if (!stackOrder?.length) {
     return seatItems;
   }
-  const ordered: StackSummaryItem[] = [];
+  const tracked: StackSummaryItem[] = [];
   const seen = new Set<string>();
   for (const ref of stackOrder) {
     const key = `${ref.playerId}:${ref.cardId}`;
     const item = byKey.get(key);
     if (item && !seen.has(key)) {
       seen.add(key);
-      ordered.push(item);
+      tracked.push(item);
     }
   }
-  for (const item of seatItems) {
-    if (!seen.has(item.key)) {
-      ordered.push(item);
-    }
-  }
-  return ordered;
+  // Spells already on the stack before `stackOrder` began tracking (e.g. after a
+  // resync/reconnect) predate anything pushed later via `pushStackOrder`, so they
+  // belong underneath the tracked entries (bottom -> top LIFO order).
+  const untracked = seatItems.filter((item) => !seen.has(item.key));
+  return [...untracked, ...tracked];
 }
