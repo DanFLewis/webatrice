@@ -2585,6 +2585,7 @@ describe('2K: Log-only actions', () => {
     [Event_GameLogNotice_NoticeType.LIFE_LETHAL, / is at 0 or less life\.$/],
     [Event_GameLogNotice_NoticeType.POISON_LETHAL, / has 10 or more poison counters\.$/],
     [Event_GameLogNotice_NoticeType.MONARCH_DRAW, / draws a card for being the monarch\.$/],
+    [Event_GameLogNotice_NoticeType.EMPTY_LIBRARY_DRAW, / attempted to draw from an empty library and loses the game\.$/],
   ])('GAME_LOG_NOTICE %s → appends its line for the player', (noticeType, pattern) => {
     const result = gamesReducer(makeState(), Actions.gameLogNotice({ gameId: 1, playerId: 1, noticeType }));
     const msgs = result.games[1].messages;

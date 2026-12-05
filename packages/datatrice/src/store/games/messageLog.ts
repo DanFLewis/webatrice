@@ -200,6 +200,10 @@ export function formatMonarchDraw(game: Enriched.GameEntry, playerId: number): L
   return entry('monarchDraw', { actor: logPlayer(game, playerId) });
 }
 
+export function formatEmptyLibraryDraw(game: Enriched.GameEntry, playerId: number): LogEntry {
+  return entry('emptyLibraryDraw', { actor: logPlayer(game, playerId) });
+}
+
 export function formatZoneShuffled(game: Enriched.GameEntry, playerId: number): LogEntry {
   return entry('zoneShuffled', { actor: logPlayer(game, playerId) });
 }
@@ -391,7 +395,7 @@ export function logTone(kind: LogKind): LogTone {
     case 'playerReady': case 'playerUnready': case 'sideboardLocked': case 'sideboardUnlocked':
     case 'deckLoaded': case 'undoDrawFailed': case 'commanderDamageLethal':
     case 'lifeLethal': case 'poisonLethal': case 'handSizeExceeded': case 'commanderZoneChange':
-    case 'monarchDraw': case 'becameMonarch': case 'tookInitiative':
+    case 'monarchDraw': case 'emptyLibraryDraw': case 'becameMonarch': case 'tookInitiative':
       return 'system';
     default: return 'action';
   }

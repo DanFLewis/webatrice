@@ -424,6 +424,12 @@ function renderMonarchDraw(params: LogParamsByKind['monarchDraw']): LegacyLogTex
 
 }
 
+function renderEmptyLibraryDraw(params: LogParamsByKind['emptyLibraryDraw']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} attempted to draw from an empty library and loses the game.`;
+
+}
+
 function renderBecameMonarch(params: LogParamsByKind['becameMonarch']): LegacyLogText | null {
 
   return L`${p(playerName(params.actor))} becomes the monarch.`;
@@ -667,6 +673,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'handSizeExceeded': return renderHandSizeExceeded(entry.params)!;
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;
+    case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params)!;
     case 'tookInitiative': return renderTookInitiative(entry.params)!;
     case 'zoneShuffled': return renderZoneShuffled(entry.params)!;

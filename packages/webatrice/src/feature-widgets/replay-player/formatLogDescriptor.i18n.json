@@ -85,6 +85,9 @@
     "monarchDraw": {
       "message": "{actor} draws a card for being the monarch."
     },
+    "emptyLibraryDraw": {
+      "message": "{actor} attempted to draw from an empty library and loses the game."
+    },
     "becameMonarch": {
       "message": "{actor} becomes the monarch."
     },
