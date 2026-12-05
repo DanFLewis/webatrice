@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useForkRef } from '@mui/material/utils';
-import { Check, GripHorizontal, Layers, Sparkles } from 'lucide-react';
+import { Check, GripHorizontal, Layers, Sparkles, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { games } from '@cockatrice/datatrice';
@@ -62,6 +62,11 @@ interface SharedStackCardProps {
   onResolve: (item: StackSummaryItem) => void;
 }
 
+/** A server-offered trigger: a stack object that is destroyed when it leaves the stack. */
+export function isStackTriggerOffer(card: { destroyOnZoneChange?: boolean; annotation?: string }): boolean {
+  return Boolean(card.destroyOnZoneChange && /^Trigger:/i.test(card.annotation ?? ''));
+}
+
 function SharedStackCard({
   item,
   index,
@@ -82,9 +87,12 @@ function SharedStackCard({
   const { pending, pickArrowAt } = usePendingTargetContext();
   const pickingTarget = pending != null;
 
+  // A trigger offer is not a card: it cannot be dragged to a zone (it would become a stray card object).
+  // It resolves from the stack or is declined with the Decline button (webatrice #119).
+  const isTriggerOffer = isStackTriggerOffer(item.card);
   const dragOptions = useMemo(
-    () => ({ seatPlayerId: item.playerId, zone: 'stack' as const, canMoveFor: canActFor, disabled: !canAct }),
-    [item.playerId, canActFor, canAct],
+    () => ({ seatPlayerId: item.playerId, zone: 'stack' as const, canMoveFor: canActFor, disabled: !canAct || isTriggerOffer }),
+    [item.playerId, canActFor, canAct, isTriggerOffer],
   );
   const startDrag = useSeatDragSource(`shared-stack-${item.playerId}-${item.cardId}`, dragOptions);
 
@@ -118,7 +126,7 @@ function SharedStackCard({
       onMouseLeave={() => setHoveredCard(null)}
       onFocus={() => setHoveredCard(previewCard)}
       onPointerDown={(e) => {
-        if (!canAct || pickingTarget) {
+        if (!canAct || pickingTarget || isTriggerOffer) {
           return;
         }
         const dragCard = {
@@ -399,7 +407,7 @@ export default function SharedStackPanel() {
         return;
       }
     }
-    const isTriggerOffer = Boolean(item.card.destroyOnZoneChange && /^Trigger:/i.test(item.card.annotation ?? ''));
+    const isTriggerOffer = isStackTriggerOffer(item.card);
     const knownPermanent = !isTriggerOffer && Boolean(meta && (meta.tableRow != null || meta.typeLine) && resolveCardTableRow(meta) !== 3);
     const judgeTargetId = isJudge && item.playerId !== localPlayerId ? item.playerId : undefined;
     if (item.playerId === localPlayerId && judgeTargetId == null && !isTriggerOffer) {
@@ -442,6 +450,23 @@ export default function SharedStackPanel() {
     stackCommands.moveCard(params, judgeTargetId);
   }, [gameId, stackCommands, tryResolveStackCard, canActInGame, canActFor, metaByName, isJudge, localPlayerId, automateCardEffects]);
 
+  const declineItem = useCallback((item: StackSummaryItem) => {
+    if (gameId == null || !stackCommands || !canActInGame || !canActFor(item.playerId)) {
+      return;
+    }
+    // The server destroys a trigger offer that leaves the stack, so declining is a move off it.
+    stackCommands.moveCard({
+      startPlayerId: item.playerId,
+      startZone: ZoneName.STACK,
+      cardsToMove: { card: [{ cardId: item.cardId }] },
+      targetPlayerId: item.playerId,
+      targetZone: ZoneName.GRAVE,
+      x: -1,
+      y: 0,
+      isReversed: false,
+    } as MoveCardParams);
+  }, [gameId, stackCommands, canActInGame, canActFor]);
+
   if (gameId == null) {
     return null;
   }
@@ -471,9 +496,7 @@ export default function SharedStackPanel() {
   const activeTarget = selectedItem && canActFor(selectedItem.playerId) ? selectedItem : topItem;
   const canResolveTarget = canActInGame && canActFor(activeTarget.playerId);
   const activeMeta = metaByName.get(activeTarget.card.name);
-  const activeIsTriggerOffer = Boolean(
-    activeTarget.card.destroyOnZoneChange && /^Trigger:/i.test(activeTarget.card.annotation ?? ''),
-  );
+  const activeIsTriggerOffer = isStackTriggerOffer(activeTarget.card);
   const activeIsAutomatedSpell = automateCardEffects
     && (activeIsTriggerOffer
       || !(activeMeta && (activeMeta.tableRow != null || activeMeta.typeLine) && resolveCardTableRow(activeMeta) !== 3));
@@ -552,6 +575,23 @@ export default function SharedStackPanel() {
 
       {canActInGame && (
         <div className="shrink-0 border-t border-border-subtle px-2.5 py-2">
+          {canResolveTarget && activeIsTriggerOffer && (
+            <button
+              type="button"
+              data-testid="stack-decline"
+              onClick={() => declineItem(activeTarget)}
+              aria-label={t('SharedStack.declineTitle', { card: activeTarget.card.name })}
+              title={t('SharedStack.declineTitle', { card: activeTarget.card.name })}
+              className={cx(
+                'mb-1.5 flex h-7 w-full items-center justify-center gap-1.5 rounded-ui-sm border border-border-subtle',
+                'px-2.5 text-[12px] font-medium text-text-secondary hover:bg-bg-elevated board-motion transition-colors',
+                GAME_FOCUS_RING,
+              )}
+            >
+              <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{t('SharedStack.decline')}</span>
+            </button>
+          )}
           {canResolveTarget ? (
             <button
               type="button"
