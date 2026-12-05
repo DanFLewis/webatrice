@@ -2594,6 +2594,22 @@ describe('2K: Log-only actions', () => {
     expect(msgs[0].message).toMatch(pattern);
   });
 
+  it('GAME_LOG_NOTICE CARD_RESOLVED → names the resolved card', () => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.CARD_RESOLVED,
+      details: { cardId: 4, cardName: 'Lightning Bolt', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(result.games[1].messages[0].message).toMatch(/ resolved Lightning Bolt/);
+  });
+
+  it('GAME_LOG_NOTICE RESOLVE_REFUSED → names the card and the reason', () => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.RESOLVE_REFUSED,
+      details: { cardId: 4, cardName: 'Lightning Bolt', zoneName: '', value: 0, reason: 'No target' },
+    }));
+    expect(result.games[1].messages[0].message).toMatch(/Lightning Bolt wasn't resolved: No target$/);
+  });
+
   it('GAME_LOG_NOTICE HAND_SIZE_EXCEEDED → names the hand size from the details', () => {
     const result = gamesReducer(makeState(), Actions.gameLogNotice({
       gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.HAND_SIZE_EXCEEDED,

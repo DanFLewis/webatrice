@@ -150,6 +150,19 @@ describe('toCreateGameParams', () => {
   });
 });
 
+describe('automateCardEffects', () => {
+  it('is passed through and off by default', () => {
+    expect(toCreateGameParams({ ...defaultCreateGameForm(true), automateCardEffects: true }, false).automateCardEffects).toBe(true);
+    expect(toCreateGameParams(defaultCreateGameForm(true), false).automateCardEffects).toBe(false);
+  });
+
+  it('is off in every preset', () => {
+    for (const preset of CREATE_GAME_PRESETS) {
+      expect(preset.fields.automateCardEffects).toBe(false);
+    }
+  });
+});
+
 describe('withCommanderRules', () => {
   it('moves an untouched life total between 20 and 40 and keeps a custom one', () => {
     const base = defaultCreateGameForm(true);

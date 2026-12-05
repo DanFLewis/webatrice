@@ -13,9 +13,13 @@ import {
 
 export const CREATE_GAME_DEFAULTS_KEY = 'createGame:defaults';
 
-// commanderRules is absent from defaults saved before the toggle existed.
-type RememberedFields = Omit<CreateGameForm, 'password' | 'joinAsJudge' | 'gameTypeId' | 'commanderRules'> & {
+// commanderRules and automateCardEffects are absent from defaults saved before the toggles existed.
+type RememberedFields = Omit<
+  CreateGameForm,
+  'password' | 'joinAsJudge' | 'gameTypeId' | 'commanderRules' | 'automateCardEffects'
+> & {
   commanderRules?: boolean;
+  automateCardEffects?: boolean;
 };
 
 export interface StoredCreateGameDefaults {
@@ -62,6 +66,7 @@ function parseFields(raw: unknown): RememberedFields | undefined {
     joinAsSpectator: value.joinAsSpectator as boolean,
     shareDecklistsOnLoad: value.shareDecklistsOnLoad as boolean,
     ...(typeof value.commanderRules === 'boolean' ? { commanderRules: value.commanderRules } : {}),
+    ...(typeof value.automateCardEffects === 'boolean' ? { automateCardEffects: value.automateCardEffects } : {}),
   };
 }
 
@@ -105,6 +110,7 @@ export function writeCreateGameDefaults(
         joinAsSpectator: form.joinAsSpectator,
         shareDecklistsOnLoad: form.shareDecklistsOnLoad,
         commanderRules: form.commanderRules,
+        automateCardEffects: form.automateCardEffects,
       },
       gameTypeName: form.gameTypeId != null ? (gametypeMap[form.gameTypeId] ?? null) : null,
       presetId,
