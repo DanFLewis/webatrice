@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PREFERENCE_DEFAULTS, ThemeName } from '@app/types';
+import { PREFERENCE_DEFAULTS, STATIC_THEME_NAMES, ThemeName } from '@app/types';
 
 import { PALETTES, type ColorScheme, type Palette, type PaletteToken } from './palettes';
 
@@ -117,7 +117,7 @@ const SRC = path.resolve(__dirname, '../..');
 const css = fs.readFileSync(path.join(SRC, 'styles/tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BLOCKS = cssBlocks(css);
 const SCHEMES: ColorScheme[] = ['dark', 'light'];
-const THEMES = Object.values(ThemeName);
+const THEMES = STATIC_THEME_NAMES;
 const PALETTE_CASES = THEMES.flatMap((name) => SCHEMES.map((scheme) => [name, scheme] as const));
 
 function sourceLines(dir: string): string[][] {

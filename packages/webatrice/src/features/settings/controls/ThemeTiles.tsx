@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 
-import { usePreference, useSettings, useThemeName } from '@app/hooks';
+import { useBrowserTheme, usePreference, useSettings, useThemeName } from '@app/hooks';
 import { ThemeMode } from '@app/types';
 
 import type { CustomControlProps } from '../registry';
@@ -24,6 +24,7 @@ export default function ThemeTiles({ id, labelId, describedBy, disabled }: Custo
   const settings = useSettings();
   const current = usePreference('themeMode');
   const themeName = useThemeName();
+  const browserTheme = useBrowserTheme();
 
   return (
     <div role="radiogroup" aria-labelledby={labelId} aria-describedby={describedBy} className="flex flex-wrap gap-gap">
@@ -38,7 +39,7 @@ export default function ThemeTiles({ id, labelId, describedBy, disabled }: Custo
           onSelect={() => void settings.update({ themeMode: mode })}
           icon={icon}
           label={t(THEME_LABEL_KEYS[mode])}
-          preview={<ThemePreview themeName={themeName} shade={shade} />}
+          preview={<ThemePreview themeName={themeName} shade={shade} browserSnapshot={browserTheme.snapshot} />}
         />
       ))}
     </div>

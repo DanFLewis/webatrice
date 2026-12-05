@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { Language } from '../types/languages';
-import { PREFERENCE_DEFAULTS, ThemeMode, ThemeName } from '../types/settings';
+import { PREFERENCE_DEFAULTS, STATIC_THEME_NAMES, ThemeMode, ThemeName } from '../types/settings';
 import { resolveSupportedLanguage } from './locale';
 
 import browserFeatureI18n from '../features/shell/BrowserFeature.i18n.json';
@@ -187,7 +187,7 @@ describe('public/preflight.js', () => {
       expect(PREFLIGHT_CSS).toContain('rgb(var(--bg-base))');
     });
 
-    it.each(Object.values(ThemeName).flatMap((name) => ['light', 'dark'].map((theme) => [name, theme])))(
+    it.each(STATIC_THEME_NAMES.flatMap((name) => ['light', 'dark'].map((theme) => [name, theme])))(
       'covers the %s %s palette with the tokens.css values',
       (name, theme) => {
         const app = cssBlocks(TOKENS_CSS).get(`:root[data-scheme='${name}'][data-theme='${theme}']`)!;

@@ -2,10 +2,16 @@ import { createTheme, type Theme } from '@mui/material/styles';
 
 import type { ThemeName } from '@app/types';
 
-import { PALETTES, type ColorScheme } from './palettes';
+import type { BrowserThemeSnapshot } from './browserTheme';
+import { resolvePalette } from './deriveBrowserPalette';
+import type { ColorScheme } from './palettes';
 
-export function createAppTheme(themeName: ThemeName, scheme: ColorScheme): Theme {
-  const palette = PALETTES[themeName][scheme];
+export function createAppTheme(
+  themeName: ThemeName,
+  scheme: ColorScheme,
+  browserSnapshot?: BrowserThemeSnapshot | null,
+): Theme {
+  const palette = resolvePalette(themeName, scheme, browserSnapshot);
   return createTheme({
     palette: {
       mode: scheme,

@@ -126,7 +126,16 @@ export enum ThemeName {
   Midnight = 'midnight',
   Graphite = 'graphite',
   Carbon = 'carbon',
+  Browser = 'browser',
 }
+
+export type StaticThemeName = Exclude<ThemeName, ThemeName.Browser>;
+
+export const STATIC_THEME_NAMES: readonly StaticThemeName[] = [
+  ThemeName.Midnight,
+  ThemeName.Graphite,
+  ThemeName.Carbon,
+];
 
 export enum StartupTab {
   Server = 'server',
