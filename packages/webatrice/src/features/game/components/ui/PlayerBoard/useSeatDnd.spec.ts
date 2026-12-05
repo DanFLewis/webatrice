@@ -159,10 +159,14 @@ describe('useSeatDnd', () => {
     expect(onCardClick).toHaveBeenCalledWith('hand', card(30), up, { zone: 'hand', ids: new Set(['30', '32']) });
   });
 
-  it('drags the top card of a pile', () => {
+  it('drags the top card of a pile and forwards an optional release handler', () => {
     const { result } = setup();
     result.current.startPileDrag(press, card(41), 'graveyard');
     expect(dnd.starts.get('seat-1-graveyard')).toHaveBeenCalledWith(press, [card(41)]);
+
+    const onRelease = vi.fn();
+    result.current.startPileDrag(press, card(41), 'graveyard', onRelease);
+    expect(dnd.starts.get('seat-1-graveyard')).toHaveBeenLastCalledWith(press, [card(41)], onRelease);
   });
 
   it('gives a card dragged from outside the battlefield its printed P/T, for a battlefield drop', () => {

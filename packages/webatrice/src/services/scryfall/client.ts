@@ -150,6 +150,31 @@ export async function fetchCollection(hints: readonly ScryfallCardHint[], signal
   return new Map(cards.flatMap((card, i) => card ? [[hints[i].name, card] as const] : []));
 }
 
+/**
+ * Batch-fetch exact Scryfall printings by UUID via `/cards/collection`,
+ * keyed by Scryfall id rather than card name. Necessary for related tokens
+ * where multiple distinct tokens share a name (e.g. 3/3 vs 6/3 vs 6/6 Beast).
+ */
+export async function fetchCollectionByIds(ids: readonly string[], signal?: AbortSignal): Promise<Map<string, ScryfallCard>> {
+  throwIfAborted(signal);
+  const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return new Map();
+  }
+  const pending: PendingCard[] = [];
+  const results = uniqueIds.map((id) => {
+    const hint: ScryfallCardHint = { name: '', scryfallId: id };
+    return shareCard(cardKey(hint), (sharedSignal) => new Promise((resolve, reject) => {
+      pending.push({ hint, signal: sharedSignal, resolve, reject });
+    }), signal);
+  });
+  for (const chunk of chunkForCollection(pending)) {
+    void fetchChunk(chunk);
+  }
+  const cards = await Promise.all(results);
+  return new Map(cards.flatMap((card, i) => card ? [[uniqueIds[i], card] as const] : []));
+}
+
 export function fetchPrintings(name: string, signal?: AbortSignal): Promise<ScryfallCard[]> {
   const q = `!"${normalizedName(name).replace(/"/g, '\\"')}"`;
   const url = scryfallSearchUrl(q, 'unique=prints&order=released&dir=desc');

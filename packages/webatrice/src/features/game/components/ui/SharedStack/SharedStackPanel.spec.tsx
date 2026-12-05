@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { games } from '@cockatrice/datatrice';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
@@ -7,7 +8,10 @@ import { createMockWebClient, renderWithProviders } from '../../../../../__test-
 import { lookupCard } from '../../../../../services/cards/catalog/lookup';
 import { buildSeatGameState, cardEl, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
 import type { GameDialogs } from '../../../hooks/dialogs/gameDialogs.types';
+import { createPendingPointerStore } from '../../../hooks/pendingPointerStore';
+import type { PendingTargetPicker } from '../../../hooks/usePendingTarget';
 import { GameIdProvider } from '../GameIdContext';
+import { PendingTargetProvider } from '../PendingTargetContext';
 import {
   ClientStackResolverProvider,
   useClientStackResolver,
@@ -42,10 +46,12 @@ function renderStack(
     stackOrder,
     openSeatCardMenu,
     clientResolver,
+    pendingTarget,
   }: {
     stackOrder?: { playerId: number; cardId: number }[];
     openSeatCardMenu?: GameDialogs['openSeatCardMenu'];
     clientResolver?: ClientStackResolverFn;
+    pendingTarget?: PendingTargetPicker;
   } = {},
 ) {
   const preloadedState = buildSeatGameState(spec);
@@ -53,13 +59,16 @@ function renderStack(
     preloadedState.games.games[1].stackOrder = stackOrder;
   }
   const webClient = createMockWebClient();
-  const utils = renderWithProviders(
+  const body = (
     <GameIdProvider value={1}>
       <ClientStackResolverProvider>
         {clientResolver && <RegisterClientResolver resolver={clientResolver} />}
         <SharedStackPanel />
       </ClientStackResolverProvider>
-    </GameIdProvider>,
+    </GameIdProvider>
+  );
+  const utils = renderWithProviders(
+    pendingTarget ? <PendingTargetProvider value={pendingTarget}>{body}</PendingTargetProvider> : body,
     {
       preloadedState,
       webClient,
@@ -239,5 +248,87 @@ describe('SharedStackPanel', () => {
     );
     expect(game.resolveCard).not.toHaveBeenCalled();
     expect(game.moveCard).not.toHaveBeenCalled();
+  });
+
+  it('does not select a lower spell when clicking it to aim an arrow, so Resolve still resolves the top counterspell', async () => {
+    const beastWithin = makeCard({ id: 50, name: 'Beast Within' });
+    const arcaneDenial = makeCard({ id: 60, name: 'Arcane Denial' });
+    vi.mocked(lookupCard).mockImplementation(async (name: string) => found(name, 'Instant'));
+    const pickArrowAt = vi.fn(() => true);
+    const pendingTarget: PendingTargetPicker = {
+      pending: {
+        kind: 'arrow',
+        source: { playerId: 1, zone: ZoneName.STACK, cardId: arcaneDenial.id, name: arcaneDenial.name },
+      },
+      pointer: createPendingPointerStore(),
+      startArrow: vi.fn(),
+      startAttach: vi.fn(),
+      cancel: vi.fn(),
+      pick: vi.fn(() => true),
+      pickArrowAt,
+      pickAttachTarget: vi.fn(() => false),
+    };
+    const { game } = renderStack(
+      {
+        localPlayerId: 1,
+        automateCardEffects: true,
+        seats: [{ playerId: 1, name: 'Alex', stack: [beastWithin, arcaneDenial] }],
+      },
+      {
+        stackOrder: [
+          { playerId: 1, cardId: beastWithin.id },
+          { playerId: 1, cardId: arcaneDenial.id },
+        ],
+        pendingTarget,
+      },
+    );
+    await waitFor(() => expect(lookupCard).toHaveBeenCalledWith('Arcane Denial'));
+    await act(async () => {});
+
+    const targetEl = cardEl(beastWithin.id, 'stack');
+    fireEvent.pointerDown(targetEl, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(window, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.click(targetEl);
+    expect(pickArrowAt).toHaveBeenCalledWith(targetEl);
+    expect(targetEl).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByTestId('stack-resolve')).toHaveTextContent('Resolve Arcane Denial');
+
+    fireEvent.click(screen.getByTestId('stack-resolve'));
+    await waitFor(() => expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: arcaneDenial.id }));
+  });
+
+  it('resets selection back to the new top spell when a counterspell is cast onto the stack', async () => {
+    const beastWithin = makeCard({ id: 50, name: 'Beast Within' });
+    const arcaneDenial = makeCard({ id: 60, name: 'Arcane Denial' });
+    vi.mocked(lookupCard).mockImplementation(async (name: string) => found(name, 'Instant'));
+    const { game, store } = renderStack({
+      localPlayerId: 1,
+      automateCardEffects: true,
+      seats: [{ playerId: 1, name: 'Alex', hand: [arcaneDenial], stack: [beastWithin] }],
+    });
+    await waitFor(() => expect(lookupCard).toHaveBeenCalledWith('Beast Within'));
+    await act(async () => {});
+
+    // Player selects Beast Within on the stack before casting Arcane Denial on top.
+    fireEvent.click(cardEl(beastWithin.id, 'stack'));
+    expect(cardEl(beastWithin.id, 'stack')).toHaveAttribute('aria-selected', 'true');
+
+    // Arcane Denial arrives on top of the stack.
+    act(() => {
+      store.dispatch(games.Actions.cardMovedBetweenZones({
+        gameId: 1,
+        fromPlayerId: 1,
+        fromZone: ZoneName.HAND,
+        fromCardId: arcaneDenial.id,
+        toPlayerId: 1,
+        toZone: ZoneName.STACK,
+        card: arcaneDenial,
+      }));
+    });
+    await waitFor(() => expect(screen.getByTestId('stack-resolve')).toHaveTextContent('Resolve Arcane Denial'));
+    expect(cardEl(beastWithin.id, 'stack')).toHaveAttribute('aria-selected', 'false');
+
+    fireEvent.click(screen.getByTestId('stack-resolve'));
+    await waitFor(() => expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: arcaneDenial.id }));
   });
 });

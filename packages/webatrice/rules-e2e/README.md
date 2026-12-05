@@ -77,6 +77,19 @@ To skip the rebuild: `npx playwright test -c rules-e2e/playwright.config.ts [spe
 - `prompt-optional`: "you may" Yes / No / left open, and ChoosePlayer.
 - `prompt-unless-pay`: UNLESS_PAY Pay and Don't pay (payer is the caster; an opponent payer needs second-player helpers).
 - `prompt-picks`: discard pick, choose color / creature type as a permanent enters, enters as a copy (accept, decline).
-- `prompt-library`: scry's library pick; library search and dig are `fixme` (client bugs, see the spec comments).
+- `prompt-library`: scry's library pick, library search (pick and Find nothing) and dig (the ORDER_CARDS dialog).
 - `prompt-x-cost`, `prompt-targeted`: `fixme` placeholders (no X dialog offline; divide and counter-kind need arrows).
   `helpers-picks.ts` has the cast / resolve / mana pool / pick helpers these specs share.
+- `targeting`: Bolt by arrow at a creature and at a player, valid-target highlight on hover, a multi-target spell
+  (one arrow per target); the "target illegal at resolve fizzles" test is `fixme` until the server has TGT-LINKS (#158).
+- `combat`: attack from the card menu, confirm, block, Deal damage (unblocked: life; blocked: trade).
+- `stack-order`: both players' spells in one stack, resolve order, who gets Resolve; Resolve on a permanent spell is `fixme` (PERM-RESOLVE).
+- `counterspell`: a counterspell aimed by arrow at a spell on the stack.
+
+## Board helpers (`helpers-board.ts`)
+
+`resolveTop`, `sharedStackItems`, `passTo(player, phase)`, `nextTurn(player, next)`, `expectActive`,
+`drawArrow(player, source, target, from?, to?)` (right-button drag; pass `from`/`to` fractions when cards overlap or an
+earlier arrow covers the centre), `arrows`, `playerTarget`, `validTargetMarks`/`expectValidTarget`,
+`expectTapped`, `expectDamage`, `lifeOf`/`expectLife`, `graveCount`, `putOnBattlefield`, `toggleTap`, `cardMenuPath`.
+Both seats use the same helpers: pass the guest `Player` to act as the second player.
