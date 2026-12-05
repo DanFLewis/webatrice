@@ -144,11 +144,16 @@ export const connectionReducers = {
   }) as CaseReducer<ServerState, PayloadAction<{ message: string }>>,
 
   updateInfo: ((state, action) => {
-    const { name, version, supportsPasswordHash } = action.payload.info;
+    const { name, version, supportsPasswordHash, supportsCardEffectAutomation } = action.payload.info;
     state.info.name = name;
     state.info.version = version;
     state.info.supportsPasswordHash = supportsPasswordHash;
-  }) as CaseReducer<ServerState, PayloadAction<{ info: { name: string; version: string; supportsPasswordHash?: boolean } }>>,
+    state.info.supportsCardEffectAutomation = supportsCardEffectAutomation;
+  }) as CaseReducer<ServerState, PayloadAction<{
+  info: {
+    name: string; version: string; supportsPasswordHash?: boolean; supportsCardEffectAutomation?: boolean
+  }
+}>>,
 
   updateStatus: ((state, action) => {
     const { status } = action.payload;
