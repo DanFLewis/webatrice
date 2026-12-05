@@ -1,0 +1,9 @@
+{
+  "MobileSeatSwitcher": {
+    "label": "Switch player board",
+    "you": "You",
+    "life": "{count} life",
+    "hand": "{count} in hand",
+    "activeTurn": "Active turn"
+  }
+}

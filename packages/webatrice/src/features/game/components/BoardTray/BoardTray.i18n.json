@@ -2,6 +2,8 @@
   "BoardTray": {
     "label": "Hand tray",
     "yourHand": "Your hand",
+    "showHand": "Show hand",
+    "hideHand": "Hide hand",
     "handHeading": "Your hand · {count}",
     "sort": "Sort",
     "reveal": "Reveal",
