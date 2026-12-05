@@ -10,7 +10,9 @@ import { server } from '@cockatrice/datatrice';
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
 import { describeUsernameRules } from '../../usernameRules';
+import { getHostKey } from '@app/utils';
 import { registrationAttempt, useRegistrationAttempt } from '../../registrationAttempt';
+import { isRegistrationDisabledError, registrationDisabledHosts } from '../../registrationConfig';
 import type { RegisterFormValues } from './registerFormSchema';
 
 export interface RegisterForm {
@@ -74,7 +76,14 @@ export function useRegisterForm(): RegisterForm {
   }, server.Types.REGISTRATION_SUCCESS);
 
   useReduxEffect(() => {
-    registrationAttempt.rejected(server.Selectors.getRegistrationError(store.getState()));
+    const error = server.Selectors.getRegistrationError(store.getState());
+    registrationAttempt.rejected(error);
+    if (isRegistrationDisabledError(error)) {
+      const submittedHost = registrationAttempt.get().values?.selectedHost;
+      if (submittedHost) {
+        registrationDisabledHosts.markDisabled(getHostKey(submittedHost));
+      }
+    }
   }, server.Types.REGISTRATION_FAILED);
 
   useReduxEffect<{ error: string }>(({ payload: { error } }) => {
