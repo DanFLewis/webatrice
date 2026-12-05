@@ -1,6 +1,7 @@
 import { ZoneName } from '@cockatrice/sockatrice';
 import { usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import { COMMAND_ZONE } from '../../ui/GameBoardCell/useCommanderCommands';
 import type { BattlefieldCardOps } from '../../ui/PlayerBoard/useBattlefieldCardOps';
@@ -10,9 +11,27 @@ import {
   resolveFetchlandSpec,
   resolveLandUtilityKind,
 } from '../../ui/SeatCard/landSearchRules';
+import { counterAbilitiesForCard, type CounterAbilityId } from '../../ui/SeatCard/counterRules';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 import { buildRelatedActionItems } from '../CardContextMenu/relatedCardActions';
+
+function counterAbilityLabel(t: TFunction, id: CounterAbilityId): string {
+  switch (id) {
+    case 'power_conduit': return t('CounterBanner.abilityPowerConduit');
+    case 'goldberry_pull': return t('CounterBanner.abilityGoldberryPull');
+    case 'goldberry_push': return t('CounterBanner.abilityGoldberryPush');
+    case 'hex_parasite': return t('CounterBanner.abilityHexParasite');
+    case 'thrull_parasite_remove': return t('CounterBanner.abilityThrullRemove');
+    case 'thrull_parasite_extort': return t('CounterBanner.abilityThrullExtort');
+    case 'oaka_draw': return t('CounterBanner.abilityOakaDraw');
+    case 'satsuki_lore': return t('CounterBanner.abilitySatsukiLore');
+    case 'scholar_search': return t('CounterBanner.abilityScholarSearch');
+    case 'sigurd_boast': return t('CounterBanner.abilitySigurdBoast');
+    case 'xavier_populate': return t('CounterBanner.abilityXavierPopulate');
+    case 'xavier_proliferate': return t('CounterBanner.abilityXavierProliferate');
+  }
+}
 
 export default function BattlefieldCardMenu() {
   const { t } = useTranslation();
@@ -23,6 +42,7 @@ export default function BattlefieldCardMenu() {
     cardMetaByName,
     cardOps,
     closeSeatCardMenu,
+    counterManipulation,
     isSelf,
     landSearch,
     relatedViewItemsFor,
@@ -93,6 +113,16 @@ export default function BattlefieldCardMenu() {
         label: t('LandSearchBanner.menuPathScry'),
         onClick: () => {
           landSearch.activateLandUtility(card, 'path_of_ancestry');
+          closeSeatCardMenu();
+        },
+      });
+    }
+    for (const ability of counterAbilitiesForCard(card.name)) {
+      abilityItems.push({
+        label: counterAbilityLabel(t, ability.id),
+        disabled: ability.requiresUntapped && card.tapped,
+        onClick: () => {
+          counterManipulation.activateCounterAbility(card, ability.id);
           closeSeatCardMenu();
         },
       });

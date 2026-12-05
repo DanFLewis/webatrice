@@ -8,6 +8,7 @@ import { useGameId } from '../../ui/GameIdContext';
 import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { describeLandSearchTarget, resolveLandRampSpellSpec } from '../../ui/SeatCard/landSearchRules';
+import { counterSpellKindForCard } from '../../ui/SeatCard/counterRules';
 import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/relatedCardActions';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 
@@ -17,6 +18,7 @@ export default function StackCardMenu() {
     cardCommands,
     cardMetaByName,
     closeSeatCardMenu,
+    counterManipulation,
     isSelf,
     landSearch,
     relatedViewItemsFor,
@@ -157,12 +159,24 @@ export default function StackCardMenu() {
           zoneCommands.moveCards(ZoneName.STACK, targetIds, { reversed: false, ...to });
         };
         const rampSpec = card ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
+        const counterSpellKind = card ? counterSpellKindForCard(card.name) : null;
         const items: ContextMenuItem[] = [
           ...(rampSpec && card
             ? [{
               label: t('LandSearchBanner.menuSearchRamp', { target: describeLandSearchTarget(rampSpec) }),
               onClick: () => {
                 landSearch.startRampFromStack(card);
+                close();
+              },
+            } as ContextMenuItem, { divider: true } as ContextMenuItem]
+            : []),
+          ...(counterSpellKind && card
+            ? [{
+              label: counterSpellKind === 'clockspinning'
+                ? t('CounterBanner.resolveClockspinning')
+                : t('CounterBanner.resolveRipples'),
+              onClick: () => {
+                counterManipulation.activateCounterSpell(card);
                 close();
               },
             } as ContextMenuItem, { divider: true } as ContextMenuItem]

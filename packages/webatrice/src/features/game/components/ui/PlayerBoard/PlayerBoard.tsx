@@ -22,6 +22,7 @@ import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
 import SagaBanner from './SagaBanner';
 import LandSearchBanner from './LandSearchBanner';
+import CounterManipulationBanner from './CounterManipulationBanner';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
 import { usePlayerSeat, type PlayerSeatProps } from './usePlayerSeat';
@@ -38,6 +39,7 @@ function PlayerBoard(props: PlayerSeatProps) {
     boxRef,
     cardMetaByName,
     chooseManaColor,
+    counterManipulation,
     dismissAllManaChoices,
     dismissManaChoice,
     flights,
@@ -186,6 +188,32 @@ function PlayerBoard(props: PlayerSeatProps) {
           onFailToFind={landSearch.failToFind}
           onConfirmPlazaProtect={landSearch.confirmPlazaProtect}
           onDismiss={landSearch.dismissPrompt}
+        />
+
+        <CounterManipulationBanner
+          prompt={counterManipulation.activePrompt}
+          ownCards={counterManipulation.ownCards}
+          graveyardCards={counterManipulation.graveyardCards}
+          cardMetaByName={cardMetaByName}
+          onPickPowerConduitSource={counterManipulation.pickPowerConduitSource}
+          onPickPowerConduitDest={counterManipulation.pickPowerConduitDest}
+          onPickGoldberryPull={counterManipulation.pickGoldberryPull}
+          onPickGoldberryPush={counterManipulation.pickGoldberryPush}
+          onConfirmHexParasite={counterManipulation.confirmHexParasite}
+          onConfirmThrullRemove={counterManipulation.confirmThrullRemove}
+          onConfirmThrullExtort={counterManipulation.confirmThrullExtort}
+          onPickOakaDraw={counterManipulation.pickOakaDraw}
+          onPickScholarSearch={counterManipulation.pickScholarSearch}
+          onPickSigurdBoast={counterManipulation.pickSigurdBoast}
+          onPickSigurdTriggerCreature={counterManipulation.pickSigurdTriggerCreature}
+          onPickSatsukiReturn={counterManipulation.pickSatsukiReturn}
+          onPickXavierPopulateSource={counterManipulation.pickXavierPopulateSource}
+          onPickXavierPopulateCopy={counterManipulation.pickXavierPopulateCopy}
+          onPickXavierProliferateSacrifice={counterManipulation.pickXavierProliferateSacrifice}
+          onConfirmClockspinning={counterManipulation.confirmClockspinning}
+          onConfirmProliferate={counterManipulation.confirmProliferate}
+          onConfirmRipplesPhaseOut={counterManipulation.confirmRipplesPhaseOut}
+          onDismiss={counterManipulation.dismissCounterPrompt}
         />
 
         {/* Drag ghost — a floating copy of the dragged card(s) tracking the
