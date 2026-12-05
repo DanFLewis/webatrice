@@ -296,6 +296,70 @@ function renderUndoResolveFailed(params: LogParamsByKind['undoResolveFailed'], c
   return line('GameLog.undoResolveFailed.generic', { reason: params.reason });
 }
 
+function renderTriggerFloodCapped(params: LogParamsByKind['triggerFloodCapped'], context: LogContext): FormattedLog | null {
+  return context.line('GameLog.triggerFloodCapped.message', { count: n(params.count) });
+}
+
+function renderEotBuffsCleared(params: LogParamsByKind['eotBuffsCleared'], context: LogContext): FormattedLog | null {
+  return context.line('GameLog.eotBuffsCleared.message', { count: n(params.count) });
+}
+
+function renderSpellCountered(params: LogParamsByKind['spellCountered'], context: LogContext): FormattedLog | null {
+  const { line, c } = context;
+  if (params.zoneName) {
+    return line('GameLog.spellCountered.moved', { card: c(params.cardName), zone: params.zoneName });
+  }
+  return line('GameLog.spellCountered.removed', { card: c(params.cardName) });
+}
+
+function renderEnteredTapped(params: LogParamsByKind['enteredTapped'], context: LogContext): FormattedLog | null {
+  return context.line('GameLog.enteredTapped.message', { card: context.c(params.cardName) });
+}
+
+function renderManaAdded(params: LogParamsByKind['manaAdded'], context: LogContext): FormattedLog | null {
+  const { playerName, line, c } = context;
+  return line('GameLog.manaAdded.message', {
+    actor: p(playerName(params.actor)), card: c(params.cardName), reason: params.reason,
+  });
+}
+
+function renderManaRefused(params: LogParamsByKind['manaRefused'], context: LogContext): FormattedLog | null {
+  const { line, c } = context;
+  return line('GameLog.manaRefused.message', { card: c(params.cardName), reason: params.reason });
+}
+
+function renderManaUndone(params: LogParamsByKind['manaUndone'], context: LogContext): FormattedLog | null {
+  const { playerName, line, c } = context;
+  return line('GameLog.manaUndone.message', { actor: p(playerName(params.actor)), card: c(params.cardName) });
+}
+
+function renderUndoManaFailed(params: LogParamsByKind['undoManaFailed'], context: LogContext): FormattedLog | null {
+  const { line, c } = context;
+  if (params.cardName) {
+    return line('GameLog.undoManaFailed.named', { card: c(params.cardName), reason: params.reason });
+  }
+  return line('GameLog.undoManaFailed.generic', { reason: params.reason });
+}
+
+function renderCombatRefused(params: LogParamsByKind['combatRefused'], context: LogContext): FormattedLog | null {
+  const { line, c } = context;
+  if (params.cardName) {
+    return line('GameLog.combatRefused.named', { card: c(params.cardName), reason: params.reason });
+  }
+  return line('GameLog.combatRefused.generic', { reason: params.reason });
+}
+
+function renderCombatDamageDealt(params: LogParamsByKind['combatDamageDealt'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  return line(params.step === 1 ? 'GameLog.combatDamageDealt.firstStrike' : 'GameLog.combatDamageDealt.regular', {
+    actor: p(playerName(params.actor)), reason: params.reason,
+  });
+}
+
+function renderCombatDamageUndone(params: LogParamsByKind['combatDamageUndone'], context: LogContext): FormattedLog | null {
+  return context.line('GameLog.combatDamageUndone.message', { actor: p(context.playerName(params.actor)) });
+}
+
 function renderMonarchDraw(params: LogParamsByKind['monarchDraw'], context: LogContext): FormattedLog | null {
   const { playerName, line } = context;
   return line('GameLog.monarchDraw.message', { actor: p(playerName(params.actor)) });
@@ -589,6 +653,17 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'loyaltyZero': return renderLoyaltyZero(entry.params, context)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params, context)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params, context)!;
+    case 'triggerFloodCapped': return renderTriggerFloodCapped(entry.params, context)!;
+    case 'eotBuffsCleared': return renderEotBuffsCleared(entry.params, context)!;
+    case 'spellCountered': return renderSpellCountered(entry.params, context)!;
+    case 'enteredTapped': return renderEnteredTapped(entry.params, context)!;
+    case 'manaAdded': return renderManaAdded(entry.params, context)!;
+    case 'manaRefused': return renderManaRefused(entry.params, context)!;
+    case 'manaUndone': return renderManaUndone(entry.params, context)!;
+    case 'undoManaFailed': return renderUndoManaFailed(entry.params, context)!;
+    case 'combatRefused': return renderCombatRefused(entry.params, context)!;
+    case 'combatDamageDealt': return renderCombatDamageDealt(entry.params, context)!;
+    case 'combatDamageUndone': return renderCombatDamageUndone(entry.params, context)!;
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params, context)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params, context)!;
     case 'tookInitiative': return renderTookInitiative(entry.params, context)!;
