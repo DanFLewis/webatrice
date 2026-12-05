@@ -52,6 +52,7 @@ import { useLandTapMana } from './useLandTapMana';
 import { useSagaLifecycle } from './useSagaLifecycle';
 import { useLandSearch } from './useLandSearch';
 import { useCounterManipulation } from './useCounterManipulation';
+import { useEnchantressPayoffs } from './useEnchantressPayoffs';
 
 const NO_CARD_IDS: readonly number[] = [];
 
@@ -354,6 +355,25 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     startArrow: startTableArrow,
     onSay,
   });
+  const enchantressPayoffs = useEnchantressPayoffs({
+    isSelf,
+    hydrated,
+    isActive,
+    activePhase,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    stackCards: zones.stack.cards,
+    graveyardCards: zones.graveyard.cards,
+    exileCards: zones.exile.cards,
+    revealedLibraryCards: zones.library.revealedCards,
+    deckCount,
+    lifeCounter,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
+    onSay,
+  });
   const battlefieldTarget = (card: { id: string; ownerPlayerId?: number }): ArrowTarget => {
     const onTable = zones.battlefield.cards.find((c) => c.id === card.id);
     return {
@@ -618,6 +638,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     displayedExileCount,
     displayedGraveyardCount,
     draw,
+    enchantressPayoffs,
     exileDisplayList,
     exileMenuItemsOpponent,
     exileMenuItemsSelf,

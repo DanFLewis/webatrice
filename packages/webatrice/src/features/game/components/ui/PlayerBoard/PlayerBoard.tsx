@@ -23,6 +23,7 @@ import ManaChoiceDialog from './ManaChoiceDialog';
 import SagaBanner from './SagaBanner';
 import LandSearchBanner from './LandSearchBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
+import EnchantressPayoffBanner from './EnchantressPayoffBanner';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
 import { usePlayerSeat, type PlayerSeatProps } from './usePlayerSeat';
@@ -42,6 +43,7 @@ function PlayerBoard(props: PlayerSeatProps) {
     counterManipulation,
     dismissAllManaChoices,
     dismissManaChoice,
+    enchantressPayoffs,
     flights,
     handPlacement,
     isActive,
@@ -214,6 +216,28 @@ function PlayerBoard(props: PlayerSeatProps) {
           onConfirmProliferate={counterManipulation.confirmProliferate}
           onConfirmRipplesPhaseOut={counterManipulation.confirmRipplesPhaseOut}
           onDismiss={counterManipulation.dismissCounterPrompt}
+        />
+
+        <EnchantressPayoffBanner
+          prompt={enchantressPayoffs.activePrompt}
+          suspendedResurgent={enchantressPayoffs.suspendedResurgent}
+          tomProtected={enchantressPayoffs.tomProtected}
+          graveyardCards={enchantressPayoffs.graveyardCards}
+          revealedLibraryCards={enchantressPayoffs.revealedLibraryCards}
+          cardMetaByName={cardMetaByName}
+          onResolveEnchantmentETB={enchantressPayoffs.resolveEnchantmentETB}
+          onResolveSagaFinalPayoffs={enchantressPayoffs.resolveSagaFinalPayoffs}
+          onExecuteTomCascade={enchantressPayoffs.executeTomCascade}
+          onResolveNarciSacrifice={enchantressPayoffs.resolveNarciSacrifice}
+          onCreateSmotheringTreasures={enchantressPayoffs.createSmotheringTreasures}
+          onStartEivorMill={enchantressPayoffs.startEivorMill}
+          onConfirmEivorPick={enchantressPayoffs.confirmEivorPick}
+          onStartTerraMill={enchantressPayoffs.startTerraMill}
+          onConfirmTerraPick={enchantressPayoffs.confirmTerraPick}
+          onConfirmReplenish={enchantressPayoffs.confirmReplenish}
+          onCastSuspendedResurgent={enchantressPayoffs.castSuspendedResurgent}
+          onConfirmDanceOfTheManse={enchantressPayoffs.confirmDanceOfTheManse}
+          onDismiss={enchantressPayoffs.dismissPrompt}
         />
 
         {/* Drag ghost — a floating copy of the dragged card(s) tracking the

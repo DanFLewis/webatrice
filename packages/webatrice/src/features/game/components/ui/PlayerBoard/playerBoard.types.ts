@@ -174,9 +174,9 @@ export interface PlayerZoneCommands {
   lendLibrary(to: number): void;
   setAlwaysRevealTopCard(value: boolean): void;
   setAlwaysLookAtTopCard(value: boolean): void;
-  /** Dump this player's full library privately so filtered search pickers can read `zones.library.revealedCards`. */
+  /** Dump this player's full library privately so automated search/cascade pickers can read `zones.library.revealedCards`. */
   dumpLibrary?: () => void;
-  /** Clear the private library dump after a filtered search finishes. */
+  /** Clear the private library dump after a search/cascade finishes. */
   clearLibraryDump?: () => void;
 }
 
