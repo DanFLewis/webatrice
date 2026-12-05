@@ -119,49 +119,6 @@ export function findFirstLibrarySaga(
   return null;
 }
 
-export interface EnchantmentETBPayoffSummary {
-  drawCount: number;
-  setessanChampionIds: string[];
-  historiansBoonCount: number;
-  sourceNames: string[];
-}
-
-/**
- * Compute all Enchantress triggers firing when `enteredCard` (an enchantment) enters your battlefield.
- */
-export function computeEnchantmentETBPayoffs(
-  enteredCard: BattlefieldCardViewModel,
-  ownBattlefield: readonly BattlefieldCardViewModel[],
-): EnchantmentETBPayoffSummary {
-  let drawCount = 0;
-  const setessanChampionIds: string[] = [];
-  let historiansBoonCount = 0;
-  const sourceNames: string[] = [];
-
-  for (const c of ownBattlefield) {
-    if (c.faceDown) {
-      continue;
-    }
-    const lower = c.name.toLowerCase();
-    if (lower === 'eidolon of blossoms') {
-      drawCount += 1;
-      sourceNames.push(c.name);
-    } else if (lower === 'entity tracker' && c.id !== enteredCard.id) {
-      drawCount += 1;
-      sourceNames.push(c.name);
-    } else if (lower === 'setessan champion' && c.id !== enteredCard.id) {
-      drawCount += 1;
-      setessanChampionIds.push(c.id);
-      sourceNames.push(c.name);
-    } else if (lower === 'historian\'s boon') {
-      historiansBoonCount += 1;
-      sourceNames.push(c.name);
-    }
-  }
-
-  return { drawCount, setessanChampionIds, historiansBoonCount, sourceNames };
-}
-
 /**
  * Cards in your graveyard eligible for Replenish / Resurgent Belief (all enchantments).
  */

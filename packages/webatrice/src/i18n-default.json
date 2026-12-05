@@ -3624,8 +3624,6 @@
     "menuUtopiaSprawl": "Utopia Sprawl: Choose Forest & color",
     "menuResolveReplenish": "Resolve {spell} (return enchantments)…",
     "menuResolveDance": "Resolve Dance of the Manse…",
-    "etbTitle": "Enchantment entered: {card}",
-    "etbSummary": "Triggers: {sources}",
     "resolveAll": "Resolve All",
     "finalPayoffsTitle": "Final chapter resolved: {saga}",
     "finalNarci": "Narci: Gain {mv} / opponents lose {mv}",
@@ -3786,6 +3784,8 @@
     "top": "Top",
     "resolve": "Resolve",
     "resolveTitle": "Resolve {card}",
+    "decline": "Decline",
+    "declineTitle": "Decline {card}",
     "waitingOn": "Waiting on {name}"
   },
   "ZoneStack": {

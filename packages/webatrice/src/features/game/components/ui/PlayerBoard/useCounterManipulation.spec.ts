@@ -3,6 +3,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CHARGE_COUNTER_ID, PLUS_ONE_COUNTER_ID } from '../SeatCard/counterRules';
+import { configureClientRules, resetClientRules } from '../SeatCard/clientCardRules';
 import { LORE_COUNTER_ID } from '../SeatCard/sagaRules';
 import type {
   BattlefieldCardViewModel,
@@ -347,5 +348,38 @@ describe('useCounterManipulation', () => {
     expect(result.current.activePrompt).toEqual({ kind: 'xavier_choose', sourceCardId: '26' });
     act(() => result.current.chooseTapSubAbility('xavier_proliferate_sac', '26'));
     expect(result.current.activePrompt).toEqual({ kind: 'xavier_proliferate_sac', sourceCardId: '26' });
+  });
+});
+
+describe('useCounterManipulation with automation off', () => {
+  it('opens no Goldberry or Xavier Sal prompt on tap', () => {
+    const goldberry = makeCard('5', 'Goldberry, River-Daughter', [{ id: LORE_COUNTER_ID, value: 1 }]);
+    const xavier = makeCard('6', 'Xavier Sal, Infested Captain', [], '3/3');
+    const meta = new Map<string, SeatCardMeta>([
+      ['Goldberry, River-Daughter', { typeLine: 'Legendary Creature — Nymph', pt: '1/3' }],
+      ['Xavier Sal, Infested Captain', { typeLine: 'Legendary Creature — Human Fungus Pirate', pt: '3/3' }],
+    ]);
+    const noop = vi.fn();
+    const props = {
+      isSelf: true,
+      hydrated: true,
+      playerId: 1,
+      battlefieldCards: [goldberry, xavier],
+      cardMetaByName: meta,
+    } as unknown as UseCounterManipulationArgs;
+    try {
+      configureClientRules({ gameId: 9, automateCardEffects: true, query: null });
+      const on = renderHook(() => useCounterManipulation(props));
+      act(() => on.result.current.onTapCards([goldberry]));
+      expect(on.result.current.activePrompt).toMatchObject({ kind: 'goldberry_choose' });
+
+      configureClientRules({ gameId: 9, automateCardEffects: false, query: null });
+      const off = renderHook(() => useCounterManipulation(props));
+      act(() => off.result.current.onTapCards([goldberry, xavier]));
+      expect(off.result.current.activePrompt).toBeNull();
+      void noop;
+    } finally {
+      resetClientRules();
+    }
   });
 });
