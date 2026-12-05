@@ -1,5 +1,8 @@
 import { withMockColorSchemeMedia, type MockColorSchemeMedia } from '../../__test-utils__';
 import { PREFERENCE_DEFAULTS, ThemeMode, ThemeName } from '@app/types';
+import { resetBrowserThemeForTesting, writeBootBrowserTheme } from './browserTheme';
+import { deriveBrowserPalette } from './deriveBrowserPalette';
+import { hexToRgbTriplet } from './palettes';
 import {
   applyColorScheme,
   bootColorScheme,
@@ -24,10 +27,11 @@ describe('colorScheme', () => {
   afterEach(() => {
     media?.restore();
     media = undefined;
+    resetBrowserThemeForTesting();
     localStorage.clear();
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.scheme;
-    document.documentElement.style.colorScheme = '';
+    document.documentElement.removeAttribute('style');
   });
 
   test('a fixed mode ignores the system; System follows it', () => {
@@ -144,5 +148,41 @@ describe('colorScheme', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: THEME_NAME_STORAGE_KEY }));
     expect(document.documentElement.dataset.scheme).toBe(ThemeName.Carbon);
     stop();
+  });
+
+  test('applies and clears inline CSS tokens for the dynamic Browser theme', () => {
+    const snapshot = {
+      colors: { ntpBackground: '#091B34', toolbar: '#123568', accent: '#679AE5', text: '#F2F2F3' },
+      colorScheme: 'dark' as const,
+    };
+    const expected = deriveBrowserPalette(snapshot, 'dark');
+
+    applyColorScheme('dark', ThemeName.Browser, document.documentElement, snapshot);
+    expect(document.documentElement.dataset.scheme).toBe(ThemeName.Browser);
+    expect(document.documentElement.style.getPropertyValue('--bg-base')).toBe(hexToRgbTriplet(expected['bg-base']));
+    expect(document.documentElement.style.getPropertyValue('--accent-primary')).toBe(hexToRgbTriplet(expected['accent-primary']));
+
+    applyColorScheme('dark', ThemeName.Graphite);
+    expect(document.documentElement.style.getPropertyValue('--bg-base')).toBe('');
+    expect(document.documentElement.style.getPropertyValue('--accent-primary')).toBe('');
+  });
+
+  test('boots with the cached Browser theme palette and polarity when System mode is active', () => {
+    media = withMockColorSchemeMedia(false);
+    const snapshot = {
+      colors: { ntpBackground: '#091B34', accent: '#679AE5', text: '#F2F2F3' },
+      colorScheme: 'dark' as const,
+    };
+    writeBootThemeMode(ThemeMode.System);
+    writeBootThemeName(ThemeName.Browser);
+    writeBootBrowserTheme(snapshot);
+
+    bootColorScheme();
+
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.dataset.scheme).toBe(ThemeName.Browser);
+    expect(document.documentElement.style.getPropertyValue('--bg-base')).toBe(
+      hexToRgbTriplet(deriveBrowserPalette(snapshot, 'dark')['bg-base']),
+    );
   });
 });

@@ -1,15 +1,23 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
-import type { ColorScheme } from '@app/services';
+import type { BrowserThemeSnapshot, ColorScheme } from '@app/services';
 import type { ThemeName } from '@app/types';
 import { cx } from '@app/utils';
 
 import { previewVars } from './themePreview';
 
-function MiniApp({ themeName, shade }: { themeName: ThemeName; shade: ColorScheme }) {
+function MiniApp({
+  themeName,
+  shade,
+  browserSnapshot,
+}: {
+  themeName: ThemeName;
+  shade: ColorScheme;
+  browserSnapshot?: BrowserThemeSnapshot | null;
+}) {
   return (
-    <span aria-hidden style={previewVars(themeName, shade)} className="absolute inset-0 flex bg-bg-base">
+    <span aria-hidden style={previewVars(themeName, shade, browserSnapshot)} className="absolute inset-0 flex bg-bg-base">
       <span className="w-[18%] border-r border-border-subtle bg-bg-surface p-1.5">
         <span className="mb-1.5 block h-2.5 w-2.5 rounded-sm bg-accent" />
         <span className="mb-1 block h-1.5 rounded-full bg-accent/60" />
@@ -33,18 +41,26 @@ function MiniApp({ themeName, shade }: { themeName: ThemeName; shade: ColorSchem
   );
 }
 
-export function ThemePreview({ themeName, shade }: { themeName: ThemeName; shade: ColorScheme | 'split' }) {
+export function ThemePreview({
+  themeName,
+  shade,
+  browserSnapshot,
+}: {
+  themeName: ThemeName;
+  shade: ColorScheme | 'split';
+  browserSnapshot?: BrowserThemeSnapshot | null;
+}) {
   return (
     <span className="relative block h-[68px] w-[124px] overflow-hidden rounded-ui">
       {shade === 'split' ? (
         <>
-          <MiniApp themeName={themeName} shade="light" />
+          <MiniApp themeName={themeName} shade="light" browserSnapshot={browserSnapshot} />
           <span className="absolute inset-0 [clip-path:polygon(58%_0,100%_0,100%_100%,42%_100%)]">
-            <MiniApp themeName={themeName} shade="dark" />
+            <MiniApp themeName={themeName} shade="dark" browserSnapshot={browserSnapshot} />
           </span>
         </>
       ) : (
-        <MiniApp themeName={themeName} shade={shade} />
+        <MiniApp themeName={themeName} shade={shade} browserSnapshot={browserSnapshot} />
       )}
     </span>
   );
