@@ -1,5 +1,6 @@
 import { parseCod } from '@app/services';
 
+import { assignCommander } from './deckEdits';
 import { deckColorIdentity, deckSaveSignature, serializeDeckForSave } from './deckPersistence';
 import type { HydratedDeck } from './types';
 
@@ -15,6 +16,16 @@ const deck: HydratedDeck = {
     denial: [], denialRestricted: [], earlyCombos: [], lateCombos: [],
   },
 };
+
+describe('commander assigned through the slot bar', () => {
+  it('round-trips through .cod as a single main-deck commander', () => {
+    const next = assignCommander(deck, 'Atraxa, Praetors\' Voice', { name: 'Atraxa, Praetors\' Voice', quantity: 1, category: 'main', lookupSource: 'scryfall' });
+    const parsed = parseCod(serializeDeckForSave(next));
+    const commander = parsed.cards.find((c) => c.isCommander);
+    expect(commander).toMatchObject({ name: 'Atraxa, Praetors\' Voice', quantity: 1, category: 'main' });
+    expect(parsed.cards.filter((c) => c.isCommander)).toHaveLength(1);
+  });
+});
 
 describe('serializeDeckForSave', () => {
   it('writes the whole deck, including the banner and bracket cache, with a fresh updatedAt', () => {

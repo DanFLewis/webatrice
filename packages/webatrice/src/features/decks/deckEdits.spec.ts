@@ -7,6 +7,7 @@ import {
   findMainboardRow,
   normalizeAddedCardName,
   patchCard,
+  rowIdentity,
   removeCard,
   mergeDuplicateRows,
   renameDeck,
@@ -214,7 +215,7 @@ describe('assignCommander', () => {
   const fallback = { name: 'Kenrith', quantity: 3, category: 'sideboard' as const, lookupSource: 'scryfall' as const };
 
   it('promotes an existing main-deck row and unmarks the swapped commander in one edit', () => {
-    const next = assignCommander(base, 'Edgar Markov', fallback, 0);
+    const next = assignCommander(base, 'Edgar Markov', fallback, rowIdentity(base.cards[0]));
     expect(next.cards.map((c) => [c.name, c.isCommander === true])).toEqual([['Atraxa', false], ['Edgar Markov', true]]);
   });
 
@@ -225,6 +226,18 @@ describe('assignCommander', () => {
   });
 
   it('leaves the commander marked when swapping a card for itself', () => {
-    expect(assignCommander(base, 'Atraxa', fallback, 0).cards[0].isCommander).toBe(true);
+    expect(assignCommander(base, 'Atraxa', fallback, rowIdentity(base.cards[0])).cards[0].isCommander).toBe(true);
+  });
+
+  it('unmarks the intended row even when rows shifted after the swap target was picked', () => {
+    const key = rowIdentity(base.cards[0]);
+    const shifted = { ...base, cards: [{ name: 'Island', quantity: 1, category: 'main' as const, lookupSource: 'scryfall' as const }, ...base.cards] };
+    const next = assignCommander(shifted, 'Edgar Markov', fallback, key);
+    expect(next.cards.map((c) => [c.name, c.isCommander === true])).toEqual([['Island', false], ['Atraxa', false], ['Edgar Markov', true]]);
+  });
+
+  it('ignores a swap target that no longer exists', () => {
+    const next = assignCommander(base, 'Edgar Markov', fallback, 'gone');
+    expect(next.cards.map((c) => c.isCommander === true)).toEqual([true, true]);
   });
 });

@@ -1,7 +1,9 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Crown, Plus } from 'lucide-react';
 
+import { fetchOracleText } from '../../bracketSources';
+import { canTakeSecondCommander, commanderPairStatus } from '../../commanderPairing';
 import { useQuickAddSuggestions } from '../../hooks/useQuickAddSuggestions';
 import type { DeckCard } from '../../types';
 
@@ -18,6 +20,7 @@ export interface CommanderSlotsProps {
 interface Target {
   /** Row being swapped out, or undefined when filling an empty slot. */
   replaceIndex?: number;
+  opener: HTMLElement | null;
 }
 
 function isLegendary(card: DeckCard): boolean {
@@ -98,23 +101,56 @@ function CommanderPicker({ cards, target, onPick, onClose }: {
 export function CommanderSlots({ cards, onAssign, onUnmark, onShowDetails }: CommanderSlotsProps) {
   const { t } = useTranslation();
   const [target, setTarget] = useState<Target | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const commanders = cards
     .map((card, index) => ({ card, index }))
     .filter(({ card }) => card.isCommander === true)
     .slice(0, MAX_COMMANDER_SLOTS);
-  const emptyLabel = commanders.length === 0 ? 'CommanderSlots.choose' : 'CommanderSlots.addPartner';
+  const commanderNames = commanders.map(({ card }) => card.name).join('\n');
+  const [oracle, setOracle] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    if (!commanderNames) {
+      return;
+    }
+    let cancelled = false;
+    void fetchOracleText(commanderNames.split('\n')).then((result) => {
+      if (!cancelled && result.status !== 'unavailable') {
+        setOracle(result.data);
+      }
+    }).catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [commanderNames]);
+  const asPairing = (card: DeckCard) => ({ name: card.name, text: oracle.get(card.name.toLowerCase()), typeLine: card.typeLine });
+  const first = commanders[0] ? asPairing(commanders[0].card) : undefined;
+  const second = commanders[1] ? asPairing(commanders[1].card) : undefined;
+  const pairIllegal = first && second && commanderPairStatus(first, second) === 'illegal';
+  const emptyLabel = commanders.length === 0
+    ? 'CommanderSlots.choose'
+    : first && canTakeSecondCommander(first) ? 'CommanderSlots.addPartner' : 'CommanderSlots.addSecond';
+  const closePicker = () => {
+    const opener = target?.opener;
+    setTarget(null);
+    // The opener can be gone after a pick re-renders the slots; fall back to the slot bar.
+    (opener?.isConnected ? opener : sectionRef.current)?.focus();
+  };
   return (
-    <section aria-label={t('CommanderSlots.title')} className="mb-4 rounded-ui border border-border p-3">
+    <section ref={sectionRef} tabIndex={-1} aria-label={t('CommanderSlots.title')} className="mb-4 rounded-ui border border-border p-3">
       <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
         <Crown aria-hidden className="size-4" />
         {t('CommanderSlots.title')}
       </h2>
+      {pairIllegal && (
+        <p role="alert" className="mb-2 text-sm text-warning">{t('CommanderSlots.illegalPair')}</p>
+      )}
       <ul className="flex flex-wrap gap-2">
         {commanders.map(({ card, index }) => (
           <li key={`${card.name}-${index}`} className="flex items-center gap-2 rounded-ui-sm border border-border px-2 py-1 text-sm">
             <span>{card.name}</span>
             {card.colorIdentity && card.colorIdentity.length > 0 && (
               <span
+                role="img"
                 aria-label={t('CommanderSlots.colorIdentity', { colors: card.colorIdentity.join('') })}
                 className="text-xs text-text-muted"
               >
@@ -122,14 +158,29 @@ export function CommanderSlots({ cards, onAssign, onUnmark, onShowDetails }: Com
               </span>
             )}
             {onShowDetails && (
-              <button type="button" className="text-xs underline" onClick={() => onShowDetails(card)}>
+              <button
+                type="button"
+                className="text-xs underline"
+                aria-label={t('CommanderSlots.detailsNamed', { name: card.name })}
+                onClick={() => onShowDetails(card)}
+              >
                 {t('CommanderSlots.details')}
               </button>
             )}
-            <button type="button" className="text-xs underline" onClick={() => setTarget({ replaceIndex: index })}>
+            <button
+              type="button"
+              className="text-xs underline"
+              aria-label={t('CommanderSlots.swapNamed', { name: card.name })}
+              onClick={(e) => setTarget({ replaceIndex: index, opener: e.currentTarget })}
+            >
               {t('CommanderSlots.swap')}
             </button>
-            <button type="button" className="text-xs underline" onClick={() => onUnmark(index)}>
+            <button
+              type="button"
+              className="text-xs underline"
+              aria-label={t('CommanderSlots.unmarkNamed', { name: card.name })}
+              onClick={() => onUnmark(index)}
+            >
               {t('CommanderSlots.unmark')}
             </button>
           </li>
@@ -139,7 +190,7 @@ export function CommanderSlots({ cards, onAssign, onUnmark, onShowDetails }: Com
             <button
               type="button"
               className="flex items-center gap-1 rounded-ui-sm border border-dashed border-border px-2 py-1 text-sm"
-              onClick={() => setTarget({})}
+              onClick={(e) => setTarget({ opener: e.currentTarget })}
             >
               <Plus aria-hidden className="size-4" />
               {t(emptyLabel)}
@@ -151,10 +202,10 @@ export function CommanderSlots({ cards, onAssign, onUnmark, onShowDetails }: Com
         <CommanderPicker
           cards={cards}
           target={target}
-          onClose={() => setTarget(null)}
+          onClose={closePicker}
           onPick={(name) => {
             onAssign(name, target.replaceIndex);
-            setTarget(null);
+            closePicker();
           }}
         />
       )}

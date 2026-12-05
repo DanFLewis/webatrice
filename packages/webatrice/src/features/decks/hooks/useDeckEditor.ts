@@ -27,6 +27,7 @@ import {
   assignCommander,
   findMainboardRow,
   normalizeAddedCardName,
+  rowIdentity,
   removeCard,
   renameDeck,
   setCardCategory,
@@ -598,10 +599,13 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
       if (!trimmed || !deckRef.current) {
         return;
       }
-      const existing = findMainboardRow(deckRef.current, trimmed);
-      const lookup = existing >= 0 ? undefined : await lookupCard(trimmed);
+      // Capture the swapped row's identity now; the deck can change during the lookup await, so the
+      // index is resolved against the current deck inside the edit.
+      const replaced = replaceIndex === undefined ? undefined : deckRef.current.cards[replaceIndex];
+      const replaceKey = replaced ? rowIdentity(replaced) : undefined;
+      const lookup = findMainboardRow(deckRef.current, trimmed) >= 0 ? undefined : await lookupCard(trimmed);
       const fallback = assembleDeckCard({ name: trimmed, quantity: 1, category: 'main' }, lookup);
-      applyEdit((d) => assignCommander(d, trimmed, fallback, replaceIndex), { kind: 'setCommander', name: trimmed });
+      applyEdit((d) => assignCommander(d, trimmed, fallback, replaceKey), { kind: 'setCommander', name: trimmed });
     },
     [applyEdit],
   );
