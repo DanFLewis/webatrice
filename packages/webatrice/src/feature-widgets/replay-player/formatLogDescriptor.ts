@@ -331,6 +331,10 @@ function renderEnteredTapped(params: LogParamsByKind['enteredTapped'], context: 
   return context.line('GameLog.enteredTapped.message', { card: context.c(params.cardName) });
 }
 
+function renderEnteredAttacking(params: LogParamsByKind['enteredAttacking'], context: LogContext): FormattedLog | null {
+  return context.line('GameLog.enteredAttacking.message', { card: context.c(params.cardName), defender: params.defender });
+}
+
 function renderManaAdded(params: LogParamsByKind['manaAdded'], context: LogContext): FormattedLog | null {
   const { playerName, line, c } = context;
   return line('GameLog.manaAdded.message', {
@@ -691,6 +695,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'controlChanged': return renderControlChanged(entry.params, context)!;
     case 'spellCountered': return renderSpellCountered(entry.params, context)!;
     case 'enteredTapped': return renderEnteredTapped(entry.params, context)!;
+    case 'enteredAttacking': return renderEnteredAttacking(entry.params, context)!;
     case 'manaAdded': return renderManaAdded(entry.params, context)!;
     case 'cycled': return renderCycled(entry.params, context)!;
     case 'librarySearched': return renderLibrarySearched(entry.params, context)!;

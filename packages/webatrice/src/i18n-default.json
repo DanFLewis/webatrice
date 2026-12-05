@@ -1144,6 +1144,9 @@
     "enteredTapped": {
       "message": "{card} entered tapped."
     },
+    "enteredAttacking": {
+      "message": "{card} enters attacking {defender}."
+    },
     "manaAdded": {
       "message": "{actor} tapped {card} for mana: {reason}"
     },
