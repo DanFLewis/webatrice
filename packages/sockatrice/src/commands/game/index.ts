@@ -45,6 +45,7 @@ export { setSideboardPlan } from './setSideboardPlan';
 export { setSideboardLock } from './setSideboardLock';
 export { setPlaymat } from './setPlaymat';
 export { resolveCard } from './resolveCard';
+export { undoResolve } from './undoResolve';
 export { setDesignation } from './setDesignation';
 export { mulligan } from './mulligan';
 export { rollDie } from './rollDie';

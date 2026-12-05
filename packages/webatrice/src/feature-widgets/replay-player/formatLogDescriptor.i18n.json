@@ -88,6 +88,13 @@
     "resolveRefused": {
       "message": "{card} wasn't resolved: {reason}"
     },
+    "resolveUndone": {
+      "message": "{actor} undid the resolution of {card}."
+    },
+    "undoResolveFailed": {
+      "named": "Couldn't undo {card}: {reason}",
+      "generic": "Couldn't undo last resolve: {reason}"
+    },
     "monarchDraw": {
       "message": "{actor} draws a card for being the monarch."
     },

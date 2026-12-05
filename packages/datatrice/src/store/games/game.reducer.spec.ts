@@ -3235,3 +3235,82 @@ describe('malformed input', () => {
     expect(gamesReducer(state, { type: '@@unknown-action', payload: {} } as never)).toBe(state);
   });
 });
+
+describe('undo resolve and reconnect resume state', () => {
+  it('tracks lastResolve on CARD_RESOLVED and clears it on RESOLVE_UNDONE or dismissal', () => {
+    const base = makeState({
+      games: {
+        1: makeGameEntry({
+          players: { 1: makePlayerEntry({ properties: makePlayerProperties({ playerId: 1 }) }) },
+        }),
+      },
+    });
+    const afterResolve = gamesReducer(base, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 1,
+      noticeType: Event_GameLogNotice_NoticeType.CARD_RESOLVED,
+      details: { cardId: -1, cardName: 'Test Purge', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(afterResolve.games[1].lastResolve).toEqual({ cardName: 'Test Purge', playerId: 1 });
+
+    const afterUndo = gamesReducer(afterResolve, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 1,
+      noticeType: Event_GameLogNotice_NoticeType.RESOLVE_UNDONE,
+      details: { cardId: -1, cardName: 'Test Purge', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(afterUndo.games[1].lastResolve).toBeUndefined();
+    expect(afterUndo.games[1].messages.at(-1)?.message).toContain('undid the resolution of Test Purge');
+
+    const afterFailed = gamesReducer(afterResolve, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 1,
+      noticeType: Event_GameLogNotice_NoticeType.UNDO_RESOLVE_FAILED,
+      details: { cardId: -1, cardName: 'Test Purge', zoneName: '', value: 0, reason: 'card moved' },
+    }));
+    expect(afterFailed.games[1].messages.at(-1)?.message).toContain('card moved');
+
+    const afterDismiss = gamesReducer(afterResolve, Actions.lastResolveDismissed({ gameId: 1 }));
+    expect(afterDismiss.games[1].lastResolve).toBeUndefined();
+  });
+
+  it('gameJoined with resuming=true preserves existing chat messages and board state in-place', () => {
+    const base = makeState({
+      games: {
+        1: makeGameEntry({
+          started: true,
+          reversed: true,
+          players: { 1: makePlayerEntry({ properties: makePlayerProperties({ playerId: 1 }) }) },
+          seatOrder: [1],
+          messages: [{ playerId: 1, message: 'still here', timeReceived: 1000, kind: 'chat' }],
+        }),
+      },
+    });
+    const data = create(Event_GameJoinedSchema, {
+      gameInfo: create(ServerInfo_GameSchema, { gameId: 1, started: true }),
+      hostId: 1,
+      playerId: 1,
+      spectator: false,
+      judge: false,
+      resuming: true,
+    });
+    const resumed = gamesReducer(base, Actions.gameJoined({ data }));
+    expect(resumed.games[1].resuming).toBe(true);
+    expect(resumed.games[1].messages).toHaveLength(1);
+    expect(resumed.games[1].messages[0].message).toBe('still here');
+    expect(resumed.games[1].players[1]).toBeDefined();
+    expect(resumed.games[1].reversed).toBe(true);
+  });
+
+  it('gameInfoUpdated restores reversed turn order and lastResolve from Event_GameStateChanged', () => {
+    const base = makeState({ games: { 1: makeGameEntry({ started: true, reversed: false }) } });
+    const synced = gamesReducer(base, Actions.gameInfoUpdated({
+      gameId: 1,
+      gameStarted: true,
+      reversed: true,
+      lastResolve: { cardName: 'Test Bargain', playerId: 1 },
+    }));
+    expect(synced.games[1].reversed).toBe(true);
+    expect(synced.games[1].lastResolve).toEqual({ cardName: 'Test Bargain', playerId: 1 });
+  });
+});

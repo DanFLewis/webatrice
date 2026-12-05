@@ -54,6 +54,19 @@ export const lifecycleReducers = {
     if (!gameInfo) {
       return;
     }
+    const existing = data.resuming ? state.games[gameInfo.gameId] : undefined;
+    if (existing && !existing.replay) {
+      // Seamless in-place reconnect: preserve chat/log history and current board until the
+      // immediately-following Event_GameStateChanged refreshes the authoritative snapshot.
+      existing.info = gameInfo;
+      existing.hostId = data.hostId;
+      existing.localPlayerId = data.playerId;
+      existing.spectator = data.spectator;
+      existing.judge = data.judge;
+      existing.resuming = true;
+      existing.started = gameInfo.started;
+      return;
+    }
     state.games[gameInfo.gameId] = {
       info: gameInfo,
       hostId: data.hostId,

@@ -13,6 +13,8 @@ import { useCurrentGame } from './hooks/useCurrentGame';
 import GameArrowOverlay from './components/arrows/GameArrowOverlay/GameArrowOverlay';
 import TurnBar from './components/TurnBar/TurnBar';
 import CommanderReturnBanner from './components/TurnBar/CommanderReturnBanner';
+import UndoResolveBanner from './components/TurnBar/UndoResolveBanner';
+import ReconnectBanner from './components/TurnBar/ReconnectBanner';
 import GameDock from './components/GameDock/GameDock';
 import BoardTray from './components/BoardTray/BoardTray';
 import { BoardTrayHostProvider } from './components/BoardTray/BoardTrayContext';
@@ -264,8 +266,17 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                             ))}
                                           </div>
                                         )}
+                                        <ReconnectBanner />
                                         <TallyOverlay />
-                                        <CommanderReturnBanner />
+                                        <div
+                                          className={
+                                            'pointer-events-none absolute bottom-2.5 left-28 right-3 z-20 '
+                                            + 'flex flex-wrap justify-start gap-2 max-sm:left-3'
+                                          }
+                                        >
+                                          <CommanderReturnBanner inline />
+                                          <UndoResolveBanner inline />
+                                        </div>
                                       </div>
 
                                       {layout.bottomHand && <BoardTray hostRef={setTrayHost} onMouseDown={handleBoardMouseDown} />}

@@ -14,4 +14,10 @@ export { RoomEvents } from './events/room';
 export { GameEvents } from './events/game';
 
 export { generateSalt, passwordSaltSupported, hashPassword, parseUsernameRules } from './utils';
-export { setPendingOptions, consumePendingOptions } from './utils/connectionState';
+export {
+  setPendingOptions,
+  consumePendingOptions,
+  getReconnectLoginOptions,
+  updateReconnectLoginUser,
+  clearReconnectOptions,
+} from './utils/connectionState';
