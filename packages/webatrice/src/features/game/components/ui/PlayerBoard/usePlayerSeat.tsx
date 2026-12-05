@@ -374,13 +374,11 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   });
   const saga = useSagaOffers({
     isSelf,
-    hydrated,
     automateCardEffects,
     gameId,
     playerId,
     battlefieldCards: zones.battlefield.cards,
     cardMetaByName,
-    counterCommands,
     cardCommands,
   });
   const counterManipulation = useCounterManipulation({

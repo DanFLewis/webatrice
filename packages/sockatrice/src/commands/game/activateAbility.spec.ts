@@ -37,6 +37,11 @@ describe('activateAbility', () => {
     expect(send.mock.calls[0][2].payCost).toBe(true);
   });
 
+  it('sends zone hand and cycle for a cycling request', () => {
+    activateAbility(gameId, { cardId: 8, abilityIndex: 0, cycle: true, payCost: true }, () => {});
+    expect(send.mock.calls[0][2]).toEqual(expect.objectContaining({ cardId: 8, zone: 'hand', cycle: true, payCost: true }));
+  });
+
   it('reports activated on success', () => {
     const results = activateAndCapture({ cardId: 1, abilityIndex: 0 });
     getLastSendOpts().onSuccess({});

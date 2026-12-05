@@ -63,6 +63,7 @@ export interface LogParamsByKind {
   spellCountered: CardParams & { zoneName: string };
   enteredTapped: CardParams;
   manaAdded: CardParams & { count: number; reason: string };
+  cycled: CardParams & { count: number };
   manaRefused: CardParams & { reason: string };
   manaUndone: CardParams;
   undoManaFailed: CardParams & { reason: string };
