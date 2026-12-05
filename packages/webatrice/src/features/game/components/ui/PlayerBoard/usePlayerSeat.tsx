@@ -50,6 +50,7 @@ import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
 import { useLandTapMana } from './useLandTapMana';
 import { useSagaLifecycle } from './useSagaLifecycle';
+import { useCounterManipulation } from './useCounterManipulation';
 
 const NO_CARD_IDS: readonly number[] = [];
 
@@ -319,6 +320,23 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     startArrow: startTableArrow,
     onSay,
   });
+  const counterManipulation = useCounterManipulation({
+    isSelf,
+    hydrated,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    stackCards: zones.stack.cards,
+    graveyardCards: zones.graveyard.cards,
+    manaCounters,
+    lifeCounter,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
+    openZoneView,
+    startArrow: startTableArrow,
+    onSay,
+  });
   const battlefieldTarget = (card: { id: string; ownerPlayerId?: number }): ArrowTarget => {
     const onTable = zones.battlefield.cards.find((c) => c.id === card.id);
     return {
@@ -573,6 +591,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     closeSeatCardMenu,
     commanderCounters,
     counterCommands,
+    counterManipulation,
     deck: deckCards,
     deckCount,
     deckTopCard,

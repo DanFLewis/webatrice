@@ -91,6 +91,8 @@ export interface BuildCardContextMenuArgs {
    *  (no Dexie / token lookups needed here). */
   tokenItems?: ContextMenuItem[];
   relatedViewItems?: ContextMenuItem[];
+  /** Card-specific activated ability items prepended to the top of the menu when present. */
+  abilityItems?: ContextMenuItem[];
 }
 
 export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMenuItem[] {
@@ -123,6 +125,9 @@ export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMen
   });
 
   return [
+    ...(args.abilityItems && args.abilityItems.length > 0
+      ? [...args.abilityItems, { divider: true } as ContextMenuItem]
+      : []),
     { label: args.t('CardMenu.tapUntap'), ...args.menuShortcut('game.tapCard'), onClick: args.onTapUntap },
     {
       label: args.t('CardMenu.skipUntapping'),
@@ -257,6 +262,8 @@ export interface BuildOpponentCardMenuArgs {
   onSelectRow: () => void;
   tokenItems?: ContextMenuItem[];
   relatedViewItems?: ContextMenuItem[];
+  /** Card-specific activated ability items prepended to the top of the menu when present. */
+  abilityItems?: ContextMenuItem[];
 }
 
 export function buildOpponentCardMenu(args: BuildOpponentCardMenuArgs): ContextMenuItem[] {
