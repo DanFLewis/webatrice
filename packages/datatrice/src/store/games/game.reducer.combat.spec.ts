@@ -82,12 +82,12 @@ describe('combat reducers', () => {
       Actions.combatRefused({ gameId: 1, playerId, cardName: 'Grizzly Bears', reason: 'Grizzly Bears is tapped' });
     const readRefusal = (state: ReturnType<typeof stateWith>) => Selectors.getCombatRefusal({ games: state }, 1);
 
-    it('keeps the local player's own refusal', () => {
+    it('keeps the refusal sent to the local player', () => {
       const next = gamesReducer(stateWith(), refusal(1));
       expect(readRefusal(next)).toEqual({ cardName: 'Grizzly Bears', reason: 'Grizzly Bears is tapped' });
     });
 
-    it('ignores another player's refusal', () => {
+    it('ignores a refusal sent to another player', () => {
       expect(readRefusal(gamesReducer(stateWith(), refusal(2)))).toBeUndefined();
     });
 

@@ -3177,7 +3177,16 @@
     "confirmed": "Attackers confirmed",
     "attack": "Attack",
     "removeFromCombat": "Remove from combat",
-    "issues": "Not checked: {issues}"
+    "block": "Block",
+    "hiddenAttacker": "Face-down attacker #{id}",
+    "blockers": "{count, plural, one {# blocker} other {# blockers}}",
+    "confirmBlocks": "Confirm blocks",
+    "blocksConfirmed": "Blocks confirmed",
+    "refused": "Refused: {reason}",
+    "refusedCard": "{card} refused: {reason}",
+    "declareAnyway": "Declare anyway",
+    "dismissRefusal": "Dismiss",
+    "issuesTitle": "Not checked:"
   },
   "CardMenu": {
     "tapUntap": "Tap / Untap",
