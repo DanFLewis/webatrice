@@ -1,0 +1,79 @@
+import { create } from '@bufbuild/protobuf';
+import {
+  Event_GameStateChangedSchema,
+  ServerInfo_CombatSchema,
+  ServerInfo_PlayerSchema,
+} from '@cockatrice/sockatrice/generated';
+
+import { makeGameEntry, makeState } from '../../testing/fixtures/games';
+import { Actions } from './game.actions';
+import { gamesReducer } from './game.reducer';
+import { gameInfoUpdateFrom } from './game.reducer.helpers';
+import { Selectors } from './game.selectors';
+
+const combat = (attackerCardId = 3) => create(ServerInfo_CombatSchema, {
+  attack: [{ attackerPlayerId: 1, attackerCardId, defenderPlayerId: 2, defenderCardId: -1 }],
+});
+
+const stateWith = () => makeState({ games: { 1: makeGameEntry() } });
+const read = (state: ReturnType<typeof stateWith>) => Selectors.getCombat({ games: state }, 1);
+
+describe('combat reducers', () => {
+  it('stores the combat snapshot', () => {
+    const next = gamesReducer(stateWith(), Actions.combatChanged({ gameId: 1, combat: combat() }));
+    expect(read(next)?.attack).toHaveLength(1);
+  });
+
+  it('replaces the snapshot wholesale', () => {
+    let state = gamesReducer(stateWith(), Actions.combatChanged({ gameId: 1, combat: combat(3) }));
+    state = gamesReducer(state, Actions.combatChanged({ gameId: 1, combat: combat(4) }));
+    expect(read(state)?.attack[0].attackerCardId).toBe(4);
+  });
+
+  it('an empty snapshot or none clears the combat', () => {
+    let state = gamesReducer(stateWith(), Actions.combatChanged({ gameId: 1, combat: combat() }));
+    state = gamesReducer(state, Actions.combatChanged({ gameId: 1, combat: create(ServerInfo_CombatSchema, {}) }));
+    expect(read(state)).toBeUndefined();
+    state = gamesReducer(state, Actions.combatChanged({ gameId: 1, combat: combat() }));
+    state = gamesReducer(state, Actions.combatChanged({ gameId: 1, combat: undefined }));
+    expect(read(state)).toBeUndefined();
+  });
+
+  it('keeps a combat that only has confirmations', () => {
+    const next = gamesReducer(
+      stateWith(),
+      Actions.combatChanged({ gameId: 1, combat: create(ServerInfo_CombatSchema, { attackersConfirmed: true }) }),
+    );
+    expect(read(next)?.attackersConfirmed).toBe(true);
+  });
+
+  it('ignores unknown games', () => {
+    const next = gamesReducer(stateWith(), Actions.combatChanged({ gameId: 9, combat: combat() }));
+    expect(Selectors.getCombat({ games: next }, 9)).toBeUndefined();
+  });
+
+  it('getAttackOf finds the attack of a card', () => {
+    const next = gamesReducer(stateWith(), Actions.combatChanged({ gameId: 1, combat: combat(3) }));
+    expect(Selectors.getAttackOf({ games: next }, 1, 1, 3)?.defenderPlayerId).toBe(2);
+    expect(Selectors.getAttackOf({ games: next }, 1, 1, 4)).toBeUndefined();
+  });
+
+  it('a resync carrying combat restores it, and one without clears it', () => {
+    const player = create(ServerInfo_PlayerSchema, {});
+    const withCombat = gameInfoUpdateFrom(create(Event_GameStateChangedSchema, { playerList: [player], combat: combat() }));
+    let state = gamesReducer(stateWith(), Actions.gameInfoUpdated({ gameId: 1, ...withCombat!, timeReceived: 5 }));
+    expect(read(state)?.attack).toHaveLength(1);
+
+    const without = gameInfoUpdateFrom(create(Event_GameStateChangedSchema, { playerList: [player] }));
+    state = gamesReducer(state, Actions.gameInfoUpdated({ gameId: 1, ...without!, timeReceived: 6 }));
+    expect(read(state)).toBeUndefined();
+  });
+
+  it('a delta update without a player list leaves the combat alone', () => {
+    const state = gamesReducer(stateWith(), Actions.combatChanged({ gameId: 1, combat: combat() }));
+    const update = gameInfoUpdateFrom(create(Event_GameStateChangedSchema, { activePhase: 6 }));
+    expect(update?.combat).toBeUndefined();
+    const next = gamesReducer(state, Actions.gameInfoUpdated({ gameId: 1, ...update!, timeReceived: 1 }));
+    expect(read(next)?.attack).toHaveLength(1);
+  });
+});

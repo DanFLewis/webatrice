@@ -86,3 +86,27 @@ describe('sendArrowPlan', () => {
     expect(commands.attach.mock.calls).toEqual([[10, { playerId: 2, cardId: 20 }], [11, { playerId: 2, cardId: 20 }]]);
   });
 });
+
+describe('attack plans', () => {
+  it('an own battlefield card dropped on an opponent seat declares an attack while attacks can be declared', () => {
+    expect(planArrow(TABLE_CARD, player(2), 1, true)).toEqual({ kind: 'attack', cardId: 10, defenderPlayerId: 2 });
+  });
+
+  it.each([
+    ['attacks cannot be declared', TABLE_CARD, player(2), false],
+    ['the target is the local seat', TABLE_CARD, player(1), true],
+    ['the target is a card', TABLE_CARD, card(2, ZoneName.TABLE, 20), true],
+    ['the source is a hand card', HAND_CARD, player(2), true],
+    ['the source belongs to another player', { ...TABLE_CARD, playerId: 2 }, player(3), true],
+  ])('stays an ordinary arrow when %s', (_, source, target, canAttack) => {
+    expect(planArrow(source, target, 1, canAttack).kind).not.toBe('attack');
+  });
+
+  it('sendArrowPlan hands an attack to the declare callback', () => {
+    const declare = vi.fn();
+    const commandsFor = vi.fn();
+    sendArrowPlan(planArrow(TABLE_CARD, player(2), 1, true), commandsFor, ArrowColor.RED, declare);
+    expect(declare).toHaveBeenCalledWith(10, 2);
+    expect(commandsFor).not.toHaveBeenCalled();
+  });
+});

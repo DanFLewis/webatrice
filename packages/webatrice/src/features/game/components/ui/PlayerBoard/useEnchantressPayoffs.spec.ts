@@ -316,4 +316,34 @@ describe('useEnchantressPayoffs', () => {
     expect(cmds.cardCommands.setAnnotation).toHaveBeenCalledTimes(2);
     expect(cmds.cardCommands.setAnnotation).toHaveBeenLastCalledWith(1, 'Commander');
   });
+
+  it('offers Terra Trance confirmation when tapping Terra, Magical Adept', () => {
+    const cmds = makeCommands();
+    const terra = makeCard('8', 'Terra, Magical Adept');
+    const props: UseEnchantressPayoffsArgs = {
+      isSelf: true,
+      hydrated: true,
+      isActive: true,
+      activePhase: Phase.FirstMain,
+      playerId: 1,
+      battlefieldCards: [terra],
+      cardMetaByName,
+      ...cmds,
+    };
+
+    const { result } = renderHook(() => useEnchantressPayoffs(props));
+
+    act(() => result.current.onTapCards([terra]));
+    act(() => result.current.onTapCards([terra]));
+    expect(result.current.activePrompt).toEqual({ kind: 'terra_trance', sourceCardId: '8' });
+
+    act(() => result.current.confirmTerraTrance('8'));
+    expect(cmds.cardCommands.createToken).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Esper Terra',
+      pt: '6/6',
+      targetCardId: 8,
+      targetMode: 'transform_into',
+    }));
+    expect(result.current.activePrompt).toBeNull();
+  });
 });

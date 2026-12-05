@@ -12,6 +12,7 @@ import {
   ServerInfo_CardCounter,
   ServerInfo_CardCounterSchema,
   ServerInfo_CardSchema,
+  ServerInfo_Combat,
   ServerInfo_Counter,
   ServerInfo_Player,
   ServerInfo_Prompt,
@@ -384,6 +385,8 @@ export interface GameInfoUpdate {
   secondsElapsed?: number;
   reversed?: boolean;
   lastResolve?: Enriched.LastResolvedSpell | null;
+  /** null = the server reports no combat (a full-state sync without combat). */
+  combat?: ServerInfo_Combat | null;
   /** null = the server reports no pending prompt (a full-state sync without pending_prompt). */
   pendingPrompt?: ServerInfo_Prompt | null;
 }
@@ -414,6 +417,12 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
   } else if (data.playerList?.length > 0 && update.gameStarted === false) {
     update.lastResolve = null;
   }
+  if (isFieldSet(data, field.combat) && data.combat) {
+    update.combat = isCombatEmpty(data.combat) ? null : data.combat;
+  } else if (data.playerList?.length > 0) {
+    // A full-state sync lists the players; absent combat there means there is none.
+    update.combat = null;
+  }
   if (isFieldSet(data, field.pendingPrompt) && data.pendingPrompt) {
     update.pendingPrompt = data.pendingPrompt;
   } else if (data.playerList?.length > 0) {
@@ -421,4 +430,13 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
     update.pendingPrompt = null;
   }
   return Object.keys(update).length > 0 ? update : null;
+}
+
+/** The server sends an empty combat with nothing confirmed to say "no combat". */
+export function isCombatEmpty(combat: ServerInfo_Combat): boolean {
+  return combat.attack.length === 0
+    && !combat.attackersConfirmed
+    && !combat.blockersConfirmed
+    && !combat.damageStep
+    && combat.issue.length === 0;
 }
