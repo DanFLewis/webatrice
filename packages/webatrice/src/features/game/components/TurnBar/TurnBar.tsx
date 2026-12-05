@@ -1,4 +1,4 @@
-import { Layers, LayoutGrid, PanelBottom, PanelRightOpen } from 'lucide-react';
+import { Layers, LayoutGrid, PanelBottom, PanelRightOpen, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@app/components';
@@ -20,7 +20,7 @@ export default function TurnBar() {
   const { t } = useTranslation();
   const gameId = useGameId();
   const readOnly = useGameReadOnly();
-  const { activePlayerName, elapsedSeconds, stack, canPassTurn, handlePass } = useTurnBar(gameId ?? undefined);
+  const { activePlayerName, isLocalTurn, elapsedSeconds, stack, canPassTurn, handlePass } = useTurnBar(gameId ?? undefined);
   const { setHoveredCard, showCardInfo } = useCardPreviewActions();
   const { isCompact, dockDrawerOpen, toggleDockDrawer } = useGameViewportContext();
   const boardLayout = useBoardLayoutControls();
@@ -29,14 +29,38 @@ export default function TurnBar() {
   return (
     <div
       data-testid="turn-bar"
+      data-local-turn={isLocalTurn ? 'true' : undefined}
       className={cx(
-        'game__turnbar flex h-11 min-w-0 shrink-0 items-center gap-2.5 whitespace-nowrap border-b border-border-subtle',
-        'bg-bg-surface px-2.5',
+        'game__turnbar flex h-11 min-w-0 shrink-0 items-center gap-2.5 whitespace-nowrap px-2.5 board-motion transition-colors',
+        isLocalTurn
+          ? 'border-b-2 border-b-accent bg-accent/10'
+          : 'border-b border-border-subtle bg-bg-surface',
       )}
     >
-      <div className="flex min-w-0 shrink-0 flex-col leading-tight">
-        <span className="truncate text-[12.5px] font-semibold text-text-primary" data-testid="turn-bar-active">
-          {activePlayerName ? t('TurnBar.whoseTurn', { name: activePlayerName }) : t('TurnBar.noTurn')}
+      <div className="flex min-w-0 shrink-0 items-center gap-2">
+        <span
+          data-testid="turn-bar-active"
+          className={cx(
+            'inline-flex max-w-[200px] items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12.5px] font-bold tracking-tight',
+            isLocalTurn
+              ? 'bg-accent text-text-on-accent shadow-sm'
+              : activePlayerName
+                ? 'border border-accent/65 bg-accent-soft text-text-primary'
+                : 'px-0 font-semibold text-text-muted',
+          )}
+        >
+          {isLocalTurn ? (
+            <Play className="h-3 w-3 shrink-0 fill-current" aria-hidden="true" />
+          ) : activePlayerName ? (
+            <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+          ) : null}
+          <span className="truncate">
+            {isLocalTurn
+              ? t('TurnBar.yourTurn')
+              : activePlayerName
+                ? t('TurnBar.whoseTurn', { name: activePlayerName })
+                : t('TurnBar.noTurn')}
+          </span>
         </span>
         {gameId != null && !readOnly && (
           <span className="text-[10.5px] tabular-nums text-text-muted" title={t('TurnBar.elapsedTitle')}>
