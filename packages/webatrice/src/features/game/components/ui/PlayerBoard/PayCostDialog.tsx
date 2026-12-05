@@ -19,6 +19,29 @@ const NO_MANA: ManaAmounts = { w: 0, u: 0, b: 0, r: 0, g: 0, c: 0 };
 
 const total = (m: ManaAmounts) => MANA_KEYS.reduce((sum, k) => sum + m[k], 0);
 
+type PayCostStatus = PayCostError | GameCommands.PayCostPlan['status'];
+
+function formatStatus(
+  t: ReturnType<typeof useTranslation>['t'],
+  statusKey: PayCostStatus,
+  shortfall: number,
+): string {
+  switch (statusKey) {
+    case 'forced':
+      return t('PayCostDialog.forced');
+    case 'needsChoice':
+      return t('PayCostDialog.needsChoice');
+    case 'insufficient':
+      return t('PayCostDialog.insufficient', { shortfall });
+    case 'unsupported':
+      return t('PayCostDialog.unsupported');
+    case 'unsupportedCommand':
+      return t('PayCostDialog.unsupportedCommand');
+    case 'refused':
+      return t('PayCostDialog.refused');
+  }
+}
+
 /** What went wrong asking the server, shown in place of (or beside) a plan. */
 export type PayCostError = 'unsupportedCommand' | 'refused';
 
@@ -100,9 +123,7 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
         </p>
 
         <p role="status" className="mt-3 text-xs text-text-secondary">
-          {statusKey === 'insufficient'
-            ? t('PayCostDialog.insufficient', { shortfall: shown?.shortfall ?? 0 })
-            : t(`PayCostDialog.${statusKey}`)}
+          {formatStatus(t, statusKey, shown?.shortfall ?? 0)}
         </p>
 
         {shown && (
