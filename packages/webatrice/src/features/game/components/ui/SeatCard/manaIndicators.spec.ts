@@ -6,6 +6,7 @@ import {
   parseManaCostPips,
   resolveCardManaCost,
   resolveLandMana,
+  resolveLandTapOptions,
   type LandManaContext,
 } from './manaIndicators';
 
@@ -349,5 +350,44 @@ describe('resolveLandMana — dynamic lands', () => {
       ),
     ).toEqual(['W', 'U', 'B', 'G']);
     expect(deriveCommanderColorIdentity([], [], meta)).toBeUndefined();
+  });
+});
+
+describe('resolveLandTapOptions', () => {
+  it('includes C for pain lands, expands wildcard lands to WUBRG, and returns [] for non-mana lands', () => {
+    const forest: SeatCardMeta = { typeLine: 'Basic Land — Forest' };
+    const pain: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add {C}.\n{T}, Pay 1 life: Add {W} or {U}.',
+      producedMana: ['C', 'U', 'W'],
+    };
+    const thriving: SeatCardMeta = {
+      typeLine: 'Land',
+      text: 'As Thriving Heath enters, choose a color other than white.\n{T}: Add {W} or one mana of the chosen color.',
+    };
+    const fetchland: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}, Pay 1 life, Sacrifice Polluted Delta: Search your library for an Island or Swamp card.',
+    };
+    const bloodMoon: SeatCardMeta = { typeLine: 'Enchantment' };
+    const ctx = makeCtx([
+      ['Forest', forest],
+      ['Adarkar Wastes', pain],
+      ['Thriving Heath', thriving],
+      ['Polluted Delta', fetchland],
+      ['Blood Moon', bloodMoon],
+    ]);
+
+    expect(resolveLandTapOptions({ name: 'Forest' }, forest, ctx)).toEqual(['G']);
+    expect(resolveLandTapOptions({ name: 'Adarkar Wastes' }, pain, ctx)).toEqual(['W', 'U', 'C']);
+    expect(resolveLandTapOptions({ name: 'Thriving Heath' }, thriving, ctx)).toEqual(['W', 'U', 'B', 'R', 'G']);
+    expect(resolveLandTapOptions({ name: 'Polluted Delta' }, fetchland, ctx)).toEqual([]);
+
+    // Under Blood Moon, nonbasic Adarkar Wastes only produces R (no C option).
+    const moonCtx = makeCtx(
+      [['Adarkar Wastes', pain], ['Blood Moon', bloodMoon]],
+      { opponentBattlefield: [{ name: 'Blood Moon' }] },
+    );
+    expect(resolveLandTapOptions({ name: 'Adarkar Wastes' }, pain, moonCtx)).toEqual(['R']);
   });
 });

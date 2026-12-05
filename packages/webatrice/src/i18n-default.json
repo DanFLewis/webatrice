@@ -3255,6 +3255,13 @@
     "attach": "Choose a battlefield card to attach {name} to, and press Enter on it. Escape cancels.",
     "thisCard": "this card"
   },
+  "ManaChoiceDialog": {
+    "title": "Add mana from {card}",
+    "choose": "Choose a mana color to add to your pool",
+    "remaining": "{count} remaining",
+    "skip": "Skip",
+    "skipAll": "Skip all"
+  },
   "PlayerBoard": {
     "seat": "{name}'s seat",
     "battlefield": "{name}'s battlefield, {count, plural, one {# card} other {# cards}}",
