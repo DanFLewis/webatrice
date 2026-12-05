@@ -11,6 +11,7 @@ import { usePlayerSeatContext } from '../PlayerBoard/PlayerSeatContext';
 import { useHorizontalWheelScroll } from '../../../hooks/useHorizontalWheelScroll';
 import { useSeatCardFocus } from '../PlayerBoard/useSeatCardFocus';
 import { cardLabel } from '../SeatCard/cardLabel';
+import { resolveCardManaCost, resolveLandMana } from '../SeatCard/manaIndicators';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../SeatCard/cardSize';
 import type { PlayerCardViewModel } from '../PlayerBoard/playerBoard.types';
 import HandCardTile from './HandCardTile';
@@ -36,6 +37,7 @@ export default function HandZone() {
     horizontalHand,
     isDragging,
     isSelf,
+    landManaContext,
     menuOwnerId,
     name,
     onCardDoubleClick,
@@ -74,25 +76,32 @@ export default function HandZone() {
     onKeyboardFocus: setHandFocused,
   });
 
-  const renderOwnCard = (c: PlayerCardViewModel) => (
-    <HandCardTile
-      key={c.id}
-      card={c}
-      ownerId={playerId}
-      scryfallId={c.scryfallId || cardMetaByName.get(c.name)?.scryfallId}
-      pt={cardMetaByName.get(c.name)?.pt}
-      dragging={isDragging(c.id, 'hand')}
-      selected={selection?.zone === 'hand' && selection.ids.has(c.id)}
-      focusProps={cardProps(c)}
-      onPointerDown={(e) => startSeatCardDrag(e, c, 'hand', handDisplayList)}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        openSeatCardMenu({ kind: 'hand', playerId: menuOwnerId, cardId: c.id, x: e.clientX, y: e.clientY });
-      }}
-      onDoubleClick={(e) => onCardDoubleClick('hand', c, e)}
-    />
-  );
+  const renderOwnCard = (c: PlayerCardViewModel) => {
+    const meta = cardMetaByName.get(c.name);
+    const costPips = resolveCardManaCost(c.name, meta);
+    const landMana = costPips.length === 0 ? resolveLandMana(c, meta, landManaContext) : null;
+    return (
+      <HandCardTile
+        key={c.id}
+        card={c}
+        ownerId={playerId}
+        scryfallId={c.scryfallId || meta?.scryfallId}
+        pt={meta?.pt}
+        costPips={costPips}
+        landMana={landMana}
+        dragging={isDragging(c.id, 'hand')}
+        selected={selection?.zone === 'hand' && selection.ids.has(c.id)}
+        focusProps={cardProps(c)}
+        onPointerDown={(e) => startSeatCardDrag(e, c, 'hand', handDisplayList)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openSeatCardMenu({ kind: 'hand', playerId: menuOwnerId, cardId: c.id, x: e.clientX, y: e.clientY });
+        }}
+        onDoubleClick={(e) => onCardDoubleClick('hand', c, e)}
+      />
+    );
+  };
 
   const countBadge = isSelf ? (
     <>
@@ -277,7 +286,7 @@ export default function HandZone() {
         // vertical scrollbar even though cards fit exactly.
         className='w-full flex items-center overflow-x-auto overflow-y-hidden'
         tabIndex={-1}
-        style={{ height: CARD_HEIGHT }}
+        style={{ height: isSelf ? `calc(${CARD_HEIGHT} + 16px)` : CARD_HEIGHT }}
         // Own hand slides UP on hover (top half of card floats
         // into the play area above, bottom half comes into the
         // strip). Flipped opponent hand mirrors that, sliding

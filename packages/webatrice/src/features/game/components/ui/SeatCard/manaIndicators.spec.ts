@@ -1,0 +1,353 @@
+import { describe, expect, it } from 'vitest';
+import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
+import {
+  deriveCommanderColorIdentity,
+  parseChosenColorAnnotation,
+  parseManaCostPips,
+  resolveCardManaCost,
+  resolveLandMana,
+  type LandManaContext,
+} from './manaIndicators';
+
+function makeCtx(
+  entries: [string, SeatCardMeta][],
+  overrides: Partial<LandManaContext> = {},
+): LandManaContext {
+  return {
+    cardMetaByName: new Map(entries),
+    ownBattlefield: [],
+    opponentBattlefield: [],
+    ...overrides,
+  };
+}
+
+describe('parseManaCostPips', () => {
+  it('parses generic, colored, colorless, snow, hybrid, twobrid, phyrexian, and split costs', () => {
+    expect(parseManaCostPips('{2}{W}{U}')).toEqual([
+      { kind: 'generic', label: '2' },
+      { kind: 'color', color: 'W' },
+      { kind: 'color', color: 'U' },
+    ]);
+
+    expect(parseManaCostPips('{X}{C}{S}{0}')).toEqual([
+      { kind: 'generic', label: 'X' },
+      { kind: 'colorless' },
+      { kind: 'snow' },
+      { kind: 'generic', label: '0' },
+    ]);
+
+    expect(parseManaCostPips('{W/U}{2/R}{G/P}{B/G/P}')).toEqual([
+      { kind: 'hybrid', colors: ['W', 'U'] },
+      { kind: 'hybrid', colors: ['C', 'R'], generic: '2' },
+      { kind: 'phyrexian', colors: ['G'] },
+      { kind: 'phyrexian', colors: ['B', 'G'] },
+    ]);
+
+    expect(parseManaCostPips('{1}{R} // {1}{U}')).toEqual([
+      { kind: 'generic', label: '1' },
+      { kind: 'color', color: 'R' },
+      { kind: 'divider' },
+      { kind: 'generic', label: '1' },
+      { kind: 'color', color: 'U' },
+    ]);
+  });
+
+  it('resolves active face mana cost for MDFCs', () => {
+    const meta: SeatCardMeta = {
+      typeLine: 'Sorcery // Land',
+      faces: [
+        { name: 'Bala Ged Recovery', manaCost: '{2}{G}', typeLine: 'Sorcery' },
+        { name: 'Bala Ged Sanctuary', typeLine: 'Land', text: '{T}: Add {G}.' },
+      ],
+    };
+    expect(resolveCardManaCost('Bala Ged Recovery', meta)).toEqual([
+      { kind: 'generic', label: '2' },
+      { kind: 'color', color: 'G' },
+    ]);
+    expect(resolveCardManaCost('Bala Ged Sanctuary', meta)).toEqual([]);
+  });
+});
+
+describe('parseChosenColorAnnotation', () => {
+  it('parses full words, symbols, and single letters', () => {
+    expect(parseChosenColorAnnotation('Blue')).toBe('U');
+    expect(parseChosenColorAnnotation('chosen: green')).toBe('G');
+    expect(parseChosenColorAnnotation('{R}')).toBe('R');
+    expect(parseChosenColorAnnotation('W')).toBe('W');
+    expect(parseChosenColorAnnotation('token')).toBeNull();
+  });
+});
+
+describe('resolveLandMana — static lands', () => {
+  it('handles basics, shocks, triomes, pain lands, colorless utility lands, and fetchlands', () => {
+    const forest: SeatCardMeta = { typeLine: 'Basic Land — Forest' };
+    const fountain: SeatCardMeta = { typeLine: 'Land — Plains Island' };
+    const triome: SeatCardMeta = { typeLine: 'Land — Plains Island Swamp' };
+    const pain: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add {C}.\n{T}, Pay 1 life: Add {W} or {U}.',
+      producedMana: ['C', 'U', 'W'],
+    };
+    const reliquary: SeatCardMeta = {
+      typeLine: 'Land',
+      text: 'You have no maximum hand size.\n{T}: Add {C}.',
+      producedMana: ['C'],
+    };
+    const fetchland: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}, Pay 1 life, Sacrifice Polluted Delta: Search your library for an Island or Swamp card.',
+    };
+    const ctx = makeCtx([
+      ['Forest', forest],
+      ['Hallowed Fountain', fountain],
+      ['Raffine\'s Tower', triome],
+      ['Adarkar Wastes', pain],
+      ['Reliquary Tower', reliquary],
+      ['Polluted Delta', fetchland],
+    ]);
+
+    expect(resolveLandMana({ name: 'Forest' }, forest, ctx)).toEqual({ colors: ['G'] });
+    expect(resolveLandMana({ name: 'Hallowed Fountain' }, fountain, ctx)).toEqual({ colors: ['W', 'U'] });
+    expect(resolveLandMana({ name: 'Raffine\'s Tower' }, triome, ctx)).toEqual({ colors: ['W', 'U', 'B'] });
+    // Pain lands display their colored slices without cluttering with C.
+    expect(resolveLandMana({ name: 'Adarkar Wastes' }, pain, ctx)).toEqual({ colors: ['W', 'U'] });
+    expect(resolveLandMana({ name: 'Reliquary Tower' }, reliquary, ctx)).toEqual({ colors: ['C'] });
+    expect(resolveLandMana({ name: 'Polluted Delta' }, fetchland, ctx)).toBeNull();
+  });
+
+  it('suppresses indicators on face-down cards and non-lands', () => {
+    const forest: SeatCardMeta = { typeLine: 'Basic Land — Forest' };
+    const bear: SeatCardMeta = { typeLine: 'Creature — Bear', manaCost: '{1}{G}' };
+    const ctx = makeCtx([['Forest', forest], ['Grizzly Bears', bear]]);
+
+    expect(resolveLandMana({ name: 'Forest', faceDown: true }, forest, ctx)).toBeNull();
+    expect(resolveLandMana({ name: 'Grizzly Bears' }, bear, ctx)).toBeNull();
+  });
+});
+
+describe('resolveLandMana — dynamic lands', () => {
+  it('resolves Command Tower using commander color identity (and Opal Palace colorless fallback)', () => {
+    const tower: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add one mana of any color in your commander\'s color identity.',
+    };
+    const opal: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add {C}.\n{1}, {T}: Add one mana of any color in your commander\'s color identity.',
+    };
+
+    const atraxaCtx = makeCtx([['Command Tower', tower]], { commanderColorIdentity: ['W', 'U', 'B', 'G'] });
+    expect(resolveLandMana({ name: 'Command Tower' }, tower, atraxaCtx)).toEqual({
+      colors: ['W', 'U', 'B', 'G'],
+      dynamic: true,
+    });
+
+    const kozilekCtx = makeCtx([['Command Tower', tower], ['Opal Palace', opal]], { commanderColorIdentity: [] });
+    expect(resolveLandMana({ name: 'Command Tower' }, tower, kozilekCtx)).toEqual({
+      colors: [],
+      dynamic: true,
+    });
+    expect(resolveLandMana({ name: 'Opal Palace' }, opal, kozilekCtx)).toEqual({
+      colors: ['C'],
+      dynamic: true,
+    });
+
+    const unknownCtx = makeCtx([['Command Tower', tower]]);
+    expect(resolveLandMana({ name: 'Command Tower' }, tower, unknownCtx)).toEqual({
+      colors: ['W', 'U', 'B', 'R', 'G'],
+      dynamic: true,
+    });
+  });
+
+  it('resolves Exotic Orchard from opponent lands without infinite recursion', () => {
+    const orchard: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add one mana of any color that a land an opponent controls could produce.',
+    };
+    const grave: SeatCardMeta = { typeLine: 'Land — Island Swamp' };
+    const forest: SeatCardMeta = { typeLine: 'Basic Land — Forest' };
+
+    const emptyCtx = makeCtx([['Exotic Orchard', orchard]]);
+    expect(resolveLandMana({ name: 'Exotic Orchard' }, orchard, emptyCtx)).toEqual({
+      colors: [],
+      dynamic: true,
+    });
+
+    const liveCtx = makeCtx(
+      [
+        ['Exotic Orchard', orchard],
+        ['Watery Grave', grave],
+        ['Forest', forest],
+      ],
+      {
+        opponentBattlefield: [
+          { name: 'Watery Grave' },
+          { name: 'Forest' },
+          { name: 'Exotic Orchard' },
+        ],
+      },
+    );
+    expect(resolveLandMana({ name: 'Exotic Orchard' }, orchard, liveCtx)).toEqual({
+      colors: ['U', 'B', 'G'],
+      dynamic: true,
+    });
+  });
+
+  it('resolves Reflecting Pool from own other lands', () => {
+    const pool: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add one mana of any type that a land you control could produce.',
+    };
+    const vents: SeatCardMeta = { typeLine: 'Land — Island Mountain' };
+    const plains: SeatCardMeta = { typeLine: 'Basic Land — Plains' };
+    const ctx = makeCtx(
+      [
+        ['Reflecting Pool', pool],
+        ['Steam Vents', vents],
+        ['Plains', plains],
+      ],
+      {
+        ownBattlefield: [
+          { id: '1', name: 'Reflecting Pool' },
+          { id: '2', name: 'Steam Vents' },
+          { id: '3', name: 'Plains' },
+        ],
+      },
+    );
+    expect(resolveLandMana({ id: '1', name: 'Reflecting Pool' }, pool, ctx)).toEqual({
+      colors: ['W', 'U', 'R'],
+      dynamic: true,
+    });
+  });
+
+  it('resolves Thriving lands from annotation, 2-color commander identity, or wildcard fallback', () => {
+    const thriving: SeatCardMeta = {
+      typeLine: 'Land',
+      text: 'As Thriving Heath enters, choose a color other than white.\n{T}: Add {W} or one mana of the chosen color.',
+    };
+
+    const annotatedCtx = makeCtx([['Thriving Heath', thriving]]);
+    expect(resolveLandMana({ name: 'Thriving Heath', annotation: 'Green' }, thriving, annotatedCtx)).toEqual({
+      colors: ['W', 'G'],
+      dynamic: true,
+    });
+
+    const azoriusCtx = makeCtx([['Thriving Heath', thriving]], { commanderColorIdentity: ['W', 'U'] });
+    expect(resolveLandMana({ name: 'Thriving Heath' }, thriving, azoriusCtx)).toEqual({
+      colors: ['W', 'U'],
+      dynamic: true,
+    });
+
+    const threeColorCtx = makeCtx([['Thriving Heath', thriving]], { commanderColorIdentity: ['W', 'U', 'R'] });
+    expect(resolveLandMana({ name: 'Thriving Heath' }, thriving, threeColorCtx)).toEqual({
+      colors: ['W'],
+      hasDynamicWildcard: true,
+      dynamic: true,
+    });
+  });
+
+  it('resolves Tainted lands, Verge lands, and Spire of Industry conditionally', () => {
+    const tainted: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add {C}.\n{T}: Add {W} or {B}. Activate only if you control a Swamp.',
+    };
+    const verge: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add {W}.\n{T}: Add {U}. Activate only if you control a Plains or an Island.',
+    };
+    const spire: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add {C}.\n{T}, Pay 1 life: Add one mana of any color. Activate only if you control an artifact.',
+    };
+    const swamp: SeatCardMeta = { typeLine: 'Basic Land — Swamp' };
+    const island: SeatCardMeta = { typeLine: 'Basic Land — Island' };
+    const solRing: SeatCardMeta = { typeLine: 'Artifact', manaCost: '{1}' };
+
+    const entries: [string, SeatCardMeta][] = [
+      ['Tainted Field', tainted],
+      ['Floodfarm Verge', verge],
+      ['Spire of Industry', spire],
+      ['Swamp', swamp],
+      ['Island', island],
+      ['Sol Ring', solRing],
+    ];
+
+    const bareCtx = makeCtx(entries, { ownBattlefield: [{ name: 'Tainted Field' }] });
+    expect(resolveLandMana({ name: 'Tainted Field' }, tainted, bareCtx)).toEqual({ colors: ['C'], dynamic: true });
+    expect(resolveLandMana({ name: 'Floodfarm Verge' }, verge, bareCtx)).toEqual({ colors: ['W'], dynamic: true });
+    expect(resolveLandMana({ name: 'Spire of Industry' }, spire, bareCtx)).toEqual({ colors: ['C'], dynamic: true });
+
+    const enabledCtx = makeCtx(entries, {
+      ownBattlefield: [{ name: 'Swamp' }, { name: 'Island' }, { name: 'Sol Ring' }],
+    });
+    expect(resolveLandMana({ name: 'Tainted Field' }, tainted, enabledCtx)).toEqual({ colors: ['W', 'B'], dynamic: true });
+    expect(resolveLandMana({ name: 'Floodfarm Verge' }, verge, enabledCtx)).toEqual({ colors: ['W', 'U'], dynamic: true });
+    expect(resolveLandMana({ name: 'Spire of Industry' }, spire, enabledCtx)).toEqual({
+      colors: ['W', 'U', 'B', 'R', 'G'],
+      dynamic: true,
+    });
+  });
+
+  it('applies Urborg, Yavimaya, Chromatic Lantern, Blood Moon, and attached land auras', () => {
+    const island: SeatCardMeta = { typeLine: 'Basic Land — Island' };
+    const fountain: SeatCardMeta = { typeLine: 'Land — Plains Island' };
+    const fetchland: SeatCardMeta = { typeLine: 'Land', text: '{T}, Sacrifice: Search.' };
+    const urborg: SeatCardMeta = { typeLine: 'Legendary Land' };
+    const bloodMoon: SeatCardMeta = { typeLine: 'Enchantment' };
+    const lantern: SeatCardMeta = { typeLine: 'Artifact' };
+    const utopia: SeatCardMeta = { typeLine: 'Enchantment — Aura' };
+    const spreadingSeas: SeatCardMeta = { typeLine: 'Enchantment — Aura' };
+
+    const entries: [string, SeatCardMeta][] = [
+      ['Island', island],
+      ['Hallowed Fountain', fountain],
+      ['Polluted Delta', fetchland],
+      ['Urborg, Tomb of Yawgmoth', urborg],
+      ['Blood Moon', bloodMoon],
+      ['Chromatic Lantern', lantern],
+      ['Utopia Sprawl', utopia],
+      ['Spreading Seas', spreadingSeas],
+    ];
+
+    // Opponent's Urborg lets your fetchland tap for B and Island tap for U/B.
+    const urborgCtx = makeCtx(entries, { opponentBattlefield: [{ name: 'Urborg, Tomb of Yawgmoth' }] });
+    expect(resolveLandMana({ name: 'Polluted Delta' }, fetchland, urborgCtx)).toEqual({ colors: ['B'] });
+    expect(resolveLandMana({ name: 'Island' }, island, urborgCtx)).toEqual({ colors: ['U', 'B'] });
+
+    // Blood Moon turns nonbasic Hallowed Fountain into Mountain (R), leaving basic Island alone.
+    const moonCtx = makeCtx(entries, { opponentBattlefield: [{ name: 'Blood Moon' }] });
+    expect(resolveLandMana({ name: 'Hallowed Fountain' }, fountain, moonCtx)).toEqual({ colors: ['R'], dynamic: true });
+    expect(resolveLandMana({ name: 'Island' }, island, moonCtx)).toEqual({ colors: ['U'] });
+
+    // Chromatic Lantern turns own lands into WUBRG.
+    const lanternCtx = makeCtx(entries, { ownBattlefield: [{ name: 'Chromatic Lantern' }] });
+    expect(resolveLandMana({ name: 'Island' }, island, lanternCtx)).toEqual({ colors: ['W', 'U', 'B', 'R', 'G'] });
+
+    // Attached Utopia Sprawl with annotation adds chosen color; Spreading Seas overrides to U.
+    const auraCtx = makeCtx(entries, {
+      ownPlayerId: 1,
+      ownBattlefield: [
+        { id: '10', name: 'Island' },
+        { id: '11', name: 'Utopia Sprawl', annotation: 'Red', attachTargetCardId: 10, attachTargetPlayerId: 1 },
+        { id: '20', name: 'Hallowed Fountain' },
+        { id: '21', name: 'Spreading Seas', attachTargetCardId: 20, attachTargetPlayerId: 1 },
+      ],
+    });
+    expect(resolveLandMana({ id: '10', name: 'Island' }, island, auraCtx)).toEqual({ colors: ['U', 'R'] });
+    expect(resolveLandMana({ id: '20', name: 'Hallowed Fountain' }, fountain, auraCtx)).toEqual({ colors: ['U'], dynamic: true });
+  });
+
+  it('derives commander color identity from deck commanders and command zone cards', () => {
+    const meta = new Map<string, SeatCardMeta>([
+      ['Atraxa', { typeLine: 'Legendary Creature', colorIdentity: ['G', 'W', 'U', 'B'] }],
+    ]);
+    expect(
+      deriveCommanderColorIdentity(
+        [{ name: 'Atraxa', scryfallId: '', sideboard: false, commander: true }],
+        [],
+        meta,
+      ),
+    ).toEqual(['W', 'U', 'B', 'G']);
+    expect(deriveCommanderColorIdentity([], [], meta)).toBeUndefined();
+  });
+});
