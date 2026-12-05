@@ -3758,7 +3758,10 @@
     "fewerKicks": "Fewer kicks",
     "moreKicks": "More kicks",
     "kickCount": "Kicks",
-    "buyback": "Buyback (return it to hand)"
+    "buyback": "Buyback (return it to hand)",
+    "altCost": "Alternative cost (instead of the mana cost)",
+    "altCostPaid": "alternative cost",
+    "altCostRefused": "The server will not accept the alternative cost right now. Paying the normal cost."
   },
   "PlayerBoard": {
     "seat": "{name}'s seat",
@@ -4015,6 +4018,21 @@
     "pileViewRequiresGrouping": "Pile view requires a grouping",
     "pileViewDescription": "Stack cards within each group",
     "searchPlaceholder": "Search by card name (or search expressions)",
+    "moves": {
+      "label": "Move the selected cards",
+      "top": "To top",
+      "bottom": "To bottom",
+      "graveyard": "To graveyard",
+      "exile": "To exile",
+      "hand": "To hand",
+      "orderTitle": "Choose the order",
+      "orderTop": "First in the list ends on top of the library.",
+      "orderBottom": "Last in the list ends on the bottom of the library.",
+      "earlier": "Move {name} earlier",
+      "later": "Move {name} later",
+      "confirm": "Move",
+      "cancel": "Cancel"
+    },
     "position": {
       "top": "Top",
       "bottom": "Bottom"

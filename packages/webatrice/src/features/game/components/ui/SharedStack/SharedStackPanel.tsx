@@ -22,7 +22,7 @@ import { resolveCardTableRow } from '../../battlefield/Battlefield/cardPlacement
 import { playCardMove } from '../../context-menus/CardContextMenu/handCardMenu.actions';
 import { summarizeStack, type StackSummaryItem } from '../../TurnBar/stackSummary';
 import { useCardPreviewActions } from '../CardPreviewContext';
-import { useClientStackResolver } from '../ClientStackResolverContext';
+import { isServerAbilityToken, useClientStackResolver } from '../ClientStackResolverContext';
 import { useCanActFor } from '../CardVisualStateContext';
 import { useStackCommands } from '../GameBoardCell/useCommanderCommands';
 import { useGameDialogsContext } from '../GameDialogsContext';
@@ -425,9 +425,12 @@ export default function SharedStackPanel() {
       }
     }
     const isTriggerOffer = isStackTriggerOffer(item.card);
-    const knownPermanent = !isTriggerOffer && Boolean(meta && (meta.tableRow != null || meta.typeLine) && resolveCardTableRow(meta) !== 3);
+    // An activated ability carries its source's name, so the source's card data would call it a permanent; it is
+    // never one: the server resolves it (webatrice #120), it is never played onto the battlefield.
+    const isAbility = isTriggerOffer || isServerAbilityToken(item.card);
+    const knownPermanent = !isAbility && Boolean(meta && (meta.tableRow != null || meta.typeLine) && resolveCardTableRow(meta) !== 3);
     const judgeTargetId = isJudge && item.playerId !== localPlayerId ? item.playerId : undefined;
-    if (item.playerId === localPlayerId && judgeTargetId == null && !isTriggerOffer) {
+    if (item.playerId === localPlayerId && judgeTargetId == null && !isAbility) {
       const handled = tryResolveStackCard(
         {
           id: String(item.cardId),
@@ -517,6 +520,7 @@ export default function SharedStackPanel() {
   const activeIsRemovable = isRemovableStackItem(activeTarget.card);
   const activeIsAutomatedSpell = automateCardEffects
     && (activeIsTriggerOffer
+      || isServerAbilityToken(activeTarget.card)
       || !(activeMeta && (activeMeta.tableRow != null || activeMeta.typeLine) && resolveCardTableRow(activeMeta) !== 3));
   const ownerOf = (item: StackSummaryItem) =>
     item.playerName ?? t('GameLog.player.number', { id: item.playerId });

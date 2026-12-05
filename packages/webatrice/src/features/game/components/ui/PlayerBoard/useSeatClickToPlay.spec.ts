@@ -46,7 +46,7 @@ const setPreferences = async (patch: Partial<Preferences>) => {
 
 function setup(args: Partial<Parameters<typeof useSeatClickToPlay>[0]> = {}, strict = false) {
   const zoneCommands = { moveCards: vi.fn() } as unknown as PlayerZoneCommands;
-  const cardCommands = { setTapped: vi.fn() } as unknown as PlayerCardCommands;
+  const cardCommands = { setTapped: vi.fn(), resolve: vi.fn() } as unknown as PlayerCardCommands;
   const setCardMetaByName = vi.fn();
   const { result, unmount } = renderHook(() => useSeatClickToPlay({
     canAct: true,
@@ -62,6 +62,7 @@ function setup(args: Partial<Parameters<typeof useSeatClickToPlay>[0]> = {}, str
   }), { wrapper: strict ? StrictMode : undefined });
   return {
     result, unmount, moveCards: vi.mocked(zoneCommands.moveCards), setTapped: vi.mocked(cardCommands.setTapped), setCardMetaByName,
+    resolve: vi.mocked(cardCommands.resolve),
   };
 }
 
@@ -149,6 +150,17 @@ describe('useSeatClickToPlay', () => {
     await waitFor(() => expect(moveCards).toHaveBeenCalledTimes(2));
     expect(moveCards).toHaveBeenNthCalledWith(1, ZoneName.STACK, [31], { zone: ZoneName.GRAVE, index: 'end' });
     expect(moveCards).toHaveBeenNthCalledWith(2, ZoneName.STACK, [32], { zone: ZoneName.TABLE, index: 'end', row: tableRowToGridY(2) });
+  });
+
+  it('resolves an activated ability on the stack instead of playing it as its creature source (webatrice #120)', async () => {
+    const ability: PlayerCardViewModel = {
+      ...card(33, 'Grizzly Bears'),
+      annotation: 'Ability: Create a token. Resolve to run it, or move it away to decline.',
+    };
+    const { result, moveCards, resolve } = setup({ stackDisplayList: [ability] });
+    result.current.onCardDoubleClick('stack', ability, click);
+    await waitFor(() => expect(resolve).toHaveBeenCalledWith(33));
+    expect(moveCards).not.toHaveBeenCalled();
   });
 
   it('plays face down onto the battlefield with Shift held', async () => {
