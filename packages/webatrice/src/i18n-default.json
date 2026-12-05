@@ -3271,6 +3271,16 @@
     "cardKeys": "Arrow keys move between cards and select; Shift and an arrow extends the selection, Ctrl and an arrow moves without selecting, and Space marks or unmarks a card. Enter plays or taps, M moves to a zone and position you choose, Shift+F10 opens the card menu, hold Z to zoom. Tab is Next phase; F6 moves on to the next control.",
     "you": "You"
   },
+  "SagaBanner": {
+    "label": "Saga chapter triggers",
+    "readAheadTitle": "Read ahead: {card}",
+    "readAheadPrompt": "Choose starting chapter",
+    "chapterHeading": "{card} — Chapter {roman}",
+    "sacrifice": "Sacrifice",
+    "transform": "Transform → {name}",
+    "triggers": "Triggers: {names}",
+    "dismiss": "Dismiss {card}"
+  },
   "SeatCard": {
     "faceDown": "Face-down card {id}",
     "tapped": "tapped",
