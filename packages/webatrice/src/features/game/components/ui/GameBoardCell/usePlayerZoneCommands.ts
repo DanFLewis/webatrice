@@ -60,6 +60,7 @@ export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | un
           card: cards.map((c) => (typeof c === 'number' ? { cardId: c } : {
             cardId: c.id,
             ...(c.faceDown && { faceDown: true }),
+            ...(c.activeFace && { activeFace: c.activeFace }),
             ...(c.pt && { pt: c.pt }),
             ...(c.tapped && { tapped: true }),
           })),
