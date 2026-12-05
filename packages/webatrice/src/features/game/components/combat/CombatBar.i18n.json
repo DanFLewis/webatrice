@@ -12,6 +12,7 @@
     "blockers": "{count, plural, one {# blocker} other {# blockers}}",
     "confirmBlocks": "Confirm blocks",
     "blocksConfirmed": "Blocks confirmed",
+    "blocksConfirmedProgress": "{confirmed} of {total} defenders confirmed",
     "refused": "Refused: {reason}",
     "refusedCard": "{card} refused: {reason}",
     "declareAnyway": "Declare anyway",

@@ -18,9 +18,10 @@ const BUTTON_CLASS = cx(
 
 /**
  * Combat status and controls: declared attackers and blockers, a button for the active player to
- * lock the attackers (which taps those without vigilance on the server) and for an attacked player
- * to lock the blocks, what the server did not check, and the server's last refusal of the local
- * player's own combat command with a "Declare anyway" retry. Shown to everyone while there is a
+ * lock the attackers (which taps those without vigilance on the server) and for each attacked player
+ * to lock their own blocks (blocks are final once every attacked player has), what the server did
+ * not check, and the server's last refusal of the local player's own combat command with a
+ * "Declare anyway" retry. Shown to everyone while there is a
  * combat or the active player may still declare.
  */
 export default function CombatBar({ inline = false }: { inline?: boolean }) {
@@ -28,6 +29,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
   const gameId = useGameId();
   const {
     enabled, canDeclare, canBlock, isDefending, combat, confirmAttackers, confirmBlockers,
+    blocksConfirmedByMe, defenderCount, blocksConfirmedCount,
     refusal, canForce, forceRefused, dismissRefusal, canDealDamage,
   } = useCombat();
   const phase = useAppSelector((state) =>
@@ -45,9 +47,11 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
   }
   const issues = (combat?.issue ?? []).filter((i) => i.reason);
   const canConfirm = enabled && (canDeclare || confirmed) && phase === Phase.DeclareAttackers;
-  const showBlocks = phase === Phase.DeclareBlockers || blockerCount > 0 || blocksConfirmed;
+  const showBlocks = phase === Phase.DeclareBlockers || blockerCount > 0 || blocksConfirmedCount > 0;
   const canConfirmBlocks = enabled && isDefending && phase === Phase.DeclareBlockers
-    && (canBlock || (blocksConfirmed && !combat?.damageStep));
+    && (canBlock || (blocksConfirmedByMe && !combat?.damageStep));
+  // With several defenders, show who is still deciding until all of them have locked their blocks.
+  const blocksProgress = !blocksConfirmed && defenderCount > 1 && blocksConfirmedCount > 0;
 
   const pill = (
     <span
@@ -78,6 +82,11 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
           <Shield className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
           <span data-testid="combat-blocker-count">{t('CombatBar.blockers', { count: blockerCount })}</span>
           {blocksConfirmed && <span className="text-text-muted">{t('CombatBar.blocksConfirmed')}</span>}
+          {blocksProgress && (
+            <span data-testid="combat-blocks-progress" className="text-text-muted">
+              {t('CombatBar.blocksConfirmedProgress', { confirmed: blocksConfirmedCount, total: defenderCount })}
+            </span>
+          )}
         </span>
       )}
       {canConfirmBlocks && (
@@ -85,9 +94,9 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
           type="button"
           data-testid="combat-confirm-blocks"
           className={BUTTON_CLASS}
-          onClick={() => confirmBlockers(blocksConfirmed)}
+          onClick={() => confirmBlockers(blocksConfirmedByMe)}
         >
-          {blocksConfirmed ? t('CombatBar.unconfirm') : t('CombatBar.confirmBlocks')}
+          {blocksConfirmedByMe ? t('CombatBar.unconfirm') : t('CombatBar.confirmBlocks')}
         </button>
       )}
       {refusal && (

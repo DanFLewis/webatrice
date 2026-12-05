@@ -546,6 +546,7 @@ export function isCombatEmpty(combat: ServerInfo_Combat): boolean {
   return combat.attack.length === 0
     && !combat.attackersConfirmed
     && !combat.blockersConfirmed
+    && combat.blockersConfirmedPlayerId.length === 0
     && !combat.damageStep
     && combat.issue.length === 0;
 }
