@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { games } from '@cockatrice/datatrice';
+import { useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
+import { useGameId } from '../ui/GameIdContext';
 import { useGameViewportContext } from '../ui/GameViewportContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 
@@ -48,6 +51,15 @@ interface BoardTrayProps {
 
 export default function BoardTray({ hostRef, onMouseDown, children }: BoardTrayProps) {
   const { t } = useTranslation();
+  const gameId = useGameId();
+  const isLocalTurn = useAppSelector((state) => {
+    if (gameId == null) {
+      return false;
+    }
+    const activeId = games.Selectors.getActivePlayerId(state, gameId);
+    const localId = games.Selectors.getLocalPlayerId(state, gameId);
+    return localId != null && localId >= 0 && activeId === localId;
+  });
   const { isMobile } = useGameViewportContext();
   const [mobileCollapsed, setMobileCollapsed] = useState(false);
   const trayRef = useRef<HTMLDivElement | null>(null);
@@ -112,12 +124,14 @@ export default function BoardTray({ hostRef, onMouseDown, children }: BoardTrayP
     <div
       ref={trayRef}
       data-testid="board-tray"
+      data-local-turn={isLocalTurn ? 'true' : undefined}
       data-mobile-hand-collapsed={collapsed || undefined}
       aria-label={t('BoardTray.label')}
       role="region"
       onMouseDown={onMouseDown}
       className={cx(
-        'game__tray flex shrink-0 border-t border-border-subtle bg-bg-surface',
+        'game__tray flex shrink-0 bg-bg-surface board-motion transition-colors',
+        isLocalTurn ? 'border-t-2 border-t-accent' : 'border-t border-border-subtle',
         isMobile ? 'flex-col gap-1 px-2 py-1.5' : 'gap-2 p-2',
       )}
       style={TRAY_STYLE}

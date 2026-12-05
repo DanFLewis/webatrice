@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Heart, MoreVertical, Skull, WifiOff } from 'lucide-react';
+import { Heart, MoreVertical, Play, Skull, WifiOff } from 'lucide-react';
 import { useAnimationPreference } from '@app/hooks';
 import { useAppSelector } from '@app/store';
 
@@ -212,6 +212,7 @@ export default function PlayerInfoPanel() {
   const {
     counterCommands,
     deck,
+    isActive,
     isSelf,
     life,
     lifeControl,
@@ -282,11 +283,25 @@ export default function PlayerInfoPanel() {
   return (
     <div
       className={cx(
-        'relative isolate flex min-h-0 flex-col overflow-y-auto border-r border-border-subtle bg-bg-surface/70',
+        'relative isolate flex min-h-0 flex-col overflow-y-auto border-r board-motion transition-colors',
+        isActive ? 'border-r-accent/70 bg-accent/10' : 'border-border-subtle bg-bg-surface/70',
       )}
       style={{ ...seatGrid.info, ...INFO_COLUMN_STYLE }}
     >
       <ZoneBackground zone="playerInfo" />
+      {isActive && (
+        <div
+          data-testid="seat-active-turn"
+          className={cx(
+            'relative z-10 flex shrink-0 items-center justify-center gap-[0.35em] rounded-ui-sm',
+            'bg-accent px-[0.45em] py-[0.2em] text-[0.75em] font-bold uppercase tracking-[0.06em]',
+            'text-text-on-accent shadow-sm select-none',
+          )}
+        >
+          <Play size="0.9em" className="shrink-0 fill-current" aria-hidden />
+          <span className="truncate">{t(isSelf ? 'PlayerInfoPanel.yourTurn' : 'PlayerInfoPanel.activeTurn')}</span>
+        </div>
+      )}
       <div className="relative" ref={blockRef}>
         <div
           ref={lifeRef}
@@ -339,6 +354,7 @@ export default function PlayerInfoPanel() {
           }
           className={[
             'relative flex flex-col rounded-md overflow-hidden',
+            isActive ? 'ring-2 ring-accent' : '',
             isSelf ? GAME_FOCUS_RING : '',
             isSelf ? 'cursor-pointer select-none' : '',
           ].join(' ')}
