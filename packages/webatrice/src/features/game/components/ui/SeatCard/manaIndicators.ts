@@ -263,6 +263,20 @@ export function parseChosenColorAnnotation(annotation: string | undefined): Wubr
   return null;
 }
 
+/**
+ * Drops parenthesized reminder text and quoted granted abilities so they are not read as the card's
+ * own mana abilities (e.g. `(It's an artifact with "{T}: Add {R} or {G}.")` on a token maker).
+ */
+export function stripReminderAndQuotedText(text: string): string {
+  let out = text;
+  let prev: string;
+  do {
+    prev = out;
+    out = out.replace(/\([^()]*\)/g, '');
+  } while (out !== prev);
+  return out.replace(/["“][^"“”\n]*["”]/g, '');
+}
+
 /** Extract mana symbols produced by `Add ...` clauses in oracle text (ignoring activation costs before `:`). */
 function parseAddedManaFromText(text: string | undefined): ManaColorCode[] {
   if (!text) {
@@ -270,7 +284,7 @@ function parseAddedManaFromText(text: string | undefined): ManaColorCode[] {
   }
   const found = new Set<ManaColorCode>();
   // Match every "Add ..." clause up to the end of its sentence/line.
-  const clauses = text.matchAll(/\bAdd\b([^.\n]*)/gi);
+  const clauses = stripReminderAndQuotedText(text).matchAll(/\bAdd\b([^.\n]*)/gi);
   for (const match of clauses) {
     const body = match[1];
     for (const sym of body.matchAll(/\{([WUBRGC])\}/gi)) {
@@ -648,7 +662,7 @@ function extractFreeTapManaEffects(text: string | undefined): string[] {
     return [];
   }
   const effects: string[] = [];
-  for (const rawLine of text.split('\n')) {
+  for (const rawLine of stripReminderAndQuotedText(text).split('\n')) {
     const line = rawLine.trim();
     const colon = line.indexOf(':');
     if (colon <= 0) {

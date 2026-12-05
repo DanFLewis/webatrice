@@ -28,7 +28,6 @@ export interface EnchantressPayoffBannerProps {
   graveyardCards: readonly PlayerCardViewModel[];
   revealedLibraryCards: readonly PlayerCardViewModel[];
   cardMetaByName: ReadonlyMap<string, SeatCardMeta>;
-  onResolveEnchantmentETB: (prompt: Extract<EnchantressPrompt, { kind: 'enchantment_etb' }>) => void;
   onResolveSagaFinalPayoffs: (prompt: Extract<EnchantressPrompt, { kind: 'saga_final_payoffs' }>) => void;
   onExecuteTomCascade: () => void;
   onResolveNarciSacrifice: () => void;
@@ -395,26 +394,6 @@ export default function EnchantressPayoffBanner(props: EnchantressPayoffBannerPr
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
 
             <div className="min-w-0 flex-1">
-              {prompt.kind === 'enchantment_etb' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-text-primary">
-                      {t('EnchantressBanner.etbTitle', { card: prompt.enteredCardName })}
-                    </div>
-                    <div className="text-[11px] text-text-secondary">
-                      {t('EnchantressBanner.etbSummary', { sources: prompt.sourceNames.join(', ') })}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className={PRIMARY_BTN}
-                    onClick={() => props.onResolveEnchantmentETB(prompt)}
-                  >
-                    {t('EnchantressBanner.resolveAll')}
-                  </button>
-                </div>
-              )}
-
               {prompt.kind === 'saga_final_payoffs' && (
                 <div className="space-y-1">
                   <div className="text-xs font-bold text-text-primary">

@@ -226,7 +226,6 @@ function PlayerBoard(props: PlayerSeatProps) {
           graveyardCards={enchantressPayoffs.graveyardCards}
           revealedLibraryCards={enchantressPayoffs.revealedLibraryCards}
           cardMetaByName={cardMetaByName}
-          onResolveEnchantmentETB={enchantressPayoffs.resolveEnchantmentETB}
           onResolveSagaFinalPayoffs={enchantressPayoffs.resolveSagaFinalPayoffs}
           onExecuteTomCascade={enchantressPayoffs.executeTomCascade}
           onResolveNarciSacrifice={enchantressPayoffs.resolveNarciSacrifice}
