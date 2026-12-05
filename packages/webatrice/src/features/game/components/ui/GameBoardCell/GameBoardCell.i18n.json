@@ -1,0 +1,6 @@
+{
+  "GameBoardCell": {
+    "spotlight": "Spotlight {name}",
+    "exitSpotlight": "Exit spotlight on {name}"
+  }
+}

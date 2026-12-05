@@ -1,4 +1,6 @@
 import { memo, useMemo, useRef } from 'react';
+import { Maximize2, Minimize2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { usePreference } from '@app/hooks';
 
@@ -7,6 +9,8 @@ import { cx } from '@app/utils';
 import { BoardCell } from '../../../hooks/useGameBoardLayout';
 import PlayerBoard from '../PlayerBoard/PlayerBoard';
 import type { PlayerBoardCommands } from '../PlayerBoard/playerBoard.types';
+import { useBoardLayoutControls } from '../BoardLayoutContext';
+import { GAME_FOCUS_RING } from '../focusRing';
 import { useGameReadOnly } from '../GameReadOnlyContext';
 import { useSharedStackActive } from '../SharedStack/SharedStackContext';
 import { cardScaleVars, SeatCardScaleProvider } from '../CardScaleContext';
@@ -63,7 +67,9 @@ export interface GameBoardCellProps {
 }
 
 function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
+  const { t } = useTranslation();
   const readOnly = useGameReadOnly();
+  const boardLayout = useBoardLayoutControls();
   const model = usePlayerSeatViewModel(cell, totalPlayers);
   const zone = usePlayerZoneCommands(cell.playerId);
   const card = usePlayerCardCommands(cell.playerId, cell.isLocal);
@@ -75,11 +81,24 @@ function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
   const horizontalHand = usePreference('horizontalHand');
   const sharedStack = useSharedStackActive();
   const verticalHand = cell.showHand && !horizontalHand;
-  const scale = useSeatCardScale(cellRef, model.zones.battlefield.cards, cell.playerId, verticalHand, !sharedStack);
-  const style = useMemo(
-    () => ({ gridColumn: cell.col + 1, gridRow: cell.row + 1, ...cardScaleVars(scale) }),
-    [cell.col, cell.row, scale],
+  const scale = useSeatCardScale(
+    cellRef,
+    model.zones.battlefield.cards,
+    cell.playerId,
+    verticalHand,
+    !sharedStack,
+    cell.showHand,
   );
+  const style = useMemo(
+    () => ({
+      gridColumn: cell.colSpan && cell.colSpan > 1 ? `${cell.col + 1} / span ${cell.colSpan}` : cell.col + 1,
+      gridRow: cell.row + 1,
+      ...cardScaleVars(scale),
+    }),
+    [cell.col, cell.colSpan, cell.row, scale],
+  );
+  const canSpotlight = boardLayout?.mode === 'focus' && cell.row === 0;
+  const isSpotlighted = canSpotlight && boardLayout.spotlightPlayerId === cell.playerId;
 
   const commands = useMemo(
     () => (readOnly ? READ_ONLY_COMMANDS : zone && card && counter && target ? { zone, card, counter, target } : undefined),
@@ -89,10 +108,40 @@ function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
   return (
     <div
       ref={cellRef}
-      className={cx('game__board-cell', { 'game__board-cell--mirrored': cell.mirrored })}
+      className={cx('game__board-cell', {
+        'game__board-cell--mirrored': cell.mirrored,
+        'game__board-cell--spotlight': isSpotlighted,
+      })}
       data-card-scale={scale}
+      data-spotlight={isSpotlighted || undefined}
       style={style}
     >
+      {canSpotlight && (
+        <button
+          type="button"
+          data-testid={`spotlight-seat-${cell.playerId}`}
+          aria-pressed={isSpotlighted}
+          aria-label={isSpotlighted
+            ? t('GameBoardCell.exitSpotlight', { name: model.seat.displayName })
+            : t('GameBoardCell.spotlight', { name: model.seat.displayName })}
+          title={isSpotlighted
+            ? t('GameBoardCell.exitSpotlight', { name: model.seat.displayName })
+            : t('GameBoardCell.spotlight', { name: model.seat.displayName })}
+          onClick={() => boardLayout.toggleSpotlight(cell.playerId)}
+          className={cx(
+            'game__board-cell-spotlight rounded-md border px-1.5 py-1 text-[10px] font-semibold',
+            'backdrop-blur-sm transition-colors',
+            isSpotlighted
+              ? 'border-accent bg-accent/25 text-accent-bright'
+              : 'border-border-subtle/80 bg-bg-surface/85 text-text-secondary hover:border-accent/60 hover:text-text-primary',
+            GAME_FOCUS_RING,
+          )}
+        >
+          {isSpotlighted
+            ? <Minimize2 className="h-3 w-3" aria-hidden="true" />
+            : <Maximize2 className="h-3 w-3" aria-hidden="true" />}
+        </button>
+      )}
       {commands && (
         <SeatCardScaleProvider scale={scale}>
           <PlayerBoard model={model} commands={commands} onOpenDeckInEditor={onOpenDeckInEditor} onSay={onSay} />

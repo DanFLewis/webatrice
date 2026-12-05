@@ -1,4 +1,4 @@
-import { Layers } from 'lucide-react';
+import { Layers, LayoutGrid, PanelBottom } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@app/components';
@@ -8,6 +8,7 @@ import { cx } from '@app/utils';
 import { formatElapsed } from '../ChatLog/useGameLog';
 import PhaseTrack from '../PhaseTrack/PhaseTrack';
 import { useCardPreviewActions } from '../ui/CardPreviewContext';
+import { useBoardLayoutControls } from '../ui/BoardLayoutContext';
 import { useGameId } from '../ui/GameIdContext';
 import { useGameReadOnly } from '../ui/GameReadOnlyContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
@@ -20,6 +21,7 @@ export default function TurnBar() {
   const readOnly = useGameReadOnly();
   const { activePlayerName, elapsedSeconds, stack, canPassTurn, handlePass } = useTurnBar(gameId ?? undefined);
   const { setHoveredCard, showCardInfo } = useCardPreviewActions();
+  const boardLayout = useBoardLayoutControls();
   const passKeys = useMenuShortcut()('game.endTurn');
 
   return (
@@ -42,6 +44,32 @@ export default function TurnBar() {
       </div>
       <PhaseTrack />
       <CommanderStatus />
+      {boardLayout?.canToggleFocus && (
+        <button
+          type="button"
+          data-testid="board-layout-toggle"
+          aria-pressed={boardLayout.mode === 'focus'}
+          onClick={boardLayout.toggleMode}
+          title={boardLayout.mode === 'focus' ? t('TurnBar.switchToGrid') : t('TurnBar.switchToFocus')}
+          className={cx(
+            'flex h-7 shrink-0 items-center gap-1.5 rounded-ui-sm border border-border-subtle bg-bg-elevated px-2',
+            'text-[11px] font-medium text-text-secondary hover:border-accent/60 hover:text-text-primary transition-colors',
+            GAME_FOCUS_RING,
+          )}
+        >
+          {boardLayout.mode === 'focus' ? (
+            <>
+              <PanelBottom className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <span>{t('TurnBar.layoutFocus')}</span>
+            </>
+          ) : (
+            <>
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('TurnBar.layoutGrid')}</span>
+            </>
+          )}
+        </button>
+      )}
       <div
         className="ml-auto flex min-w-0 items-center gap-1.5 overflow-x-auto"
         role="group"
