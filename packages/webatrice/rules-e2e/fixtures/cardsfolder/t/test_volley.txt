@@ -1,0 +1,5 @@
+Name:Test Volley
+ManaCost:2 R
+Types:Instant
+A:SP$ DealDamage | ValidTgts$ Any | TargetMin$ 1 | TargetMax$ 3 | NumDmg$ 2 | SpellDescription$ Test Volley deals 2 damage to each of up to three targets.
+Oracle:Test Volley deals 2 damage to each of up to three targets.

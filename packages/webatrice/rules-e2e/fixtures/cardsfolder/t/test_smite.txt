@@ -1,0 +1,5 @@
+Name:Test Smite
+ManaCost:R
+Types:Instant
+A:SP$ DealDamage | ValidTgts$ Creature.untapped | NumDmg$ 3 | SpellDescription$ Test Smite deals 3 damage to target untapped creature.
+Oracle:Test Smite deals 3 damage to target untapped creature.
