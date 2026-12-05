@@ -2610,6 +2610,15 @@ describe('2K: Log-only actions', () => {
     expect(result.games[1].messages[0].message).toMatch(/Lightning Bolt wasn't resolved: No target$/);
   });
 
+  it('GAME_LOG_NOTICE TRIGGER_OFFERED (13) → tells the player to resolve or decline', () => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: 13 as Event_GameLogNotice_NoticeType,
+      details: { cardId: 9, cardName: 'Soulherder', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(result.games[1].messages[0].message).toMatch(
+      /'s Soulherder triggers\. Resolve it to run, or move it off the stack to decline\.$/);
+  });
+
   it('GAME_LOG_NOTICE HAND_SIZE_EXCEEDED → names the hand size from the details', () => {
     const result = gamesReducer(makeState(), Actions.gameLogNotice({
       gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.HAND_SIZE_EXCEEDED,
