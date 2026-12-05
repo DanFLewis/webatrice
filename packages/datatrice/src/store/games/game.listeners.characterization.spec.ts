@@ -751,6 +751,13 @@ describe('game listeners: scripted event stream', () => {
               },
             },
             {
+              "zoneViewTopRemoved": {
+                "count": 2,
+                "playerId": 1,
+                "zoneName": "deck",
+              },
+            },
+            {
               "cardInsertedIntoZone": {
                 "card": "#50 Swamp",
                 "playerId": 1,
@@ -791,6 +798,13 @@ describe('game listeners: scripted event stream', () => {
             },
             {
               "topRevealedCardCleared": {
+                "playerId": 2,
+                "zoneName": "deck",
+              },
+            },
+            {
+              "zoneViewTopRemoved": {
+                "count": 1,
                 "playerId": 2,
                 "zoneName": "deck",
               },

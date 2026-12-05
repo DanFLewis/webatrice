@@ -52,6 +52,14 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
         if (placement === 'count-transfer') {
           api.dispatch(Actions.zoneCardCountAdjusted({ gameId, playerId: startPlayerId, zoneName: startZone, delta: -1 }));
           api.dispatch(Actions.zoneCardCountAdjusted({ gameId, playerId: targetPlayerId, zoneName: targetZone, delta: 1 }));
+          // The card left an open library view without its identity being sent (a server effect
+          // or another client moved it): drop it from the view so the remaining ids stay true positions.
+          const hiddenSync = planZoneViewSync(move, sourceZone, targetZoneEntry, data);
+          if (hiddenSync.removeAt !== undefined) {
+            api.dispatch(Actions.zoneViewCardRemoved({
+              gameId, playerId: startPlayerId, zoneName: startZone, position: hiddenSync.removeAt,
+            }));
+          }
         }
         const message = isUndoDraw && placement !== 'view-reorder'
           ? cardMovedLogEntry(game, playerId, data, move, true)
@@ -175,6 +183,10 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
         // toggle-off until top changes" behavior.
         api.dispatch(Actions.topRevealedCardCleared({
           gameId, playerId, zoneName: ZoneName.DECK,
+        }));
+        // A draw also shifts every position in an open library view.
+        api.dispatch(Actions.zoneViewTopRemoved({
+          gameId, playerId, zoneName: ZoneName.DECK, count: drawCount,
         }));
       }
 

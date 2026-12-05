@@ -24,6 +24,9 @@
     "fewerKicks": "Fewer kicks",
     "moreKicks": "More kicks",
     "kickCount": "Kicks",
-    "buyback": "Buyback (return it to hand)"
+    "buyback": "Buyback (return it to hand)",
+    "altCost": "Alternative cost (instead of the mana cost)",
+    "altCostPaid": "alternative cost",
+    "altCostRefused": "The server will not accept the alternative cost right now. Paying the normal cost."
   }
 }
