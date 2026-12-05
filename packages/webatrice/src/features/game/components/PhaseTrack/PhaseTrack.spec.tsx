@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Phase } from '@cockatrice/datatrice';
@@ -104,7 +105,7 @@ describe('PhaseTrack', () => {
       expect(game.setPhaseStops).toHaveBeenCalledWith(1, { phaseMask: 0 }, expect.anything());
       expect(draw).toHaveAttribute('aria-pressed', 'false');
       await act(async () => {
-        game.setPhaseStops.mock.calls[0][2].onError(1);
+        vi.mocked(game.setPhaseStops).mock.calls[0][2]?.onError?.(1, {} as never);
       });
       expect(track.querySelector(`[data-stop-phase="${Phase.Draw}"]`)).toHaveAttribute('aria-pressed', 'true');
     });
