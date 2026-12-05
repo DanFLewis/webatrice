@@ -475,6 +475,16 @@ function renderEotBuffsCleared(params: LogParamsByKind['eotBuffsCleared']): Lega
   return L`${n(params.count)} until-end-of-turn effects wore off.`;
 }
 
+function renderControlChanged(params: LogParamsByKind['controlChanged']): LegacyLogText | null {
+  if (params.reason === 'returned') {
+    return L`${c(params.cardName)} returned to ${p(playerName(params.controller))}.`;
+  }
+  if (params.reason === 'undone') {
+    return L`Control of ${c(params.cardName)} went back to ${p(playerName(params.controller))} (undo).`;
+  }
+  return L`${p(playerName(params.controller))} gained control of ${c(params.cardName)}.`;
+}
+
 function renderSpellCountered(params: LogParamsByKind['spellCountered']): LegacyLogText | null {
   if (params.zoneName) {
     return L`${c(params.cardName)} was countered and put into ${params.zoneName}.`;
@@ -805,6 +815,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;
     case 'triggerFloodCapped': return renderTriggerFloodCapped(entry.params)!;
     case 'eotBuffsCleared': return renderEotBuffsCleared(entry.params)!;
+    case 'controlChanged': return renderControlChanged(entry.params)!;
     case 'spellCountered': return renderSpellCountered(entry.params)!;
     case 'enteredTapped': return renderEnteredTapped(entry.params)!;
     case 'manaAdded': return renderManaAdded(entry.params)!;
