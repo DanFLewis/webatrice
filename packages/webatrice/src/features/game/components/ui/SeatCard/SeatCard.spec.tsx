@@ -157,6 +157,17 @@ describe('SeatCard image', () => {
     expect(screen.getByText('null')).toBeInTheDocument();
   });
 
+  it('draws a generated token with no by-name art lookup, keeping its name and P/T', () => {
+    const { container } = render(
+      <Card name="Treasure Token" generated annotation="{T}, Sacrifice this token: Add one mana of any color." />,
+    );
+    expect(container.querySelector('img[src*="scryfall"]')).toBeNull();
+    expect(screen.getByText('Treasure Token')).toBeInTheDocument();
+    const human = render(<Card name="Human Token" generated pt="1/1" />);
+    expect(human.container.querySelector('img[src*="named"]')).toBeNull();
+    expect(human.getByText('1/1')).toBeInTheDocument();
+  });
+
   it('keeps a name that is only the word Token', () => {
     const { container } = render(<Card name="Token" scryfallId="" />);
     expect(imgSrc(container)).toBe('https://api.scryfall.com/cards/named?exact=Token&format=image&version=large');

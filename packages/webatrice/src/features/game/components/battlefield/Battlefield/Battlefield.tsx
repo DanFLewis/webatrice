@@ -160,6 +160,7 @@ export default function Battlefield() {
     opponentBattlefieldMenuItems,
     playerId,
     resolveFaceImageUri,
+    tokenArtFor,
     seatGrid,
     seatId,
     selection,
@@ -220,6 +221,10 @@ export default function Battlefield() {
   const battlefieldScrollRef = useForkRef(scrollContainerRef, battlefieldDropRef);
 
   const basePTFor = (c: BattlefieldCardViewModel) => {
+    const tokenArt = tokenArtFor(c);
+    if (tokenArt) {
+      return tokenArt.basePT; // a name lookup could read another token's P/T
+    }
     const tok = c.scryfallId ? tokenMetaByName?.get(c.scryfallId) : undefined;
     if (tok?.power != null && tok.toughness != null) {
       return `${tok.power}/${tok.toughness}`;
@@ -240,6 +245,19 @@ export default function Battlefield() {
     const x = (c: BattlefieldCardViewModel) => battlefieldPositions.get(c.id)?.x ?? 0;
     return byRow.map((row) => row.sort((a, b) => x(a) - x(b)).map((c) => c.id));
   })();
+  // A token the server made from a script has art only when a printing
+  // matches its characteristics; otherwise it is drawn as a generated
+  // token. Everything else resolves by provider id, then by name.
+  const battlefieldArt = (c: BattlefieldCardViewModel) => {
+    const tokenArt = tokenArtFor(c);
+    if (tokenArt) {
+      return tokenArt.scryfallId ? { scryfallId: tokenArt.scryfallId } : { generated: true };
+    }
+    return {
+      scryfallId: c.scryfallId || cardMetaByName.get(c.name)?.scryfallId,
+      imageUri: resolveFaceImageUri(shownFaceName(c)),
+    };
+  };
   const { cardProps } = useSeatCardFocus('battlefield', {
     cards: battlefieldDisplayList,
     orientation: 'horizontal',
@@ -261,8 +279,7 @@ export default function Battlefield() {
       ? null
       : {
         name: c.name,
-        scryfallId: c.scryfallId || cardMetaByName.get(c.name)?.scryfallId,
-        imageUri: resolveFaceImageUri(c.name),
+        ...battlefieldArt(c),
         pt: shownPT(c),
         annotation: c.annotation,
       }),
@@ -518,10 +535,7 @@ export default function Battlefield() {
                 >
                   <Card
                     name={shownFaceName(c)}
-                    scryfallId={
-                      c.scryfallId
-                    || cardMetaByName.get(c.name)?.scryfallId
-                    }
+                    {...battlefieldArt(c)}
                     id={c.id}
                     faceDown={c.faceDown}
                     // Prefer the server's `pt` (initial value from
@@ -541,7 +555,7 @@ export default function Battlefield() {
                     eotBuffs={c.eotBuffs}
                     copyOf={c.copyOf}
                     summoningSick={automateCardEffects && c.summoningSick}
-                    imageUri={resolveFaceImageUri(shownFaceName(c))}
+
                     landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}
                     saga={resolveSagaBadge(c, cardMetaByName.get(c.name))}
                   />

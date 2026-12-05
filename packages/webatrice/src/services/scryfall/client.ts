@@ -175,6 +175,30 @@ export async function fetchCollectionByIds(ids: readonly string[], signal?: Abor
   return new Map(cards.flatMap((card, i) => card ? [[uniqueIds[i], card] as const] : []));
 }
 
+/**
+ * Every Scryfall token printing named exactly `name` (" Token" suffix
+ * stripped), newest first. Tokens are "extras" to Scryfall's search, so
+ * the plain `fetchPrintings` query never sees them.
+ */
+export function fetchTokenPrintings(name: string, signal?: AbortSignal): Promise<ScryfallCard[]> {
+  const exact = normalizedName(name);
+  const q = `!"${exact.replace(/"/g, '\\"')}" t:token include:extras`;
+  const url = scryfallSearchUrl(q, 'unique=prints&order=released&dir=desc');
+  return sharePrintings(`token:${exact.toLowerCase()}`, async (sharedSignal) => {
+    try {
+      const response = await scheduleScryfallRequest(url, { signal: sharedSignal });
+      if (!response.ok) {
+        return [];
+      }
+      const body = await response.json() as { data?: ScryfallCard[] };
+      return body.data ?? [];
+    } catch (error) {
+      rethrowCancellationOrRateLimit(error);
+      return [];
+    }
+  }, signal);
+}
+
 export function fetchPrintings(name: string, signal?: AbortSignal): Promise<ScryfallCard[]> {
   const q = `!"${normalizedName(name).replace(/"/g, '\\"')}"`;
   const url = scryfallSearchUrl(q, 'unique=prints&order=released&dir=desc');
