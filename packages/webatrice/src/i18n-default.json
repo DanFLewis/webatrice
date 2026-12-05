@@ -1099,6 +1099,9 @@
     "triggerOffered": {
       "message": "{actor}'s {card} triggers. Resolve it to run, or move it off the stack to decline."
     },
+    "cardPartiallyResolved": {
+      "message": "{actor} partially resolved {card} — {reason}"
+    },
     "resolveRefused": {
       "message": "{card} wasn't resolved: {reason}"
     },
@@ -3148,6 +3151,8 @@
     "label": "Undo last resolve",
     "undo": "Undo resolve: {card}",
     "undoGeneric": "Undo last resolve",
+    "partialWarning": "Partially resolved {card} — {warning}",
+    "partialWarningGeneric": "Partially resolved — {warning}",
     "dismiss": "Dismiss undo resolve"
   },
   "CardMenu": {
