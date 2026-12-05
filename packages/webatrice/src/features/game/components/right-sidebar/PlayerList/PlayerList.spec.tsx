@@ -150,6 +150,8 @@ describe('PlayerList', () => {
     // the old BEM `player-list__item--active` modifier class.
     expect(screen.getByTestId('player-list-item-2')).toHaveClass('bg-accent/10');
     expect(screen.getByTestId('player-list-item-1')).not.toHaveClass('bg-accent/10');
+    expect(within(screen.getByTestId('player-list-item-2')).getByTestId('player-list-active-badge')).toBeInTheDocument();
+    expect(within(screen.getByTestId('player-list-item-1')).queryByTestId('player-list-active-badge')).not.toBeInTheDocument();
   });
 
   it('marks conceded players with the Conceded role tag', () => {

@@ -68,17 +68,20 @@ function PlayerBoard(props: PlayerSeatProps) {
         ref={boxRef}
         role="region"
         aria-label={t('PlayerBoard.seat', { name })}
+        data-active-turn={isActive ? 'true' : undefined}
         onPointerDown={onPointerDownBox}
         className={[
-          'h-full min-h-0 rounded-lg border overflow-hidden bg-bg-surface/60 backdrop-blur-sm board-motion transition-shadow select-none',
-          isActive ? 'border-accent' : 'border-border-subtle',
+          'h-full min-h-0 rounded-lg overflow-hidden bg-bg-surface/60 backdrop-blur-sm board-motion transition-shadow select-none',
+          isActive ? 'border-2 border-accent' : 'border border-border-subtle',
         ].join(' ')}
         style={{
           display: 'grid',
           ...seatGrid.template,
-          // Stronger accent glow than shadow-glow when it's this player's turn.
+          // Both inset and outer glow so parent overflow clipping never hides the active turn frame.
           boxShadow: isActive
-            ? '0 0 28px 0 rgb(var(--accent-primary) / 0.5), 0 0 10px 0 rgb(var(--accent-primary) / 0.35)'
+            ? 'inset 0 0 0 1px rgb(var(--accent-primary) / 0.55), '
+              + 'inset 0 0 28px 0 rgb(var(--accent-primary) / 0.18), '
+              + '0 0 28px 0 rgb(var(--accent-primary) / 0.5)'
             : undefined,
         }}
       >

@@ -72,6 +72,8 @@ describe('PlayerBoard', () => {
     renderSeatCell(SPEC);
     expect(seatRoot().style.gridTemplateRows).toMatch(/^1fr /);
     expect(seatRoot()).toHaveClass('border-accent');
+    expect(seatRoot()).toHaveAttribute('data-active-turn', 'true');
+    expect(screen.getByTestId('seat-active-turn')).toHaveTextContent('Your turn');
   });
 
   it('gives a mirrored opponent seat a single row with no hand strip', () => {
@@ -79,6 +81,15 @@ describe('PlayerBoard', () => {
     const root = battlefieldEl(2).closest<HTMLElement>('.rounded-lg')!;
     expect(root.style.gridTemplateRows).toBe('1fr');
     expect(root).toHaveClass('border-border-subtle');
+    expect(root).not.toHaveAttribute('data-active-turn');
+    expect(screen.queryByTestId('seat-active-turn')).not.toBeInTheDocument();
+  });
+
+  it('shows an active-turn ribbon on an opponent seat during their turn', () => {
+    renderSeatCell({ ...SPEC, activePlayerId: 2 }, 2);
+    const root = battlefieldEl(2).closest<HTMLElement>('.rounded-lg')!;
+    expect(root).toHaveAttribute('data-active-turn', 'true');
+    expect(screen.getByTestId('seat-active-turn')).toHaveTextContent('Active turn');
   });
 
   it('draws each zone\'s background in its own region, under its content', async () => {

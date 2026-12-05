@@ -1167,6 +1167,11 @@
       "firstStrike": "{actor} dealt first-strike combat damage: {reason}",
       "regular": "{actor} dealt combat damage: {reason}"
     },
+    "librarySearched": {
+      "reason": "{reason}",
+      "found": "{actor} searched their library and found a card.",
+      "notFound": "{actor} searched their library and found nothing."
+    },
     "combatDamageUndone": {
       "message": "{actor} undid the last combat damage."
     },
@@ -3223,6 +3228,7 @@
   },
   "TurnBar": {
     "whoseTurn": "{name}'s turn",
+    "yourTurn": "Your turn",
     "noTurn": "No active turn",
     "elapsedTitle": "Time since the game started",
     "stack": "Stack",
@@ -3435,6 +3441,8 @@
     "manaPool": "Mana pool",
     "playerMenu": "{name}'s player menu",
     "commander": "Commander: {name}",
+    "yourTurn": "Your turn",
+    "activeTurn": "Active turn",
     "disconnected": "Disconnected",
     "disconnectedHint": "Player disconnected — their seat and game state are held until they reconnect.",
     "lethal": "Lethal",
@@ -3459,6 +3467,7 @@
     "noSpectators": "no spectators",
     "unknown": "(unknown)",
     "host": "Host",
+    "activeTurn": "Turn",
     "moreActions": "More actions for {name}",
     "role": {
       "judge": "Judge",
@@ -3932,6 +3941,9 @@
     "unlessPay": "Pay",
     "unlessDecline": "Don't pay",
     "unlessHint": "Paying spends mana from your pool. You can also decline and handle it by hand.",
+    "orderProgress": "Click the cards in order ({placed} of {total} placed)",
+    "orderPlaced": "{position}: {name}",
+    "orderReset": "Start over",
     "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   },
   "ZoneViewPanel": {
