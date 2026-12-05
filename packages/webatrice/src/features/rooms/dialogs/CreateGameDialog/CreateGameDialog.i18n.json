@@ -37,6 +37,9 @@
       "joinAsJudge": "Join as judge",
       "remember": "Remember as my default"
     },
+    "hint": {
+      "automateCardEffectsUnavailable": "This server has no card scripts configured, so card effects stay manual."
+    },
     "placeholder": {
       "password": "Anyone who can see the game can join"
     },

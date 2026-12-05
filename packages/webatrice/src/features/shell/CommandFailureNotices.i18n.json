@@ -2,7 +2,8 @@
   "CommandFailureNotices": {
     "createGame": {
       "title": "Could not create game",
-      "serverError": "Server error."
+      "serverError": "Server error.",
+      "notAllowed": "The server refused this game. If it has automated card effects turned on, this server has no card scripts configured, so create it with card effects off."
     },
     "deckUpload": {
       "title": "Could not save deck",

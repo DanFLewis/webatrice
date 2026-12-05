@@ -398,7 +398,7 @@ describe('serverIdentification', () => {
     serverIdentification(makeInfo());
     expect(SessionCmds.updateStatus).toHaveBeenCalledWith(StatusEnum.LOGGING_IN, 'Logging In...');
     expect(SessionCmds.login).toHaveBeenCalledWith(expect.objectContaining({ userName: 'alice' }), 'pw');
-    expect(WebClient.instance.response.session.updateInfo).toHaveBeenCalledWith('TestServer', '1.0', false);
+    expect(WebClient.instance.response.session.updateInfo).toHaveBeenCalledWith('TestServer', '1.0', false, undefined);
   });
 
   it('LOGIN → calls requestPasswordSalt when server supports it', () => {
@@ -506,7 +506,7 @@ describe('serverIdentification', () => {
     (consumePendingOptions as Mock).mockReturnValue(makeLoginOptions());
     serverIdentification(makeInfo());
     expect(WebClient.instance.serverSupportsPasswordHash).toBe(true);
-    expect(WebClient.instance.response.session.updateInfo).toHaveBeenCalledWith('TestServer', '1.0', true);
+    expect(WebClient.instance.response.session.updateInfo).toHaveBeenCalledWith('TestServer', '1.0', true, undefined);
   });
 
   describe('when the client cannot hash (no Web Crypto outside a secure context)', () => {
@@ -539,14 +539,23 @@ describe('serverIdentification', () => {
       (consumePendingOptions as Mock).mockReturnValue(makeLoginOptions());
       serverIdentification(makeInfo({ serverOptions: 1 }));
       expect(WebClient.instance.serverSupportsPasswordHash).toBe(true);
-      expect(WebClient.instance.response.session.updateInfo).toHaveBeenCalledWith('TestServer', '1.0', true);
+      expect(WebClient.instance.response.session.updateInfo).toHaveBeenCalledWith('TestServer', '1.0', true, undefined);
     });
+  });
+
+  it('reports the card-effect automation capability only when the server set the field', () => {
+    (consumePendingOptions as Mock).mockReturnValue(makeLoginOptions());
+    serverIdentification(makeInfo({ supportsCardEffectAutomation: false }));
+    expect(WebClient.instance.response.session.updateInfo).toHaveBeenLastCalledWith('TestServer', '1.0', false, false);
+    (consumePendingOptions as Mock).mockReturnValue(makeLoginOptions());
+    serverIdentification(makeInfo({ supportsCardEffectAutomation: true }));
+    expect(WebClient.instance.response.session.updateInfo).toHaveBeenLastCalledWith('TestServer', '1.0', false, true);
   });
 
   it('always calls updateInfo after successful routing', () => {
     (consumePendingOptions as Mock).mockReturnValue(makeLoginOptions());
     serverIdentification(makeInfo());
-    expect(WebClient.instance.response.session.updateInfo).toHaveBeenCalledWith('TestServer', '1.0', false);
+    expect(WebClient.instance.response.session.updateInfo).toHaveBeenCalledWith('TestServer', '1.0', false, undefined);
   });
 
   describe('LOGIN with password salt', () => {

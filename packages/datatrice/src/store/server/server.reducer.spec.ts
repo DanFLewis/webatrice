@@ -32,6 +32,14 @@ import {
 const UserLevelFlag = ServerInfo_User_UserLevelFlag;
 
 describe('Initialisation', () => {
+  it('updateInfo stores the card-effect automation capability, undefined when unreported', () => {
+    const state = makeServerState();
+    const reported = serverReducer(state, Actions.updateInfo({ info: { name: 'S', version: '1', supportsCardEffectAutomation: false } }));
+    expect(reported.info.supportsCardEffectAutomation).toBe(false);
+    const legacy = serverReducer(reported, Actions.updateInfo({ info: { name: 'S', version: '1' } }));
+    expect(legacy.info.supportsCardEffectAutomation).toBeUndefined();
+  });
+
   it('returns initialState when called with undefined state', () => {
     const result = serverReducer(undefined, { type: '@@INIT' });
     expect(result.initialized).toBe(false);

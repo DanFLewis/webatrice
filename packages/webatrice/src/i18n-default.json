@@ -4492,6 +4492,9 @@
       "joinAsJudge": "Join as judge",
       "remember": "Remember as my default"
     },
+    "hint": {
+      "automateCardEffectsUnavailable": "This server has no card scripts configured, so card effects stay manual."
+    },
     "placeholder": {
       "password": "Anyone who can see the game can join"
     },
@@ -5156,7 +5159,8 @@
   "CommandFailureNotices": {
     "createGame": {
       "title": "Could not create game",
-      "serverError": "Server error."
+      "serverError": "Server error.",
+      "notAllowed": "The server refused this game. If it has automated card effects turned on, this server has no card scripts configured, so create it with card effects off."
     },
     "deckUpload": {
       "title": "Could not save deck",
