@@ -1,10 +1,11 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { games } from '@cockatrice/datatrice';
-import { WebClientContext } from '@cockatrice/datatrice/react';
 import type { CardSupport, CardSupportStatus } from '@cockatrice/sockatrice';
 import { useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
+
+import { useCardSupportQuery } from '../ui/GameBoardCell/useCardSupportCommands';
 
 /** ServerInfo_Game.rules_capabilities bit 10: the server answers Command_QueryCardSupport. */
 export const CARD_SUPPORT_QUERY_BIT = 10n;
@@ -20,17 +21,19 @@ const PILL_CLASS: Record<CardSupportStatus, string> = {
   no_script: 'border-border-subtle bg-bg-elevated text-text-muted',
 };
 
-const LABEL_KEY: Record<CardSupportStatus, string> = {
-  automated: 'CardPreviewPane.supportAutomated',
-  partial: 'CardPreviewPane.supportPartial',
-  manual: 'CardPreviewPane.supportManual',
-  no_script: 'CardPreviewPane.supportManual',
-};
+function labelForStatus(t: ReturnType<typeof useTranslation>['t'], status: CardSupportStatus): string {
+  switch (status) {
+    case 'automated': return t('CardPreviewPane.supportAutomated');
+    case 'partial': return t('CardPreviewPane.supportPartial');
+    case 'manual':
+    case 'no_script': return t('CardPreviewPane.supportManual');
+  }
+}
 
 /** Presentational pill: Automated / Partly automated / Manual, with the server's reasons on hover. */
 export function CardSupportPill({ support }: { support: CardSupport }) {
   const { t } = useTranslation();
-  const label = t(LABEL_KEY[support.status]);
+  const label = labelForStatus(t, support.status);
   const hover = [support.summary, ...support.reasons].filter(Boolean).join('\n')
     || (support.status === 'no_script' ? t('CardPreviewPane.supportNoScript') : '');
   return (
@@ -60,18 +63,18 @@ export default function CardSupportBadge({ gameId, cardName, faceName }: {
   cardName: string;
   faceName?: string;
 }) {
-  const client = useContext(WebClientContext);
+  const queryCardSupport = useCardSupportQuery();
   const game = useAppSelector((state) => games.Selectors.getGame(state, gameId));
-  const enabled = !!client && !!game && !game.replay && supportsCardSupportQuery(game.info?.rulesCapabilities);
+  const enabled = !!queryCardSupport && !!game && !game.replay && supportsCardSupportQuery(game.info?.rulesCapabilities);
   const [result, setResult] = useState<{ key: string; support: CardSupport | null } | null>(null);
   const key = `${cardName}\u0000${faceName ?? ''}`;
 
   useEffect(() => {
-    if (!enabled || !client || !cardName) {
+    if (!enabled || !queryCardSupport || !cardName) {
       return;
     }
     let live = true;
-    void client.request.game.queryCardSupport(gameId, { cardName, faceName }).then((support) => {
+    void queryCardSupport(gameId, { cardName, faceName }).then((support) => {
       if (live) {
         setResult({ key, support });
       }
@@ -79,7 +82,7 @@ export default function CardSupportBadge({ gameId, cardName, faceName }: {
     return () => {
       live = false;
     };
-  }, [enabled, client, gameId, cardName, faceName, key]);
+  }, [enabled, queryCardSupport, gameId, cardName, faceName, key]);
 
   if (!enabled || !result || result.key !== key || !result.support) {
     return null;
