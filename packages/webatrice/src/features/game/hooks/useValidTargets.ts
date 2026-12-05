@@ -1,0 +1,132 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { useWebClient } from '@cockatrice/datatrice/react';
+import { ZoneName } from '@cockatrice/sockatrice';
+import type { Response_ValidTargets } from '@cockatrice/sockatrice/generated';
+
+import { makeCardKey, makePlayerKey, parseCardKey } from '../utils/CardRegistry/CardRegistryContext';
+import { arrowCardAt } from './useArrowDrag';
+import { useGameAccess } from './useGameAccess';
+
+/** The attribute the outline CSS keys off. Set on cards and players the server says are legal. */
+export const VALID_TARGET_ATTR = 'data-valid-target';
+
+/** Server status: OK. The legal lists are only meaningful for this status. */
+const STATUS_OK = 0;
+
+export interface ValidTargets {
+  /** makeCardKey() of every card the server lists as a legal target. */
+  cardKeys: ReadonlySet<string>;
+  /** makePlayerKey() of every player the server lists as a legal target. */
+  playerKeys: ReadonlySet<string>;
+}
+
+/** Reduces a response to the keys to highlight. Non-OK answers and unknown cards highlight nothing. */
+export function validTargetsFromResponse(resp: Response_ValidTargets): ValidTargets | null {
+  if (resp.status !== STATUS_OK) {
+    return null;
+  }
+  return {
+    cardKeys: new Set(resp.legalCards.map((c) => makeCardKey(c.playerId, c.zone || ZoneName.TABLE, c.cardId))),
+    playerKeys: new Set(resp.legalPlayerIds.map(makePlayerKey)),
+  };
+}
+
+function queryableSource(key: string | null, localPlayerId: number | undefined) {
+  const card = key ? parseCardKey(key) : null;
+  if (!card || card.playerId !== localPlayerId) {
+    return null;
+  }
+  // The server only evaluates the requester's own spell on the stack or in hand.
+  return card.zone === ZoneName.STACK || card.zone === ZoneName.HAND ? card : null;
+}
+
+/** Key of the local player's stack item under the pointer, or null. */
+function useHoveredStackKey(): string | null {
+  const [key, setKey] = useState<string | null>(null);
+  useEffect(() => {
+    const onOver = (e: MouseEvent) => {
+      const card = e.target instanceof Element ? arrowCardAt(e.target) : null;
+      setKey(card && card.zone === ZoneName.STACK ? makeCardKey(card.playerId, card.zone, card.cardId) : null);
+    };
+    document.addEventListener('mouseover', onOver);
+    return () => document.removeEventListener('mouseover', onOver);
+  }, []);
+  return key;
+}
+
+/**
+ * Asks the server for the valid targets of the spell being aimed (an arrow dragged or picked from
+ * it) or hovered on the stack, and returns them. Returns null whenever neither is happening, so
+ * nothing stays highlighted. Advisory only: nothing here restricts what the player may target.
+ */
+export function useValidTargets(gameId: number | undefined, aimingKey: string | null): ValidTargets | null {
+  const webClient = useWebClient();
+  const { localPlayerId } = useGameAccess(gameId);
+  const hoveredStackKey = useHoveredStackKey();
+  const [result, setResult] = useState<ValidTargets | null>(null);
+  const requestId = useRef(0);
+
+  const source = useMemo(
+    () => queryableSource(aimingKey, localPlayerId) ?? queryableSource(hoveredStackKey, localPlayerId),
+    [aimingKey, hoveredStackKey, localPlayerId],
+  );
+  const sourceCardId = source?.cardId;
+  const sourceZone = source?.zone;
+
+  useEffect(() => {
+    const id = ++requestId.current;
+    if (gameId == null || sourceCardId == null || sourceZone == null) {
+      setResult(null);
+      return undefined;
+    }
+    webClient.request.game.queryValidTargets(
+      gameId,
+      { cardId: sourceCardId, zone: sourceZone },
+      (resp) => {
+        if (id === requestId.current) {
+          setResult(validTargetsFromResponse(resp));
+        }
+      },
+      () => {
+        if (id === requestId.current) {
+          setResult(null);
+        }
+      },
+    );
+    return () => {
+      // Invalidate the in-flight answer once the source changes or the aim ends.
+      requestId.current++;
+      setResult(null);
+    };
+  }, [webClient, gameId, sourceCardId, sourceZone]);
+
+  return result;
+}
+
+/** Marks the legal cards and players in the DOM (see `.valid-target-outline` in index.css). */
+export function useValidTargetOutline(targets: ValidTargets | null): void {
+  useEffect(() => {
+    if (!targets) {
+      return undefined;
+    }
+    const marked: Element[] = [];
+    for (const key of targets.cardKeys) {
+      const card = parseCardKey(key);
+      if (card) {
+        document
+          .querySelectorAll(
+            `[data-card-id="${card.cardId}"][data-card-owner="${card.playerId}"][data-card-zone="${CSS.escape(card.zone)}"]`,
+          )
+          .forEach((el) => marked.push(el));
+      }
+    }
+    for (const key of targets.playerKeys) {
+      document
+        .querySelectorAll(`[data-arrow-target-player-id="${CSS.escape(key.slice('player:'.length))}"]`)
+        .forEach((el) => marked.push(el));
+    }
+    marked.forEach((el) => el.setAttribute(VALID_TARGET_ATTR, ''));
+    return () => marked.forEach((el) => el.removeAttribute(VALID_TARGET_ATTR));
+  }, [targets]);
+}

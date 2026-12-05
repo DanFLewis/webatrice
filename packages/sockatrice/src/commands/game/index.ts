@@ -45,6 +45,7 @@ export { deckSelect } from './deckSelect';
 export { setSideboardPlan } from './setSideboardPlan';
 export { setSideboardLock } from './setSideboardLock';
 export { setPlaymat } from './setPlaymat';
+export { queryValidTargets } from './queryValidTargets';
 export { resolveCard } from './resolveCard';
 export { undoResolve } from './undoResolve';
 export { declareAttacker } from './declareAttacker';

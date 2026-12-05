@@ -26,6 +26,7 @@ import { BoardTrayHostProvider } from './components/BoardTray/BoardTrayContext';
 import SidebarResizer from './components/SidebarResizer/SidebarResizer';
 import { useSidebarWidth } from './hooks/useSidebarWidth';
 import { useDockState } from './hooks/useDockState';
+import { useValidTargetOutline, useValidTargets } from './hooks/useValidTargets';
 import GameBoardCell from './components/ui/GameBoardCell/GameBoardCell';
 import { BigCardPreview } from './components/ui/BigCardPreview/BigCardPreview';
 import { BoardMotionConfig } from './components/ui/BoardMotionConfig/BoardMotionConfig';
@@ -143,6 +144,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
     dnd,
   } = g;
 
+  useValidTargetOutline(useValidTargets(gameId, arrows.arrowSourceKey));
   const { width: sidebarWidth, setWidth: setSidebarWidth } = useSidebarWidth();
   const dock = useDockState();
   const keepGameChatFocus = usePreference('keepGameChatFocus');

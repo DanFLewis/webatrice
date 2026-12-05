@@ -75,6 +75,7 @@ export function createMockWebClient() {
         reverseTurn: vi.fn(),
         moveCard: vi.fn(),
         moveCardAndShuffle: vi.fn(),
+        queryValidTargets: vi.fn(),
         resolveCard: vi.fn(),
         undoResolve: vi.fn(),
         declareAttacker: vi.fn(),
