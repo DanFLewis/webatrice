@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { Enriched } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import { ZoneName } from '@cockatrice/sockatrice';
-import type { Command_SetDesignation_Designation } from '@cockatrice/sockatrice/generated';
+import type { Command_SetDesignation_Designation, MoveCardParams } from '@cockatrice/sockatrice/generated';
 
 import { useGameId } from '../GameIdContext';
 
@@ -53,5 +53,24 @@ export function useUndoResolveCommand(): (() => void) | undefined {
       return undefined;
     }
     return () => webClient.request.game.undoResolve(gameId);
+  }, [gameId, webClient]);
+}
+
+export interface SharedStackCommands {
+  resolveCard: (cardId: number) => void;
+  moveCard: (params: MoveCardParams, judgeTargetId?: number) => void;
+}
+
+export function useStackCommands(): SharedStackCommands | undefined {
+  const gameId = useGameId();
+  const webClient = useWebClient();
+  return useMemo(() => {
+    if (gameId == null) {
+      return undefined;
+    }
+    return {
+      resolveCard: (cardId) => webClient.request.game.resolveCard(gameId, { cardId }),
+      moveCard: (params, judgeTargetId) => webClient.request.game.moveCard(gameId, params, judgeTargetId),
+    };
   }, [gameId, webClient]);
 }

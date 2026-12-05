@@ -4,6 +4,7 @@ import type { Collision, CollisionDetection, DragEndEvent, DragStartEvent } from
 
 import { useWebClient } from '@cockatrice/datatrice/react';
 import { type MoveCardParams } from '@cockatrice/sockatrice/generated';
+import { usePreference } from '@app/hooks';
 import {
   isSeatDragSource,
   isSeatDropZone,
@@ -98,6 +99,7 @@ export function useGameDnd({
   moveCard,
 }: UseGameDndArgs): GameDnd {
   const webClient = useWebClient();
+  const playToStack = usePreference('playToStack');
   const [activeSeatDrag, setActiveSeatDrag] = useState<SeatDragSource | null>(null);
   useGrabbingCursor(activeSeatDrag !== null);
 
@@ -115,7 +117,7 @@ export function useGameDnd({
   const moveSeatCards = useCallback(
     (source: SeatDragSource, target: SeatDropTarget) => {
       if (moveCard && gameId) {
-        for (const params of planSeatMove(source, target, { judge: isJudge })) {
+        for (const params of planSeatMove(source, target, { judge: isJudge, playToStack })) {
           const judgeTargetId = source.lenderPlayerId == null ? judgeTarget(params.startPlayerId) : undefined;
           if (judgeTargetId != null) {
             webClient.request.game.moveCard(gameId, params, judgeTargetId);
@@ -126,7 +128,7 @@ export function useGameDnd({
       }
       clearSelection?.();
     },
-    [gameId, webClient, moveCard, clearSelection, judgeTarget, isJudge],
+    [gameId, webClient, moveCard, clearSelection, judgeTarget, isJudge, playToStack],
   );
 
   const handleSeatDragEnd = useCallback(
