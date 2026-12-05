@@ -15,6 +15,8 @@ import { ContextMenuPopup } from '../ContextMenu/ContextMenu';
 import { useGameId } from '../../ui/GameIdContext';
 import { useGameReadOnly } from '../../ui/GameReadOnlyContext';
 import { castableFaceNames, supportsActiveFace } from '../CardContextMenu/castFaces';
+import { refreshLibraryView } from '../../../hooks/libraryViewGuard';
+import { useWebClient } from '@cockatrice/datatrice/react';
 import { useCycleEntry } from './useCycleEntry';
 import { isHiddenZone } from '../../../utils/zones';
 import { revealedCardsToSeatCards, zoneToSeatCards } from '../../ui/GameBoardCell/usePlayerSeatViewModel';
@@ -56,6 +58,7 @@ export default function HandCardMenu() {
   );
 
   const readOnly = useGameReadOnly();
+  const webClient = useWebClient();
   const automateCardEffects = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
@@ -94,6 +97,12 @@ export default function HandCardMenu() {
     moveCards: zoneCommands.moveCards,
     revealCards: (zone, targetPlayerId, cardIds) => zoneCommands.reveal(zone, toRecipient(targetPlayerId), { cardIds }),
     cloneCard: cardCommands.clone,
+    onStaleLibraryView: () => {
+      if (gameId != null) {
+        refreshLibraryView(webClient.request.game.dumpZone, gameId, menuOwnerId, zone);
+      }
+      closeSeatCardMenu();
+    },
     promptMoveXFromTop: openMoveXFromTopPrompt,
     startArrow: startDrawArrow,
     relatedViewItems: relatedViewItemsFor,

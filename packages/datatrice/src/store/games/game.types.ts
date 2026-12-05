@@ -35,6 +35,7 @@ export const Types = {
   ZONE_VIEW_REVEALED: a.zoneViewRevealed.type,
   ZONE_VIEW_CLEARED: a.zoneViewCleared.type,
   ZONE_VIEW_CARD_REMOVED: a.zoneViewCardRemoved.type,
+  ZONE_VIEW_TOP_REMOVED: a.zoneViewTopRemoved.type,
   ZONE_VIEW_CARD_REORDERED: a.zoneViewCardReordered.type,
   ZONE_SHUFFLED: a.zoneShuffled.type,
   DIE_ROLLED: a.dieRolled.type,
