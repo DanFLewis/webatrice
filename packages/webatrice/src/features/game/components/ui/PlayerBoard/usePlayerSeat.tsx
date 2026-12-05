@@ -44,6 +44,8 @@ import { useKeyboardMove } from '../KeyboardMoveContext';
 import { useSeatMarquee } from './useSeatMarquee';
 import { useSeatPrompts } from './useSeatPrompts';
 import { useSeatShortcutOperations } from './useSeatShortcutOperations';
+import { resolveCardTableRow } from '../../battlefield/Battlefield/cardPlacement';
+import { useSharedStackActive } from '../SharedStack/SharedStackContext';
 import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
 import { useLandTapMana } from './useLandTapMana';
@@ -124,11 +126,12 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   );
 
   const horizontalHandPreference = usePreference('horizontalHand');
+  const sharedStack = useSharedStackActive();
   const inlineHand = handPlacement === 'inline';
   const horizontalHand = !inlineHand || horizontalHandPreference;
   const seatGrid = useMemo(
-    () => buildSeatGrid({ horizontalHand, handOnTop, inlineHand }),
-    [horizontalHand, handOnTop, inlineHand],
+    () => buildSeatGrid({ horizontalHand, handOnTop, inlineHand, hasStackColumn: !sharedStack }),
+    [horizontalHand, handOnTop, inlineHand, sharedStack],
   );
 
   const {
@@ -492,6 +495,13 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     setSelection,
     resolveAttachPress,
     printedPT: (cardName) => cardMetaByName.get(cardName)?.pt,
+    isLand: (cardName) => {
+      const meta = cardMetaByName.get(cardName);
+      if (!meta || (meta.tableRow == null && !meta.typeLine)) {
+        return undefined;
+      }
+      return resolveCardTableRow(meta) === 0;
+    },
     stackDisplayList,
     handDisplayList,
     horizontalHand,

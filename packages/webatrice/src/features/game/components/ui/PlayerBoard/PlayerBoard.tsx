@@ -15,6 +15,7 @@ import { TRAY_CARD_HEIGHT_VAR, TRAY_CARD_WIDTH_VAR } from '../../BoardTray/Board
 import HandZone from '../HandZone/HandZone';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../SeatCard/cardSize';
 import { SeatDragGhost } from '../SeatDragContext';
+import { useSharedStackActive } from '../SharedStack/SharedStackContext';
 import StackColumn from '../StackColumn/StackColumn';
 import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
@@ -28,6 +29,7 @@ function PlayerBoard(props: PlayerSeatProps) {
   const controller = usePlayerSeat(props);
   const { t } = useTranslation();
   const trayHost = useBoardTrayHost();
+  const sharedStack = useSharedStackActive();
   const {
     DRAW_ANIMATION_MS,
     activeManaChoice,
@@ -70,7 +72,7 @@ function PlayerBoard(props: PlayerSeatProps) {
       >
         <PlayerInfoPanel />
 
-        <StackColumn />
+        {!sharedStack && <StackColumn />}
 
         <Battlefield />
 

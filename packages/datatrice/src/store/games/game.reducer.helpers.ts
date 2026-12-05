@@ -42,6 +42,24 @@ export function invalidateCommanderReturns(
     || (zoneName !== ZoneName.DECK && (cardId == null || offer.cardId !== cardId)));
 }
 
+export function pushStackOrder(game: Enriched.GameEntry, playerId: number, cardId: number): void {
+  const existing = (game.stackOrder ?? []).filter((entry) => entry.playerId !== playerId || entry.cardId !== cardId);
+  existing.push({ playerId, cardId });
+  game.stackOrder = existing;
+}
+
+export function removeStackOrder(game: Enriched.GameEntry, playerId: number, cardId?: number): void {
+  if (!game.stackOrder?.length) {
+    return;
+  }
+  const next = game.stackOrder.filter((entry) => entry.playerId !== playerId || (cardId != null && entry.cardId !== cardId));
+  if (next.length === 0) {
+    delete game.stackOrder;
+  } else {
+    game.stackOrder = next;
+  }
+}
+
 /**
  * Push a formatted game event onto the log. Accepts a plain string for
  * legacy paths (chat, ad-hoc system messages) or a `LogEntry` from the
