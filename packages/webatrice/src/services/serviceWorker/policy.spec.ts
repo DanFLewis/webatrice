@@ -1,4 +1,4 @@
-import { cachePrefix, oldestEntries, routeRequest } from './policy';
+import { cachePrefix, imageCacheName, isAppCacheName, oldestEntries, routeRequest } from './policy';
 
 const origin = 'https://example.test';
 const manifest = { base: '/Webatrice/', publicFiles: ['/Webatrice/locales/en.json', '/Webatrice/env.js'] };
@@ -43,9 +43,13 @@ describe('service worker routing', () => {
     expect(routeRequest(request('/assets/boot-AbCd_123.js'), origin, { base: '/', publicFiles: [] })).toBe('asset');
   });
 
-  it('isolates cache namespaces by deployment base', () => {
+  it('isolates cache namespaces by deployment base and distinguishes app caches from the image cache', () => {
     expect(cachePrefix('/Webatrice/')).toBe('webatrice:/Webatrice/:');
     expect(cachePrefix('/')).not.toBe(cachePrefix('/Webatrice/'));
+    expect(imageCacheName('/Webatrice/')).toBe('webatrice:/Webatrice/:images');
+    expect(isAppCacheName('webatrice:/Webatrice/:abc', '/Webatrice/')).toBe(true);
+    expect(isAppCacheName('webatrice:/Webatrice/:images', '/Webatrice/')).toBe(false);
+    expect(isAppCacheName('webatrice:/other/:abc', '/Webatrice/')).toBe(false);
   });
 });
 
