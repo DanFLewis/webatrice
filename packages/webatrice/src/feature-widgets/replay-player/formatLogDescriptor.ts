@@ -214,6 +214,47 @@ function renderCommanderDamageLethal(params: LogParamsByKind['commanderDamageLet
 
 }
 
+function renderLifeLethal(params: LogParamsByKind['lifeLethal'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  return line('GameLog.lifeLethal.message', { actor: p(playerName(params.actor)) });
+}
+
+function renderPoisonLethal(params: LogParamsByKind['poisonLethal'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  return line('GameLog.poisonLethal.message', { actor: p(playerName(params.actor)) });
+}
+
+function renderHandSizeExceeded(params: LogParamsByKind['handSizeExceeded'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  return line('GameLog.handSizeExceeded.message', { actor: p(playerName(params.actor)), count: n(params.count) });
+}
+
+function renderCommanderZoneChange(
+  params: LogParamsByKind['commanderZoneChange'], context: LogContext,
+): FormattedLog | null {
+  const { playerName, line, c, zoneLabelReveal } = context;
+  return line('GameLog.commanderZoneChange.message', {
+    actor: p(playerName(params.actor)),
+    card: c(params.cardName),
+    zone: zoneLabelReveal(params.zoneName, true),
+  });
+}
+
+function renderMonarchDraw(params: LogParamsByKind['monarchDraw'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  return line('GameLog.monarchDraw.message', { actor: p(playerName(params.actor)) });
+}
+
+function renderBecameMonarch(params: LogParamsByKind['becameMonarch'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  return line('GameLog.becameMonarch.message', { actor: p(playerName(params.actor)) });
+}
+
+function renderTookInitiative(params: LogParamsByKind['tookInitiative'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  return line('GameLog.tookInitiative.message', { actor: p(playerName(params.actor)) });
+}
+
 function renderZoneShuffled(params: LogParamsByKind['zoneShuffled'], context: LogContext): FormattedLog | null {
   const { playerName, line } = context;
   return line('GameLog.zoneShuffled.message', { actor: p(playerName(params.actor)) });
@@ -474,6 +515,13 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'cardUndoneDraw': return renderCardUndoneDraw(entry.params, context)!;
     case 'undoDrawFailed': return renderUndoDrawFailed(entry.params, context)!;
     case 'commanderDamageLethal': return renderCommanderDamageLethal(entry.params, context)!;
+    case 'lifeLethal': return renderLifeLethal(entry.params, context)!;
+    case 'poisonLethal': return renderPoisonLethal(entry.params, context)!;
+    case 'handSizeExceeded': return renderHandSizeExceeded(entry.params, context)!;
+    case 'commanderZoneChange': return renderCommanderZoneChange(entry.params, context)!;
+    case 'monarchDraw': return renderMonarchDraw(entry.params, context)!;
+    case 'becameMonarch': return renderBecameMonarch(entry.params, context)!;
+    case 'tookInitiative': return renderTookInitiative(entry.params, context)!;
     case 'zoneShuffled': return renderZoneShuffled(entry.params, context)!;
     case 'cardPeeked': return renderCardPeeked(entry.params, context)!;
     case 'cardsRevealed': return renderCardsRevealed(entry.params, context)!;

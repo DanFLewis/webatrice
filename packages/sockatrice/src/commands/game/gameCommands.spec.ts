@@ -36,6 +36,7 @@ import {
   Command_UndoDraw_ext,
   Command_Unconcede_ext,
   Command_SetPlaymat_ext,
+  Command_SetDesignation_ext,
   Response_DeckDownload_ext,
   Response_ResponseCode,
 } from '../../generated';
@@ -69,6 +70,7 @@ import { setActivePhase } from './setActivePhase';
 import { setCardAttr } from './setCardAttr';
 import { setCardCounter } from './setCardCounter';
 import { setCounter } from './setCounter';
+import { setDesignation } from './setDesignation';
 import { setPlaymat } from './setPlaymat';
 import { setSideboardLock } from './setSideboardLock';
 import { setSideboardPlan } from './setSideboardPlan';
@@ -316,6 +318,13 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
       gameId,
       Command_SetPlaymat_ext,
       expect.objectContaining({ playmatParams: expect.objectContaining({ cardName: 'Island', cardProviderId: 'abc', zoom: 1.5 }) })
+    );
+  });
+
+  it('setDesignation sends Command_SetDesignation', () => {
+    setDesignation(gameId, { designation: 1, playerId: 2 });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_SetDesignation_ext, expect.objectContaining({ designation: 1, playerId: 2 })
     );
   });
 

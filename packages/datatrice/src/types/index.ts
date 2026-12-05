@@ -9,6 +9,7 @@ export type {
   Room,
   Game,
   GameEntry,
+  CommanderReturnOffer,
   PlayerEntry,
   ZoneEntry,
   GameMessage,
