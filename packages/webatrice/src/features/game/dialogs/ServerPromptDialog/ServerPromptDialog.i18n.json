@@ -14,6 +14,9 @@
     "unlessPay": "Pay",
     "unlessDecline": "Don't pay",
     "unlessHint": "Paying spends mana from your pool. You can also decline and handle it by hand.",
+    "orderProgress": "Click the cards in order ({placed} of {total} placed)",
+    "orderPlaced": "{position}: {name}",
+    "orderReset": "Start over",
     "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   }
 }

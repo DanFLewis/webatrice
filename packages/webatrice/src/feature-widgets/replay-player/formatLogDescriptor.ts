@@ -341,6 +341,14 @@ function renderCycled(params: LogParamsByKind['cycled'], context: LogContext): F
   });
 }
 
+function renderLibrarySearched(params: LogParamsByKind['librarySearched'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  if (params.reason) {
+    return line('GameLog.librarySearched.reason', { reason: params.reason });
+  }
+  return line(`GameLog.librarySearched.${params.found ? 'found' : 'notFound'}`, { actor: p(playerName(params.actor)) });
+}
+
 function renderManaRefused(params: LogParamsByKind['manaRefused'], context: LogContext): FormattedLog | null {
   const { line, c } = context;
   return line('GameLog.manaRefused.message', { card: c(params.cardName), reason: params.reason });
@@ -679,6 +687,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'enteredTapped': return renderEnteredTapped(entry.params, context)!;
     case 'manaAdded': return renderManaAdded(entry.params, context)!;
     case 'cycled': return renderCycled(entry.params, context)!;
+    case 'librarySearched': return renderLibrarySearched(entry.params, context)!;
     case 'manaRefused': return renderManaRefused(entry.params, context)!;
     case 'manaUndone': return renderManaUndone(entry.params, context)!;
     case 'undoManaFailed': return renderUndoManaFailed(entry.params, context)!;
