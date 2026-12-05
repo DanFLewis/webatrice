@@ -1,14 +1,5 @@
 version: 2
 updates:
-  # Opens a PR moving vendor/cockatrice to the tip of the branch named in .gitmodules
-  # (cockatrice-commander's commander-rules) whenever it moves; CI then regenerates the protos.
-  - package-ecosystem: gitsubmodule
-    directory: "/"
-    schedule:
-      interval: daily
-    commit-message:
-      prefix: "chore(protocol)"
-
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
