@@ -2,6 +2,9 @@ import { useId } from 'react';
 import { useForkRef } from '@mui/material/utils';
 import { useTranslation } from 'react-i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
+import { games } from '@cockatrice/datatrice';
+import { useAppSelector } from '@app/store';
+import { useGameId } from '../../ui/GameIdContext';
 import { useAnimationPreference, useSnapGridVisible } from '@app/hooks';
 
 import ContextMenu from '../../context-menus/ContextMenu/ContextMenu';
@@ -156,6 +159,11 @@ export default function Battlefield() {
     tokenMetaByName,
   } = usePlayerSeatContext();
   const keysHintId = useId();
+  const gameId = useGameId();
+  // The marker is automation information: show it only in games with card effects automated.
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
+  );
   const playmat = usePlayerPlaymat(playerId, isSelf);
   const justRewound = useJustRewound();
   const tapAnimation = useAnimationPreference('tapAnimation') && !justRewound;
@@ -516,6 +524,7 @@ export default function Battlefield() {
                     counters={c.counters}
                     eotBuffs={c.eotBuffs}
                     copyOf={c.copyOf}
+                    summoningSick={automateCardEffects && c.summoningSick}
                     imageUri={resolveFaceImageUri(c.name)}
                     landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}
                     saga={resolveSagaBadge(c, cardMetaByName.get(c.name))}

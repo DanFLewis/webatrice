@@ -15,6 +15,7 @@
     "namedCounterBadge": "{type} counter: {count}",
     "eotBuffsTitle": "Until end of turn: {buffs}",
     "copyOfChip": "Copy of {name}",
-    "copyOfTitle": "Copy of {name}"
+    "copyOfTitle": "Copy of {name}",
+    "summoningSickTitle": "Summoning sick: cannot attack or use tap abilities yet"
   }
 }

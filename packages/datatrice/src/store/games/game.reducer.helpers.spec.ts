@@ -242,6 +242,8 @@ describe('cardAttrFields', () => {
     [CardAttribute.AttrDamage, '3', { damage: 3 }],
     [CardAttribute.AttrDamage, '0', { damage: 0 }],
     [CardAttribute.AttrDamage, 'x', { damage: 0 }],
+    [CardAttribute.AttrSummoningSick, '1', { summoningSick: true }],
+    [CardAttribute.AttrSummoningSick, '0', { summoningSick: false }],
     [CardAttribute.AttrNone, '1', undefined],
   ])('maps attribute %s = %j to %o', (attribute, value, fields) => {
     expect(cardAttrFields(attribute, value)).toEqual(fields);

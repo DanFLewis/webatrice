@@ -39,6 +39,8 @@ export interface BattlefieldCardViewModel extends PlayerCardViewModel {
   eotBuffs?: string;
   /** Server `copy_of`: the card this permanent is a copy of; undefined when it is not a copy. */
   copyOf?: string;
+  /** Server `summoning_sick` without `has_haste`: cannot attack or tap for a cost yet; undefined otherwise. */
+  summoningSick?: boolean;
 }
 
 export type ManaSymbol = 'W' | 'U' | 'B' | 'R' | 'G' | 'C' | 'O';
