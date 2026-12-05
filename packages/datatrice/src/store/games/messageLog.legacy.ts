@@ -491,7 +491,10 @@ function renderManaAdded(params: LogParamsByKind['manaAdded']): LegacyLogText | 
 }
 
 function renderCycled(params: LogParamsByKind['cycled']): LegacyLogText | null {
-  return L`${p(playerName(params.actor))} cycled ${c(params.cardName)}${params.count > 0 ? ` and drew ${params.count === 1 ? 'a card' : `${params.count} cards`}` : ''}.`;
+  const drew = params.count > 0
+    ? ` and drew ${params.count === 1 ? 'a card' : `${params.count} cards`}`
+    : '';
+  return L`${p(playerName(params.actor))} cycled ${c(params.cardName)}${drew}.`;
 }
 
 function renderManaRefused(params: LogParamsByKind['manaRefused']): LegacyLogText | null {
