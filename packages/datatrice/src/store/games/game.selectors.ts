@@ -242,6 +242,9 @@ export const Selectors = {
   getMessages: ({ games }: State, gameId: number) =>
     games.games[gameId]?.messages ?? EMPTY_MESSAGES,
 
+  getLastResolve: ({ games }: State, gameId: number): Enriched.LastResolvedSpell | undefined =>
+    games.games[gameId]?.lastResolve,
+
   getActiveGameIds: createSelector(
     [({ games }: State) => games.games],
     (games) => Object.keys(games).map(Number).filter((id) => !games[id].replay)

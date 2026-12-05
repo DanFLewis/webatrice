@@ -37,6 +37,7 @@ import {
   Command_Unconcede_ext,
   Command_SetPlaymat_ext,
   Command_ResolveCard_ext,
+  Command_UndoResolve_ext,
   Command_SetDesignation_ext,
   Response_DeckDownload_ext,
   Response_ResponseCode,
@@ -72,6 +73,7 @@ import { setCardAttr } from './setCardAttr';
 import { setCardCounter } from './setCardCounter';
 import { setCounter } from './setCounter';
 import { resolveCard } from './resolveCard';
+import { undoResolve } from './undoResolve';
 import { setDesignation } from './setDesignation';
 import { setPlaymat } from './setPlaymat';
 import { setSideboardLock } from './setSideboardLock';
@@ -384,6 +386,11 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
   it('undoDraw sends Command_UndoDraw with empty object', () => {
     undoDraw(gameId);
     expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(gameId, Command_UndoDraw_ext, expect.any(Object));
+  });
+
+  it('undoResolve sends Command_UndoResolve with empty object', () => {
+    undoResolve(gameId);
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(gameId, Command_UndoResolve_ext, expect.any(Object));
   });
 
   it('unconcede sends Command_Unconcede with empty object', () => {

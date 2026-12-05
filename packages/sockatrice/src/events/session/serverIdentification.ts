@@ -1,7 +1,7 @@
 import type { Event_ServerIdentification } from '../../generated';
 import { WebClient } from '../../WebClient';
 import { StatusEnum } from '../../types/StatusEnum';
-import { consumePendingOptions } from '../../utils/connectionState';
+import { consumePendingOptions, getReconnectLoginOptions } from '../../utils/connectionState';
 import { WebSocketConnectReason } from '../../types/ConnectOptions';
 import { generateSalt, hashPassword, passwordHashAvailable, passwordSaltSupported } from '../../utils';
 import * as SessionCommands from '../../commands/session';
@@ -29,7 +29,7 @@ export async function serverIdentification(info: Event_ServerIdentification): Pr
   const serverSupportsPasswordHash = passwordSaltSupported(serverOptions);
   WebClient.instance.serverSupportsPasswordHash = serverSupportsPasswordHash;
   const getPasswordSalt = serverSupportsPasswordHash && passwordHashAvailable();
-  const options = consumePendingOptions();
+  const options = consumePendingOptions() ?? getReconnectLoginOptions();
 
   if (!options) {
     SessionCommands.updateStatus(StatusEnum.DISCONNECTED, 'Connection lost — please log in again');

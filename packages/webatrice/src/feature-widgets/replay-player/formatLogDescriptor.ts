@@ -252,6 +252,19 @@ function renderResolveRefused(params: LogParamsByKind['resolveRefused'], context
   return line('GameLog.resolveRefused.message', { card: c(params.cardName), reason: params.reason });
 }
 
+function renderResolveUndone(params: LogParamsByKind['resolveUndone'], context: LogContext): FormattedLog | null {
+  const { playerName, line, c } = context;
+  return line('GameLog.resolveUndone.message', { actor: p(playerName(params.actor)), card: c(params.cardName) });
+}
+
+function renderUndoResolveFailed(params: LogParamsByKind['undoResolveFailed'], context: LogContext): FormattedLog | null {
+  const { line, c } = context;
+  if (params.cardName) {
+    return line('GameLog.undoResolveFailed.named', { card: c(params.cardName), reason: params.reason });
+  }
+  return line('GameLog.undoResolveFailed.generic', { reason: params.reason });
+}
+
 function renderMonarchDraw(params: LogParamsByKind['monarchDraw'], context: LogContext): FormattedLog | null {
   const { playerName, line } = context;
   return line('GameLog.monarchDraw.message', { actor: p(playerName(params.actor)) });
@@ -538,6 +551,8 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params, context)!;
     case 'cardResolved': return renderCardResolved(entry.params, context)!;
     case 'resolveRefused': return renderResolveRefused(entry.params, context)!;
+    case 'resolveUndone': return renderResolveUndone(entry.params, context)!;
+    case 'undoResolveFailed': return renderUndoResolveFailed(entry.params, context)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params, context)!;
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params, context)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params, context)!;

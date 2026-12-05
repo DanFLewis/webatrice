@@ -1,0 +1,78 @@
+import { fireEvent, screen } from '@testing-library/react';
+import { games } from '@cockatrice/datatrice';
+
+import { createMockWebClient, renderWithProviders } from '../../../../__test-utils__';
+import { buildSeatGameState, type SeatGameSpec } from '../../__test-utils__/seatFixtures';
+import { GameIdProvider } from '../ui/GameIdContext';
+import UndoResolveBanner from './UndoResolveBanner';
+
+const SPEC: SeatGameSpec = {
+  localPlayerId: 1,
+  seats: [
+    { playerId: 1, name: 'Alice' },
+    { playerId: 2, name: 'Bob' },
+  ],
+};
+
+function renderBanner(options: {
+  automateCardEffects?: boolean;
+  started?: boolean;
+  localConceded?: boolean;
+  judge?: boolean;
+  lastResolve?: { cardName: string; playerId: number } | undefined;
+} = {}) {
+  const {
+    automateCardEffects = true,
+    started = true,
+    localConceded = false,
+    judge = false,
+  } = options;
+  const lastResolve = 'lastResolve' in options ? options.lastResolve : { cardName: 'Test Purge', playerId: 1 };
+  const preloadedState = buildSeatGameState(SPEC);
+  const game = preloadedState.games.games[1];
+  game.started = started;
+  game.judge = judge;
+  game.info.automateCardEffects = automateCardEffects;
+  game.players[1].properties.conceded = localConceded;
+  game.lastResolve = lastResolve;
+  const webClient = createMockWebClient();
+  const utils = renderWithProviders(
+    <GameIdProvider value={1}><UndoResolveBanner /></GameIdProvider>,
+    { preloadedState, webClient },
+  );
+  return { ...utils, game: webClient.request.game };
+}
+
+describe('UndoResolveBanner', () => {
+  it('renders nothing when automation is off, nothing was resolved, or the local player is not the caster/judge', () => {
+    const a = renderBanner({ automateCardEffects: false });
+    expect(screen.queryByTestId('undo-resolve')).not.toBeInTheDocument();
+    a.unmount();
+
+    const b = renderBanner({ lastResolve: undefined });
+    expect(screen.queryByTestId('undo-resolve')).not.toBeInTheDocument();
+    b.unmount();
+
+    renderBanner({ lastResolve: { cardName: 'Test Purge', playerId: 2 } });
+    expect(screen.queryByTestId('undo-resolve')).not.toBeInTheDocument();
+  });
+
+  it('sends Command_UndoResolve on click for the caster and lets a judge undo another player resolve', () => {
+    const first = renderBanner();
+    fireEvent.click(screen.getByTestId('undo-resolve'));
+    expect(first.game.undoResolve).toHaveBeenCalledWith(1);
+    first.unmount();
+
+    const second = renderBanner({ judge: true, lastResolve: { cardName: 'Test Bargain', playerId: 2 } });
+    expect(screen.getByTestId('undo-resolve')).toHaveTextContent('Undo resolve: Test Bargain');
+    fireEvent.click(screen.getByTestId('undo-resolve'));
+    expect(second.game.undoResolve).toHaveBeenCalledWith(1);
+  });
+
+  it('dismisses the banner locally without calling undoResolve', () => {
+    const { store, game } = renderBanner();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss undo resolve' }));
+    expect(game.undoResolve).not.toHaveBeenCalled();
+    expect(games.Selectors.getLastResolve(store.getState(), 1)).toBeUndefined();
+  });
+});

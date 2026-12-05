@@ -44,3 +44,14 @@ export function useCommanderCommands(localPlayerId: number | undefined): Command
     };
   }, [gameId, localPlayerId, webClient]);
 }
+
+export function useUndoResolveCommand(): (() => void) | undefined {
+  const gameId = useGameId();
+  const webClient = useWebClient();
+  return useMemo(() => {
+    if (gameId == null) {
+      return undefined;
+    }
+    return () => webClient.request.game.undoResolve(gameId);
+  }, [gameId, webClient]);
+}

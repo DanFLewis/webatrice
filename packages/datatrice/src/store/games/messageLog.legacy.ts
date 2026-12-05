@@ -430,6 +430,17 @@ function renderResolveRefused(params: LogParamsByKind['resolveRefused']): Legacy
 
 }
 
+function renderResolveUndone(params: LogParamsByKind['resolveUndone']): LegacyLogText | null {
+  return L`${p(playerName(params.actor))} undid the resolution of ${c(params.cardName)}.`;
+}
+
+function renderUndoResolveFailed(params: LogParamsByKind['undoResolveFailed']): LegacyLogText | null {
+  if (params.cardName) {
+    return L`Couldn't undo ${c(params.cardName)}: ${params.reason}`;
+  }
+  return L`Couldn't undo last resolve: ${params.reason}`;
+}
+
 function renderMonarchDraw(params: LogParamsByKind['monarchDraw']): LegacyLogText | null {
 
   return L`${p(playerName(params.actor))} draws a card for being the monarch.`;
@@ -686,6 +697,8 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params)!;
     case 'cardResolved': return renderCardResolved(entry.params)!;
     case 'resolveRefused': return renderResolveRefused(entry.params)!;
+    case 'resolveUndone': return renderResolveUndone(entry.params)!;
+    case 'undoResolveFailed': return renderUndoResolveFailed(entry.params)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params)!;
