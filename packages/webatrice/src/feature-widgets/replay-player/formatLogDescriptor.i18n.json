@@ -102,6 +102,9 @@
     "loyaltyZero": {
       "message": "{card} has no loyalty left."
     },
+    "sagaSacrifice": {
+      "message": "{card} has all {chapters} chapters done; sacrifice it."
+    },
     "resolveUndone": {
       "message": "{actor} undid the resolution of {card}."
     },

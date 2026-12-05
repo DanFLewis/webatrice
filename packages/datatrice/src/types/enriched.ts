@@ -71,6 +71,9 @@ export interface GameEntry {
   // Commander rules: commanders of the local player that just went to a graveyard, exile,
   // hand or library and may return to the command zone (rule 903.9). Absent until one does.
   commanderReturns?: CommanderReturnOffer[];
+  // Automated card effects: Sagas of the local player the server flagged (SBA_SAGA_SACRIFICE) as
+  // finished, to sacrifice by hand. Absent until one is.
+  sagaSacrifices?: SagaSacrificeOffer[];
   // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
   lastResolve?: LastResolvedSpell;
   // Automated card effects: the server's combat tracking (declared attackers, confirmations). Absent when there is no combat.
@@ -129,6 +132,13 @@ export interface CombatRefusal {
   /** The creature the refused command was about; empty for confirmations and face-down cards. */
   cardName: string;
   reason: string;
+}
+
+export interface SagaSacrificeOffer {
+  cardId: number;
+  cardName: string;
+  /** The Saga's final chapter number, as the server counts it. */
+  chapters: number;
 }
 
 export interface CommanderReturnOffer {

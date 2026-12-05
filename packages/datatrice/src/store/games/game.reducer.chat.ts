@@ -32,6 +32,7 @@ import {
   formatResolveUndone,
   formatLethalDamage,
   formatLoyaltyZero,
+  formatSagaSacrifice,
   formatUndoResolveFailed,
   formatTriggerFloodCapped,
   formatEotBuffsCleared,
@@ -176,6 +177,17 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.LOYALTY_ZERO:
         pushEventMessage(game, playerId, formatLoyaltyZero(game, playerId, details?.cardName ?? ''), time);
         break;
+      case Event_GameLogNotice_NoticeType.SBA_SAGA_SACRIFICE: {
+        const chapters = details?.value ?? 0;
+        pushEventMessage(game, playerId, formatSagaSacrifice(game, playerId, details?.cardName ?? '', chapters), time);
+        // The server never sacrifices it; the owner's client offers the move. One offer per card.
+        if (playerId === game.localPlayerId && details && details.cardId >= 0) {
+          const offers = (game.sagaSacrifices ?? []).filter((offer) => offer.cardId !== details.cardId);
+          offers.push({ cardId: details.cardId, cardName: details.cardName, chapters });
+          game.sagaSacrifices = offers;
+        }
+        break;
+      }
       case Event_GameLogNotice_NoticeType.UNDO_RESOLVE_FAILED:
         pushEventMessage(
           game, playerId, formatUndoResolveFailed(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
@@ -246,6 +258,15 @@ export const chatReducers = {
     gameId: number; playerId: number; noticeType: Event_GameLogNotice_NoticeType;
     details?: { cardId: number; cardName: string; zoneName: string; value: number; reason: string };
   } & EventTime>>),
+
+  sagaSacrificeDismissed: ((state, action) => {
+    const { gameId, cardId } = action.payload;
+    const game = state.games[gameId];
+    if (!game?.sagaSacrifices) {
+      return;
+    }
+    game.sagaSacrifices = game.sagaSacrifices.filter((offer) => offer.cardId !== cardId);
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; cardId: number }>>,
 
   commanderReturnDismissed: ((state, action) => {
     const { gameId, zoneName, cardId } = action.payload;

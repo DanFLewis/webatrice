@@ -16,6 +16,7 @@ import { GamesState } from './game.interfaces';
 import {
   clearPlayerAlerts,
   invalidateCommanderReturns,
+  invalidateSagaSacrifices,
   pushEventMessage,
   pushStackOrder,
   reconcileHandSizeAlert,
@@ -71,6 +72,7 @@ export const primitiveReducers = {
     game.players = players;
     // Full player replacement (game start/restart/resync) invalidates any pending return offers and alerts.
     delete game.commanderReturns;
+    delete game.sagaSacrifices;
     delete game.stackOrder;
     delete game.lethalAlerts;
     delete game.handSizeAlert;
@@ -198,6 +200,7 @@ export const primitiveReducers = {
       pushStackOrder(game, toPlayerId, card.id);
     }
     invalidateCommanderReturns(game, fromPlayerId, fromZone, fromCardId);
+    invalidateSagaSacrifices(game, fromPlayerId, fromZone, fromCardId);
     if (toZone === ZoneName.DECK) {
       invalidateCommanderReturns(game, toPlayerId, toZone);
     }
@@ -359,6 +362,7 @@ export const primitiveReducers = {
       return;
     }
     invalidateCommanderReturns(game, playerId, zoneName, cardId);
+    invalidateSagaSacrifices(game, playerId, zoneName, cardId);
     if (zoneName === ZoneName.STACK) {
       removeStackOrder(game, playerId, cardId);
     }
@@ -422,6 +426,7 @@ export const primitiveReducers = {
       clearPlayerAlerts(game, playerId);
       if (playerId === game.localPlayerId) {
         delete game.commanderReturns;
+        delete game.sagaSacrifices;
       }
     }
   }) as CaseReducer<GamesState, PayloadAction<{

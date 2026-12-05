@@ -52,28 +52,6 @@
     "yavimaya coast",
     "yavimaya, cradle of growth"
   ],
-  "SeatCard/sagaEffects.ts": [
-    "ballad of the black flag",
-    "battle at the helvault",
-    "binding the old gods",
-    "city of death",
-    "esper terra",
-    "in the darkness bind them",
-    "medomai's prophecy",
-    "one ring to rule them all",
-    "the akroan war",
-    "the bath song",
-    "the eldest reborn",
-    "the first iroan games",
-    "the flux",
-    "the kami war",
-    "the mending of dominaria",
-    "there and back again",
-    "trial of a time lord"
-  ],
-  "SeatCard/sagaRules.ts": [
-    "barbara wright"
-  ],
   "SeatCard/counterRules.ts": [
     "clockspinning",
     "goldberry, river-daughter",
@@ -133,10 +111,6 @@
     "an offer you can't refuse",
     "heroic intervention",
     "swan song"
-  ],
-  "PlayerBoard/useSagaLifecycle.ts": [
-    "smaug",
-    "the ring"
   ],
   "PlayerBoard/useCounterManipulation.ts": [
     "clockspinning",
