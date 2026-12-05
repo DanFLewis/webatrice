@@ -1,6 +1,7 @@
 import { CaseReducer, PayloadAction } from '@reduxjs/toolkit';
 import { ServerInfo_PlayerProperties } from '@cockatrice/sockatrice/generated';
 import { GameCommandFailedPayload, GamesState } from './game.interfaces';
+import { clearPlayerAlerts } from './game.reducer.helpers';
 
 export const playerReducers = {
   playerJoined: ((state, action) => {
@@ -33,6 +34,7 @@ export const playerReducers = {
     delete game.players[playerId];
     game.seatOrder = game.seatOrder.filter((id) => id !== playerId);
     delete state.pings[gameId][playerId];
+    clearPlayerAlerts(game, playerId);
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; playerId: number; reason: number; timeReceived: number }>>,
 
   deckSelected: ((state, action) => {
