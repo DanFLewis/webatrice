@@ -14,6 +14,8 @@ export interface SeatSlot {
 
 export interface SeatDragCard {
   id: string;
+  /** Name the player saw when picking the card up; library views compare it to detect a stale view. */
+  name?: string;
   slot?: SeatSlot;
   ownerPlayerId?: number;
   printedPT?: string;
