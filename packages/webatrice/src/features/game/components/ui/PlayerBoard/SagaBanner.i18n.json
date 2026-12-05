@@ -1,0 +1,12 @@
+{
+  "SagaBanner": {
+    "label": "Saga chapter triggers",
+    "readAheadTitle": "Read ahead: {card}",
+    "readAheadPrompt": "Choose starting chapter",
+    "chapterHeading": "{card} — Chapter {roman}",
+    "sacrifice": "Sacrifice",
+    "transform": "Transform → {name}",
+    "triggers": "Triggers: {names}",
+    "dismiss": "Dismiss {card}"
+  }
+}

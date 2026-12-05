@@ -71,11 +71,18 @@ export interface GameEntry {
   commanderReturns?: CommanderReturnOffer[];
   // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
   lastResolve?: LastResolvedSpell;
+  // Cross-player arrival order for cards currently on any player's stack (bottom to top).
+  stackOrder?: StackOrderRef[];
   // Active lethal condition alerts (life <= 0, 10+ poison, 21+ commander damage, empty library draw).
   // Cleared automatically if the player concedes/leaves or corrects the lethal counter, or dismissed locally.
   lethalAlerts?: LethalAlert[];
   // Active end-step hand-size cleanup reminder (discard down to 7). Auto-cleared when hand <= 7 or turn ends.
   handSizeAlert?: HandSizeAlert;
+}
+
+export interface StackOrderRef {
+  playerId: number;
+  cardId: number;
 }
 
 export type LethalReason = 'life' | 'poison' | 'commanderDamage' | 'emptyLibrary';

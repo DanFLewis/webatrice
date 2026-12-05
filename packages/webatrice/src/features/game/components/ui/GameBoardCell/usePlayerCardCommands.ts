@@ -11,7 +11,7 @@ import {
 } from '@cockatrice/sockatrice/generated';
 import { useAppDispatch, type RootState } from '@app/store';
 
-import { resolveCardTableRow, tableRowToGridY } from '../../battlefield/Battlefield/cardPlacement';
+import { resolveCardTableRow, STACK_TABLE_ROW, tableRowToGridY } from '../../battlefield/Battlefield/cardPlacement';
 import { readCardPlacement } from '../../battlefield/Battlefield/readCardPlacement';
 import { useGameId } from '../GameIdContext';
 import { useGameReadOnly } from '../GameReadOnlyContext';
@@ -115,8 +115,12 @@ export function usePlayerCardCommands(playerId: number, isLocal: boolean): Playe
         const tableRow = request.faceDown ? 2 : resolveCardTableRow(await readCardPlacement(request.name));
         const visualY = tableRowToGridY(tableRow);
         const isTransform = request.targetCardId != null && request.targetMode === 'transform_into';
+        const zone = request.zone
+          ?? (isTransform && request.targetZone === ZoneName.HAND && !request.faceDown && tableRow === STACK_TABLE_ROW
+            ? ZoneName.STACK
+            : ZoneName.TABLE);
         game.createToken(gameId, {
-          zone: ZoneName.TABLE,
+          zone,
           cardName: request.name,
           cardProviderId: request.providerId ?? '',
           color: request.color,
@@ -128,7 +132,7 @@ export function usePlayerCardCommands(playerId: number, isLocal: boolean): Playe
           y: visualY,
           ...(isTransform
             ? {
-              targetZone: ZoneName.TABLE,
+              targetZone: request.targetZone ?? ZoneName.TABLE,
               targetCardId: request.targetCardId,
               targetMode: Command_CreateToken_TargetMode.TRANSFORM_INTO,
             }

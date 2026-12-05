@@ -17,6 +17,7 @@ export const VERTICAL_HAND_RATIO = 1.5;
 
 export interface SeatColumnsOptions {
   verticalHand: boolean;
+  hasStackColumn?: boolean;
 }
 
 export function battlefieldColumns(slots: readonly BattlefieldSlotFull[]): number {
@@ -29,11 +30,12 @@ export function battlefieldFitWidth(slots: readonly BattlefieldSlotFull[]): numb
   return computeContentWidth(computeCellWidths(fitted, opts), fitted, opts);
 }
 
-export function seatChromeWidthPx(scale: number, { verticalHand }: SeatColumnsOptions): number {
+export function seatChromeWidthPx(scale: number, { verticalHand, hasStackColumn = true }: SeatColumnsOptions): number {
   const hand = verticalHand ? SEAT_CARD_WIDTH_PX * VERTICAL_HAND_RATIO * scale : 0;
+  const stack = hasStackColumn ? STACK_COLUMN_RATIO * (SEAT_CARD_WIDTH_PX * scale + STACK_COLUMN_PAD_PX) : 0;
   return SEAT_BORDER_PX
     + Math.max(SEAT_CARD_HEIGHT_PX * scale + INFO_COLUMN_PAD_PX, INFO_COLUMN_MIN_PX)
-    + STACK_COLUMN_RATIO * (SEAT_CARD_WIDTH_PX * scale + STACK_COLUMN_PAD_PX)
+    + stack
     + hand;
 }
 
@@ -58,16 +60,17 @@ export function seatWidthScale(seatWidth: number, fitWidth: number, options: Sea
   return fits;
 }
 
-export function seatCardScale({ seatWidth, heightScale, slots, verticalHand }: {
+export function seatCardScale({ seatWidth, heightScale, slots, verticalHand, hasStackColumn = true }: {
   seatWidth: number;
   heightScale: number;
   slots: readonly BattlefieldSlotFull[];
   verticalHand: boolean;
+  hasStackColumn?: boolean;
 }): number {
   if (!(seatWidth > 0)) {
     return heightScale;
   }
-  const widthScale = seatWidthScale(seatWidth, battlefieldFitWidth(slots), { verticalHand });
+  const widthScale = seatWidthScale(seatWidth, battlefieldFitWidth(slots), { verticalHand, hasStackColumn });
   const scale = Math.floor(Math.min(heightScale, widthScale) * 1000) / 1000;
   return Math.min(CARD_SCALE_MAX, Math.max(CARD_SCALE_MIN, scale));
 }

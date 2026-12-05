@@ -13,7 +13,8 @@ import { cardLabel } from '../../ui/SeatCard/cardLabel';
 import { GAME_FOCUS_RING } from '../../ui/focusRing';
 import { CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../../ui/SeatCard/cardSize';
 import Card from '../../ui/SeatCard/SeatCard';
-import { resolveLandMana } from '../../ui/SeatCard/manaIndicators';
+import { resolveBattlefieldMana } from '../../ui/SeatCard/manaIndicators';
+import { resolveSagaBadge } from '../../ui/SeatCard/sagaRules';
 import { SEAT_DROP_PRIORITY } from '../../../hooks/seatDropPlan';
 import { useHorizontalWheelScroll } from '../../../hooks/useHorizontalWheelScroll';
 import { SeatDropPreview, useSeatDropZone } from '../../ui/SeatDragContext';
@@ -503,7 +504,8 @@ export default function Battlefield() {
                     annotation={c.annotation}
                     counters={c.counters}
                     imageUri={resolveFaceImageUri(c.name)}
-                    landMana={resolveLandMana(c, cardMetaByName.get(c.name), landManaContext)}
+                    landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}
+                    saga={resolveSagaBadge(c, cardMetaByName.get(c.name))}
                   />
                 </div>
               );

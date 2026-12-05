@@ -1,3 +1,4 @@
+import { ZoneName } from '@cockatrice/sockatrice';
 import type { LookupResult, RelatedCardRef } from '@app/services';
 import { catalogT } from '../../../__test-utils__/catalogT';
 import menuText from '../menus.i18n.json';
@@ -183,6 +184,84 @@ describe('buildTransformItems', () => {
 
   it('offers nothing without a create-token command', () => {
     expect(buildTransformItems(t, { layout: 'transform', faces }, 42, 'Delver of Secrets', undefined)).toEqual([]);
+  });
+
+  it('builds a Play flipside action from hand with targetZone=hand and routes destination zone by face type', () => {
+    const create = vi.fn();
+    const mdfcLandFaces = [
+      { name: 'Malakir Rebirth', typeLine: 'Instant', colors: ['B'] },
+      { name: 'Malakir Mire', typeLine: 'Land', colors: [] },
+    ];
+    const [landItem] = buildTransformItems(
+      t,
+      { layout: 'modal_dfc', faces: mdfcLandFaces },
+      12,
+      'Malakir Rebirth',
+      create,
+      false,
+      { targetZone: ZoneName.HAND, providerId: 'sf-12', labelKey: 'CardMenu.playFlipside', playToStack: true },
+    ).map(row);
+    expect(landItem.label).toBe('Play "Malakir Mire"');
+    landItem.onClick!();
+    expect(create).toHaveBeenCalledWith({
+      name: 'Malakir Mire',
+      color: '',
+      pt: '',
+      annotation: '',
+      destroyOnZoneChange: false,
+      faceDown: false,
+      providerId: 'sf-12',
+      zone: ZoneName.TABLE,
+      targetZone: ZoneName.HAND,
+      targetCardId: 12,
+      targetMode: 'transform_into',
+    });
+
+    create.mockClear();
+    const mdfcSpellFaces = [
+      { name: 'Flamescroll Celebrant', typeLine: 'Creature — Human Shaman', power: '2', toughness: '1', colors: ['R'] },
+      { name: 'Revel in Silence', typeLine: 'Instant', colors: ['W'] },
+    ];
+    const [spellItem] = buildTransformItems(
+      t,
+      { layout: 'modal_dfc', faces: mdfcSpellFaces },
+      13,
+      'Flamescroll Celebrant',
+      create,
+      false,
+      { targetZone: ZoneName.HAND, labelKey: 'CardMenu.playFlipside', playToStack: false },
+    ).map(row);
+    expect(spellItem.label).toBe('Play "Revel in Silence"');
+    spellItem.onClick!();
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Revel in Silence',
+      zone: ZoneName.STACK,
+      targetZone: ZoneName.HAND,
+      targetCardId: 13,
+      targetMode: 'transform_into',
+    }));
+
+    create.mockClear();
+    const creatureFaces = [
+      { name: 'Delver of Secrets', typeLine: 'Creature — Human Wizard', power: '1', toughness: '1', colors: ['U'] },
+      { name: 'Insectile Aberration', typeLine: 'Creature — Human Insect', power: '3', toughness: '2', colors: ['U'] },
+    ];
+    const [stackCreature] = buildTransformItems(
+      t,
+      { layout: 'transform', faces: creatureFaces },
+      14,
+      'Delver of Secrets',
+      create,
+      false,
+      { targetZone: ZoneName.HAND, labelKey: 'CardMenu.playFlipside', playToStack: true },
+    ).map(row);
+    stackCreature.onClick!();
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Insectile Aberration',
+      zone: ZoneName.STACK,
+      targetZone: ZoneName.HAND,
+      targetCardId: 14,
+    }));
   });
 });
 

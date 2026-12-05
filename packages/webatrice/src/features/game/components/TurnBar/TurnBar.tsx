@@ -1,3 +1,4 @@
+import { Layers } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@app/components';
@@ -42,41 +43,56 @@ export default function TurnBar() {
       <PhaseTrack />
       <CommanderStatus />
       <div
-        className={cx(
-          'ml-auto flex min-w-0 items-center gap-1.5 overflow-hidden',
-          stack.length === 0 && 'shrink-0',
-        )}
+        className="ml-auto flex min-w-0 items-center gap-1.5 overflow-x-auto"
         role="group"
         aria-label={t('TurnBar.stack')}
       >
-        <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-text-muted">
-          {t('TurnBar.stack')}
+        <span
+          className={cx(
+            'flex h-7 shrink-0 items-center gap-1.5 rounded-ui-sm border px-2 text-[11px] font-medium',
+            stack.length > 0
+              ? 'border-accent/55 bg-accent/15 text-text-primary'
+              : 'border-transparent text-text-muted',
+          )}
+        >
+          <Layers className={cx('h-3.5 w-3.5 shrink-0', stack.length > 0 && 'text-accent')} aria-hidden="true" />
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]">
+            {t('TurnBar.stack')}
+          </span>
+          {stack.length === 0 ? (
+            <span className="text-[11px] font-normal text-text-muted">{t('TurnBar.stackEmpty')}</span>
+          ) : (
+            <span className="rounded-full bg-accent px-1.5 text-[10px] font-bold tabular-nums text-bg-base">
+              {stack.length}
+            </span>
+          )}
         </span>
-        {stack.length === 0 && (
-          <span className="text-[11.5px] text-text-muted">{t('TurnBar.stackEmpty')}</span>
-        )}
-        {stack.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onMouseEnter={() => setHoveredCard(item.card)}
-            onMouseLeave={() => setHoveredCard(null)}
-            onFocus={() => setHoveredCard(item.card)}
-            onClick={() => showCardInfo(item.card)}
-            title={t('TurnBar.stackItem', {
-              card: item.card.name,
-              name: item.playerName ?? t('GameLog.player.number', { id: item.playerId }),
-            })}
-            className={cx(
-              'flex h-7 min-w-0 max-w-[240px] items-center gap-1.5 rounded-ui-sm border border-accent/50 bg-bg-elevated pl-1.5 pr-1.5',
-              'text-[12px] font-medium text-text-primary hover:border-accent board-motion transition-colors',
-              GAME_FOCUS_RING,
-            )}
-          >
-            <span className="max-w-[72px] shrink truncate text-[10.5px] text-text-muted">{item.playerName}</span>
-            <span className="truncate">{item.card.name}</span>
-          </button>
-        ))}
+        {stack.map((item, i) => {
+          const isTop = i === stack.length - 1;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onMouseEnter={() => setHoveredCard(item.card)}
+              onMouseLeave={() => setHoveredCard(null)}
+              onFocus={() => setHoveredCard(item.card)}
+              onClick={() => showCardInfo(item.card)}
+              title={t('TurnBar.stackItem', {
+                card: item.card.name,
+                name: item.playerName ?? t('GameLog.player.number', { id: item.playerId }),
+              })}
+              className={cx(
+                'flex h-7 shrink-0 max-w-[180px] items-center gap-1.5 rounded-ui-sm border bg-bg-elevated px-2',
+                'text-[11.5px] font-medium text-text-primary hover:border-accent board-motion transition-colors',
+                isTop ? 'border-accent/55' : 'border-border-subtle',
+                GAME_FOCUS_RING,
+              )}
+            >
+              <span className="max-w-[56px] shrink truncate text-[10.5px] text-text-muted">{item.playerName}</span>
+              <span className="truncate">{item.card.name}</span>
+            </button>
+          );
+        })}
       </div>
       {!readOnly && (
         <Button

@@ -10,6 +10,8 @@
     "removed": "removed from deck",
     "decrease": "Decrease quantity",
     "increase": "Increase quantity",
-    "removeFromDeck": "Remove from deck"
+    "removeFromDeck": "Remove from deck",
+    "flip": "Flip card",
+    "flipTo": "Flip to {name}"
   }
 }

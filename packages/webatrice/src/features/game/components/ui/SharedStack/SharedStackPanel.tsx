@@ -1,0 +1,489 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useForkRef } from '@mui/material/utils';
+import { Check, Layers, Sparkles } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+import { games } from '@cockatrice/datatrice';
+import { ZoneName } from '@cockatrice/sockatrice';
+import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
+import { lookupCard } from '@app/services';
+import { useAppSelector } from '@app/store';
+import { cx } from '@app/utils';
+
+import {
+  SEAT_DROP_PRIORITY,
+  seatDragOwner,
+  type SeatDragSource,
+  type SeatDropPoint,
+  type SeatDropTarget,
+} from '../../../hooks/seatDropPlan';
+import { useLocalIdentity } from '../../../hooks/useLocalIdentity';
+import { resolveCardTableRow } from '../../battlefield/Battlefield/cardPlacement';
+import { playCardMove } from '../../context-menus/CardContextMenu/handCardMenu.actions';
+import { summarizeStack, type StackSummaryItem } from '../../TurnBar/stackSummary';
+import { useCardPreviewActions } from '../CardPreviewContext';
+import { useCanActFor } from '../CardVisualStateContext';
+import { useStackCommands } from '../GameBoardCell/useCommanderCommands';
+import { useGameDialogsContext } from '../GameDialogsContext';
+import { useGameId } from '../GameIdContext';
+import { useGameReadOnly } from '../GameReadOnlyContext';
+import { usePendingTargetContext } from '../PendingTargetContext';
+import { seatCardMetaFromLookup, type SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
+import { CARD_CORNER_RADIUS } from '../SeatCard/cardSize';
+import Card from '../SeatCard/SeatCard';
+import { useActiveSeatDrag, useSeatDragSource, useSeatDropZone } from '../SeatDragContext';
+import { verticalPileDropIndex } from '../VerticalPile/verticalPile';
+import { GAME_FOCUS_RING } from '../focusRing';
+import { SELECTED_RING } from '../seatColors/seatColors';
+
+const CARD_W = 148;
+const CARD_H = Math.round((CARD_W * 102) / 72);
+const HEADER_H = 20;
+const ITEM_H = CARD_H + HEADER_H;
+const PEEK_PX = 56;
+const OVERLAP_PX = ITEM_H - PEEK_PX;
+
+const STACK_CARD_SIZE_VARS = {
+  '--card-width': `${CARD_W}px`,
+  '--card-height': `${CARD_H}px`,
+} as React.CSSProperties;
+
+interface SharedStackCardProps {
+  item: StackSummaryItem;
+  index: number;
+  isTop: boolean;
+  showTopBadge: boolean;
+  isSelected: boolean;
+  canAct: boolean;
+  meta: SeatCardMeta | undefined;
+  ownerLabel: string;
+  onSelect: (key: string) => void;
+  onResolve: (item: StackSummaryItem) => void;
+}
+
+function SharedStackCard({
+  item,
+  index,
+  isTop,
+  showTopBadge,
+  isSelected,
+  canAct,
+  meta,
+  ownerLabel,
+  onSelect,
+  onResolve,
+}: SharedStackCardProps) {
+  const { t } = useTranslation();
+  const canActFor = useCanActFor();
+  const activeSeatDrag = useActiveSeatDrag();
+  const { setHoveredCard, showCardInfo } = useCardPreviewActions();
+  const { openSeatCardMenu } = useGameDialogsContext();
+  const { pickArrowAt } = usePendingTargetContext();
+
+  const dragOptions = useMemo(
+    () => ({ seatPlayerId: item.playerId, zone: 'stack' as const, canMoveFor: canActFor, disabled: !canAct }),
+    [item.playerId, canActFor, canAct],
+  );
+  const startDrag = useSeatDragSource(`shared-stack-${item.playerId}-${item.cardId}`, dragOptions);
+
+  const draggingThis = activeSeatDrag?.zone === 'stack'
+    && activeSeatDrag.seatPlayerId === item.playerId
+    && activeSeatDrag.cards.some((c) => c.id === String(item.cardId));
+
+  const previewCard = useMemo(
+    () => ({
+      name: item.card.name,
+      scryfallId: item.card.scryfallId || meta?.scryfallId || '',
+      pt: meta?.pt,
+      annotation: item.card.annotation,
+    }),
+    [item.card.name, item.card.scryfallId, item.card.annotation, meta?.scryfallId, meta?.pt],
+  );
+
+  return (
+    <div
+      role="option"
+      aria-selected={isSelected}
+      aria-label={t('TurnBar.stackItem', { card: item.card.name, name: ownerLabel })}
+      tabIndex={0}
+      data-card
+      data-zone="stack"
+      data-card-id={item.cardId}
+      data-card-owner={item.playerId}
+      data-card-zone={ZoneName.STACK}
+      data-selected={isSelected || undefined}
+      onMouseEnter={() => setHoveredCard(previewCard)}
+      onMouseLeave={() => setHoveredCard(null)}
+      onFocus={() => setHoveredCard(previewCard)}
+      onPointerDown={(e) => {
+        if (!canAct) {
+          return;
+        }
+        const dragCard = {
+          id: String(item.cardId),
+          name: item.card.name,
+          scryfallId: previewCard.scryfallId,
+          annotation: item.card.annotation,
+          ...(meta?.pt ? { printedPT: meta.pt } : {}),
+        };
+        startDrag(
+          e,
+          [dragCard],
+          () => {
+            onSelect(item.key);
+            showCardInfo(previewCard);
+          },
+        );
+      }}
+      onClick={(e) => {
+        if (pickArrowAt(e.currentTarget)) {
+          e.stopPropagation();
+          return;
+        }
+        onSelect(item.key);
+        showCardInfo(previewCard);
+      }}
+      onDoubleClick={() => {
+        if (canAct) {
+          onResolve(item);
+        }
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openSeatCardMenu({
+          kind: 'stack',
+          playerId: item.playerId,
+          cardId: String(item.cardId),
+          x: e.clientX,
+          y: e.clientY,
+        });
+      }}
+      className={cx(
+        'group relative flex shrink-0 flex-col overflow-hidden select-none border bg-bg-elevated',
+        'hover:z-20 focus-visible:z-20',
+        isTop ? 'z-10 border-accent/85' : 'border-border-subtle',
+        draggingThis && 'opacity-30',
+        GAME_FOCUS_RING,
+      )}
+      style={{
+        width: CARD_W,
+        height: ITEM_H,
+        marginTop: index === 0 ? 0 : -OVERLAP_PX,
+        borderRadius: CARD_CORNER_RADIUS,
+        cursor: canAct ? 'grab' : 'pointer',
+        touchAction: canAct ? 'none' : undefined,
+        boxShadow: isSelected
+          ? SELECTED_RING
+          : isTop
+            ? '0 0 0 1px rgb(var(--accent-primary) / 0.7), 0 8px 20px -4px rgb(0 0 0 / 0.7)'
+            : '0 4px 12px -2px rgb(0 0 0 / 0.55)',
+      }}
+    >
+      <div
+        className={cx(
+          'pointer-events-none flex h-[20px] shrink-0 items-center justify-between gap-1 border-b px-1.5',
+          isTop ? 'border-accent/40 bg-accent/20' : 'border-border-subtle/70 bg-bg-surface/95',
+        )}
+      >
+        <span className="min-w-0 truncate text-[10px] font-semibold leading-none text-text-primary">
+          {ownerLabel}
+        </span>
+        {showTopBadge && (
+          <span
+            className={cx(
+              'shrink-0 rounded-ui-sm bg-accent px-1.5 py-[2px]',
+              'text-[9px] font-bold uppercase tracking-wide leading-none text-bg-base',
+            )}
+          >
+            {t('SharedStack.top')}
+          </span>
+        )}
+      </div>
+      <div className="relative flex-1 overflow-hidden">
+        <Card
+          name={item.card.name}
+          scryfallId={previewCard.scryfallId}
+          pt={meta?.pt}
+          annotation={item.card.annotation}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Shared MTG stack display floating on the right edge of the game board. Shows all players'
+ * spells in unified LIFO order (earliest peeking from the top, newest fully visible at the
+ * bottom) with a dedicated Resolve button directly underneath.
+ */
+export default function SharedStackPanel() {
+  const { t } = useTranslation();
+  const gameId = useGameId();
+  const readOnly = useGameReadOnly();
+  const stackCommands = useStackCommands();
+  const canActFor = useCanActFor();
+  const activeSeatDrag = useActiveSeatDrag();
+  const { localPlayerId, isSpectator, isJudge } = useLocalIdentity();
+
+  const seated = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getSeatedPlayers(state, gameId) : undefined,
+  );
+  const stackOrder = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getStackOrder(state, gameId) : undefined,
+  );
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
+  );
+  const started = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.started ?? false : false,
+  );
+  const localConceded = useAppSelector((state) =>
+    gameId != null && localPlayerId != null
+      ? games.Selectors.getPlayer(state, gameId, localPlayerId)?.properties.conceded ?? false
+      : false,
+  );
+
+  const items = useMemo(() => summarizeStack(seated ?? [], stackOrder), [seated, stackOrder]);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [metaByName, setMetaByName] = useState<Map<string, SeatCardMeta>>(() => new Map());
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  // Load card metadata for spells currently on the stack so Resolve knows whether a card is an
+  // instant/sorcery (server Forge resolution) vs. a permanent (enters the battlefield with P/T).
+  const missingNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const item of items) {
+      if (item.card.name && !metaByName.has(item.card.name)) {
+        names.add(item.card.name);
+      }
+    }
+    return Array.from(names);
+  }, [items, metaByName]);
+
+  useEffect(() => {
+    if (missingNames.length === 0) {
+      return;
+    }
+    let cancelled = false;
+    void Promise.all(missingNames.map(async (name) => [name, seatCardMetaFromLookup(await lookupCard(name))] as const))
+      .then((entries) => {
+        if (cancelled) {
+          return;
+        }
+        setMetaByName((prev) => {
+          const next = new Map(prev);
+          for (const [name, meta] of entries) {
+            next.set(name, meta);
+          }
+          return next;
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [missingNames]);
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const resolveDrop = useCallback(
+    ({ pointer }: SeatDropPoint, source: SeatDragSource): SeatDropTarget => {
+      const el = listRef.current;
+      const owner = seatDragOwner(source);
+      const ownerItems = items.filter((item) => item.playerId === owner);
+      if (!el || ownerItems.length === 0) {
+        return { zone: 'stack', index: -1 };
+      }
+      const rect = el.getBoundingClientRect();
+      const draggedIds = source.zone === 'stack' ? new Set(source.cards.map((c) => c.id)) : null;
+      const remaining = draggedIds ? ownerItems.filter((item) => !draggedIds.has(String(item.cardId))) : ownerItems;
+      const tops = remaining.map((_, idx) => rect.top + idx * PEEK_PX);
+      const index = verticalPileDropIndex(tops, pointer.y, ITEM_H);
+      return { zone: 'stack', index };
+    },
+    [items],
+  );
+  const dropRef = useSeatDropZone('shared-stack', {
+    seatPlayerId: localPlayerId ?? -1,
+    acceptsOtherSeats: true,
+    priority: SEAT_DROP_PRIORITY.stack,
+    resolve: resolveDrop,
+  });
+  const listDropRef = useForkRef(listRef, dropRef);
+
+  const canActInGame = gameId != null && !readOnly && !isSpectator && started && !localConceded;
+
+  const resolveItem = useCallback(async (item: StackSummaryItem) => {
+    if (gameId == null || !stackCommands || !canActInGame || !canActFor(item.playerId)) {
+      return;
+    }
+    let meta = metaByName.get(item.card.name);
+    if (!meta && item.card.name) {
+      meta = seatCardMetaFromLookup(await lookupCard(item.card.name));
+      if (!mountedRef.current) {
+        return;
+      }
+    }
+    const isTriggerOffer = Boolean(item.card.destroyOnZoneChange && /^Trigger:/i.test(item.card.annotation ?? ''));
+    const knownPermanent = !isTriggerOffer && Boolean(meta && (meta.tableRow != null || meta.typeLine) && resolveCardTableRow(meta) !== 3);
+    const judgeTargetId = isJudge && item.playerId !== localPlayerId ? item.playerId : undefined;
+    if (automateCardEffects && !knownPermanent && judgeTargetId == null) {
+      stackCommands.resolveCard(item.cardId);
+      return;
+    }
+    const play = playCardMove(item.cardId, meta, { fromStack: true });
+    const cardEntry = typeof play.card === 'number'
+      ? { cardId: play.card }
+      : {
+        cardId: play.card.id,
+        ...(play.card.faceDown ? { faceDown: true } : {}),
+        ...(play.card.pt ? { pt: play.card.pt } : {}),
+        ...(play.card.tapped ? { tapped: true } : {}),
+      };
+    const params = {
+      startPlayerId: item.playerId,
+      startZone: ZoneName.STACK,
+      cardsToMove: { card: [cardEntry] },
+      targetPlayerId: item.playerId,
+      targetZone: play.to.zone,
+      x: -1,
+      y: play.to.row ?? 0,
+      isReversed: false,
+    } as MoveCardParams;
+    stackCommands.moveCard(params, judgeTargetId);
+  }, [gameId, stackCommands, canActInGame, canActFor, metaByName, isJudge, localPlayerId, automateCardEffects]);
+
+  if (gameId == null) {
+    return null;
+  }
+
+  if (items.length === 0) {
+    if (!activeSeatDrag || readOnly || activeSeatDrag.zone === 'stack') {
+      return null;
+    }
+    return (
+      <div
+        ref={dropRef}
+        data-testid="shared-stack-drop"
+        className={cx(
+          'absolute top-3 right-3 z-20 flex h-44 w-[148px] flex-col items-center justify-center gap-2',
+          'rounded-lg border-2 border-dashed border-accent/65 bg-bg-surface/85 px-3 text-center',
+          'shadow-lg backdrop-blur-sm',
+        )}
+      >
+        <Layers className="h-5 w-5 text-accent" aria-hidden="true" />
+        <span className="text-[11.5px] font-medium text-text-primary">{t('SharedStack.dropHint')}</span>
+      </div>
+    );
+  }
+
+  const topItem = items[items.length - 1];
+  const selectedItem = selectedKey ? items.find((i) => i.key === selectedKey) : undefined;
+  const activeTarget = selectedItem && canActFor(selectedItem.playerId) ? selectedItem : topItem;
+  const canResolveTarget = canActInGame && canActFor(activeTarget.playerId);
+  const activeMeta = metaByName.get(activeTarget.card.name);
+  const activeIsTriggerOffer = Boolean(
+    activeTarget.card.destroyOnZoneChange && /^Trigger:/i.test(activeTarget.card.annotation ?? ''),
+  );
+  const activeIsAutomatedSpell = automateCardEffects
+    && (activeIsTriggerOffer
+      || !(activeMeta && (activeMeta.tableRow != null || activeMeta.typeLine) && resolveCardTableRow(activeMeta) !== 3));
+  const ownerOf = (item: StackSummaryItem) =>
+    item.playerName ?? t('GameLog.player.number', { id: item.playerId });
+
+  return (
+    <aside
+      data-testid="shared-stack"
+      aria-label={t('SharedStack.label', { count: items.length })}
+      style={STACK_CARD_SIZE_VARS}
+      className={cx(
+        'absolute top-3 right-3 z-20 flex max-h-[calc(100%-24px)] w-[172px] flex-col',
+        'rounded-lg border border-accent/55 bg-bg-surface/95 shadow-2xl backdrop-blur-md',
+      )}
+    >
+      <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-border-subtle px-2.5 py-1.5">
+        <div className="flex items-center gap-1.5">
+          <Layers className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-text-primary">
+            {t('SharedStack.title')}
+          </span>
+        </div>
+        <span
+          className={cx(
+            'flex h-4 min-w-[18px] items-center justify-center rounded-full bg-accent/20 px-1.5',
+            'text-[10.5px] font-bold tabular-nums text-accent',
+          )}
+        >
+          {items.length}
+        </span>
+      </div>
+
+      <div
+        ref={listDropRef}
+        role="listbox"
+        aria-orientation="vertical"
+        aria-label={t('SharedStack.label', { count: items.length })}
+        className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-3 py-2"
+      >
+        {items.map((item, i) => {
+          const isTop = i === items.length - 1;
+          return (
+            <SharedStackCard
+              key={item.key}
+              item={item}
+              index={i}
+              isTop={isTop}
+              showTopBadge={isTop && items.length > 1}
+              isSelected={selectedItem?.key === item.key}
+              canAct={!readOnly && canActFor(item.playerId)}
+              meta={metaByName.get(item.card.name)}
+              ownerLabel={ownerOf(item)}
+              onSelect={setSelectedKey}
+              onResolve={(target) => {
+                void resolveItem(target);
+              }}
+            />
+          );
+        })}
+      </div>
+
+      {canActInGame && (
+        <div className="shrink-0 border-t border-border-subtle px-2.5 py-2">
+          {canResolveTarget ? (
+            <button
+              type="button"
+              data-testid="stack-resolve"
+              onClick={() => {
+                void resolveItem(activeTarget);
+              }}
+              aria-label={t('SharedStack.resolveTitle', { card: activeTarget.card.name })}
+              title={t('SharedStack.resolveTitle', { card: activeTarget.card.name })}
+              className={cx(
+                'flex h-8 w-full items-center justify-center gap-1.5 rounded-ui-sm bg-accent px-2.5',
+                'text-[12px] font-semibold text-bg-base shadow-sm hover:bg-accent/90 board-motion transition-colors',
+                GAME_FOCUS_RING,
+              )}
+            >
+              {activeIsAutomatedSpell
+                ? <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              <span className="truncate">{t('SharedStack.resolve')}</span>
+            </button>
+          ) : (
+            <div
+              data-testid="stack-waiting"
+              className="flex h-7 items-center justify-center rounded-ui-sm bg-bg-elevated/70 px-2 text-[11px] text-text-muted"
+            >
+              <span className="truncate">{t('SharedStack.waitingOn', { name: ownerOf(topItem) })}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </aside>
+  );
+}

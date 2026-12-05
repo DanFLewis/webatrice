@@ -17,6 +17,8 @@ export interface SeatDragCard {
   slot?: SeatSlot;
   ownerPlayerId?: number;
   printedPT?: string;
+  /** Known land classification for hand drags: `false` routes non-land cards to the stack when `playToStack` is on. */
+  isLand?: boolean;
 }
 
 export interface SeatDragSource extends PointerGestureData {
@@ -126,6 +128,7 @@ export function intendedBattlefieldSlots(
 
 export interface SeatMoveOptions {
   judge?: boolean;
+  playToStack?: boolean;
 }
 
 export function planSeatMove(source: SeatDragSource, target: SeatDropTarget, options: SeatMoveOptions = {}): MoveCardParams[] {
@@ -209,6 +212,49 @@ export function planSeatMove(source: SeatDragSource, target: SeatDropTarget, opt
   });
   if (cardIds.some((id) => id === null)) {
     return [];
+  }
+
+  // Playing a non-land card from hand onto your own battlefield routes through the stack
+  // when `playToStack` is enabled, matching double-click and Play-menu semantics.
+  if (options.playToStack && source.zone === 'hand' && target.zone === 'battlefield' && target.playerId === owner) {
+    const toStack: number[] = [];
+    const toTable: { cardId: number; printedPT?: string }[] = [];
+    source.cards.forEach((card, i) => {
+      const cardId = cardIds[i] as number;
+      if (card.isLand === false) {
+        toStack.push(cardId);
+      } else {
+        toTable.push({ cardId, printedPT: card.printedPT });
+      }
+    });
+    const moves: MoveCardParams[] = [];
+    if (toStack.length > 0) {
+      moves.push({
+        startPlayerId: source.lenderPlayerId ?? owner,
+        startZone: sourceWireZone,
+        cardsToMove: { card: toStack.map((cardId) => ({ cardId })) },
+        targetPlayerId: owner,
+        targetZone: ZoneName.STACK,
+        x: -1,
+        y: 0,
+        isReversed: false,
+      } as MoveCardParams);
+    }
+    if (toTable.length > 0) {
+      moves.push({
+        startPlayerId: source.lenderPlayerId ?? owner,
+        startZone: sourceWireZone,
+        cardsToMove: {
+          card: toTable.map(({ cardId, printedPT }) => ({ cardId, ...(printedPT && { pt: printedPT }) })),
+        },
+        targetPlayerId: target.playerId,
+        targetZone: ZoneName.TABLE,
+        x: target.slot.col * 3,
+        y: target.slot.row,
+        isReversed: false,
+      } as MoveCardParams);
+    }
+    return moves;
   }
 
   const x = (() => {

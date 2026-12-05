@@ -10,6 +10,7 @@ export function useSeatCardScale(
   cards: readonly BattlefieldCardViewModel[],
   playerId: number,
   verticalHand: boolean,
+  hasStackColumn = true,
 ): number {
   const { scale: heightScale } = useCardScale();
   const [width, setWidth] = useState(0);
@@ -28,7 +29,7 @@ export function useSeatCardScale(
   }, [cellRef]);
   const slots = useMemo(() => battlefieldSlots(cards, playerId, false).slots, [cards, playerId]);
   return useMemo(
-    () => seatCardScale({ seatWidth: width, heightScale, slots, verticalHand }),
-    [width, heightScale, slots, verticalHand],
+    () => seatCardScale({ seatWidth: width, heightScale, slots, verticalHand, hasStackColumn }),
+    [width, heightScale, slots, verticalHand, hasStackColumn],
   );
 }

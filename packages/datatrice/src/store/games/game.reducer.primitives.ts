@@ -15,7 +15,9 @@ import {
   clearPlayerAlerts,
   invalidateCommanderReturns,
   pushEventMessage,
+  pushStackOrder,
   reconcileHandSizeAlert,
+  removeStackOrder,
 } from './game.reducer.helpers';
 import type { LogEntry } from './messageLog';
 
@@ -67,6 +69,7 @@ export const primitiveReducers = {
     game.players = players;
     // Full player replacement (game start/restart/resync) invalidates any pending return offers and alerts.
     delete game.commanderReturns;
+    delete game.stackOrder;
     delete game.lethalAlerts;
     delete game.handSizeAlert;
     // Seat order from the server's ordered player list when provided; otherwise
@@ -161,6 +164,12 @@ export const primitiveReducers = {
     targetZone.byId[card.id] = card;
     targetZone.cardCount++;
 
+    if (fromZone === ZoneName.STACK) {
+      removeStackOrder(game, fromPlayerId, fromCardId);
+    }
+    if (toZone === ZoneName.STACK) {
+      pushStackOrder(game, toPlayerId, card.id);
+    }
     invalidateCommanderReturns(game, fromPlayerId, fromZone, fromCardId);
     if (toZone === ZoneName.DECK) {
       invalidateCommanderReturns(game, toPlayerId, toZone);
@@ -304,6 +313,10 @@ export const primitiveReducers = {
     zone.order.push(card.id);
     zone.byId[card.id] = card;
     zone.cardCount++;
+    const game = state.games[gameId];
+    if (game && zoneName === ZoneName.STACK) {
+      pushStackOrder(game, playerId, card.id);
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     playerId: number;
@@ -319,6 +332,9 @@ export const primitiveReducers = {
       return;
     }
     invalidateCommanderReturns(game, playerId, zoneName, cardId);
+    if (zoneName === ZoneName.STACK) {
+      removeStackOrder(game, playerId, cardId);
+    }
     const idx = zone.order.indexOf(cardId);
     if (idx >= 0) {
       zone.order.splice(idx, 1);
@@ -375,6 +391,7 @@ export const primitiveReducers = {
     mergeSetFields(ServerInfo_PlayerPropertiesSchema, next, properties);
     player.properties = next;
     if (next.conceded) {
+      removeStackOrder(game, playerId);
       clearPlayerAlerts(game, playerId);
       if (playerId === game.localPlayerId) {
         delete game.commanderReturns;

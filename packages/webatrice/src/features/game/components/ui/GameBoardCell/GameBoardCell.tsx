@@ -8,6 +8,7 @@ import { BoardCell } from '../../../hooks/useGameBoardLayout';
 import PlayerBoard from '../PlayerBoard/PlayerBoard';
 import type { PlayerBoardCommands } from '../PlayerBoard/playerBoard.types';
 import { useGameReadOnly } from '../GameReadOnlyContext';
+import { useSharedStackActive } from '../SharedStack/SharedStackContext';
 import { cardScaleVars, SeatCardScaleProvider } from '../CardScaleContext';
 import { useGameSay } from './useGameSay';
 import { useOpenDeckInEditor } from './useOpenDeckInEditor';
@@ -71,8 +72,9 @@ function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
   const onSay = useGameSay(cell.isLocal);
   const cellRef = useRef<HTMLDivElement>(null);
   const horizontalHand = usePreference('horizontalHand');
+  const sharedStack = useSharedStackActive();
   const verticalHand = cell.showHand && !horizontalHand;
-  const scale = useSeatCardScale(cellRef, model.zones.battlefield.cards, cell.playerId, verticalHand);
+  const scale = useSeatCardScale(cellRef, model.zones.battlefield.cards, cell.playerId, verticalHand, !sharedStack);
   const style = useMemo(
     () => ({ gridColumn: cell.col + 1, gridRow: cell.row + 1, ...cardScaleVars(scale) }),
     [cell.col, cell.row, scale],
