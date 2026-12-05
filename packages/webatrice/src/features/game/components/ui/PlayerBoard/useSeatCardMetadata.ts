@@ -3,6 +3,7 @@ import {
   cardOverride,
   lookupCard,
   lookupCards,
+  lookupCardsByIds,
   preferredPrinting,
   type LookupCardFace,
   type LookupResult,
@@ -263,42 +264,70 @@ export function useSeatCardMetadata({
   // related list. Powers the "Token: …" right-click menu items
   // (Cockatrice's addRelatedCardActions, card_menu.cpp:407-479).
   //
-  // Tokens (and transform back-faces) are just cards to Scryfall —
-  // `lookupCards` hits the persistent scryfallCache first and only
-  // reaches the network for names we've never seen. Batched to keep
-  // network traffic to at most one /cards/collection round-trip per
-  // effect firing (75 identifiers per request, chunked internally).
+  // Scryfall `all_parts` entries carry each token's exact `scryfallId`,
+  // which we fetch via `lookupCardsByIds` and key by `scryfallId` so
+  // distinct tokens sharing a name (e.g. 3/3 vs 6/3 vs 6/6 Beast) never
+  // collide with each other or with a name-keyed `cards.xml` entry.
+  // Entries without a `scryfallId` (or whose id fetch misses, e.g.
+  // offline) fall back to name-based `lookupCards`.
   //
   // Runs whenever cardMetaByName grows (new card seen with related
-  // list). Skips names already resolved so re-runs are cheap.
+  // list). Skips keys already resolved so re-runs are cheap.
   useEffect(() => {
-    const needed: string[] = [];
+    const neededById = new Map<string, RelatedCardRef>();
+    const neededByName = new Set<string>();
     for (const meta of cardMetaByName.values()) {
       if (!meta.related) {
         continue;
       }
       for (const ref of meta.related) {
-        if (!tokenMetaByName.has(ref.name)) {
-          needed.push(ref.name);
+        const key = ref.scryfallId ?? ref.name;
+        if (tokenMetaByName.has(key)) {
+          continue;
+        }
+        if (ref.scryfallId) {
+          if (!neededById.has(ref.scryfallId)) {
+            neededById.set(ref.scryfallId, ref);
+          }
+        } else {
+          neededByName.add(ref.name);
         }
       }
     }
-    const uniqueNeeded = Array.from(new Set(needed));
-    if (uniqueNeeded.length === 0) {
+    if (neededById.size === 0 && neededByName.size === 0) {
       return;
     }
     let cancelled = false;
     void (async () => {
-      const results = await lookupCards(uniqueNeeded);
+      const idKeys = Array.from(neededById.keys());
+      const byIdResults = idKeys.length > 0 ? await lookupCardsByIds(idKeys) : new Map<string, LookupResult>();
+      if (cancelled) {
+        return;
+      }
+      const namesToFetch = new Set(neededByName);
+      for (const [id, ref] of neededById) {
+        if (!byIdResults.has(id)) {
+          namesToFetch.add(ref.name);
+        }
+      }
+      const uniqueNames = Array.from(namesToFetch);
+      const byNameResults = uniqueNames.length > 0 ? await lookupCards(uniqueNames) : new Map<string, LookupResult>();
       if (cancelled) {
         return;
       }
       setTokenMetaByName((prev) => {
         const next = new Map(prev);
         // Always cache the answer (even `source: "unknown"`) so we
-        // don't re-issue the lookup for a name we already tried.
-        for (const name of uniqueNeeded) {
-          const r = results.get(name);
+        // don't re-issue the lookup for a ref we already tried.
+        for (const [id, ref] of neededById) {
+          const r = byIdResults.get(id) ?? byNameResults.get(ref.name);
+          next.set(
+            id,
+            r ?? { found: false, source: 'unknown', name: ref.name, printings: [] },
+          );
+        }
+        for (const name of neededByName) {
+          const r = byNameResults.get(name);
           next.set(
             name,
             r ?? { found: false, source: 'unknown', name, printings: [] },
@@ -330,10 +359,10 @@ export function useSeatCardMetadata({
 
   const currentTokenMetaByName = useMemo(() => {
     const next = new Map<string, LookupResult>();
-    for (const [name, meta] of tokenMetaByName) {
+    for (const [key, meta] of tokenMetaByName) {
       const { pinnedPrintingId: _stalePin, ...withoutPin } = meta;
-      const pinnedPrintingId = cardOverride(cardDataPreferences.value?.cardOverrides, name);
-      next.set(name, pinnedPrintingId ? { ...withoutPin, pinnedPrintingId } : withoutPin);
+      const pinnedPrintingId = cardOverride(cardDataPreferences.value?.cardOverrides, meta.name);
+      next.set(key, pinnedPrintingId ? { ...withoutPin, pinnedPrintingId } : withoutPin);
     }
     return next;
   }, [tokenMetaByName, cardDataPreferences.value]);

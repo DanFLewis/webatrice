@@ -28,15 +28,16 @@ export function scryfallToLookup(card: ScryfallCard): LookupResult {
   if (card.all_parts) {
     const seen = new Set<string>();
     for (const part of card.all_parts) {
+      const dedupeKey = part.component === 'token' && part.id ? `token:${part.id}` : part.name;
       if (
         !part.name
         || part.name === card.name
-        || seen.has(part.name)
+        || seen.has(dedupeKey)
         || part.component === 'combo_piece'
       ) {
         continue;
       }
-      seen.add(part.name);
+      seen.add(dedupeKey);
       relatedList.push({
         name: part.name,
         component: part.component,
