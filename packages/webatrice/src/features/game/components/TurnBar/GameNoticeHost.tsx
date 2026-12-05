@@ -96,6 +96,29 @@ export default function GameNoticeHost(): null {
           sessionScoped: true,
         });
         break;
+      case Event_GameLogNotice_NoticeType.MANA_REFUSED:
+        pushToast(
+          cardName
+            ? t('GameNoticeHost.manaRefused', { card: cardName, reason })
+            : t('GameNoticeHost.manaRefusedGeneric', { reason }),
+          { severity, icon: AlertTriangle, sessionScoped: true },
+        );
+        break;
+      case Event_GameLogNotice_NoticeType.UNDO_MANA_FAILED:
+        pushToast(
+          cardName
+            ? t('GameNoticeHost.undoManaFailed', { card: cardName, reason })
+            : t('GameNoticeHost.undoManaFailedGeneric', { reason }),
+          { severity, icon: AlertTriangle, sessionScoped: true },
+        );
+        break;
+      case Event_GameLogNotice_NoticeType.TRIGGER_FLOOD_CAPPED:
+        pushToast(t('GameNoticeHost.triggerFloodCapped', { count: details?.value ?? 0 }), {
+          severity,
+          icon: AlertTriangle,
+          sessionScoped: true,
+        });
+        break;
       default:
         break;
     }

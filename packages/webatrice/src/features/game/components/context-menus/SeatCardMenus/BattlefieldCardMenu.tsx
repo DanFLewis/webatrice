@@ -42,6 +42,7 @@ function enchantressAbilityLabel(t: TFunction, id: EnchantressAbilityId): string
     case 'smothering_tithe_treasure': return t('EnchantressBanner.menuSmotheringTithe');
     case 'eivor_combat_damage': return t('EnchantressBanner.menuEivorCombat');
     case 'terra_trance': return t('EnchantressBanner.menuTerraTrance');
+    case 'utopia_sprawl_setup': return t('EnchantressBanner.menuUtopiaSprawl');
   }
 }
 
@@ -171,6 +172,30 @@ export default function BattlefieldCardMenu() {
         label: t('CombatBar.removeFromCombat'),
         onClick: () => {
           combat.remove(cardIdNum);
+          closeSeatCardMenu();
+        },
+      });
+    }
+  }
+
+  if (isSelf && card && !Number.isNaN(cardIdNum) && combat.canBlock && combat.blockableAttacks.length > 0) {
+    const blocked = combat.blockOf(cardIdNum);
+    abilityItems.push({
+      label: t('CombatBar.block'),
+      submenu: combat.blockableAttacks.map(({ attack, attackerName }) => ({
+        label: attackerName || t('CombatBar.hiddenAttacker', { id: attack.attackerCardId }),
+        checked: blocked?.attackerPlayerId === attack.attackerPlayerId && blocked.attackerCardId === attack.attackerCardId,
+        onClick: () => {
+          combat.block(cardIdNum, attack.attackerPlayerId, attack.attackerCardId);
+          closeSeatCardMenu();
+        },
+      })),
+    });
+    if (blocked) {
+      abilityItems.push({
+        label: t('CombatBar.removeFromCombat'),
+        onClick: () => {
+          combat.removeBlock(cardIdNum);
           closeSeatCardMenu();
         },
       });

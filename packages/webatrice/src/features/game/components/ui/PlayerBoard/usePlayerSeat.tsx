@@ -419,6 +419,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     counterCommands,
     zoneCommands,
     cardCommands,
+    targetCommands,
     onSay,
   });
   const onTapCards = useCallback(
