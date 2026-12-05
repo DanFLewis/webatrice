@@ -67,6 +67,7 @@ export interface LogParamsByKind {
   manaUndone: CardParams;
   undoManaFailed: CardParams & { reason: string };
   combatRefused: CardParams & { reason: string };
+  librarySearched: CardParams & { found: boolean; reason: string };
   combatDamageDealt: ActorParams & { step: number; reason: string };
   combatDamageUndone: ActorParams;
   becameMonarch: ActorParams;

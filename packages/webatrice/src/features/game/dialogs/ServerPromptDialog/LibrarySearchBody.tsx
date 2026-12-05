@@ -1,0 +1,104 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { ServerInfo_Prompt } from '@cockatrice/sockatrice/generated';
+
+import { ZoneCardCell } from '../shared/ZoneCardCell';
+import { usePromptSelection } from './promptSelection';
+import { PROMPT_BUTTON, PROMPT_PRIMARY_BUTTON } from './promptStyles';
+
+/** The zone the server lists a library search's candidates from. */
+const LIBRARY_ZONE = 'deck';
+
+/** A PICK_CARDS prompt whose options are cards in the responder's library (a library search, server SEARCH-S3). */
+export function isLibrarySearch(prompt: ServerInfo_Prompt): boolean {
+  return prompt.options.length > 0 && prompt.options.every((option) => option.zoneName === LIBRARY_ZONE);
+}
+
+/**
+ * Library search picker: the matching cards sorted by name with a filter, a pick within the prompt's min/max, and
+ * "Find nothing", since failing to find is always allowed. Only the searcher is sent the options.
+ */
+export default function LibrarySearchBody({ prompt, onAnswer }: {
+  prompt: ServerInfo_Prompt;
+  onAnswer: (option: number[]) => void;
+}) {
+  const { t } = useTranslation();
+  const { selected, toggle, valid, limits } = usePromptSelection(prompt.min, prompt.max);
+  const [filter, setFilter] = useState('');
+  const canFindNothing = prompt.min === 0;
+
+  const entries = useMemo(
+    () => prompt.options
+      .map((option, index) => ({
+        index,
+        name: option.card?.name || option.label,
+        scryfallId: option.card?.providerId ?? '',
+        id: String(option.card?.id ?? option.cardId),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    [prompt.options],
+  );
+  const needle = filter.trim().toLowerCase();
+  const shown = needle ? entries.filter((entry) => entry.name.toLowerCase().includes(needle)) : entries;
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="server-prompt-library-search">
+      <div className="flex items-center gap-3">
+        <input
+          type="search"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder={t('ServerPromptDialog.searchFilter')}
+          aria-label={t('ServerPromptDialog.searchFilter')}
+          className="flex-1 min-w-0 px-2 py-1 rounded-md text-sm bg-bg-elevated border border-border-subtle text-text-primary"
+        />
+        <span className="text-xs text-text-muted whitespace-nowrap">
+          {t('ServerPromptDialog.searchCount', { shown: shown.length, total: entries.length })}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {shown.map((entry) => (
+          <ZoneCardCell
+            key={entry.index}
+            card={{ id: entry.id, name: entry.name, scryfallId: entry.scryfallId }}
+            className="shrink-0"
+            selected={selected.includes(entry.index)}
+            interaction={{
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': entry.name,
+              'aria-pressed': selected.includes(entry.index),
+              onClick: () => toggle(entry.index),
+              onKeyDown: (e) => {
+                if (e.key === ' ' || e.key === 'Enter') {
+                  e.preventDefault();
+                  toggle(entry.index);
+                }
+              },
+            }}
+          />
+        ))}
+      </div>
+      {shown.length === 0 && <p className="text-sm text-text-muted">{t('ServerPromptDialog.searchNoMatch')}</p>}
+      <p className="text-xs text-text-muted">
+        {t('ServerPromptDialog.chooseRange', { min: limits.min, max: limits.max, count: selected.length })}
+      </p>
+      <div className="flex justify-end gap-2">
+        {canFindNothing && (
+          <button type="button" className={PROMPT_BUTTON} onClick={() => onAnswer([])}>
+            {t('ServerPromptDialog.findNothing')}
+          </button>
+        )}
+        <button
+          type="button"
+          className={PROMPT_PRIMARY_BUTTON}
+          disabled={!valid || selected.length === 0}
+          onClick={() => onAnswer([...selected])}
+        >
+          {t('ServerPromptDialog.takeCard')}
+        </button>
+      </div>
+    </div>
+  );
+}
