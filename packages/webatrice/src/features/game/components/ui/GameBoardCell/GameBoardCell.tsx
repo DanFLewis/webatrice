@@ -60,9 +60,13 @@ export interface GameBoardCellProps {
    *  normal for 3-player (opponents on the sides, flipping looks
    *  off). */
   totalPlayers: number;
+  /** On mobile single-board focus view, hides non-selected seats while keeping them mounted. */
+  mobileHidden?: boolean;
+  /** On mobile single-board focus view, places the visible seat in the single full-size slot. */
+  mobileSingle?: boolean;
 }
 
-function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
+function GameBoardCell({ cell, totalPlayers, mobileHidden = false, mobileSingle = false }: GameBoardCellProps) {
   const readOnly = useGameReadOnly();
   const model = usePlayerSeatViewModel(cell, totalPlayers);
   const zone = usePlayerZoneCommands(cell.playerId);
@@ -77,8 +81,12 @@ function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
   const verticalHand = cell.showHand && !horizontalHand;
   const scale = useSeatCardScale(cellRef, model.zones.battlefield.cards, cell.playerId, verticalHand, !sharedStack);
   const style = useMemo(
-    () => ({ gridColumn: cell.col + 1, gridRow: cell.row + 1, ...cardScaleVars(scale) }),
-    [cell.col, cell.row, scale],
+    () => ({
+      gridColumn: mobileSingle ? 1 : cell.col + 1,
+      gridRow: mobileSingle ? 1 : cell.row + 1,
+      ...cardScaleVars(scale),
+    }),
+    [cell.col, cell.row, mobileSingle, scale],
   );
 
   const commands = useMemo(
@@ -89,7 +97,10 @@ function GameBoardCell({ cell, totalPlayers }: GameBoardCellProps) {
   return (
     <div
       ref={cellRef}
-      className={cx('game__board-cell', { 'game__board-cell--mirrored': cell.mirrored })}
+      className={cx('game__board-cell', {
+        'game__board-cell--mirrored': cell.mirrored && !mobileSingle,
+        'game__board-cell--mobile-hidden': mobileHidden,
+      })}
       data-card-scale={scale}
       style={style}
     >

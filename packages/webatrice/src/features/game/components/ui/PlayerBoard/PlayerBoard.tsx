@@ -25,6 +25,7 @@ import LandSearchBanner from './LandSearchBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
 import InteractionSpellBanner from './InteractionSpellBanner';
 import EnchantressPayoffBanner from './EnchantressPayoffBanner';
+import MobileSelectionActionBar from './MobileSelectionActionBar';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
 import { usePlayerSeat, type PlayerSeatProps } from './usePlayerSeat';
@@ -145,6 +146,8 @@ function PlayerBoard(props: PlayerSeatProps) {
         <HandCardMenu />
 
         <StackCardMenu />
+
+        <MobileSelectionActionBar />
 
         {activeManaChoice && (
           <ManaChoiceDialog

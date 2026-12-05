@@ -15,3 +15,7 @@
 .game__board-cell--mirrored > .hand-zone {
   order: -1;
 }
+
+.game__board-cell--mobile-hidden {
+  display: none;
+}

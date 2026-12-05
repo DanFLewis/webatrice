@@ -7,6 +7,7 @@
     "stackEmpty": "empty",
     "stackItem": "{card} on the stack ({name})",
     "pass": "Pass turn",
-    "passDisabled": "You cannot pass the turn right now"
+    "passDisabled": "You cannot pass the turn right now",
+    "toggleDock": "Toggle chat and players panel"
   }
 }
