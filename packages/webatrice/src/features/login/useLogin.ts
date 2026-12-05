@@ -20,6 +20,7 @@ import { loginAttempt, useLoginAttemptFailed } from './loginAttempt';
 import { useAutoLogin } from './useAutoLogin';
 import { describeUsernameRules } from './usernameRules';
 import { registrationAttempt, useRegistrationAttempt } from './registrationAttempt';
+import { useIsRegistrationDisabled } from './registrationConfig';
 import { persistLoginCredentials } from './persistLoginCredentials';
 import { autoLoginGate } from '../../services/session/autoLoginGate';
 
@@ -35,6 +36,7 @@ export interface Login {
   passwordChangeRequired: boolean;
   loginFailed: boolean;
   isConnected: boolean;
+  registrationDisabled: boolean;
   dialogState: LoginDialogState;
   userToResetPassword: string | null;
   submitButtonDisabled: boolean;
@@ -80,7 +82,18 @@ export function useLogin(): Login {
   const webClient = useWebClient();
   const { t } = useTranslation();
 
-  const loginFailureKey = loginFailureCode === null ? undefined : LOGIN_FAILURE_MESSAGE_KEYS[loginFailureCode];
+  const rememberLoginRef = useRef<LoginFormValues | RegisterFormValues | null>(null);
+  const knownHosts = useKnownHosts();
+  const selectedHost = knownHosts.value?.selectedHost;
+  const selectedHostKey = selectedHost ? getHostKey(selectedHost) : null;
+  const registrationDisabled = useIsRegistrationDisabled(selectedHostKey);
+  const attemptFailed = useLoginAttemptFailed(selectedHostKey);
+
+  const loginFailureKey = loginFailureCode === null
+    ? undefined
+    : (loginFailureCode === Response_ResponseCode.RespRegistrationRequired && registrationDisabled
+      ? 'Login.status.registrationRequiredClosed'
+      : LOGIN_FAILURE_MESSAGE_KEYS[loginFailureCode]);
   const passwordChangeRequired =
     !isConnected && loginFailureCode === Response_ResponseCode.RespPasswordChangeRequired;
   let description = rawDescription;
@@ -96,10 +109,6 @@ export function useLogin(): Login {
     description = undefined;
   }
 
-  const rememberLoginRef = useRef<LoginFormValues | RegisterFormValues | null>(null);
-  const knownHosts = useKnownHosts();
-  const selectedHost = knownHosts.value?.selectedHost;
-  const attemptFailed = useLoginAttemptFailed(selectedHost ? getHostKey(selectedHost) : null);
   const loginFailed = !isConnected && attemptFailed;
   const [otherDialogs, setDialogState] = useState<Omit<LoginDialogState, 'registrationDialog' | 'activationDialog'>>({
     passwordResetRequestDialog: false,
@@ -143,6 +152,9 @@ export function useLogin(): Login {
   };
 
   const openRegistrationDialog = () => {
+    if (registrationDisabled) {
+      return;
+    }
     registrationAttempt.open();
   };
 
@@ -283,6 +295,7 @@ export function useLogin(): Login {
     passwordChangeRequired,
     loginFailed,
     isConnected,
+    registrationDisabled,
     dialogState,
     userToResetPassword,
     submitButtonDisabled,
