@@ -6,6 +6,7 @@ import type {
   ServerInfo_Counter,
   ServerInfo_Game,
   ServerInfo_PlayerProperties,
+  ServerInfo_Prompt,
   ServerInfo_Room,
   ServerInfo_User,
 } from '@cockatrice/sockatrice/generated';
@@ -71,6 +72,9 @@ export interface GameEntry {
   commanderReturns?: CommanderReturnOffer[];
   // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
   lastResolve?: LastResolvedSpell;
+  // Automated card effects: the server prompt a card resolve is waiting on (full for the responder,
+  // options-stripped for everyone else). Absent when nothing is pending.
+  serverPrompt?: ServerPromptState;
   // Cross-player arrival order for cards currently on any player's stack (bottom to top).
   stackOrder?: StackOrderRef[];
   // Active lethal condition alerts (life <= 0, 10+ poison, 21+ commander damage, empty library draw).
@@ -97,6 +101,12 @@ export interface LethalAlert {
 export interface HandSizeAlert {
   playerId: number;
   count: number;
+  timeReceived: number;
+}
+
+/** A pending server prompt plus the local arrival time, which anchors its seconds_left countdown. */
+export interface ServerPromptState {
+  prompt: ServerInfo_Prompt;
   timeReceived: number;
 }
 

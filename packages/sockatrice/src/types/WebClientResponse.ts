@@ -14,6 +14,8 @@ import type {
   Response_ReportStats,
   Response_ReportUserInfo,
   Event_GameLogNotice_NoticeType,
+  Event_PromptClosed_Reason,
+  ServerInfo_Prompt,
   Event_RoomSay,
   Event_GameJoined,
   Event_GameStateChanged,
@@ -227,6 +229,9 @@ export interface IGameResponse {
     noticeType: Event_GameLogNotice_NoticeType,
     details?: GameLogNoticeDetails,
   ): void;
+  /** A card resolve is waiting on an answer (full for the responder, options-stripped for everyone else). */
+  promptRequest?(gameId: number, prompt: ServerInfo_Prompt): void;
+  promptClosed?(gameId: number, promptId: number, reason: Event_PromptClosed_Reason): void;
   replayGameLoaded?(gameId: number, gameInfo: ServerInfo_Game): void;
   replayGameUnloaded?(gameId: number): void;
   replayGameTimeSynced?(gameId: number, secondsElapsed: number): void;
