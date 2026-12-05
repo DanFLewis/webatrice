@@ -1,4 +1,4 @@
-import type { HTMLAttributes, PointerEvent as ReactPointerEvent, Ref } from 'react';
+import { useState, type HTMLAttributes, PointerEvent as ReactPointerEvent, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { setRef } from '@mui/material/utils';
 import { X } from 'lucide-react';
@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { CARD_WIDTH } from '../../components/ui/SeatCard/cardSize';
 import { useFloatingPanelGeometry } from '../shared/useFloatingPanelGeometry';
 import { ZoneCardCell } from '../shared/ZoneCardCell';
+import type { LibraryViewMove } from './libraryMoves';
 
 type HandCard = { id: string; name: string; scryfallId: string };
 
@@ -34,8 +35,14 @@ export interface ZoneRevealPanelProps {
    *  opacity 0 so the drag ghost is the only visible copy. */
   draggingCardIds?: Set<string>;
   cardInteraction?: (card: HandCard) => HTMLAttributes<HTMLDivElement> & { ref?: (element: HTMLElement | null) => void };
+  /** Moves for the selected cards (a library view of your own cards). Omit for a read-only view. */
+  onMove?: (move: LibraryViewMove, cards: HandCard[]) => void;
+  selectedIds?: ReadonlySet<string>;
   onClose: () => void;
 }
+
+const MOVES: LibraryViewMove[] = ['top', 'bottom', 'graveyard', 'exile', 'hand'];
+const BUTTON = 'px-2.5 py-1 rounded-md text-xs font-semibold border border-border-subtle text-text-primary hover:bg-bg-elevated disabled:opacity-40 disabled:hover:bg-transparent';
 
 const STORAGE_KEY = 'webatrice.zoneReveal';
 const MIN_SIZE = { w: 400, h: 240 };
@@ -50,9 +57,28 @@ export default function ZoneRevealPanel({
   dropRef,
   draggingCardIds,
   cardInteraction,
+  onMove,
+  selectedIds,
   onClose,
 }: ZoneRevealPanelProps) {
   const { t } = useTranslation();
+  const [ordering, setOrdering] = useState<{ move: 'top' | 'bottom'; cards: HandCard[] } | null>(null);
+  const picked = cards.filter((c) => selectedIds?.has(c.id));
+  const startMove = (move: LibraryViewMove) => {
+    if ((move === 'top' || move === 'bottom') && picked.length > 1) {
+      setOrdering({ move, cards: picked });
+    } else {
+      onMove?.(move, picked);
+    }
+  };
+  const shift = (index: number, by: number) => setOrdering((prev) => {
+    if (!prev || index + by < 0 || index + by >= prev.cards.length) {
+      return prev;
+    }
+    const next = [...prev.cards];
+    [next[index], next[index + by]] = [next[index + by], next[index]];
+    return { ...prev, cards: next };
+  });
   const { panelRef, panelStyle, dragging, onHeaderPointerDown } = useFloatingPanelGeometry({
     storageKey: STORAGE_KEY,
     minSize: MIN_SIZE,
@@ -150,8 +176,55 @@ export default function ZoneRevealPanel({
           )}
         </div>
 
+        {ordering && (
+          <div role="group" aria-label={t('ZoneView.moves.orderTitle')} className="px-4 py-3 border-t border-border-subtle shrink-0">
+            <p className="text-xs text-text-muted mb-2">
+              {t('ZoneView.moves.orderTitle')}. {t(ordering.move === 'top' ? 'ZoneView.moves.orderTop' : 'ZoneView.moves.orderBottom')}
+            </p>
+            <ol className="flex flex-col gap-1">
+              {ordering.cards.map((c, i) => (
+                <li key={c.id} className="flex items-center gap-2 text-sm text-text-primary">
+                  <span className="flex-1 truncate">{c.name}</span>
+                  <button type="button" className={BUTTON} disabled={i === 0} onClick={() => shift(i, -1)}
+                    aria-label={t('ZoneView.moves.earlier', { name: c.name })}>↑</button>
+                  <button type="button" className={BUTTON} disabled={i === ordering.cards.length - 1} onClick={() => shift(i, 1)}
+                    aria-label={t('ZoneView.moves.later', { name: c.name })}>↓</button>
+                </li>
+              ))}
+            </ol>
+            <div className="flex justify-end gap-2 mt-2">
+              <button type="button" className={BUTTON} onClick={() => setOrdering(null)}>{t('ZoneView.moves.cancel')}</button>
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={() => {
+                  onMove?.(ordering.move, ordering.cards);
+                  setOrdering(null);
+                }}
+              >
+                {t('ZoneView.moves.confirm')}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Footer */}
-        <div className="px-4 py-3 border-t border-border-subtle flex items-center justify-end shrink-0">
+        <div className="px-4 py-3 border-t border-border-subtle flex items-center justify-between gap-2 shrink-0">
+          {onMove ? (
+            <div role="group" aria-label={t('ZoneView.moves.label')} className="flex flex-wrap items-center gap-1.5">
+              {MOVES.map((move) => (
+                <button
+                  key={move}
+                  type="button"
+                  className={BUTTON}
+                  disabled={picked.length === 0 || ordering != null}
+                  onClick={() => startMove(move)}
+                >
+                  {t(`ZoneView.moves.${move}`)}
+                </button>
+              ))}
+            </div>
+          ) : <span />}
           <button
             type="button"
             onClick={onClose}
