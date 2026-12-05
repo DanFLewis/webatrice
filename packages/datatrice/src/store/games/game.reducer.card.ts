@@ -1,3 +1,4 @@
+import { ZoneName } from '@cockatrice/sockatrice';
 import { withEventTime, type EventTime } from './game.actionTime';
 import { CaseReducer, PayloadAction } from '@reduxjs/toolkit';
 import { clone, isFieldSet } from '@bufbuild/protobuf';
@@ -19,7 +20,7 @@ import {
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import { cloneWith } from '../../common';
 import { GamesState, IncomingReveal } from './game.interfaces';
-import { pushEventMessage } from './game.reducer.helpers';
+import { invalidateCommanderReturns, pushEventMessage } from './game.reducer.helpers';
 import { formatZonePropertiesChanged } from './messageLog';
 
 // Re-index a zone-view (HiddenZone/deck) snapshot so each card's id equals its
@@ -283,9 +284,13 @@ export const cardReducers = {
   // change deck size, so startId is stable.
   zoneViewCardReordered: ((state, action) => {
     const { gameId, playerId, zoneName, fromPosition, toPosition } = action.payload;
-    const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
-    if (!zone || !zone.revealedCards) {
+    const game = state.games[gameId];
+    const zone = game?.players[playerId]?.zones[zoneName];
+    if (!game || !zone || !zone.revealedCards) {
       return;
+    }
+    if (zoneName === ZoneName.DECK) {
+      invalidateCommanderReturns(game, playerId, zoneName);
     }
     const fromIdx = deckPositionToRevealIndex(zone, fromPosition);
     if (fromIdx < 0) {

@@ -17,8 +17,10 @@ describe('zoneLabel', () => {
     expect(zoneLabel(t, ZoneName.TABLE)).toBe('Battlefield');
   });
 
-  it('shows an unknown zone by its wire name, and no zone as nothing', () => {
-    expect(zoneLabel(t, 'command')).toBe('command');
+  it('shows the command zone by its translated name, an unknown zone by its wire name, and no zone as nothing', () => {
+    expect(zoneLabel(t, 'command')).toBe('Command zone');
+    expect(zoneLabel(t, 'command', 'inline')).toBe('command zone');
+    expect(zoneLabel(t, 'vault')).toBe('vault');
     expect(zoneLabel(t, undefined)).toBe('');
   });
 });

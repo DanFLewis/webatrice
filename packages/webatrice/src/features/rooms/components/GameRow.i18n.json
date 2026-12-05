@@ -10,7 +10,8 @@
     "restriction": {
       "buddiesOnly": "Buddies only",
       "registeredOnly": "Registered users",
-      "openDecklists": "Open decklists"
+      "openDecklists": "Open decklists",
+      "commanderRules": "Commander rules"
     },
     "watching": {
       "label": "{count} watching",

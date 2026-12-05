@@ -8,17 +8,18 @@ import { useCardPreviewActions } from '../ui/CardPreviewContext';
 import { useGameDialogActions } from '../ui/GameDialogActionsContext';
 import { useGameReadOnly } from '../ui/GameReadOnlyContext';
 import { useSeatPiles, type PileName, type SeatPile } from '../ui/ZoneStack/useSeatPiles';
+import CommandZonePile from '../ui/ZoneStack/CommandZonePile';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 
 const ICON: Record<PileName, LucideIcon> = { library: Layers, graveyard: Skull, exile: Sparkles };
 
-const ROW_CLASS = cx(
-  'flex h-[40px] min-h-0 w-full items-center gap-2 rounded-ui-sm border border-border-subtle bg-bg-sunken px-2',
+const ROW_BASE_CLASS = cx(
+  'flex min-h-0 w-full items-center gap-2 rounded-ui-sm border border-border-subtle bg-bg-sunken px-2',
   'text-[12px] text-text-secondary hover:border-accent/60 board-motion transition-colors select-none',
   GAME_FOCUS_RING,
 );
 
-function PileRow({ pile, playerId }: { pile: SeatPile; playerId: number }) {
+function PileRow({ pile, playerId, compactHeight }: { pile: SeatPile; playerId: number; compactHeight: boolean }) {
   const { setHoveredCard } = useCardPreviewActions();
   const Icon = ICON[pile.name];
   return (
@@ -33,7 +34,7 @@ function PileRow({ pile, playerId }: { pile: SeatPile; playerId: number }) {
         onPointerDown={pile.onPointerDown}
         onMouseEnter={pile.topCard ? () => setHoveredCard(pile.topCard) : undefined}
         title={pile.label}
-        className={ROW_CLASS}
+        className={cx(ROW_BASE_CLASS, compactHeight ? 'h-[32px]' : 'h-[40px]')}
         style={{
           cursor: pile.onPointerDown ? 'grab' : undefined,
           touchAction: pile.onPointerDown ? 'none' : undefined,
@@ -51,18 +52,20 @@ function PileRow({ pile, playerId }: { pile: SeatPile; playerId: number }) {
 export default function TrayPiles() {
   const { t } = useTranslation();
   const readOnly = useGameReadOnly();
-  const { playerId, zones, menuShortcut } = usePlayerSeatContext();
+  const { playerId, seat, zones, menuShortcut } = usePlayerSeatContext();
   const { library, graveyard, exile } = useSeatPiles();
   const { onRequestViewSideboard } = useGameDialogActions();
   const sideboardKeys = menuShortcut('game.viewSideboard');
   const sideboardCount = zones.sideboard.cardCount ?? 0;
   const sideboardLabel = t('ZoneStack.pile', { zone: t('BoardTray.sideboard'), count: sideboardCount });
+  const compactHeight = !!seat.commanderRules;
 
   return (
     <div className="flex w-[clamp(104px,9vw,124px)] shrink-0 flex-col gap-1">
-      <PileRow pile={library} playerId={playerId} />
-      <PileRow pile={graveyard} playerId={playerId} />
-      <PileRow pile={exile} playerId={playerId} />
+      <PileRow pile={library} playerId={playerId} compactHeight={compactHeight} />
+      <PileRow pile={graveyard} playerId={playerId} compactHeight={compactHeight} />
+      <PileRow pile={exile} playerId={playerId} compactHeight={compactHeight} />
+      <CommandZonePile compact />
       <button
         type="button"
         onClick={onRequestViewSideboard}
@@ -70,7 +73,11 @@ export default function TrayPiles() {
         title={sideboardLabel}
         aria-label={sideboardLabel}
         aria-keyshortcuts={sideboardKeys.keyShortcuts || undefined}
-        className={cx(ROW_CLASS, 'disabled:cursor-not-allowed disabled:opacity-45')}
+        className={cx(
+          ROW_BASE_CLASS,
+          compactHeight ? 'h-[32px]' : 'h-[40px]',
+          'disabled:cursor-not-allowed disabled:opacity-45',
+        )}
       >
         <Copy size={13} className="text-text-muted" aria-hidden />
         <span className="flex-1 truncate text-left">{t('BoardTray.sideboard')}</span>

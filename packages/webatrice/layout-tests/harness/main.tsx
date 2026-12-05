@@ -24,6 +24,7 @@ import '../../src/index.css';
 const query = new URLSearchParams(window.location.search);
 const players = Number(query.get('players') ?? 4);
 const spectator = query.get('as') === 'spectator';
+const commander = query.get('commander') === '1';
 const chatPeers = ['mainman879', 'Bobby4261789', 'Jsiggy54', 'GolbogDoomslay'];
 
 Object.defineProperty(window, 'onbeforeunload', { configurable: true, get: () => null, set: () => undefined });
@@ -34,7 +35,7 @@ if (route === 'deck') {
   setCachedDraft('layout', { name: '', meta: { v: 1, updatedAt: '2026-10-11T00:00:00Z' }, cards: [], format: '' });
 }
 
-const game = buildLayoutGame({ players, spectator });
+const game = buildLayoutGame({ players, spectator, commander });
 const self = makeUser({ name: spectator ? 'AzureJay' : 'Alex' });
 const seated = Object.values(game.players).map((p) => p.properties.userInfo!);
 const users = Object.fromEntries(

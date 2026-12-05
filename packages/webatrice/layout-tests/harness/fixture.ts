@@ -178,7 +178,7 @@ const deckListFor = (commander: string) =>
 
 const COUNTER_NAMES = ['life', 'w', 'u', 'b', 'r', 'g', 'x', 'storm'];
 
-function buildPlayer(s: SeatSpec, localId: number): PlayerEntry {
+function buildPlayer(s: SeatSpec, localId: number, commander: boolean, seated: SeatSpec[]): PlayerEntry {
   const counters: PlayerEntry['counters'] = {};
   COUNTER_NAMES.forEach((name, i) => {
     counters[i] = makeCounter({
@@ -190,46 +190,79 @@ function buildPlayer(s: SeatSpec, localId: number): PlayerEntry {
   });
   const table = attach(placeTable(s.perms), s.id, s.attachments ?? []);
   const hand = s.id === localId && s.hand ? listCards(s.hand) : [];
+  const commanderOnTable = table.some((c) => c.name === s.commander);
+  const zones: PlayerEntry['zones'] = {
+    [ZoneName.TABLE]: makeZoneEntry({ name: ZoneName.TABLE, type: 0, withCoords: true, cards: table, cardCount: table.length }),
+    [ZoneName.HAND]: makeZoneEntry({
+      name: ZoneName.HAND, type: 2, cards: hand, cardCount: s.id === localId ? hand.length : s.handCount,
+    }),
+    [ZoneName.DECK]: makeZoneEntry({ name: ZoneName.DECK, type: 2, cardCount: s.deck }),
+    [ZoneName.GRAVE]: makeZoneEntry({ name: ZoneName.GRAVE, type: 0, cards: listCards(s.grave), cardCount: s.grave.length }),
+    [ZoneName.EXILE]: makeZoneEntry({ name: ZoneName.EXILE, type: 0, cards: listCards(s.exile), cardCount: s.exile.length }),
+    [ZoneName.SIDEBOARD]: makeZoneEntry({ name: ZoneName.SIDEBOARD, type: 2, cardCount: 0 }),
+    [ZoneName.STACK]: makeZoneEntry({ name: ZoneName.STACK, type: 0, cards: [], cardCount: 0 }),
+  };
+  if (commander) {
+    const commandCards = commanderOnTable ? [] : listCards([s.commander]);
+    zones.command = makeZoneEntry({ name: 'command', type: 0, cards: commandCards, cardCount: commandCards.length });
+    let nextCounterId = COUNTER_NAMES.length;
+    counters[nextCounterId] = makeCounter({
+      id: nextCounterId, name: 'poison', count: s.id === 1 ? 1 : s.id === 3 ? 3 : 0,
+      counterColor: create(colorSchema, { r: 150, g: 220, b: 90, a: 255 }),
+    });
+    nextCounterId++;
+    counters[nextCounterId] = makeCounter({
+      id: nextCounterId, name: `Tax: ${s.commander}`, count: s.id === 1 ? 2 : s.id === 2 ? 4 : 0,
+      counterColor: create(colorSchema, { r: 200, g: 170, b: 255, a: 255 }),
+    });
+    nextCounterId++;
+    for (const opp of seated) {
+      if (opp.id === s.id) {
+        continue;
+      }
+      const dmg = s.id === 1 && opp.id === 4 ? 8 : s.id === 1 && opp.id === 2 ? 5 : s.id === 2 && opp.id === 1 ? 6 : 0;
+      counters[nextCounterId] = makeCounter({
+        id: nextCounterId,
+        name: `Cmdr dmg: ${opp.commander} (${opp.user})`,
+        count: dmg,
+        counterColor: create(colorSchema, { r: 255, g: 120, b: 120, a: 255 }),
+      });
+      nextCounterId++;
+    }
+  }
   return makePlayerEntry({
     properties: makePlayerProperties({
       playerId: s.id,
       userInfo: makeUser({ name: s.user }),
       pingSeconds: 1,
       readyStart: true,
+      ...(commander ? { monarch: s.id === 2, initiative: s.id === 1 } : {}),
     }),
     deckList: deckListFor(s.commander),
     counters,
-    zones: {
-      [ZoneName.TABLE]: makeZoneEntry({ name: ZoneName.TABLE, type: 0, withCoords: true, cards: table, cardCount: table.length }),
-      [ZoneName.HAND]: makeZoneEntry({
-        name: ZoneName.HAND, type: 2, cards: hand, cardCount: s.id === localId ? hand.length : s.handCount,
-      }),
-      [ZoneName.DECK]: makeZoneEntry({ name: ZoneName.DECK, type: 2, cardCount: s.deck }),
-      [ZoneName.GRAVE]: makeZoneEntry({ name: ZoneName.GRAVE, type: 0, cards: listCards(s.grave), cardCount: s.grave.length }),
-      [ZoneName.EXILE]: makeZoneEntry({ name: ZoneName.EXILE, type: 0, cards: listCards(s.exile), cardCount: s.exile.length }),
-      [ZoneName.SIDEBOARD]: makeZoneEntry({ name: ZoneName.SIDEBOARD, type: 2, cardCount: 0 }),
-      [ZoneName.STACK]: makeZoneEntry({ name: ZoneName.STACK, type: 0, cards: [], cardCount: 0 }),
-    },
+    zones,
   });
 }
 
 export interface LayoutGameOptions {
   players: number;
   spectator: boolean;
+  commander?: boolean;
 }
 
-export function buildLayoutGame({ players: n, spectator }: LayoutGameOptions): GameEntry {
+export function buildLayoutGame({ players: n, spectator, commander = false }: LayoutGameOptions): GameEntry {
   nextCardId = 1000;
   const seated = SEATS.slice(0, n);
   const localId = spectator ? -1 : 1;
   const players: Record<number, PlayerEntry> = {};
   for (const s of seated) {
-    players[s.id] = buildPlayer(s, localId);
+    players[s.id] = buildPlayer(s, localId, commander, seated);
   }
   return makeGameEntry({
     info: makeGameInfo({
       gameId: 1, roomId: 1, description: 'Commander · layout check',
       started: true, maxPlayers: n, playerCount: n, spectatorsAllowed: true, spectatorsCount: spectator ? 1 : 0,
+      commanderRules: commander,
     }),
     hostId: 1,
     localPlayerId: localId,
@@ -241,5 +274,8 @@ export function buildLayoutGame({ players: n, spectator }: LayoutGameOptions): G
     players,
     seatOrder: seated.map((s) => s.id),
     messages: [],
+    ...(commander && !spectator
+      ? { commanderReturns: [{ zoneName: 'grave', cardId: 1050, position: 0, cardName: 'Kenrith, the Returned King' }] }
+      : {}),
   });
 }

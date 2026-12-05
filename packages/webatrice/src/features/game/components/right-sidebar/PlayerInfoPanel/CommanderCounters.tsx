@@ -1,111 +1,144 @@
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { games } from '@cockatrice/datatrice';
-import { useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
 
-import { useGameId } from '../../ui/GameIdContext';
+import { isCommanderCounter } from '../../ui/GameBoardCell/usePlayerSeatViewModel';
+import type { CommanderCounterViewModel } from '../../ui/PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { GAME_FOCUS_RING } from '../../ui/focusRing';
 
-// Counters servatrice creates in Commander-rules games: poison on every player, plus a
-// commander-tax counter per commander and a commander-damage counter per opposing commander.
-const POISON = 'poison';
-const TAX_PREFIX = 'Tax: ';
-const DAMAGE_PREFIX = 'Cmdr dmg: ';
-
-export function isCommanderCounter(name: string): boolean {
-  return name === POISON || name.startsWith(TAX_PREFIX) || name.startsWith(DAMAGE_PREFIX);
-}
+export { isCommanderCounter };
 
 const stepClass = cx(
-  'flex h-4 w-4 items-center justify-center rounded-ui-sm text-[11px] leading-none text-text-muted',
+  'flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-ui-sm text-[10px] leading-none text-text-muted',
   'hover:bg-bg-elevated hover:text-text-primary',
   GAME_FOCUS_RING,
 );
 
 /**
+ * Extracts a short, distinguishable chip label for the narrow seat rail while keeping the
+ * full card/owner description in tooltips and aria-labels.
+ *   - "Kenrith, the Returned King (Alex)" -> "Alex"
+ *   - "Atraxa, Praetors' Voice" -> "Tax" (when single commander) or first word
+ */
+function shortDamageTarget(target: string): string {
+  const ownerMatch = /\(([^)]+)\)\s*$/.exec(target);
+  return ownerMatch ? ownerMatch[1] : target.split(',')[0];
+}
+
+/**
  * The seat's Commander-rules state: monarch and initiative badges, and its poison,
- * commander-tax and commander-damage counters (the owner can step them by one).
- * Renders nothing outside Commander-rules games.
+ * commander-tax and commander-damage counters (the owner can step them by 1, Shift-click
+ * for 5, or click the value to set it directly). Renders nothing outside Commander-rules games.
  */
 export default function CommanderCounters() {
   const { t } = useTranslation();
-  const gameId = useGameId();
-  const { playerId, isSelf, counterCommands } = usePlayerSeatContext();
-  const commanderRules = useAppSelector((state) =>
-    gameId != null ? games.Selectors.getGame(state, gameId)?.info.commanderRules ?? false : false,
-  );
-  const player = useAppSelector((state) =>
-    gameId != null ? games.Selectors.getPlayer(state, gameId, playerId) : undefined,
-  );
-  const counters = useMemo(
-    () => Object.values(player?.counters ?? {}).filter((c) => isCommanderCounter(c.name))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-    [player?.counters],
-  );
+  const { seat, commanderCounters, isSelf, counterCommands, openCounterPrompt } = usePlayerSeatContext();
 
-  if (!commanderRules || !player) {
+  if (!seat.commanderRules) {
     return null;
   }
-  const { monarch, initiative } = player.properties;
-  if (!monarch && !initiative && counters.length === 0) {
+  const { monarch, initiative } = seat;
+  // On opponents, hide zero-count poison/commander-damage chips so the narrow seat rail keeps
+  // every pile (hand, library, graveyard, exile, command zone) visible without clipping.
+  const visibleCounters = isSelf
+    ? commanderCounters
+    : commanderCounters.filter((c) => c.kind === 'tax' || c.count > 0);
+  const taxCount = visibleCounters.filter((c) => c.kind === 'tax').length;
+
+  if (!monarch && !initiative && visibleCounters.length === 0) {
     return null;
   }
 
-  const label = (name: string) => {
-    if (name === POISON) {
+  const fullLabel = (counter: CommanderCounterViewModel) => {
+    if (counter.kind === 'poison') {
       return t('CommanderCounters.poison');
     }
-    if (name.startsWith(TAX_PREFIX)) {
-      return t('CommanderCounters.tax', { card: name.slice(TAX_PREFIX.length) });
+    if (counter.kind === 'tax') {
+      return t('CommanderCounters.tax', { card: counter.target ?? '' });
     }
-    return t('CommanderCounters.damage', { source: name.slice(DAMAGE_PREFIX.length) });
+    return t('CommanderCounters.damage', { source: counter.target ?? '' });
+  };
+
+  const compactLabel = (counter: CommanderCounterViewModel) => {
+    if (counter.kind === 'poison') {
+      return t('CommanderCounters.poisonShort');
+    }
+    if (counter.kind === 'tax') {
+      return taxCount > 1 && counter.target
+        ? counter.target.split(',')[0]
+        : t('CommanderCounters.taxShort');
+    }
+    return shortDamageTarget(counter.target ?? '');
   };
 
   return (
     <div
       role="group"
       aria-label={t('CommanderCounters.label')}
-      className="flex shrink-0 flex-wrap justify-center gap-1 text-[11px] text-text-primary"
+      className="flex shrink-0 flex-wrap justify-center gap-0.5 text-[10px] leading-[1.35] text-text-primary"
     >
       {monarch && (
-        <span className="rounded-ui-sm border border-accent/50 px-1" data-testid="seat-monarch">
+        <span className="rounded-ui-sm border border-accent/60 bg-accent-soft/50 px-1 py-0 font-medium" data-testid="seat-monarch">
           {t('CommanderCounters.monarch')}
         </span>
       )}
       {initiative && (
-        <span className="rounded-ui-sm border border-accent/50 px-1" data-testid="seat-initiative">
+        <span className="rounded-ui-sm border border-accent/60 bg-accent-soft/50 px-1 py-0 font-medium" data-testid="seat-initiative">
           {t('CommanderCounters.initiative')}
         </span>
       )}
-      {counters.map((counter) => {
-        const text = label(counter.name);
+      {visibleCounters.map((counter) => {
+        const text = fullLabel(counter);
+        const short = compactLabel(counter);
+        const danger = (counter.kind === 'damage' && counter.count >= 15)
+          || (counter.kind === 'poison' && counter.count >= 7);
         return (
           <span
             key={counter.id}
-            className="flex max-w-full items-center gap-0.5 rounded-ui-sm border border-border-subtle px-1"
-            title={text}
+            data-testid={`commander-counter-${counter.kind}`}
+            className={cx(
+              'flex max-w-full items-center gap-0.5 rounded-ui-sm border px-1 py-0',
+              danger
+                ? 'border-status-error/70 bg-status-error/10'
+                : counter.kind === 'damage' && counter.count > 0
+                  ? 'border-status-error/35 bg-bg-elevated/60'
+                  : 'border-border-subtle bg-bg-elevated/40',
+            )}
+            title={isSelf ? t('CommanderCounters.hint', { counter: text }) : `${text}: ${counter.count}`}
           >
             {isSelf && (
               <button
                 type="button"
                 className={stepClass}
                 aria-label={t('CommanderCounters.decrement', { counter: text })}
-                onClick={() => counterCommands.increment(counter.id, -1)}
+                onClick={(e) => counterCommands.increment(counter.id, e.shiftKey ? -5 : -1)}
               >
                 −
               </button>
             )}
-            <span className="truncate">{text}</span>
-            <span className="font-semibold tabular-nums">{counter.count}</span>
+            {isSelf ? (
+              <button
+                type="button"
+                className={cx('flex min-w-0 items-center gap-0.5 rounded-ui-sm px-0.5 hover:bg-bg-elevated', GAME_FOCUS_RING)}
+                aria-label={t('CommanderCounters.set', { counter: text, count: counter.count })}
+                onClick={() => openCounterPrompt({ counterId: counter.id, label: text, currentValue: counter.count })}
+              >
+                <span className="truncate text-text-muted">{short}</span>
+                <span className="font-semibold tabular-nums">{counter.count}</span>
+              </button>
+            ) : (
+              <>
+                <span className="truncate text-text-muted">{short}</span>
+                <span className="font-semibold tabular-nums">{counter.count}</span>
+              </>
+            )}
             {isSelf && (
               <button
                 type="button"
                 className={stepClass}
                 aria-label={t('CommanderCounters.increment', { counter: text })}
-                onClick={() => counterCommands.increment(counter.id, 1)}
+                onClick={(e) => counterCommands.increment(counter.id, e.shiftKey ? 5 : 1)}
               >
                 +
               </button>

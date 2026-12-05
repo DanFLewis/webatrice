@@ -1,5 +1,6 @@
 import { create, isFieldSet } from '@bufbuild/protobuf';
 import { Enriched } from '../../types';
+import { ZoneName } from '@cockatrice/sockatrice';
 import {
   CardAttribute,
   Event_AttachCard,
@@ -38,7 +39,7 @@ export function invalidateCommanderReturns(
     return;
   }
   game.commanderReturns = game.commanderReturns.filter((offer) => offer.zoneName !== zoneName
-    || (zoneName !== 'deck' && (cardId == null || offer.cardId !== cardId)));
+    || (zoneName !== ZoneName.DECK && (cardId == null || offer.cardId !== cardId)));
 }
 
 /**

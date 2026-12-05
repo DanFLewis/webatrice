@@ -3,9 +3,14 @@
     "label": "Commander status",
     "monarch": "Monarch",
     "initiative": "Initiative",
+    "claimShort": "Claim",
     "claim": {
       "monarch": "Become monarch",
       "initiative": "Take initiative"
+    },
+    "clear": {
+      "monarch": "Clear monarch",
+      "initiative": "Clear initiative"
     },
     "return": "Return {card} to command zone",
     "dismiss": "Leave {card} where it is",

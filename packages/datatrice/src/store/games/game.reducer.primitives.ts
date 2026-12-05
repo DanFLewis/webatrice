@@ -60,6 +60,8 @@ export const primitiveReducers = {
       return;
     }
     game.players = players;
+    // Full player replacement (game start/restart/resync) invalidates any pending return offers.
+    delete game.commanderReturns;
     // Seat order from the server's ordered player list when provided; otherwise
     // fall back to the map's key order (numeric). Keep only ids that are present.
     const ids = order ?? Object.keys(players).map(Number);
@@ -341,6 +343,9 @@ export const primitiveReducers = {
     const next = clone(ServerInfo_PlayerPropertiesSchema, player.properties);
     mergeSetFields(ServerInfo_PlayerPropertiesSchema, next, properties);
     player.properties = next;
+    if (playerId === game.localPlayerId && next.conceded) {
+      delete game.commanderReturns;
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     playerId: number;
