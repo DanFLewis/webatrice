@@ -17,6 +17,7 @@ import { useGameReadOnly } from '../GameReadOnlyContext';
 import type { PlayerCardViewModel } from '../PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../PlayerBoard/PlayerSeatContext';
 import { useSeatDragSource, useSeatDropZone } from '../SeatDragContext';
+import { CARD_WIDTH } from '../SeatCard/cardSize';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { OVER_ART_SHADOW } from '../seatColors/seatColors';
 import { INFO_GAP_EM } from '../seatFit';
@@ -30,7 +31,7 @@ const TRAY_ROW_CLASS = cx(
   GAME_FOCUS_RING,
 );
 
-const RAIL_TILE_HEIGHT = '2.05em';
+const RAIL_TILE_HEIGHT = `clamp(2.05em, calc(${CARD_WIDTH} * 0.42), 3.4em)`;
 
 /**
  * The seat's command zone as a visible pile next to the graveyard and exile: each commander's
@@ -46,7 +47,6 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
   const canActFor = useCanActFor();
   const {
     commanderCounters,
-    isSelf,
     openZoneView,
     playerId,
     seat,
@@ -57,11 +57,7 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
   const { setHoveredCard } = useCardPreviewActions();
 
   const commandZone = zones.customZones?.find((z) => z.name === COMMAND_ZONE);
-  const canAct = !readOnly && (isSelf || canActFor(playerId));
-  const canMoveFor = useCallback(
-    (id: number) => (id === playerId && isSelf) || canActFor(id),
-    [playerId, isSelf, canActFor],
-  );
+  const canAct = !readOnly && canActFor(playerId);
 
   const taxFor = useMemo(() => {
     const tax = new Map<string, number>();
@@ -74,8 +70,8 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
   }, [commanderCounters]);
 
   const dragOptions = useMemo(
-    () => ({ seatPlayerId: playerId, zone: COMMAND_SEAT_ZONE, canMoveFor, disabled: !canAct }),
-    [playerId, canMoveFor, canAct],
+    () => ({ seatPlayerId: playerId, zone: COMMAND_SEAT_ZONE, canMoveFor: canActFor, disabled: !canAct }),
+    [playerId, canActFor, canAct],
   );
   const startDrag = useSeatDragSource(`seat-${playerId}-command`, dragOptions);
   const resolveDrop = useCallback((): SeatDropTarget => COMMAND_DROP_TARGET, []);
@@ -238,12 +234,14 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
             )}
             style={{ ...props.style, height: RAIL_TILE_HEIGHT }}
           >
-            <CardImage
-              src={getScryfallUrlByIdOrExactName(card, ScryfallImageSize.ArtCrop)}
-              name={card.name}
-              draggable={false}
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
-            />
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+              <CardImage
+                src={getScryfallUrlByIdOrExactName(card, ScryfallImageSize.ArtCrop)}
+                name={card.name}
+                draggable={false}
+                className="h-full w-full object-cover select-none"
+              />
+            </div>
             <div
               className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-base/85 via-bg-base/55 to-bg-base/80"
               aria-hidden
