@@ -31,6 +31,7 @@ import { useGameReadOnly } from '../GameReadOnlyContext';
 import { usePendingTargetContext } from '../PendingTargetContext';
 import { seatCardMetaFromLookup, type SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
 import { CARD_CORNER_RADIUS } from '../SeatCard/cardSize';
+import { shownFaceName } from '../../context-menus/CardContextMenu/castFaces';
 import Card from '../SeatCard/SeatCard';
 import { useActiveSeatDrag, useSeatDragSource, useSeatDropZone } from '../SeatDragContext';
 import { verticalPileDropIndex } from '../VerticalPile/verticalPile';
@@ -218,7 +219,8 @@ function SharedStackCard({
       </div>
       <div className="relative flex-1 overflow-hidden">
         <Card
-          name={item.card.name}
+          name={shownFaceName(item.card)}
+          imageUri={item.card.activeFace ? meta?.faces?.find((f) => f.name === item.card.activeFace)?.imageUri : undefined}
           scryfallId={previewCard.scryfallId}
           pt={meta?.pt}
           annotation={item.card.annotation}

@@ -7,6 +7,7 @@ import { ServerInfo_Prompt_Kind } from '@cockatrice/sockatrice/generated';
 import { useFloatingPanelGeometry } from '../shared/useFloatingPanelGeometry';
 import CardPickBody from './CardPickBody';
 import ConfirmBody from './ConfirmBody';
+import DivideBody from './DivideBody';
 import LibrarySearchBody, { isLibrarySearch } from './LibrarySearchBody';
 import OptionListBody from './OptionListBody';
 import OrderCardsBody from './OrderCardsBody';
@@ -71,8 +72,11 @@ function ServerPromptPanel({ timeReceived, canCancel }: { timeReceived: number; 
     case ServerInfo_Prompt_Kind.ORDER_CARDS:
       body = <OrderCardsBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />;
       break;
+    case ServerInfo_Prompt_Kind.DIVIDE:
+      body = <DivideBody prompt={prompt} onAnswer={(option, amount) => commands.answer(option, amount)} />;
+      break;
     default:
-      // DIVIDE and kinds newer than this client: the server cannot be answered from here.
+      // Kinds newer than this client: the server cannot be answered from here.
       body = (
         <p className="text-sm text-text-muted" data-testid="server-prompt-unsupported">
           {t('ServerPromptDialog.unsupported')}

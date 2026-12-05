@@ -32,6 +32,7 @@ import { useValidTargetOutline, useValidTargets } from './hooks/useValidTargets'
 import GameBoardCell from './components/ui/GameBoardCell/GameBoardCell';
 import { BigCardPreview } from './components/ui/BigCardPreview/BigCardPreview';
 import { BoardMotionConfig } from './components/ui/BoardMotionConfig/BoardMotionConfig';
+import { ContextMenuPopup } from './components/context-menus/ContextMenu/ContextMenu';
 import { CardScaleProvider } from './components/ui/CardScaleContext';
 import IncomingRevealDialog from './dialogs/IncomingRevealDialog/IncomingRevealDialog';
 import ServerPromptDialog from './dialogs/ServerPromptDialog/ServerPromptDialog';
@@ -273,6 +274,14 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                           rows={viewportInfo.isMobile ? 1 : layout.rows}
                           inlineHand={layout.handMode === 'inline'}
                         >
+                          {dnd.faceChooser && (
+                            <ContextMenuPopup
+                              items={dnd.faceChooser.items}
+                              anchor={dnd.faceChooser.anchor}
+                              label={dnd.faceChooser.label}
+                              onClose={dnd.faceChooser.dismiss}
+                            />
+                          )}
                           <DndContext
                             sensors={sensors}
                             collisionDetection={dnd.collisionDetection}

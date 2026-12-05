@@ -91,7 +91,7 @@ describe('ServerPromptDialog', () => {
   });
 
   it('tells the responder to resolve by hand for kinds it cannot show', () => {
-    renderPrompt({ kind: ServerInfo_Prompt_Kind.DIVIDE, options: options('x') });
+    renderPrompt({ kind: 99 as ServerInfo_Prompt_Kind, options: options('x') });
     expect(screen.getByTestId('server-prompt-unsupported')).toBeInTheDocument();
   });
 
@@ -106,6 +106,43 @@ describe('ServerPromptDialog', () => {
     expect(confirm).toBeEnabled();
     fireEvent.click(confirm);
     expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [2, 0, 1] });
+  });
+
+  describe('divide', () => {
+    const targets = [{ label: 'Alice', suggested: 2 }, { label: 'Grizzly Bears', suggested: 2 }, { label: 'Bob', suggested: 1 }];
+    const divide = { kind: ServerInfo_Prompt_Kind.DIVIDE, min: 1, total: 5, options: targets };
+
+    it('starts at the suggested split and answers the amounts in option order', () => {
+      const game = renderPrompt(divide);
+      expect(screen.getByLabelText('Alice')).toHaveValue(2);
+      expect(screen.getByTestId('server-prompt-divide-progress')).toHaveTextContent('Divided 5 of 5');
+      fireEvent.change(screen.getByLabelText('Alice'), { target: { value: '3' } });
+      fireEvent.change(screen.getByLabelText('Grizzly Bears'), { target: { value: '1' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [], amount: [3, 1, 1] });
+    });
+
+    it('refuses a split that does not add up to the total', () => {
+      const game = renderPrompt(divide);
+      fireEvent.change(screen.getByLabelText('Bob'), { target: { value: '2' } });
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+      expect(screen.getByTestId('server-prompt-divide-progress')).toHaveTextContent('Divided 6 of 5');
+      expect(game.promptResponse).not.toHaveBeenCalled();
+    });
+
+    it('refuses an amount under the minimum even when the sum is right', () => {
+      renderPrompt(divide);
+      fireEvent.change(screen.getByLabelText('Alice'), { target: { value: '3' } });
+      fireEvent.change(screen.getByLabelText('Bob'), { target: { value: '0' } });
+      expect(screen.getByTestId('server-prompt-divide-progress')).toHaveTextContent('Divided 5 of 5');
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+    });
+
+    it('treats an empty or non-numeric amount as zero', () => {
+      renderPrompt({ ...divide, min: 0 });
+      fireEvent.change(screen.getByLabelText('Alice'), { target: { value: '' } });
+      expect(screen.getByTestId('server-prompt-divide-progress')).toHaveTextContent('Divided 3 of 5');
+    });
   });
 
   it('shows other players a banner with cancel for the caster instead of the dialog', () => {

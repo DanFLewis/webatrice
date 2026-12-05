@@ -316,6 +316,8 @@ export function cardAttrFields(attribute: CardAttribute, attrValue: string): Par
       return { annotation: attrValue };
     case CardAttribute.AttrDoesntUntap:
       return { doesntUntap: attrValue === '1' };
+    case CardAttribute.AttrActiveFace:
+      return { activeFace: attrValue };
     case CardAttribute.AttrDamage:
       return { damage: parseDamage(attrValue) };
     default:
@@ -544,6 +546,7 @@ export function isCombatEmpty(combat: ServerInfo_Combat): boolean {
   return combat.attack.length === 0
     && !combat.attackersConfirmed
     && !combat.blockersConfirmed
+    && combat.blockersConfirmedPlayerId.length === 0
     && !combat.damageStep
     && combat.issue.length === 0;
 }
