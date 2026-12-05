@@ -27,6 +27,11 @@ export interface CounterManipulationBannerProps {
   ownCards: readonly BattlefieldCardViewModel[];
   graveyardCards: readonly PlayerCardViewModel[];
   cardMetaByName: ReadonlyMap<string, SeatCardMeta>;
+  onConfirmSatsukiLore: (sourceCardId: string) => void;
+  onChooseTapSubAbility: (
+    kind: 'goldberry_pull' | 'goldberry_push' | 'xavier_populate_remove' | 'xavier_proliferate_sac',
+    sourceCardId: string,
+  ) => void;
   onPickPowerConduitSource: (sourceCardId: string, targetCardId: string, counterId: number) => void;
   onPickPowerConduitDest: (targetCardId: string, mode: 'plus_one' | 'charge') => void;
   onPickGoldberryPull: (goldberryId: string, fromCardId: string) => void;
@@ -179,6 +184,32 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
         </div>
       );
     }
+
+    case 'goldberry_choose':
+      return (
+        <div className="space-y-1.5">
+          <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleGoldberryChoose')}</div>
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              className={PRIMARY_BTN}
+              onClick={() => props.onChooseTapSubAbility('goldberry_pull', prompt.sourceCardId)}
+            >
+              {t('CounterBanner.chooseGoldberryPull')}
+            </button>
+            <button
+              type="button"
+              className={PRIMARY_BTN}
+              onClick={() => props.onChooseTapSubAbility('goldberry_push', prompt.sourceCardId)}
+            >
+              {t('CounterBanner.chooseGoldberryPush')}
+            </button>
+            <button type="button" className={CHIP} onClick={props.onDismiss}>
+              {t('CounterBanner.skip')}
+            </button>
+          </div>
+        </div>
+      );
 
     case 'goldberry_pull': {
       const goldberry = ownCards.find((c) => c.id === prompt.sourceCardId);
@@ -364,6 +395,31 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
       );
     }
 
+    case 'satsuki_lore': {
+      const sagas = ownCards.filter((c) => !c.faceDown && isCounterSaga(c.name, cardMetaByName.get(c.name)));
+      return (
+        <div className="space-y-1.5">
+          <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleSatsukiLore')}</div>
+          <div className="flex flex-wrap items-center gap-1">
+            {sagas.length > 0 ? (
+              <button
+                type="button"
+                className={PRIMARY_BTN}
+                onClick={() => props.onConfirmSatsukiLore(prompt.sourceCardId)}
+              >
+                {t('CounterBanner.confirmSatsukiLore', { count: sagas.length })}
+              </button>
+            ) : (
+              <span className="text-[11px] text-text-muted">{t('CounterBanner.noCandidates')}</span>
+            )}
+            <button type="button" className={CHIP} onClick={props.onDismiss}>
+              {t('CounterBanner.skip')}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     case 'scholar_search': {
       const candidates = ownCards.filter((c) => !c.faceDown && hasAnyCounter(c));
       return (
@@ -493,6 +549,32 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
         </div>
       );
     }
+
+    case 'xavier_choose':
+      return (
+        <div className="space-y-1.5">
+          <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleXavierChoose')}</div>
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              className={PRIMARY_BTN}
+              onClick={() => props.onChooseTapSubAbility('xavier_populate_remove', prompt.sourceCardId)}
+            >
+              {t('CounterBanner.chooseXavierPopulate')}
+            </button>
+            <button
+              type="button"
+              className={PRIMARY_BTN}
+              onClick={() => props.onChooseTapSubAbility('xavier_proliferate_sac', prompt.sourceCardId)}
+            >
+              {t('CounterBanner.chooseXavierProliferate')}
+            </button>
+            <button type="button" className={CHIP} onClick={props.onDismiss}>
+              {t('CounterBanner.skip')}
+            </button>
+          </div>
+        </div>
+      );
 
     case 'xavier_populate_remove': {
       const candidates = ownCards.filter((c) => c.id !== prompt.sourceCardId && !c.faceDown && hasAnyCounter(c));

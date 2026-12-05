@@ -8,6 +8,7 @@ import { PLUS_ONE_COUNTER_ID, computeCardPTAfterDelta, counterValueOf } from '..
 import {
   ESPER_TERRA_TRANSFORM,
   computeEnchantmentETBPayoffs,
+  enchantressAbilitiesForCard,
   findFirstLibrarySaga,
   isTomBombadilProtected,
   reanimationSpellKindForCard,
@@ -62,6 +63,7 @@ export type EnchantressPrompt =
   | { kind: 'eivor_pick'; excludeIds: readonly string[] }
   | { kind: 'terra_etb'; sourceCardId: string }
   | { kind: 'terra_pick'; excludeIds: readonly string[] }
+  | { kind: 'terra_trance'; sourceCardId: string }
   | { kind: 'replenish'; stackCardId: string; spellName: string }
   | { kind: 'resurgent_suspend_cast'; exileCardId: string }
   | { kind: 'dance_of_the_manse'; stackCardId: string };
@@ -341,6 +343,57 @@ export function useEnchantressPayoffs({
     [deckCount, zoneCommands],
   );
 
+  const executeTerraTrance = useCallback(
+    (sourceCardId: string, closePrompt: boolean) => {
+      const numericId = Number(sourceCardId);
+      if (Number.isFinite(numericId)) {
+        void cardCommands.createToken({
+          name: ESPER_TERRA_TRANSFORM.name,
+          color: ESPER_TERRA_TRANSFORM.color,
+          pt: ESPER_TERRA_TRANSFORM.pt,
+          annotation: annotateTokens ? ESPER_TERRA_TRANSFORM.annotation : '',
+          destroyOnZoneChange: false,
+          faceDown: false,
+          targetCardId: numericId,
+          targetMode: 'transform_into',
+        });
+        onSay?.('Terra, Magical Adept: Trance — transformed into Esper Terra!');
+      }
+      if (closePrompt) {
+        closeActivePrompt();
+      }
+    },
+    [cardCommands, annotateTokens, onSay, closeActivePrompt],
+  );
+
+  const confirmTerraTrance = useCallback(
+    (sourceCardId: string) => executeTerraTrance(sourceCardId, true),
+    [executeTerraTrance],
+  );
+
+  const onTapCards = useCallback(
+    (tappedCards: readonly BattlefieldCardViewModel[]) => {
+      if (!isSelf || tappedCards.length === 0) {
+        return;
+      }
+      for (const card of tappedCards) {
+        if (card.faceDown) {
+          continue;
+        }
+        const tapAbilities = enchantressAbilitiesForCard(card.name).filter((a) => a.requiresUntapped);
+        if (tapAbilities.some((a) => a.id === 'terra_trance')) {
+          setPromptQueue((prev) => {
+            if (prev.some((p) => p.kind === 'terra_trance' && p.sourceCardId === card.id)) {
+              return prev;
+            }
+            return [...prev, { kind: 'terra_trance', sourceCardId: card.id }];
+          });
+        }
+      }
+    },
+    [isSelf],
+  );
+
   const activateEnchantressAbility = useCallback(
     (card: BattlefieldCardViewModel, abilityId: EnchantressAbilityId) => {
       if (abilityId === 'tom_bombadil_cascade') {
@@ -358,23 +411,10 @@ export function useEnchantressPayoffs({
         return;
       }
       if (abilityId === 'terra_trance') {
-        const numericId = Number(card.id);
-        if (Number.isFinite(numericId)) {
-          void cardCommands.createToken({
-            name: ESPER_TERRA_TRANSFORM.name,
-            color: ESPER_TERRA_TRANSFORM.color,
-            pt: ESPER_TERRA_TRANSFORM.pt,
-            annotation: annotateTokens ? ESPER_TERRA_TRANSFORM.annotation : '',
-            destroyOnZoneChange: false,
-            faceDown: false,
-            targetCardId: numericId,
-            targetMode: 'transform_into',
-          });
-          onSay?.('Terra, Magical Adept: Trance — transformed into Esper Terra!');
-        }
+        executeTerraTrance(card.id, false);
       }
     },
-    [cardMetaByName, zoneCommands, cardCommands, annotateTokens, onSay],
+    [cardMetaByName, zoneCommands, executeTerraTrance],
   );
 
   const activateReanimationSpell = useCallback((stackCard: PlayerCardViewModel) => {
@@ -639,8 +679,10 @@ export function useEnchantressPayoffs({
     ownCards,
     graveyardCards,
     revealedLibraryCards,
+    onTapCards,
     activateEnchantressAbility,
     activateReanimationSpell,
+    confirmTerraTrance,
     resolveEnchantmentETB,
     resolveSagaFinalPayoffs,
     executeTomCascade,
