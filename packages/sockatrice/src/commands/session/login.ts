@@ -14,6 +14,7 @@ import { WebClient } from '../../WebClient';
 import type { ConnectTarget } from '../../types/WebClientConfig';
 import type { UsernameRules } from '../../types/UsernameRules';
 import { parseUsernameRules } from '../../utils/usernameRules';
+import { updateReconnectLoginUser } from '../../utils/connectionState';
 import {
   disconnect,
   listUsers,
@@ -57,6 +58,9 @@ export function login(options: ConnectTarget & LoginParams, password?: string): 
       WebClient.instance.response.session.updateBuddyList(buddyList);
       WebClient.instance.response.session.updateIgnoreList(ignoreList);
       WebClient.instance.response.session.updateUser(userInfo);
+      if (userInfo?.name) {
+        updateReconnectLoginUser(userInfo.name, loginConfig.hashedPassword);
+      }
       WebClient.instance.response.session.loginSuccessful({
         hashedPassword: loginConfig.hashedPassword,
         missingFeatures,

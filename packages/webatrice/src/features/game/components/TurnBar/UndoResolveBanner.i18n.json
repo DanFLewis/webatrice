@@ -1,0 +1,8 @@
+{
+  "UndoResolveBanner": {
+    "label": "Undo last resolve",
+    "undo": "Undo resolve: {card}",
+    "undoGeneric": "Undo last resolve",
+    "dismiss": "Dismiss undo resolve"
+  }
+}

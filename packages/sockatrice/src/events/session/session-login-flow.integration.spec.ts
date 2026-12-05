@@ -15,6 +15,9 @@ vi.mock('../../WebClient');
 
 vi.mock('../../utils/connectionState', () => ({
   consumePendingOptions: vi.fn().mockReturnValue(null),
+  getReconnectLoginOptions: vi.fn().mockReturnValue(null),
+  updateReconnectLoginUser: vi.fn(),
+  clearReconnectOptions: vi.fn(),
 }));
 
 vi.mock('../../utils', async (importOriginal) => ({

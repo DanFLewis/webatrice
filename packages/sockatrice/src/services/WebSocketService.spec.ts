@@ -441,6 +441,29 @@ describe('WebSocketService', () => {
       void service;
     });
 
+    it('continues reconnecting when browsers emit onerror right before onclose', () => {
+      const { instances } = installMockWebSocketHarness();
+      const service = new WebSocketService({ ...mockConfig, reconnect });
+      service.connect({ host: 'h', port: '1' });
+      instances[0].onopen();
+      mockOnStatusChange.mockClear();
+
+      // Network drop fires onerror then onclose; attempt 1 also errors and closes.
+      instances[0].onerror();
+      instances[0].onclose();
+      expect(mockOnStatusChange.mock.calls.map(c => c[0])).toEqual([StatusEnum.RECONNECTING]);
+
+      vi.advanceTimersByTime(reconnect.maxDelayMs);
+      instances[1].onerror();
+      instances[1].onclose();
+      expect(mockOnStatusChange.mock.calls.map(c => c[0])).toEqual([StatusEnum.RECONNECTING, StatusEnum.RECONNECTING]);
+
+      vi.advanceTimersByTime(reconnect.maxDelayMs);
+      instances[2].onopen();
+      expect(mockOnStatusChange).toHaveBeenLastCalledWith(StatusEnum.CONNECTED, 'Connected');
+      void service;
+    });
+
     it('re-derives the same wss:// url when reconnecting', () => {
       createReconnectService();
       MockWS.mockClear();

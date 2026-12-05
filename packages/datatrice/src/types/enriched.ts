@@ -69,6 +69,13 @@ export interface GameEntry {
   // Commander rules: commanders of the local player that just went to a graveyard, exile,
   // hand or library and may return to the command zone (rule 903.9). Absent until one does.
   commanderReturns?: CommanderReturnOffer[];
+  // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
+  lastResolve?: LastResolvedSpell;
+}
+
+export interface LastResolvedSpell {
+  cardName: string;
+  playerId: number;
 }
 
 export interface CommanderReturnOffer {

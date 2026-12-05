@@ -398,6 +398,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     lastToken,
     openCreateTokenDialog,
     menuShortcut,
+    undoResolve: model.seat.undoResolve,
     cardCommands,
     counterCommands,
   });

@@ -148,6 +148,12 @@ export class WebSocketService {
 
     socket.onerror = () => {
       clearConnectionTimer();
+      if (this.shouldAttemptReconnect()) {
+        // Browsers emit onerror right before onclose when a live socket drops or
+        // a reconnect dial fails; let onclose drive the backoff retry loop instead
+        // of aborting reconnect and forcing DISCONNECTED.
+        return;
+      }
       this.hasReportedError = true;
       this.config.onStatusChange(StatusEnum.DISCONNECTED, 'Connection Failed');
       this.config.onConnectionFailed();

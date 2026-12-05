@@ -54,6 +54,8 @@ export interface PlayerSeatViewModel {
   commanderRules?: boolean;
   monarch?: boolean;
   initiative?: boolean;
+  /** Present on the local seat when the most recent server-resolved spell can be undone. */
+  undoResolve?: { cardName: string };
 }
 
 export interface VisibleZoneViewModel {
@@ -205,6 +207,8 @@ export interface PlayerCardCommands {
   clone(source: CardCloneSource): void;
   /** Asks the server to resolve a stack card (games with automated card effects). */
   resolve(cardId: number): void;
+  /** Asks the server to undo the most recent resolved spell (automated card effects). */
+  undoResolve(): void;
   createToken(request: CreateTokenRequest): Promise<void>;
 }
 

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Heart, MoreVertical } from 'lucide-react';
+import { Heart, MoreVertical, WifiOff } from 'lucide-react';
 import { useAnimationPreference } from '@app/hooks';
+import { useAppSelector } from '@app/store';
 
 import { isContextMenuKey, ManaSymbols, type MenuAnchor } from '@app/components';
 import { ContextMenuPopup } from '../../context-menus/ContextMenu/ContextMenu';
@@ -12,7 +13,8 @@ import CommanderCounters from './CommanderCounters';
 import { useCardPreviewActions } from '../../ui/CardPreviewContext';
 import { getScryfallUrlByIdOrExactName } from '@app/services';
 import { cx } from '@app/utils';
-import { ScryfallImageSize } from '@cockatrice/datatrice';
+import { games, ScryfallImageSize } from '@cockatrice/datatrice';
+import { useGameId } from '../../ui/GameIdContext';
 import { CARD_WIDTH } from '../../ui/SeatCard/cardSize';
 import { useValueFlash } from '../../ui/ValueFlash/useValueFlash';
 import ValueFlashOverlay from '../../ui/ValueFlash/ValueFlashOverlay';
@@ -213,6 +215,10 @@ export default function PlayerInfoPanel() {
     setLife,
   } = usePlayerSeatContext();
   const { t } = useTranslation();
+  const gameId = useGameId();
+  const disconnected = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getPlayerPing(state, gameId, playerId) === -1 : false,
+  );
   const { setHoveredCard } = useCardPreviewActions();
   const commander = deck.find((c) => c.commander);
   const backdrop = seat.avatarUrl
@@ -380,6 +386,20 @@ export default function PlayerInfoPanel() {
               title={t('PlayerInfoPanel.commander', { name: commander.name })}
             >
               {t('PlayerInfoPanel.commander', { name: commander.name })}
+            </span>
+          )}
+          {disconnected && (
+            <span
+              data-testid="seat-disconnected"
+              title={t('PlayerInfoPanel.disconnectedHint')}
+              className={cx(
+                'relative z-10 mx-[0.4em] mb-[0.3em] inline-flex items-center gap-[0.3em] self-start',
+                'rounded-ui-sm border border-status-warning/70 bg-bg-base/85 px-[0.4em] py-[0.1em]',
+                'text-[0.7em] font-semibold text-status-warning',
+              )}
+            >
+              <WifiOff size="0.9em" className="shrink-0" aria-hidden />
+              <span className="truncate">{t('PlayerInfoPanel.disconnected')}</span>
             </span>
           )}
           <ValueFlashOverlay flash={lifeFlash} kind="change" />

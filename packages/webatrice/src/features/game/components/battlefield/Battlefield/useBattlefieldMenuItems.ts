@@ -42,6 +42,7 @@ export interface UseBattlefieldMenuItemsArgs {
   lastToken: SeatPrompts['lastToken'];
   openCreateTokenDialog: () => void;
   menuShortcut: MenuShortcutFor;
+  undoResolve?: { cardName: string };
   cardCommands: PlayerCardCommands;
   counterCommands: PlayerCounterCommands;
 }
@@ -66,6 +67,7 @@ export function useBattlefieldMenuItems({
   lastToken,
   openCreateTokenDialog,
   menuShortcut,
+  undoResolve,
   cardCommands,
   counterCommands,
 }: UseBattlefieldMenuItemsArgs) {
@@ -265,6 +267,14 @@ export function useBattlefieldMenuItems({
       onClick: () => cardCommands.untapAll(),
       ...menuShortcut('game.untapAll'),
     },
+    ...(undoResolve
+      ? [{
+        label: undoResolve.cardName
+          ? t('UndoResolveBanner.undo', { card: undoResolve.cardName })
+          : t('UndoResolveBanner.undoGeneric'),
+        onClick: () => cardCommands.undoResolve(),
+      } as ContextMenuItem]
+      : []),
     { divider: true },
     {
       label: t('PlayerMenu.rollDie'),

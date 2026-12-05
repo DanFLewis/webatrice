@@ -32,6 +32,7 @@ import { WebSocketService } from './services/WebSocketService';
 import { buildWebSocketUrl } from './utils/buildWebSocketUrl';
 import { terminateSocket } from './utils/terminateSocket';
 import { passwordSaltSupported } from './utils/passwordHasher';
+import { clearReconnectOptions } from './utils/connectionState';
 import { PROTOCOL_VERSION } from './protocol';
 
 export class WebClient {
@@ -55,6 +56,7 @@ export class WebClient {
     const client = WebClient._instance;
     client.disposed = true;
     try {
+      clearReconnectOptions();
       client.socket.dispose();
       client.retireTestSocket();
       client.protobuf.resetCommands();
@@ -238,6 +240,7 @@ export class WebClient {
   }
 
   public disconnect(): void {
+    clearReconnectOptions();
     this.socket.disconnect();
   }
 
