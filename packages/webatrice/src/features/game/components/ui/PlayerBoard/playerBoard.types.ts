@@ -196,7 +196,7 @@ export interface PlayerZoneCommands {
   setAlwaysRevealTopCard(value: boolean): void;
   setAlwaysLookAtTopCard(value: boolean): void;
   /** Dump this player's full library privately so automated search/cascade pickers can read `zones.library.revealedCards`. */
-  dumpLibrary?: () => void;
+  dumpLibrary?: (opts?: { numberCards?: number; isReversed?: boolean }) => void;
   /** Clear the private library dump after a search/cascade finishes. */
   clearLibraryDump?: () => void;
 }

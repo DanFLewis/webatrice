@@ -95,8 +95,13 @@ export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | un
         game.changeZoneProperties(gameId, { zoneName: ZoneName.DECK, alwaysRevealTopCard: value }),
       setAlwaysLookAtTopCard: (value) =>
         game.changeZoneProperties(gameId, { zoneName: ZoneName.DECK, alwaysLookAtTopCard: value }),
-      dumpLibrary: () =>
-        game.dumpZone(gameId, { playerId, zoneName: ZoneName.DECK, numberCards: -1, isReversed: false }),
+      dumpLibrary: (opts) =>
+        game.dumpZone(gameId, {
+          playerId,
+          zoneName: ZoneName.DECK,
+          numberCards: opts?.numberCards ?? -1,
+          isReversed: opts?.isReversed ?? false,
+        }),
       clearLibraryDump: () => {
         dispatch(games.Actions.zoneViewCleared({ gameId, playerId, zoneName: ZoneName.DECK }));
       },
