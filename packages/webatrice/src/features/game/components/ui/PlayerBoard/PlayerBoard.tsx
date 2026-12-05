@@ -236,6 +236,7 @@ function PlayerBoard(props: PlayerSeatProps) {
           prompt={enchantressPayoffs.activePrompt}
           suspendedResurgent={enchantressPayoffs.suspendedResurgent}
           tomProtected={enchantressPayoffs.tomProtected}
+          ownCards={enchantressPayoffs.ownCards}
           graveyardCards={enchantressPayoffs.graveyardCards}
           revealedLibraryCards={enchantressPayoffs.revealedLibraryCards}
           cardMetaByName={cardMetaByName}
@@ -248,6 +249,7 @@ function PlayerBoard(props: PlayerSeatProps) {
           onConfirmEivorPick={enchantressPayoffs.confirmEivorPick}
           onStartTerraMill={enchantressPayoffs.startTerraMill}
           onConfirmTerraPick={enchantressPayoffs.confirmTerraPick}
+          onConfirmUtopiaSprawl={enchantressPayoffs.confirmUtopiaSprawl}
           onConfirmTerraTrance={enchantressPayoffs.confirmTerraTrance}
           onConfirmReplenish={enchantressPayoffs.confirmReplenish}
           onCastSuspendedResurgent={enchantressPayoffs.castSuspendedResurgent}

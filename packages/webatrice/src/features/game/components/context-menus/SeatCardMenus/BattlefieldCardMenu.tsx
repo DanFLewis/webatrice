@@ -42,6 +42,7 @@ function enchantressAbilityLabel(t: TFunction, id: EnchantressAbilityId): string
     case 'smothering_tithe_treasure': return t('EnchantressBanner.menuSmotheringTithe');
     case 'eivor_combat_damage': return t('EnchantressBanner.menuEivorCombat');
     case 'terra_trance': return t('EnchantressBanner.menuTerraTrance');
+    case 'utopia_sprawl_setup': return t('EnchantressBanner.menuUtopiaSprawl');
   }
 }
 
