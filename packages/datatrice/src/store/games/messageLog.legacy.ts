@@ -490,6 +490,10 @@ function renderManaAdded(params: LogParamsByKind['manaAdded']): LegacyLogText | 
   return L`${p(playerName(params.actor))} tapped ${c(params.cardName)} for mana: ${params.reason}`;
 }
 
+function renderCycled(params: LogParamsByKind['cycled']): LegacyLogText | null {
+  return L`${p(playerName(params.actor))} cycled ${c(params.cardName)}${params.count > 0 ? ` and drew ${params.count === 1 ? 'a card' : `${params.count} cards`}` : ''}.`;
+}
+
 function renderManaRefused(params: LogParamsByKind['manaRefused']): LegacyLogText | null {
   return L`${c(params.cardName)} wasn't tapped for mana: ${params.reason}`;
 }
@@ -792,6 +796,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'spellCountered': return renderSpellCountered(entry.params)!;
     case 'enteredTapped': return renderEnteredTapped(entry.params)!;
     case 'manaAdded': return renderManaAdded(entry.params)!;
+    case 'cycled': return renderCycled(entry.params)!;
     case 'manaRefused': return renderManaRefused(entry.params)!;
     case 'manaUndone': return renderManaUndone(entry.params)!;
     case 'undoManaFailed': return renderUndoManaFailed(entry.params)!;

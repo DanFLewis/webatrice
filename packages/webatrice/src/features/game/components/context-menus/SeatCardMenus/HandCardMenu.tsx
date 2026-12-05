@@ -13,6 +13,8 @@ import { resolveHandOrZoneCardMenu } from '../CardContextMenu/handCardMenu.actio
 import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/relatedCardActions';
 import { ContextMenuPopup } from '../ContextMenu/ContextMenu';
 import { useGameId } from '../../ui/GameIdContext';
+import { useGameReadOnly } from '../../ui/GameReadOnlyContext';
+import { useCycleEntry } from './useCycleEntry';
 import { isHiddenZone } from '../../../utils/zones';
 import { revealedCardsToSeatCards, zoneToSeatCards } from '../../ui/GameBoardCell/usePlayerSeatViewModel';
 
@@ -27,6 +29,7 @@ export default function HandCardMenu() {
     gameSelection,
     handCardMenu,
     handDisplayList,
+    isSelf,
     menuOwnerId,
     openMoveXFromTopPrompt,
     relatedViewItemsFor,
@@ -50,6 +53,22 @@ export default function HandCardMenu() {
     () => isHiddenZone(zone) ? revealedCardsToSeatCards(zone?.revealedCards) : zoneToSeatCards(zone),
     [zone],
   );
+
+  const readOnly = useGameReadOnly();
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
+  );
+  const handCard = handCardMenu ? handDisplayList.find((c) => c.id === handCardMenu.cardId) : undefined;
+  const cycleTarget = useMemo(
+    () => (handCard ? { cardId: Number(handCard.id), name: handCard.name, text: cardMetaByName.get(handCard.name)?.text } : undefined),
+    [handCard, cardMetaByName],
+  );
+  const cycleEntry = useCycleEntry({
+    gameId,
+    enabled: isSelf && automateCardEffects && !readOnly && canModify && handCardMenu != null && !handCard?.faceDown,
+    target: cycleTarget,
+    onDone: closeSeatCardMenu,
+  });
 
   const menu = resolveHandOrZoneCardMenu({
     t,
@@ -92,5 +111,9 @@ export default function HandCardMenu() {
       buildRelatedTokenItems(t, cardMetaByName.get(name)?.related ?? [], tokenMetaByName, cardCommands.createToken, annotateTokens),
     close: closeSeatCardMenu,
   });
-  return menu && <ContextMenuPopup {...menu} onClose={closeSeatCardMenu} />;
+  if (!menu) {
+    return null;
+  }
+  const items = cycleEntry ? [cycleEntry, ...menu.items] : menu.items;
+  return <ContextMenuPopup {...menu} items={items} onClose={closeSeatCardMenu} />;
 }

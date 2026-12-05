@@ -128,6 +128,10 @@
     "manaAdded": {
       "message": "{actor} tapped {card} for mana: {reason}"
     },
+    "cycled": {
+      "message": "{actor} cycled {card}.",
+      "drew": "{actor} cycled {card} and drew {count, plural, one {a card} other {# cards}}."
+    },
     "manaRefused": {
       "message": "{card} wasn't tapped for mana: {reason}"
     },

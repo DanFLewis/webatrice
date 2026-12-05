@@ -2643,6 +2643,7 @@ describe('2K: Log-only actions', () => {
     [41, { cardName: 'Bolt', zoneName: '', value: 0, reason: '' }, /^Bolt was countered\.$/],
     [43, { cardName: 'Tapland', zoneName: 'table', value: 0, reason: '' }, /^Tapland entered tapped\.$/],
     [44, { cardName: 'Forest', zoneName: '', value: 1, reason: 'G' }, / tapped Forest for mana: G$/],
+    [59, { cardName: 'Gone', zoneName: '', value: 1, reason: '' }, / cycled Gone and drew a card\.$/],
     [45, { cardName: 'Forest', zoneName: '', value: 0, reason: 'already tapped' }, /^Forest wasn't tapped for mana: already tapped$/],
     [46, { cardName: 'Forest', zoneName: '', value: 0, reason: '' }, / undid tapping Forest for mana\.$/],
     [47, { cardName: 'Forest', zoneName: '', value: 0, reason: 'card moved' }, /^Couldn't undo mana from Forest: card moved$/],
