@@ -14,11 +14,22 @@ import type {
   PlayerCounterViewModel,
 } from './playerBoard.types';
 
+export interface ManaChoiceOptionDetail {
+  color: ManaColorCode;
+  abilityIndex?: number;
+  amount?: number;
+  selfDamage?: number;
+  lifeCost?: number;
+  sacrificesSelf?: boolean;
+  triggerDamage?: number;
+}
+
 export interface ManaChoiceRequest {
   cardId: string;
   cardName: string;
   options: readonly ManaColorCode[];
   amount: number;
+  optionDetails?: readonly ManaChoiceOptionDetail[];
   sideEffect?: LandTapSideEffect;
   /** Set when the options came from the server; the pick is sent back to it instead of added here. */
   server?: { abilityIndex: number; card: BattlefieldCardViewModel };
@@ -123,11 +134,23 @@ export function useLandTapMana({
               onSay?.(entrySideEffect.chatNote);
             }
           } else {
+            const optionDetails: ManaChoiceOptionDetail[] | undefined = entrySideEffect?.lifeLossAmount
+              ? options.map((color) => {
+                if (entrySideEffect.lifeLossOn === 'any') {
+                  return { color, triggerDamage: entrySideEffect.lifeLossAmount };
+                }
+                if (entrySideEffect.lifeLossOn === 'colored' && color !== 'C') {
+                  return { color, selfDamage: entrySideEffect.lifeLossAmount };
+                }
+                return { color };
+              })
+              : undefined;
             choices.push({
               cardId: card.id,
               cardName: entry.sourceName,
               options,
               amount: prod.amount,
+              ...(optionDetails ? { optionDetails } : {}),
               ...(entrySideEffect ? { sideEffect: entrySideEffect } : {}),
             });
           }
@@ -157,38 +180,69 @@ export function useLandTapMana({
 
   const sendServerTap = useCallback(
     (server: ServerManaCommands, card: BattlefieldCardViewModel, abilityIndex: number, choice?: readonly string[]) => {
-      server.tapForMana(Number(card.id), abilityIndex, choice, (result) => {
-        switch (result.status) {
-          case 'done':
-            setLastServerMana({ cardName: card.name });
-            // Extra mana from auras the server does not model (Utopia Sprawl) stays with the client.
-            tapByClientRef.current([card], true);
-            return;
-          case 'needsChoice': {
-            const options = MANA_LETTERS.filter((letter) => result.options.includes(letter));
-            if (options.length === 0) {
+      const dispatch = (idx: number) => {
+        server.tapForMana(Number(card.id), idx, choice, (result) => {
+          switch (result.status) {
+            case 'done':
+              setLastServerMana({ cardName: card.name });
+              // Extra mana from auras the server does not model (Utopia Sprawl) stays with the client.
+              tapByClientRef.current([card], true);
+              return;
+            case 'needsChoice': {
+              const detailByColor = new Map<ManaColorCode, ManaChoiceOptionDetail>();
+              if (result.detailedOptions) {
+                for (const opt of result.detailedOptions) {
+                  const color = opt.mana as ManaColorCode;
+                  if (!MANA_LETTERS.includes(color) || detailByColor.has(color)) {
+                    continue;
+                  }
+                  detailByColor.set(color, {
+                    color,
+                    abilityIndex: opt.abilityIndex,
+                    amount: opt.amount,
+                    ...(opt.selfDamage > 0 ? { selfDamage: opt.selfDamage } : {}),
+                    ...(opt.lifeCost > 0 ? { lifeCost: opt.lifeCost } : {}),
+                    ...(opt.sacrificesSelf ? { sacrificesSelf: true } : {}),
+                    ...(opt.triggerDamage > 0 ? { triggerDamage: opt.triggerDamage } : {}),
+                  });
+                }
+              }
+              const options = detailByColor.size > 0
+                ? MANA_LETTERS.filter((letter) => detailByColor.has(letter))
+                : MANA_LETTERS.filter((letter) => result.options.includes(letter));
+              if (options.length === 0) {
+                server.tapByHand([Number(card.id)]);
+                tapByClientRef.current([card]);
+                return;
+              }
+              const optionDetails = detailByColor.size > 0
+                ? options.map((color) => detailByColor.get(color)!)
+                : undefined;
+              setQueue((prev) => prev.concat({
+                cardId: card.id,
+                cardName: card.name,
+                options,
+                amount: result.amount,
+                ...(optionDetails ? { optionDetails } : {}),
+                server: { abilityIndex: result.abilityIndex, card },
+              }));
+              return;
+            }
+            case 'unsupported':
               server.tapByHand([Number(card.id)]);
               tapByClientRef.current([card]);
               return;
-            }
-            setQueue((prev) => prev.concat({
-              cardId: card.id,
-              cardName: card.name,
-              options,
-              amount: result.amount,
-              server: { abilityIndex: result.abilityIndex, card },
-            }));
-            return;
+            case 'refused':
+              // Older servers do not accept abilityIndex = -1 ("auto"); retry once with ability 0.
+              if (idx < 0 && result.reason === 'no such mana ability') {
+                dispatch(0);
+              }
+              // The MANA_REFUSED notice tells the player why; nothing else happens.
+              return;
           }
-          case 'unsupported':
-            server.tapByHand([Number(card.id)]);
-            tapByClientRef.current([card]);
-            return;
-          case 'refused':
-            // The MANA_REFUSED notice tells the player why; nothing else happens.
-            return;
-        }
-      });
+        });
+      };
+      dispatch(abilityIndex);
     },
     [],
   );
@@ -211,7 +265,7 @@ export function useLandTapMana({
       }
       tapByClient(byHand);
       for (const card of toServer) {
-        sendServerTap(serverMana, card, 0);
+        sendServerTap(serverMana, card, -1);
       }
       return toServer.map((card) => card.id);
     },
@@ -234,7 +288,9 @@ export function useLandTapMana({
   const chooseManaColor = useCallback(
     (color: ManaColorCode) => {
       if (activeChoice?.server && serverMana) {
-        sendServerTap(serverMana, activeChoice.server.card, activeChoice.server.abilityIndex, [color]);
+        const detail = activeChoice.optionDetails?.find((d) => d.color === color);
+        const abilityIndex = detail?.abilityIndex ?? activeChoice.server.abilityIndex;
+        sendServerTap(serverMana, activeChoice.server.card, abilityIndex, [color]);
         setQueue((prev) => prev.slice(1));
         return;
       }
