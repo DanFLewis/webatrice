@@ -752,6 +752,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     handCount,
     handDisplayList,
     handMenuItems,
+    handOps,
     handOnTop,
     handPileOptions,
     handPlacement,

@@ -3017,6 +3017,8 @@
   "BoardTray": {
     "label": "Hand tray",
     "yourHand": "Your hand",
+    "showHand": "Show hand",
+    "hideHand": "Hide hand",
     "handHeading": "Your hand · {count}",
     "sort": "Sort",
     "reveal": "Reveal",
@@ -3228,6 +3230,7 @@
     "stackItem": "{card} on the stack ({name})",
     "pass": "Pass turn",
     "passDisabled": "You cannot pass the turn right now",
+    "toggleDock": "Toggle chat and players panel",
     "layoutFocus": "Focus",
     "layoutGrid": "Grid",
     "switchToGrid": "Switch to grid layout",
@@ -3500,6 +3503,13 @@
     "button": "Hand — {count, plural, one {# card} other {# cards}}",
     "menu": "Hand"
   },
+  "MobileSeatSwitcher": {
+    "label": "Switch player board",
+    "you": "You",
+    "life": "{count} life",
+    "hand": "{count} in hand",
+    "activeTurn": "Active turn"
+  },
   "PendingTargetAnnouncer": {
     "arrow": "Choose a target for the arrow from {name}: press Enter on a card, or on a player's life. Escape cancels.",
     "attach": "Choose a battlefield card to attach {name} to, and press Enter on it. Escape cancels.",
@@ -3697,6 +3707,17 @@
     "remaining": "{count} remaining",
     "skip": "Skip",
     "skipAll": "Skip all"
+  },
+  "MobileSelectionActionBar": {
+    "label": "Selected card actions",
+    "selectedCount": "{count} cards selected",
+    "play": "Play",
+    "playFaceDown": "Face down",
+    "tap": "Tap",
+    "untap": "Untap",
+    "inspect": "Inspect",
+    "more": "Actions",
+    "clear": "Clear selection"
   },
   "PayCostDialog": {
     "title": "Pay for {card}",

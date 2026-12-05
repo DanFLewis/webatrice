@@ -17,6 +17,10 @@
   order: -1;
 }
 
+.game__board-cell--mobile-hidden {
+  display: none;
+}
+
 .game__board-cell--spotlight {
   box-shadow: inset 0 0 0 1px rgb(var(--accent-primary) / 0.55);
   border-radius: 0.5rem;
