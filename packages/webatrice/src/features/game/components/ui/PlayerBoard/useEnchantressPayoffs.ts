@@ -7,12 +7,14 @@ import { tableRowToGridY } from '../../battlefield/Battlefield/cardPlacement';
 import { PLUS_ONE_COUNTER_ID, computeCardPTAfterDelta, counterValueOf } from '../SeatCard/counterRules';
 import {
   ESPER_TERRA_TRANSFORM,
+  WUBRG_COLOR_NAME,
   computeEnchantmentETBPayoffs,
   findFirstLibrarySaga,
   isTomBombadilProtected,
   reanimationSpellKindForCard,
   type EnchantressAbilityId,
 } from '../SeatCard/enchantressRules';
+import type { WubrgColor } from '../SeatCard/manaIndicators';
 import {
   effectivePower,
   isEnchantmentCard,
@@ -26,6 +28,7 @@ import type {
   PlayerCardViewModel,
   PlayerCounterCommands,
   PlayerCounterViewModel,
+  PlayerTargetCommands,
   PlayerZoneCommands,
   SeatMoveCard,
 } from './playerBoard.types';
@@ -62,6 +65,7 @@ export type EnchantressPrompt =
   | { kind: 'eivor_pick'; excludeIds: readonly string[] }
   | { kind: 'terra_etb'; sourceCardId: string }
   | { kind: 'terra_pick'; excludeIds: readonly string[] }
+  | { kind: 'utopia_sprawl_setup'; sourceCardId: string }
   | { kind: 'replenish'; stackCardId: string; spellName: string }
   | { kind: 'resurgent_suspend_cast'; exileCardId: string }
   | { kind: 'dance_of_the_manse'; stackCardId: string };
@@ -83,6 +87,7 @@ export interface UseEnchantressPayoffsArgs {
   counterCommands: PlayerCounterCommands;
   zoneCommands: PlayerZoneCommands;
   cardCommands: PlayerCardCommands;
+  targetCommands?: PlayerTargetCommands;
   onSay?: (message: string) => void;
 }
 
@@ -105,6 +110,7 @@ export function useEnchantressPayoffs({
   counterCommands,
   zoneCommands,
   cardCommands,
+  targetCommands,
   onSay,
 }: UseEnchantressPayoffsArgs) {
   const annotateTokens = usePreference('annotateTokens');
@@ -208,6 +214,9 @@ export function useEnchantressPayoffs({
 
       if (!c.faceDown && c.name.toLowerCase() === 'terra, magical adept') {
         additions.push({ kind: 'terra_etb', sourceCardId: c.id });
+      }
+      if (!c.faceDown && c.name.toLowerCase() === 'utopia sprawl') {
+        additions.push({ kind: 'utopia_sprawl_setup', sourceCardId: c.id });
       }
       if (isEnch) {
         const payoffs = computeEnchantmentETBPayoffs(c, currentOwn);
@@ -355,6 +364,15 @@ export function useEnchantressPayoffs({
       if (abilityId === 'eivor_combat_damage') {
         const power = effectivePower(card, cardMetaByName.get(card.name)) || 7;
         setPromptQueue((prev) => [...prev, { kind: 'eivor_damage', sourceCardId: card.id, defaultDamage: power }]);
+        return;
+      }
+      if (abilityId === 'utopia_sprawl_setup') {
+        setPromptQueue((prev) => {
+          if (prev.some((p) => p.kind === 'utopia_sprawl_setup' && p.sourceCardId === card.id)) {
+            return prev;
+          }
+          return [...prev, { kind: 'utopia_sprawl_setup', sourceCardId: card.id }];
+        });
         return;
       }
       if (abilityId === 'terra_trance') {
@@ -573,6 +591,35 @@ export function useEnchantressPayoffs({
     [zoneCommands, closeActivePrompt],
   );
 
+  const confirmUtopiaSprawl = useCallback(
+    (sourceCardId: string, forestCardId: string | null, color: WubrgColor) => {
+      const sprawl = ownCards.find((c) => c.id === sourceCardId);
+      const sprawlNum = Number(sourceCardId);
+      const colorName = WUBRG_COLOR_NAME[color];
+      let forestName: string | null = null;
+      if (forestCardId && Number.isFinite(sprawlNum)) {
+        const forest = ownCards.find((c) => c.id === forestCardId);
+        const forestNum = Number(forestCardId);
+        if (forest && Number.isFinite(forestNum)) {
+          forestName = forest.name;
+          if (sprawl?.attachTargetCardId !== forestNum || sprawl?.attachTargetPlayerId !== playerId) {
+            targetCommands?.attach(sprawlNum, { playerId, cardId: forestNum });
+          }
+        }
+      }
+      if (Number.isFinite(sprawlNum)) {
+        cardCommands.setAnnotation(sprawlNum, colorName);
+      }
+      onSay?.(
+        forestName
+          ? `Utopia Sprawl: Enchanted ${forestName} — chosen color: ${colorName}.`
+          : `Utopia Sprawl: Chosen color: ${colorName}.`,
+      );
+      closeActivePrompt();
+    },
+    [ownCards, playerId, targetCommands, cardCommands, onSay, closeActivePrompt],
+  );
+
   const confirmReplenish = useCallback(
     (stackCardId: string, selectedGraveIds: readonly string[], spellName: string) => {
       const ids = selectedGraveIds.map((id) => Number(id)).filter((id) => Number.isFinite(id));
@@ -660,6 +707,7 @@ export function useEnchantressPayoffs({
     confirmEivorPick,
     startTerraMill,
     confirmTerraPick,
+    confirmUtopiaSprawl,
     confirmReplenish,
     castSuspendedResurgent,
     confirmDanceOfTheManse,
