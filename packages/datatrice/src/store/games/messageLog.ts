@@ -257,6 +257,12 @@ export function formatEnteredTapped(game: Enriched.GameEntry, playerId: number, 
   return entry('enteredTapped', { actor: logPlayer(game, playerId), cardName });
 }
 
+export function formatEnteredAttacking(
+  game: Enriched.GameEntry, playerId: number, cardName: string, defender: string,
+): LogEntry {
+  return entry('enteredAttacking', { actor: logPlayer(game, playerId), cardName, defender });
+}
+
 export function formatCycled(game: Enriched.GameEntry, playerId: number, cardName: string, count: number): LogEntry {
   return entry('cycled', { actor: logPlayer(game, playerId), cardName, count });
 }

@@ -2578,6 +2578,41 @@ describe('2K: Log-only actions', () => {
     expect(msgs[0].message).toMatch(/ failed to undo their last draw\.$/);
   });
 
+  describe('GAME_LOG_NOTICE ENTERED_ATTACKING', () => {
+    function stateWithToken() {
+      const token = makeCard({ id: 7, name: 'Soldier', attacking: false });
+      return makeState({
+        games: {
+          1: makeGameEntry({
+            players: {
+              1: makePlayerEntry({
+                zones: { table: makeZoneEntry({ name: 'table', cards: [token], cardCount: 1 }) },
+              }),
+            },
+          }),
+        },
+      });
+    }
+    const notice = (cardId: number) => Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.ENTERED_ATTACKING,
+      details: { cardId, cardName: 'Soldier', zoneName: '', value: 0, reason: 'Bob' },
+    });
+
+    it('logs "<token> enters attacking <defender>" and marks the token as attacking', () => {
+      const result = gamesReducer(stateWithToken(), notice(7));
+      const msgs = result.games[1].messages;
+      expect(msgs).toHaveLength(1);
+      expect(msgs[0].message).toBe('Soldier enters attacking Bob.');
+      expect(cardsIn(result, 1, 1, 'table')[0].attacking).toBe(true);
+    });
+
+    it('still logs when the token is not on the board', () => {
+      const result = gamesReducer(stateWithToken(), notice(99));
+      expect(result.games[1].messages[0].message).toBe('Soldier enters attacking Bob.');
+      expect(cardsIn(result, 1, 1, 'table')[0].attacking).toBe(false);
+    });
+  });
+
   it('GAME_LOG_NOTICE COMMANDER_DAMAGE_LETHAL → appends the lethal-damage line for the damaged player', () => {
     const state = makeState();
     const result = gamesReducer(state, Actions.gameLogNotice({

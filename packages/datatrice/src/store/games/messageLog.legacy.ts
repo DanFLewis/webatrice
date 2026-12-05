@@ -496,6 +496,10 @@ function renderEnteredTapped(params: LogParamsByKind['enteredTapped']): LegacyLo
   return L`${c(params.cardName)} entered tapped.`;
 }
 
+function renderEnteredAttacking(params: LogParamsByKind['enteredAttacking']): LegacyLogText | null {
+  return L`${c(params.cardName)} enters attacking ${params.defender}.`;
+}
+
 function renderManaAdded(params: LogParamsByKind['manaAdded']): LegacyLogText | null {
   return L`${p(playerName(params.actor))} tapped ${c(params.cardName)} for mana: ${params.reason}`;
 }
@@ -818,6 +822,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'controlChanged': return renderControlChanged(entry.params)!;
     case 'spellCountered': return renderSpellCountered(entry.params)!;
     case 'enteredTapped': return renderEnteredTapped(entry.params)!;
+    case 'enteredAttacking': return renderEnteredAttacking(entry.params)!;
     case 'manaAdded': return renderManaAdded(entry.params)!;
     case 'cycled': return renderCycled(entry.params)!;
     case 'manaRefused': return renderManaRefused(entry.params)!;
