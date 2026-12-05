@@ -190,6 +190,8 @@ export interface GameLogNoticeDetails {
   zoneName: string;
   value: number;
   reason: string;
+  /** ABILITY_ACTIVATED: card id of the source permanent (-1 when none); `cardId` is the ability token. */
+  sourceCardId?: number;
 }
 
 export interface IGameResponse {

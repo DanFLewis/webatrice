@@ -28,6 +28,7 @@ import {
   formatCardPartiallyResolved,
   formatMonarchDraw,
   formatResolveRefused,
+  formatAbilityActivated,
   formatTriggerOffered,
   formatResolveUndone,
   formatLethalDamage,
@@ -170,6 +171,9 @@ export const chatReducers = {
         break;
       case TRIGGER_OFFERED_NOTICE_TYPE:
         pushEventMessage(game, playerId, formatTriggerOffered(game, playerId, details?.cardName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.ABILITY_ACTIVATED:
+        pushEventMessage(game, playerId, formatAbilityActivated(game, playerId, details?.cardName ?? ''), time);
         break;
       case Event_GameLogNotice_NoticeType.RESOLVE_UNDONE:
         delete game.lastResolve;

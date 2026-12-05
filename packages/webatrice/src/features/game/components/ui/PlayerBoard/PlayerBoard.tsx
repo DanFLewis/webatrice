@@ -20,6 +20,7 @@ import StackColumn from '../StackColumn/StackColumn';
 import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
+import TapAbilityChoiceDialog from './TapAbilityChoiceDialog';
 import SagaOffersBanner from './SagaOffersBanner';
 import LandSearchBanner from './LandSearchBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
@@ -39,12 +40,16 @@ function PlayerBoard(props: PlayerSeatProps) {
   const {
     DRAW_ANIMATION_MS,
     activeManaChoice,
+    activeTapAbilityChoice,
     boxRef,
     cardMetaByName,
     chooseManaColor,
+    chooseTapAbility,
     counterManipulation,
     dismissAllManaChoices,
+    dismissAllTapAbilityChoices,
     dismissManaChoice,
+    dismissTapAbilityChoice,
     enchantressPayoffs,
     flights,
     handPlacement,
@@ -56,6 +61,7 @@ function PlayerBoard(props: PlayerSeatProps) {
     name,
     onPointerDownBox,
     pendingManaChoiceCount,
+    pendingTapAbilityChoiceCount,
     playerId,
     seatDrag,
     seatGrid,
@@ -162,6 +168,16 @@ function PlayerBoard(props: PlayerSeatProps) {
           />
         )}
 
+        {activeTapAbilityChoice && (
+          <TapAbilityChoiceDialog
+            choice={activeTapAbilityChoice}
+            remainingCount={pendingTapAbilityChoiceCount}
+            onChoose={chooseTapAbility}
+            onDismiss={dismissTapAbilityChoice}
+            onDismissAll={dismissAllTapAbilityChoices}
+          />
+        )}
+
         <SagaOffersBanner
           transforms={saga.transforms}
           onTransform={saga.transform}
@@ -189,8 +205,6 @@ function PlayerBoard(props: PlayerSeatProps) {
           onChooseTapSubAbility={counterManipulation.chooseTapSubAbility}
           onPickPowerConduitSource={counterManipulation.pickPowerConduitSource}
           onPickPowerConduitDest={counterManipulation.pickPowerConduitDest}
-          onPickGoldberryPull={counterManipulation.pickGoldberryPull}
-          onPickGoldberryPush={counterManipulation.pickGoldberryPush}
           onConfirmHexParasite={counterManipulation.confirmHexParasite}
           onConfirmThrullRemove={counterManipulation.confirmThrullRemove}
           onConfirmThrullExtort={counterManipulation.confirmThrullExtort}

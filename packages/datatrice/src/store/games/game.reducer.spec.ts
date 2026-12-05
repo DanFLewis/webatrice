@@ -1286,6 +1286,18 @@ describe('2D: Card mutations', () => {
     expect(result.games[1].players[1].zones['hand'].cardCount).toBe(0);
   });
 
+  it('CARD_DESTROYED of an ability token removes it without logging a destroy line (#129)', () => {
+    const { state } = stateWithCardInZone('hand');
+    const logged = dispatchThroughStore(state, Actions.cardDestroyed({
+      gameId: 1, playerId: 1, data: { zoneName: 'hand', cardId: 5 },
+    }));
+    const skipped = dispatchThroughStore(state, Actions.cardDestroyed({
+      gameId: 1, playerId: 1, data: { zoneName: 'hand', cardId: 5, abilityToken: true },
+    }));
+    expect(cardsIn(skipped, 1, 1, 'hand')).toHaveLength(0);
+    expect(logged.games[1].messages.length).toBeGreaterThan(skipped.games[1].messages.length);
+  });
+
   it('CARD_ATTACHED → sets attachPlayerId, attachZone, attachCardId on matched card', () => {
     const { state } = stateWithCardInZone('table');
     const result = dispatchThroughStore(state, Actions.cardAttached({
@@ -2652,6 +2664,14 @@ describe('2K: Log-only actions', () => {
       details: { cardId: 4, cardName: 'Lightning Bolt', zoneName: '', value: 0, reason: 'No target' },
     }));
     expect(result.games[1].messages[0].message).toMatch(/Lightning Bolt wasn't resolved: No target$/);
+  });
+
+  it('GAME_LOG_NOTICE ABILITY_ACTIVATED (40) → names the source, not a created token', () => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.ABILITY_ACTIVATED,
+      details: { cardId: 9, cardName: 'Llanowar Elves', zoneName: '', value: 0, reason: '', sourceCardId: 4 },
+    }));
+    expect(result.games[1].messages[0].message).toMatch(/ activates an ability of Llanowar Elves\.$/);
   });
 
   it('GAME_LOG_NOTICE TRIGGER_OFFERED (14) → tells the player to resolve or decline', () => {

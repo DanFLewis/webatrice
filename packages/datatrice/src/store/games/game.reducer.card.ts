@@ -223,8 +223,19 @@ export const cardReducers = {
     if (!zone || !zone.revealedCards) {
       return;
     }
-    const revealIndex = deckPositionToRevealIndex(zone, position);
+    const length = zone.revealedCards.length;
+    // cardCount already dropped by the removal, so a bottom view's old window
+    // started one deck position later than the count now implies.
+    const oldStart = zone.revealedIsReversed ? zone.cardCount + 1 - length : 0;
+    const revealIndex = position - oldStart;
+    if (revealIndex >= length) {
+      return;
+    }
     if (revealIndex < 0) {
+      // The card left above a bottom view: every visible card moved up one position.
+      if (zone.revealedIsReversed) {
+        zone.revealedCards = reindexRevealed(zone.revealedCards, zone.cardCount - length);
+      }
       return;
     }
     const remaining = zone.revealedCards.filter((_, i) => i !== revealIndex);
@@ -240,6 +251,29 @@ export const cardReducers = {
   }) as CaseReducer<
     GamesState,
     PayloadAction<{ gameId: number; playerId: number; zoneName: string; position: number }>
+  >,
+
+  // The top `count` cards left the library (a draw). A top view drops its first `count`
+  // cards; a bottom view keeps its cards but their deck positions moved up. cardCount has
+  // already been reduced.
+  zoneViewTopRemoved: ((state, action) => {
+    const { gameId, playerId, zoneName, count } = action.payload;
+    const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
+    if (!zone || !zone.revealedCards || count <= 0) {
+      return;
+    }
+    const kept = zone.revealedIsReversed
+      ? zone.revealedCards.slice(Math.max(0, zone.revealedCards.length - zone.cardCount))
+      : zone.revealedCards.slice(count);
+    if (kept.length === 0) {
+      delete zone.revealedCards;
+      delete zone.revealedIsReversed;
+      return;
+    }
+    zone.revealedCards = reindexRevealed(kept, zone.revealedIsReversed ? zone.cardCount - kept.length : 0);
+  }) as CaseReducer<
+    GamesState,
+    PayloadAction<{ gameId: number; playerId: number; zoneName: string; count: number }>
   >,
 
   // Insert a card into the open zone-view snapshot when a cross-zone move

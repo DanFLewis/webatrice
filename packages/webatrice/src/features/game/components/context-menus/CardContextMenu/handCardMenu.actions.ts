@@ -126,6 +126,8 @@ export interface HandOrZoneCardMenuDeps {
     annotation: string;
     y: number;
   }) => void;
+  /** The open library view no longer matches what the player clicked: refresh it instead of moving. */
+  onStaleLibraryView?: () => void;
   promptMoveXFromTop: (args: { cardIds: number[]; cardName: string; deckSize: number; fromZone: string }) => void;
   startArrow: (source: { sourceCardId: number; sourceCardName: string; sourceZone: string }) => void;
   relatedViewItems: (cardName: string) => ContextMenuItem[];
@@ -198,7 +200,13 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
       }
     }),
   }));
+  const staleLibraryView = zoneView?.zone === ZoneName.DECK
+    && (clickedCard === undefined || (zoneView.cardName !== '' && clickedCard.name !== zoneView.cardName));
   const moveTargets = (to: SeatMoveDestination) => {
+    if (staleLibraryView) {
+      deps.onStaleLibraryView?.();
+      return;
+    }
     if (deps.moveCards) {
       moveSelectedCards(deps.moveCards, zone, targets, to, deps.cardMeta);
     }

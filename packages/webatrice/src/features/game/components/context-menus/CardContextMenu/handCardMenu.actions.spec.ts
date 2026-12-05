@@ -35,7 +35,7 @@ const libraryViewMenu = (cardId: string, zone: string = ZoneName.DECK): SeatCard
   playerId: OWNER,
   zone,
   cardId,
-  cardName: 'From view',
+  cardName: [...LIBRARY, ...SIDEBOARD].find((c) => c.id === cardId)?.name ?? 'From view',
   x: 7,
   y: 8,
   viewCardIds: ['20', '21'],
@@ -142,6 +142,26 @@ describe('resolveHandOrZoneCardMenu', () => {
     });
     click(itemsOf(deps), 'Move to', 'Exile');
     expect(deps.moveCards).toHaveBeenCalledWith(ZoneName.DECK, [20, 21], { zone: ZoneName.EXILE, reversed: false });
+  });
+
+  it('refuses a library move when the view no longer shows the clicked card, and refreshes instead (#148)', () => {
+    const onStaleLibraryView = vi.fn();
+    const deps = makeDeps({
+      menu: libraryViewMenu('21'),
+      zoneViewCards: [card('20', 'Forest'), card('21', 'Island')],
+      onStaleLibraryView,
+    });
+    click(itemsOf(deps), 'Move to', 'Hand');
+    expect(deps.moveCards).not.toHaveBeenCalled();
+    expect(onStaleLibraryView).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a library move when the clicked card left the view (#148)', () => {
+    const onStaleLibraryView = vi.fn();
+    const deps = makeDeps({ menu: libraryViewMenu('21'), zoneViewCards: [card('20', 'Forest')], onStaleLibraryView });
+    click(itemsOf(deps), 'Move to', 'Hand');
+    expect(deps.moveCards).not.toHaveBeenCalled();
+    expect(onStaleLibraryView).toHaveBeenCalledTimes(1);
   });
 
   it('reads a sideboard view\'s cards from the sideboard', () => {
