@@ -6,8 +6,9 @@ import { RouteEnum, type LoginRouteState } from '@app/types';
 
 const AuthGuard = () => {
   const isConnected = useAppSelector(server.Selectors.getIsConnected);
+  const isReconnectingSession = useAppSelector(server.Selectors.getIsReconnectingSession);
   const { pathname, search } = useLocation();
-  if (isConnected || pathname === RouteEnum.LOGIN) {
+  if (isConnected || isReconnectingSession || pathname === RouteEnum.LOGIN) {
     return <></>;
   }
   return <Navigate to={RouteEnum.LOGIN} state={{ from: pathname + search } satisfies LoginRouteState} />;

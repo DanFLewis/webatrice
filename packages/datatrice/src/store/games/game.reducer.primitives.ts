@@ -79,13 +79,16 @@ export const primitiveReducers = {
   }>>,
 
   gameInfoUpdated: withEventTime(((state, action) => {
-    const { gameId, gameStarted, activePlayerId, activePhase, secondsElapsed } = action.payload;
+    const { gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, lastResolve } = action.payload;
     const game = state.games[gameId];
     if (!game) {
       return;
     }
     if (gameStarted !== undefined) {
       game.started = gameStarted;
+      if (!gameStarted) {
+        delete game.lastResolve;
+      }
     }
     if (activePlayerId !== undefined) {
       game.activePlayerId = activePlayerId;
@@ -97,12 +100,22 @@ export const primitiveReducers = {
       game.secondsElapsed = secondsElapsed;
       game.secondsElapsedAt = action.payload.timeReceived;
     }
+    if (reversed !== undefined) {
+      game.reversed = reversed;
+    }
+    if (lastResolve === null) {
+      delete game.lastResolve;
+    } else if (lastResolve !== undefined) {
+      game.lastResolve = lastResolve;
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     gameStarted?: boolean;
     activePlayerId?: number;
     activePhase?: number;
     secondsElapsed?: number;
+    reversed?: boolean;
+    lastResolve?: Enriched.LastResolvedSpell | null;
   } & EventTime>>),
 
   gameTimeSynced: withEventTime(((state, action) => {

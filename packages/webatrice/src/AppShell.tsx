@@ -22,6 +22,7 @@ import { AppAlerts, CommandFailureNotices, FeatureDetection, MissingFeaturesNoti
 import { usePlaymatSync } from './features/game/hooks/usePlaymatSync';
 import { useDeckSummaryInvalidation } from './features/decks/hooks/useDeckSummaryInvalidation';
 import { SessionScope } from './SessionScope';
+import ResumedGameNavigator from './components/Guard/ResumedGameNavigator';
 import { useGuestGameUnloadRisk } from './hooks/useGuestGameUnloadRisk';
 
 // CssBaseline removed: it was MUI's global body reset (font, color,
@@ -70,6 +71,7 @@ function AppShell() {
                *  is available. */}
               <PrivateMessageNotifier />
               <AppAlerts />
+              <ResumedGameNavigator />
               <GameLinkJoinHost endpoint={liveServer} />
               <ReportNotifier />
               <ReportUserProvider>

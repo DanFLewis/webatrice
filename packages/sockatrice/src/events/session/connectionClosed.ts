@@ -1,6 +1,7 @@
 import { Event_ConnectionClosed_CloseReason, type Event_ConnectionClosed } from '../../generated';
 import { StatusEnum } from '../../types/StatusEnum';
 import { updateStatus } from '../../commands/session';
+import { clearReconnectOptions } from '../../utils/connectionState';
 
 export function connectionClosed({ reason, reasonStr, endTime }: Event_ConnectionClosed): void {
   let message: string;
@@ -39,5 +40,6 @@ export function connectionClosed({ reason, reasonStr, endTime }: Event_Connectio
     }
   }
 
+  clearReconnectOptions();
   updateStatus(StatusEnum.DISCONNECTED, message);
 }

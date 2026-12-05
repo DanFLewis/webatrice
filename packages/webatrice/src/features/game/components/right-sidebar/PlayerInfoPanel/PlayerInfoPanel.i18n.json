@@ -5,6 +5,8 @@
     "manaPool": "Mana pool",
     "playerMenu": "{name}'s player menu",
     "commander": "Commander: {name}",
+    "disconnected": "Disconnected",
+    "disconnectedHint": "Player disconnected — their seat and game state are held until they reconnect.",
     "mana": {
       "W": "White",
       "U": "Blue",

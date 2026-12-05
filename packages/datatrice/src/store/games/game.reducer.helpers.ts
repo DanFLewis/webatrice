@@ -271,6 +271,8 @@ export interface GameInfoUpdate {
   activePlayerId?: number;
   activePhase?: number;
   secondsElapsed?: number;
+  reversed?: boolean;
+  lastResolve?: Enriched.LastResolvedSpell | null;
 }
 
 export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate | null {
@@ -287,6 +289,17 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
   }
   if (isFieldSet(data, field.secondsElapsed)) {
     update.secondsElapsed = data.secondsElapsed;
+  }
+  if (isFieldSet(data, field.turnOrderReversed)) {
+    update.reversed = data.turnOrderReversed;
+  }
+  if (isFieldSet(data, field.lastResolveCardName) && data.lastResolveCardName) {
+    update.lastResolve = {
+      cardName: data.lastResolveCardName,
+      playerId: data.lastResolvePlayerId,
+    };
+  } else if (data.playerList?.length > 0 && update.gameStarted === false) {
+    update.lastResolve = null;
   }
   return Object.keys(update).length > 0 ? update : null;
 }

@@ -38,6 +38,7 @@ const READ_ONLY_COMMANDS: PlayerBoardCommands = {
     setTapped: noop,
     untapAll: noop,
     resolve: noop,
+    undoResolve: noop,
     flip: noop,
     setDoesntUntap: noop,
     setAnnotation: noop,

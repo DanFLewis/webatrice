@@ -76,6 +76,7 @@ export function createMockWebClient() {
         moveCard: vi.fn(),
         moveCardAndShuffle: vi.fn(),
         resolveCard: vi.fn(),
+        undoResolve: vi.fn(),
         setDesignation: vi.fn(),
         sendGameCommands: vi.fn(),
         bulkTap: vi.fn(),

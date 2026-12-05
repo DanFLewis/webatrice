@@ -18,7 +18,7 @@ const EMPTY_RETURNS: readonly Enriched.CommanderReturnOffer[] = [];
  * command zone whenever it moves to graveyard, exile, hand, or library. Kept out of the
  * turn bar so long commander names stay readable without crowding the phase track.
  */
-export default function CommanderReturnBanner() {
+export default function CommanderReturnBanner({ inline = false }: { inline?: boolean }) {
   const { t } = useTranslation();
   const gameId = useGameId();
   const readOnly = useGameReadOnly();
@@ -44,6 +44,50 @@ export default function CommanderReturnBanner() {
     return null;
   }
 
+  const pills = returns.map((offer) => (
+    <span
+      key={`${offer.zoneName}:${offer.cardId}`}
+      className={cx(
+        'pointer-events-auto flex items-center gap-1 rounded-ui-md border border-accent/70',
+        'bg-bg-surface/95 p-1 shadow-lg backdrop-blur-sm',
+      )}
+    >
+      <button
+        type="button"
+        className={cx(
+          'flex h-7 max-w-[380px] items-center gap-1.5 rounded-ui-sm bg-accent/15 px-2.5',
+          'text-[12px] font-medium text-text-primary hover:bg-accent/25 board-motion transition-colors',
+          GAME_FOCUS_RING,
+        )}
+        data-testid="commander-return"
+        title={t('CommanderStatus.return', { card: offer.cardName })}
+        onClick={() => commands.returnCommander(offer)}
+      >
+        <Crown className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+        <span className="truncate">{t('CommanderStatus.return', { card: offer.cardName })}</span>
+      </button>
+      <button
+        type="button"
+        className={cx(
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-ui-sm text-text-muted',
+          'hover:bg-bg-elevated hover:text-text-primary board-motion transition-colors',
+          GAME_FOCUS_RING,
+        )}
+        aria-label={t('CommanderStatus.dismiss', { card: offer.cardName })}
+        title={t('CommanderStatus.dismiss', { card: offer.cardName })}
+        onClick={() => dispatch(games.Actions.commanderReturnDismissed({
+          gameId, zoneName: offer.zoneName, cardId: offer.cardId,
+        }))}
+      >
+        ×
+      </button>
+    </span>
+  ));
+
+  if (inline) {
+    return <>{pills}</>;
+  }
+
   return (
     <div
       role="status"
@@ -51,45 +95,7 @@ export default function CommanderReturnBanner() {
       aria-label={t('CommanderStatus.label')}
       className="pointer-events-none absolute bottom-2.5 left-28 right-3 z-20 flex flex-wrap justify-start gap-2 max-sm:left-3"
     >
-      {returns.map((offer) => (
-        <span
-          key={`${offer.zoneName}:${offer.cardId}`}
-          className={cx(
-            'pointer-events-auto flex items-center gap-1 rounded-ui-md border border-accent/70',
-            'bg-bg-surface/95 p-1 shadow-lg backdrop-blur-sm',
-          )}
-        >
-          <button
-            type="button"
-            className={cx(
-              'flex h-7 max-w-[380px] items-center gap-1.5 rounded-ui-sm bg-accent/15 px-2.5',
-              'text-[12px] font-medium text-text-primary hover:bg-accent/25 board-motion transition-colors',
-              GAME_FOCUS_RING,
-            )}
-            data-testid="commander-return"
-            title={t('CommanderStatus.return', { card: offer.cardName })}
-            onClick={() => commands.returnCommander(offer)}
-          >
-            <Crown className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-            <span className="truncate">{t('CommanderStatus.return', { card: offer.cardName })}</span>
-          </button>
-          <button
-            type="button"
-            className={cx(
-              'flex h-7 w-7 shrink-0 items-center justify-center rounded-ui-sm text-text-muted',
-              'hover:bg-bg-elevated hover:text-text-primary board-motion transition-colors',
-              GAME_FOCUS_RING,
-            )}
-            aria-label={t('CommanderStatus.dismiss', { card: offer.cardName })}
-            title={t('CommanderStatus.dismiss', { card: offer.cardName })}
-            onClick={() => dispatch(games.Actions.commanderReturnDismissed({
-              gameId, zoneName: offer.zoneName, cardId: offer.cardId,
-            }))}
-          >
-            ×
-          </button>
-        </span>
-      ))}
+      {pills}
     </div>
   );
 }

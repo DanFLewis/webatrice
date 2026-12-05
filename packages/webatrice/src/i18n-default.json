@@ -1074,6 +1074,13 @@
     "resolveRefused": {
       "message": "{card} wasn't resolved: {reason}"
     },
+    "resolveUndone": {
+      "message": "{actor} undid the resolution of {card}."
+    },
+    "undoResolveFailed": {
+      "named": "Couldn't undo {card}: {reason}",
+      "generic": "Couldn't undo last resolve: {reason}"
+    },
     "monarchDraw": {
       "message": "{actor} draws a card for being the monarch."
     },
@@ -3033,6 +3040,9 @@
       "initiative": "You take the initiative (for example, after dealing combat damage to its holder)"
     }
   },
+  "ReconnectBanner": {
+    "reconnecting": "Connection lost — reconnecting to resume game…"
+  },
   "TurnBar": {
     "whoseTurn": "{name}'s turn",
     "noTurn": "No active turn",
@@ -3042,6 +3052,12 @@
     "stackItem": "{card} on the stack ({name})",
     "pass": "Pass turn",
     "passDisabled": "You cannot pass the turn right now"
+  },
+  "UndoResolveBanner": {
+    "label": "Undo last resolve",
+    "undo": "Undo resolve: {card}",
+    "undoGeneric": "Undo last resolve",
+    "dismiss": "Dismiss undo resolve"
   },
   "CardMenu": {
     "tapUntap": "Tap / Untap",
@@ -3186,6 +3202,8 @@
     "manaPool": "Mana pool",
     "playerMenu": "{name}'s player menu",
     "commander": "Commander: {name}",
+    "disconnected": "Disconnected",
+    "disconnectedHint": "Player disconnected — their seat and game state are held until they reconnect.",
     "mana": {
       "W": "White",
       "U": "Blue",

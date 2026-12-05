@@ -26,6 +26,8 @@ import {
   formatCardResolved,
   formatMonarchDraw,
   formatResolveRefused,
+  formatResolveUndone,
+  formatUndoResolveFailed,
   formatPoisonLethal,
   formatZoneDumped,
   formatZoneShuffled,
@@ -119,12 +121,23 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.EMPTY_LIBRARY_DRAW:
         pushEventMessage(game, playerId, formatEmptyLibraryDraw(game, playerId), time);
         break;
-      case Event_GameLogNotice_NoticeType.CARD_RESOLVED:
-        pushEventMessage(game, playerId, formatCardResolved(game, playerId, details?.cardName ?? ''), time);
+      case Event_GameLogNotice_NoticeType.CARD_RESOLVED: {
+        const cardName = details?.cardName ?? '';
+        game.lastResolve = { cardName, playerId };
+        pushEventMessage(game, playerId, formatCardResolved(game, playerId, cardName), time);
         break;
+      }
       case Event_GameLogNotice_NoticeType.RESOLVE_REFUSED:
         pushEventMessage(
           game, playerId, formatResolveRefused(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.RESOLVE_UNDONE:
+        delete game.lastResolve;
+        pushEventMessage(game, playerId, formatResolveUndone(game, playerId, details?.cardName ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.UNDO_RESOLVE_FAILED:
+        pushEventMessage(
+          game, playerId, formatUndoResolveFailed(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
         break;
       case Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE: {
         if (!details) {
@@ -163,4 +176,11 @@ export const chatReducers = {
       (offer) => offer.zoneName !== zoneName || offer.cardId !== cardId,
     );
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; zoneName: string; cardId: number }>>,
+
+  lastResolveDismissed: ((state, action) => {
+    const game = state.games[action.payload.gameId];
+    if (game) {
+      delete game.lastResolve;
+    }
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number }>>,
 };

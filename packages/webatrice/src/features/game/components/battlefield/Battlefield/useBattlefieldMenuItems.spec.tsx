@@ -38,7 +38,7 @@ const marker = (label: string): ContextMenuItem[] => [{ label }];
 
 function setup(args: Partial<UseBattlefieldMenuItemsArgs> = {}) {
   const actions = { onRequestRollDie: vi.fn(), onRequestGameInfo: vi.fn(), onRequestViewSideboard: vi.fn() };
-  const cardCommands = { untapAll: vi.fn(), createToken: vi.fn() } as unknown as PlayerCardCommands;
+  const cardCommands = { untapAll: vi.fn(), undoResolve: vi.fn(), createToken: vi.fn() } as unknown as PlayerCardCommands;
   const counterCommands = { increment: vi.fn(), flipCoin: vi.fn() } as unknown as PlayerCounterCommands;
   const props: UseBattlefieldMenuItemsArgs = {
     seatId: 1,
@@ -159,5 +159,11 @@ describe('useBattlefieldMenuItems', () => {
     const again = setup({ lastToken: token });
     find(again.battlefieldMenuItems, 'Create another token').onClick!();
     expect(again.cardCommands.createToken).toHaveBeenCalledWith(token);
+  });
+
+  it('offers Undo resolve in the battlefield menu when undoResolve is available', () => {
+    const { battlefieldMenuItems, cardCommands } = setup({ undoResolve: { cardName: 'Test Purge' } });
+    find(battlefieldMenuItems, 'Undo resolve: Test Purge').onClick!();
+    expect(cardCommands.undoResolve).toHaveBeenCalledOnce();
   });
 });

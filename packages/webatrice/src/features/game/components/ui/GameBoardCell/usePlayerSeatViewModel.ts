@@ -298,6 +298,18 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   const commanderRules = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.commanderRules ?? false : false,
   );
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
+  );
+  const isJudge = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getJudge(state, gameId) : false,
+  );
+  const localPlayerId = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getLocalPlayerId(state, gameId) : undefined,
+  );
+  const lastResolve = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getLastResolve(state, gameId) : undefined,
+  );
   const selectRevealTargets = useMemo(() => lruMemoize(
     (seatedPlayers: PlayerEntry[] | undefined) =>
       (seatedPlayers ?? [])
@@ -339,6 +351,11 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   const lastDrawCount = player?.lastDrawCount ?? 0;
   const monarch = player?.properties.monarch ?? false;
   const initiative = player?.properties.initiative ?? false;
+  const undoResolveCardName =
+    isLocal && automateCardEffects && lastResolve != null
+      && (lastResolve.playerId === localPlayerId || isJudge)
+      ? lastResolve.cardName
+      : undefined;
 
   const seat = useMemo(
     () => ({
@@ -356,10 +373,12 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
       lastDrawCount,
       revealTargets,
       ...(commanderRules ? { commanderRules, monarch, initiative } : {}),
+      ...(undoResolveCardName !== undefined ? { undoResolve: { cardName: undoResolveCardName } } : {}),
     }),
     [
       playerId, hydrated, isLocal, mirrored, handPlacement, isActive, realName, avatarUrl,
-      flipHandCardBacks, drawSeq, lastDrawCount, revealTargets, commanderRules, monarch, initiative, t,
+      flipHandCardBacks, drawSeq, lastDrawCount, revealTargets, commanderRules, monarch, initiative,
+      undoResolveCardName, t,
     ],
   );
 

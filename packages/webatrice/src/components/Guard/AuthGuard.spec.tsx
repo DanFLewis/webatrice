@@ -113,6 +113,34 @@ describe('AuthGuard', () => {
     expect(screen.queryByText(/^login-page/)).not.toBeInTheDocument();
   });
 
+  it('keeps protected content mounted while an authenticated session is reconnecting', () => {
+    const { store } = renderWithProviders(<AuthShell />, {
+      preloadedState: connectedState,
+      route: '/server',
+    });
+
+    expect(screen.getByText('protected-page')).toBeInTheDocument();
+
+    act(() => {
+      store.dispatch({
+        type: 'server/updateStatus',
+        payload: { status: { state: WebsocketTypes.StatusEnum.RECONNECTING, description: 'Reconnecting (attempt 1/5)' } },
+      });
+    });
+
+    expect(screen.getByText('protected-page')).toBeInTheDocument();
+    expect(screen.queryByText(/^login-page/)).not.toBeInTheDocument();
+
+    act(() => {
+      store.dispatch({
+        type: 'server/updateStatus',
+        payload: { status: { state: WebsocketTypes.StatusEnum.LOGGING_IN, description: 'Logging In...' } },
+      });
+    });
+
+    expect(screen.getByText('protected-page')).toBeInTheDocument();
+  });
+
   it('redirects to /login when the connection drops after mount', () => {
     const { store } = renderWithProviders(<AuthShell />, {
       preloadedState: connectedState,
