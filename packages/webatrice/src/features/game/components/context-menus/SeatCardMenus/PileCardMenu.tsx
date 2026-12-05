@@ -18,6 +18,7 @@ export default function PileCardMenu() {
     relatedViewItemsFor,
     startDrawArrow,
     menuShortcut,
+    zones,
   } = usePlayerSeatContext();
 
   return (
@@ -38,7 +39,11 @@ export default function PileCardMenu() {
         const cloneIds = selectedInView.includes(pileCardMenu.cardId)
           ? selectedInView
           : [pileCardMenu.cardId];
-        const pileCards = pileCardMenu.zone === ZoneName.GRAVE ? graveDisplayList : exileDisplayList;
+        const pileCards = pileCardMenu.zone === ZoneName.GRAVE
+          ? graveDisplayList
+          : pileCardMenu.zone === ZoneName.EXILE
+            ? exileDisplayList
+            : zones.customZones?.find((z) => z.name === pileCardMenu.zone)?.cards ?? [];
         const items: ContextMenuItem[] = [
           {
             // "Draw arrow..." — enters pending-arrow mode with the

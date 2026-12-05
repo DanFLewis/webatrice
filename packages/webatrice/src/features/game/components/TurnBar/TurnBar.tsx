@@ -41,7 +41,14 @@ export default function TurnBar() {
       </div>
       <PhaseTrack />
       <CommanderStatus />
-      <div className="ml-auto flex min-w-0 items-center gap-1.5 overflow-hidden" role="group" aria-label={t('TurnBar.stack')}>
+      <div
+        className={cx(
+          'ml-auto flex min-w-0 items-center gap-1.5 overflow-hidden',
+          stack.length === 0 && 'shrink-0',
+        )}
+        role="group"
+        aria-label={t('TurnBar.stack')}
+      >
         <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-text-muted">
           {t('TurnBar.stack')}
         </span>

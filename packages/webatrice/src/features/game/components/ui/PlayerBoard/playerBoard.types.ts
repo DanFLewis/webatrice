@@ -51,6 +51,9 @@ export interface PlayerSeatViewModel {
   drawSeq: number;
   lastDrawCount: number;
   revealTargets: readonly { playerId: number; name: string }[];
+  commanderRules?: boolean;
+  monarch?: boolean;
+  initiative?: boolean;
 }
 
 export interface VisibleZoneViewModel {
@@ -75,9 +78,21 @@ export interface BattlefieldViewModel {
   cards: readonly BattlefieldCardViewModel[];
 }
 
+export type CommanderCounterKind = 'poison' | 'tax' | 'damage';
+
+export interface CommanderCounterViewModel {
+  id: number;
+  kind: CommanderCounterKind;
+  name: string;
+  /** Card name (for tax) or commander/owner label (for damage); omitted for poison. */
+  target?: string;
+  count: number;
+}
+
 export interface PlayerCounterViewModel {
   life: { id: number; value: number } | undefined;
   mana: Partial<Record<ManaSymbol, { id: number; count: number }>> | undefined;
+  commander?: readonly CommanderCounterViewModel[];
 }
 
 export interface PlayerBoardPermissions {
@@ -127,7 +142,7 @@ export type SeatMoveCard = number | {
 };
 
 export interface SeatMoveDestination {
-  zone: ZoneNameValue;
+  zone: ZoneNameValue | (string & {});
   index?: number | 'end';
   row?: number;
   reversed?: boolean;

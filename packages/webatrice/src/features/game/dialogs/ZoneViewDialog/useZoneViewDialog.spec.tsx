@@ -102,14 +102,14 @@ describe('useZoneViewDialog', () => {
     expect(view.isLocal).toBe(true);
   });
 
-  it('lists a custom zone\'s cards under its own name', () => {
+  it('lists the command zone\'s cards under its translated name', () => {
     const { Wrapper } = setup({ name: 'command', cards: [makeCard({ id: 7, name: 'Kenrith' })], cardCount: 1 });
 
     const view = render({ playerId: 1, zoneName: 'command' }, Wrapper, 1);
 
     expect(view.cards.map((c) => c.name)).toEqual(['Kenrith']);
     expect(view.count).toBe(1);
-    expect(view.title).toBe('command — Trajer');
+    expect(view.title).toBe('Command zone — Trajer');
   });
 
   it('shows only the count of a hidden custom zone', () => {

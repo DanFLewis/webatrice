@@ -12,7 +12,8 @@ export function createLogContext(t: TFunction) {
   const c = (name: string | undefined | null): LogSegment => name
     ? { text: name, kind: 'card' } : { text: t('GameLog.card.unknown'), kind: 'plain' };
   const zones: Record<string, string> = {
-    table: 'battlefield', hand: 'hand', grave: 'graveyard', rfg: 'exile', deck: 'library', sideboard: 'sideboard', stack: 'stack',
+    table: 'battlefield', hand: 'hand', grave: 'graveyard', rfg: 'exile',
+    deck: 'library', sideboard: 'sideboard', stack: 'stack', command: 'command',
   };
   const zoneLabelReveal = (zone: string, owner: boolean) => zones[zone]
     ? t(`GameLog.zone.${zones[zone]}.${owner ? 'own' : 'other'}`) : t('GameLog.zone.custom', { zone });

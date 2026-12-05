@@ -12,6 +12,7 @@ import GameErrorBoundary from './GameErrorBoundary';
 import { useCurrentGame } from './hooks/useCurrentGame';
 import GameArrowOverlay from './components/arrows/GameArrowOverlay/GameArrowOverlay';
 import TurnBar from './components/TurnBar/TurnBar';
+import CommanderReturnBanner from './components/TurnBar/CommanderReturnBanner';
 import GameDock from './components/GameDock/GameDock';
 import BoardTray from './components/BoardTray/BoardTray';
 import { BoardTrayHostProvider } from './components/BoardTray/BoardTrayContext';
@@ -264,6 +265,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                           </div>
                                         )}
                                         <TallyOverlay />
+                                        <CommanderReturnBanner />
                                       </div>
 
                                       {layout.bottomHand && <BoardTray hostRef={setTrayHost} onMouseDown={handleBoardMouseDown} />}

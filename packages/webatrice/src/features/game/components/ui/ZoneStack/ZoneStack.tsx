@@ -8,6 +8,7 @@ import { getScryfallUrlByIdOrExactName } from '@app/services';
 import { useCardPreviewActions } from '../CardPreviewContext';
 import { usePlayerSeatContext } from '../PlayerBoard/PlayerSeatContext';
 import { useSeatPiles } from './useSeatPiles';
+import CommandZonePile from './CommandZonePile';
 import { INFO_GAP_EM } from '../seatFit';
 
 const PILE_ROW_STYLE = { gap: `${INFO_GAP_EM}em` };
@@ -223,7 +224,7 @@ const CardBackZone = forwardRef<
       );
 
 const HAND_FAN = [-12, 0, 12] as const;
-const HAND_TILE_STYLE = { minHeight: CARD_WIDTH, maxHeight: `calc(${CARD_HEIGHT} * 1.6)` };
+const HAND_TILE_STYLE = { minHeight: '2em', maxHeight: `calc(${CARD_HEIGHT} * 1.6)` };
 
 function HandTile() {
   const { t } = useTranslation();
@@ -257,9 +258,9 @@ function HandTile() {
           />
         ))}
       </span>
-      <span aria-hidden className="flex flex-col items-center px-[0.6em]">
-        <Hand size="1.1em" className="text-accent" />
-        <span className="font-modern text-[2.6em] font-bold leading-none tabular-nums text-text-primary">{handCount}</span>
+      <span aria-hidden className="flex items-center gap-[0.25em] px-[0.45em]">
+        <Hand size="1em" className="shrink-0 text-accent" />
+        <span className="font-modern text-[1.9em] font-bold leading-none tabular-nums text-text-primary">{handCount}</span>
       </span>
     </div>
   );
@@ -280,7 +281,8 @@ export default function ZoneStack() {
 function SeatPiles({ playerId, library, graveyard, exile }: { playerId: number } & ReturnType<typeof useSeatPiles>) {
   return (
     <>
-      <div>
+      <CommandZonePile />
+      <div className="shrink-0">
         <CardBackZone
           ref={library.ref}
           label={library.zoneLabel}
@@ -291,7 +293,7 @@ function SeatPiles({ playerId, library, graveyard, exile }: { playerId: number }
         />
         {library.popup}
       </div>
-      <div className="grid grid-cols-2" style={PILE_ROW_STYLE}>
+      <div className="grid shrink-0 grid-cols-2" style={PILE_ROW_STYLE}>
         <div className="min-w-0">
           <LargeZoneBox
             ref={graveyard.ref}
