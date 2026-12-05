@@ -1,0 +1,62 @@
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { GameCommands } from '@cockatrice/sockatrice';
+import { usePayCost, type PayCostCommands } from './usePayCost';
+
+const NONE = { w: 0, u: 0, b: 0, r: 0, g: 0, c: 0 };
+const PLAN: GameCommands.PayCostPlan = {
+  status: 'forced', paid: false, cost: '1 W', baseCost: '1 W', commanderTax: 0,
+  pool: { ...NONE, w: 1, c: 1 }, spend: { ...NONE, w: 1, c: 1 }, life: 0, shortfall: 0,
+  reasons: [], issues: [], sources: [], needsTap: false, adjustments: [],
+};
+
+function setup(answer: GameCommands.PayCostResult) {
+  const payCost = vi.fn<PayCostCommands['payCost']>((_params, onResult) => onResult(answer));
+  const hook = renderHook(() => usePayCost({ payCost }));
+  return { payCost, hook };
+}
+
+describe('usePayCost', () => {
+  it('previews first and opens the dialog with the plan, changing nothing', () => {
+    const { payCost, hook } = setup({ status: 'plan', plan: PLAN });
+    act(() => hook.result.current.offer(7, 'Swords'));
+    expect(payCost).toHaveBeenCalledWith({ cardId: 7, preview: true }, expect.any(Function));
+    expect(hook.result.current.active).toEqual({ cardId: 7, cardName: 'Swords', plan: PLAN, error: null });
+  });
+
+  it('confirm sends the payment and closes once the server paid', () => {
+    const { payCost, hook } = setup({ status: 'plan', plan: PLAN });
+    act(() => hook.result.current.offer(7, 'Swords'));
+    payCost.mockImplementation((_p, onResult) => onResult({ status: 'plan', plan: { ...PLAN, paid: true } }));
+    act(() => hook.result.current.confirm(PLAN.spend, 0));
+    expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, payment: PLAN.spend }, expect.any(Function));
+    expect(hook.result.current.active).toBeNull();
+  });
+
+  it('sends life with the payment when the cost takes life', () => {
+    const { payCost, hook } = setup({ status: 'plan', plan: PLAN });
+    act(() => hook.result.current.offer(7, 'Swords'));
+    act(() => hook.result.current.confirm(PLAN.spend, 2));
+    expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, payment: PLAN.spend, life: 2 }, expect.any(Function));
+  });
+
+  it('shows a refusal instead of a plan', () => {
+    const { hook } = setup({ status: 'refused' });
+    act(() => hook.result.current.offer(7, 'Swords'));
+    expect(hook.result.current.active).toMatchObject({ plan: null, error: 'refused' });
+  });
+
+  it('shows an older server as unsupported, and dismiss closes it', () => {
+    const { hook } = setup({ status: 'unsupported' });
+    act(() => hook.result.current.offer(7, 'Swords'));
+    expect(hook.result.current.active).toMatchObject({ error: 'unsupportedCommand' });
+    act(() => hook.result.current.dismiss());
+    expect(hook.result.current.active).toBeNull();
+  });
+
+  it('does nothing without commands (automation off)', () => {
+    const hook = renderHook(() => usePayCost(undefined));
+    act(() => hook.result.current.offer(7, 'Swords'));
+    expect(hook.result.current.active).toBeNull();
+  });
+});
