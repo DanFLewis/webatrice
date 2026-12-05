@@ -38,7 +38,8 @@ interface UseSeatClickToPlayArgs {
   setCardMetaByName: Dispatch<SetStateAction<Map<string, SeatCardMeta>>>;
   zoneCommands: PlayerZoneCommands;
   cardCommands: PlayerCardCommands;
-  onTapCards?: (cards: readonly BattlefieldCardViewModel[]) => void;
+  /** See useBattlefieldCardOps: returns the ids handed to the server, which are left out of setTapped. */
+  onTapCards?: (cards: readonly BattlefieldCardViewModel[]) => readonly string[] | void;
 }
 
 export function useSeatClickToPlay({
@@ -111,12 +112,13 @@ export function useSeatClickToPlay({
     const targets = targetsOf('battlefield', card, battlefieldDisplayList, selected);
     const tapAll = targets.some((c) => !c.tapped);
     const changing = targets.filter((c) => c.tapped !== tapAll && Number.isFinite(Number(c.id)));
-    const ids = changing.map((c) => Number(c.id));
+    if (changing.length === 0) {
+      return;
+    }
+    const byServer = new Set(tapAll ? (onTapCards?.(changing) || []) : []);
+    const ids = changing.filter((c) => !byServer.has(c.id)).map((c) => Number(c.id));
     if (ids.length > 0) {
       cardCommands.setTapped(ids, tapAll);
-      if (tapAll) {
-        onTapCards?.(changing);
-      }
     }
   };
 

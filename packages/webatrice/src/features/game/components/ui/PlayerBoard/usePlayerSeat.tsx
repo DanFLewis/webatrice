@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ZoneName, type ZoneNameValue } from '@cockatrice/sockatrice';
+import { games } from '@cockatrice/datatrice';
+import { useAppSelector } from '@app/store';
 import { useMenuShortcut } from '@app/feature-widgets/shortcuts';
 import { useBoardAnimations, usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
@@ -54,7 +56,10 @@ import { counterSpellKindForCard } from '../SeatCard/counterRules';
 import { reanimationSpellKindForCard } from '../SeatCard/enchantressRules';
 import { interactionSpellKindForCard } from '../SeatCard/interactionSpells';
 import { resolveLandRampSpellSpec } from '../SeatCard/landSearchRules';
-import { useLandTapMana } from './useLandTapMana';
+import { useLandTapMana, type ServerManaCommands } from './useLandTapMana';
+import { useGameId } from '../GameIdContext';
+import { useManaCommands } from '../GameBoardCell/useManaCommands';
+import { useGameReadOnly } from '../GameReadOnlyContext';
 import { useSagaLifecycle } from './useSagaLifecycle';
 import { useLandSearch } from './useLandSearch';
 import { useCounterManipulation } from './useCounterManipulation';
@@ -168,8 +173,23 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     }),
     [cardMetaByName, zones.battlefield.cards, opponentBattlefieldCards, commanderColorIdentity, playerId],
   );
+  // Tap for mana goes to the server first only in games with automated card effects.
+  const gameId = useGameId();
+  const readOnly = useGameReadOnly();
+  const manaCommands = useManaCommands(gameId);
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
+  );
+  const serverMana = useMemo<ServerManaCommands | null>(
+    () => (isSelf && automateCardEffects && !readOnly && manaCommands
+      ? { ...manaCommands, tapByHand: (cardIds) => cardCommands.setTapped(cardIds, true) }
+      : null),
+    [isSelf, automateCardEffects, readOnly, manaCommands, cardCommands],
+  );
   const {
     onTapCards: onLandTapCards,
+    lastServerMana,
+    undoServerMana,
     activeManaChoice,
     pendingManaChoiceCount,
     chooseManaColor,
@@ -182,6 +202,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     counterCommands,
     landManaContext,
     onSay,
+    serverMana,
   });
   const { showCardInfo } = useCardPreviewActions();
   const relatedViewItemsFor = (cardName: string): ContextMenuItem[] =>
@@ -401,10 +422,11 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     onSay,
   });
   const onTapCards = useCallback(
-    (tappedCards: readonly BattlefieldCardViewModel[]) => {
-      onLandTapCards(tappedCards);
+    (tappedCards: readonly BattlefieldCardViewModel[]): readonly string[] => {
+      const byServer = onLandTapCards(tappedCards);
       counterManipulation.onTapCards(tappedCards);
       enchantressPayoffs.onTapCards(tappedCards);
+      return byServer;
     },
     [onLandTapCards, counterManipulation, enchantressPayoffs],
   );
@@ -533,7 +555,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     revealHandItems,
   } = useHandMenuItems({ seatId, isSelf, hand: zones.hand, revealTargets, menuShortcut, zoneCommands });
   const {
-    battlefieldMenuItems,
+    battlefieldMenuItems: baseBattlefieldMenuItems,
     opponentBattlefieldMenuItems,
   } = useBattlefieldMenuItems({
     seatId,
@@ -559,6 +581,15 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardCommands,
     counterCommands,
   });
+  const battlefieldMenuItems = useMemo<ContextMenuItem[]>(
+    () => (lastServerMana
+      ? [...baseBattlefieldMenuItems, { divider: true }, {
+        label: t('PlayerBoard.undoMana', { card: lastServerMana.cardName }),
+        onClick: undoServerMana,
+      }]
+      : baseBattlefieldMenuItems),
+    [baseBattlefieldMenuItems, lastServerMana, undoServerMana, t],
+  );
   useSeatShortcutOperations({
     seatId,
     isSelf,
