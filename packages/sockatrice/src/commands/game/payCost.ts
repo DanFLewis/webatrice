@@ -59,6 +59,10 @@ export interface PayCostPlan {
   sources: PayCostSource[];
   needsTap: boolean;
   adjustments: PayCostAdjustment[];
+  /** Kicks charged in `cost` (0 when none or the server did not say). */
+  kicksPaid?: number;
+  /** The Buyback cost is in `cost`. */
+  buybackPaid?: boolean;
   /** The X charged in `cost` (set when the request carried x and the cost has X; a paid response recorded it on the spell). */
   xPaid?: number;
 }
@@ -84,6 +88,10 @@ export interface PayCostParams {
   life?: number;
   /** Permanents to tap for mana before paying. */
   sources?: { cardId: number; abilityIndex?: number; choice?: string[] }[];
+  /** Times the spell is kicked (Kicker: 0 or 1; Multikicker: any). Absent: not kicked. */
+  kicks?: number;
+  /** Pay the Buyback cost too. */
+  buyback?: boolean;
   /** The X to pay when the cost has X. Absent with an X cost: the server cannot price it (reason `cost:X`). */
   x?: number;
 }
@@ -132,6 +140,8 @@ export function toPayCostPlan(resp: Response_PayCost): PayCostPlan {
       cardName: a.cardName ?? '',
       raise: a.raise ?? false,
     })),
+    kicksPaid: resp.kicksPaid ?? 0,
+    buybackPaid: resp.buybackPaid ?? false,
     ...(isFieldSet(resp, Response_PayCostSchema.field.xPaid) ? { xPaid: resp.xPaid } : {}),
   };
 }

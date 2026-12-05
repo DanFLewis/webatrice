@@ -29,6 +29,25 @@ export interface PlayCardMeta extends PlayedCardMeta, CardPlacementMeta {
 export function playCardMove(
   cardId: number,
   meta: PlayCardMeta | undefined,
+  { activeFace, ...options }: {
+    faceDown?: boolean;
+    playToStack?: boolean;
+    fromStack?: boolean;
+    /** Face the card is cast or played as; omitted plays the front face. */
+    activeFace?: string;
+  } = {},
+): { card: SeatMoveCard; to: SeatMoveDestination } {
+  const move = playFrontCardMove(cardId, meta, options);
+  if (!activeFace || options.faceDown || move.to.zone === ZoneName.GRAVE) {
+    return move;
+  }
+  const card = typeof move.card === 'number' ? { id: move.card } : move.card;
+  return { ...move, card: { ...card, activeFace } };
+}
+
+function playFrontCardMove(
+  cardId: number,
+  meta: PlayCardMeta | undefined,
   { faceDown = false, playToStack = false, fromStack = false }: {
     faceDown?: boolean;
     playToStack?: boolean;
@@ -112,6 +131,8 @@ export interface HandOrZoneCardMenuDeps {
   relatedViewItems: (cardName: string) => ContextMenuItem[];
   tokenItems: (cardName: string) => ContextMenuItem[];
   playFlipsideItem?: (card: { id: number; name: string; scryfallId: string }) => ContextMenuItem | undefined;
+  /** Faces a card in hand can be cast as (empty for one-face cards); drives the per-face play entries. */
+  castFaces?: (cardName: string) => readonly { name: string; typeLine?: string; pt?: string }[];
   close: () => void;
 }
 
@@ -159,6 +180,24 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
   const playFlipsideItem = rawFlipside && 'label' in rawFlipside && rawFlipside.onClick
     ? { ...rawFlipside, onClick: run(rawFlipside.onClick) }
     : rawFlipside;
+  const faces = !zoneView ? deps.castFaces?.(cardName) ?? [] : [];
+  const playFaceItems: ContextMenuItem[] = faces.map((face) => ({
+    label: deps.t('CardMenu.playFlipside', { name: face.name }),
+    onClick: run(() => {
+      const base = deps.cardMeta(cardName);
+      // Route and size by the chosen face: drop the front face's cards.xml table row and P/T.
+      const meta = base && face.typeLine
+        ? { ...base, typeLine: face.typeLine, tableRow: undefined, pt: face.pt }
+        : base;
+      for (const c of targets) {
+        const { card, to } = playCardMove(Number(c.id), meta, {
+          playToStack: deps.playToStack,
+          activeFace: face.name,
+        });
+        deps.moveCards?.(zone, [card], to);
+      }
+    }),
+  }));
   const moveTargets = (to: SeatMoveDestination) => {
     if (deps.moveCards) {
       moveSelectedCards(deps.moveCards, zone, targets, to, deps.cardMeta);
@@ -180,7 +219,8 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
     revealTargets: deps.revealTargets,
     onPlay: play(false),
     onPlayFaceDown: play(true),
-    playFlipsideItem,
+    playFlipsideItem: playFaceItems.length > 0 ? undefined : playFlipsideItem,
+    playFaceItems,
     onReveal: (targetPlayerId) => run(() => {
       if (targetIds.length > 0) {
         deps.revealCards?.(zone, targetPlayerId, targetIds);

@@ -120,6 +120,21 @@ describe('manaPayment — planManaPayment', () => {
     expect(missingGeneric.status).toBe('insufficient');
     expect(missingGeneric.shortfall).toBe(2);
   });
+
+  it('plans payments identically for unbraced Cockatrice XML mana costs', () => {
+    const insufficient = planManaPayment('3RG', pool({ G: 2 }));
+    expect(insufficient.status).toBe('insufficient');
+    expect(insufficient.missingColors).toEqual(pool({ R: 1 }));
+    expect(insufficient.spend).toEqual(pool({ G: 2 }));
+
+    const exact = planManaPayment('3RG', pool({ R: 1, G: 4 }));
+    expect(exact.status).toBe('auto');
+    expect(exact.spend).toEqual(pool({ R: 1, G: 4 }));
+
+    const single = planManaPayment('U', pool());
+    expect(single.status).toBe('insufficient');
+    expect(single.missingColors).toEqual(pool({ U: 1 }));
+  });
 });
 
 describe('manaPayment — validateManualPayment', () => {

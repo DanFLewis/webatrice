@@ -151,6 +151,7 @@ export function zoneToSeatCards(
       name: card?.name ?? '',
       scryfallId: card?.providerId ?? '',
       annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
+      ...(card?.activeFace && !card.faceDown ? { activeFace: card.activeFace } : {}),
       ...(originalOwnerName ? { originalOwnerName } : {}),
     };
   });
@@ -198,6 +199,7 @@ export function projectBattlefieldCard(
     damage: card?.damage || undefined,
     doesntUntap: card?.doesntUntap ?? false,
     color: card?.color || undefined,
+    ...(card?.activeFace && !card.faceDown ? { activeFace: card.activeFace } : {}),
     annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
     ...(originalOwnerName ? { originalOwnerName } : {}),
     attachTargetCardId: attachCardId >= 0 ? attachCardId : undefined,
@@ -205,6 +207,7 @@ export function projectBattlefieldCard(
     counters: card?.counterList,
     eotBuffs: card?.eotBuffs || undefined,
     copyOf: card?.copyOf || undefined,
+    summoningSick: card?.summoningSick && !card.hasHaste ? true : undefined,
   };
 }
 
