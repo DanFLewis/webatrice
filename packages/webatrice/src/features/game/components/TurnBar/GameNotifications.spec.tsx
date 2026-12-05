@@ -126,6 +126,29 @@ describe('Game notification tiers', () => {
       }));
     });
     expect(screen.getByText('Bob drew a card for being the monarch.')).toBeInTheDocument();
+
+    // MANA_REFUSED is actor-only; TRIGGER_FLOOD_CAPPED goes to everyone.
+    act(() => {
+      store.dispatch(games.Actions.gameLogNotice({
+        gameId: 1, playerId: 2, noticeType: Event_GameLogNotice_NoticeType.MANA_REFUSED,
+        details: { cardId: -1, cardName: 'Forest', zoneName: '', value: 0, reason: 'already tapped' },
+      }));
+    });
+    expect(screen.queryByText(/Forest wasn't tapped for mana/)).not.toBeInTheDocument();
+    act(() => {
+      store.dispatch(games.Actions.gameLogNotice({
+        gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.MANA_REFUSED,
+        details: { cardId: -1, cardName: 'Forest', zoneName: '', value: 0, reason: 'already tapped' },
+      }));
+    });
+    expect(screen.getByText('Forest wasn\'t tapped for mana: already tapped')).toBeInTheDocument();
+    act(() => {
+      store.dispatch(games.Actions.gameLogNotice({
+        gameId: 1, playerId: 2, noticeType: Event_GameLogNotice_NoticeType.TRIGGER_FLOOD_CAPPED,
+        details: { cardId: -1, cardName: '', zoneName: '', value: 4, reason: '' },
+      }));
+    });
+    expect(screen.getByText('4 more triggers were not offered; resolve them by hand.')).toBeInTheDocument();
   });
 
   it('GameNoticeHost stays silent in readOnly replay mode', () => {

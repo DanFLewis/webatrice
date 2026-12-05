@@ -463,6 +463,62 @@ function renderUndoResolveFailed(params: LogParamsByKind['undoResolveFailed']): 
   return L`Couldn't undo last resolve: ${params.reason}`;
 }
 
+function renderTriggerFloodCapped(params: LogParamsByKind['triggerFloodCapped']): LegacyLogText | null {
+  return L`${n(params.count)} more triggers were not offered; resolve them by hand.`;
+}
+
+function renderEotBuffsCleared(params: LogParamsByKind['eotBuffsCleared']): LegacyLogText | null {
+  return L`${n(params.count)} until-end-of-turn effects wore off.`;
+}
+
+function renderSpellCountered(params: LogParamsByKind['spellCountered']): LegacyLogText | null {
+  if (params.zoneName) {
+    return L`${c(params.cardName)} was countered and put into ${params.zoneName}.`;
+  }
+  return L`${c(params.cardName)} was countered.`;
+}
+
+function renderEnteredTapped(params: LogParamsByKind['enteredTapped']): LegacyLogText | null {
+  return L`${c(params.cardName)} entered tapped.`;
+}
+
+function renderManaAdded(params: LogParamsByKind['manaAdded']): LegacyLogText | null {
+  return L`${p(playerName(params.actor))} tapped ${c(params.cardName)} for mana: ${params.reason}`;
+}
+
+function renderManaRefused(params: LogParamsByKind['manaRefused']): LegacyLogText | null {
+  return L`${c(params.cardName)} wasn't tapped for mana: ${params.reason}`;
+}
+
+function renderManaUndone(params: LogParamsByKind['manaUndone']): LegacyLogText | null {
+  return L`${p(playerName(params.actor))} undid tapping ${c(params.cardName)} for mana.`;
+}
+
+function renderUndoManaFailed(params: LogParamsByKind['undoManaFailed']): LegacyLogText | null {
+  if (params.cardName) {
+    return L`Couldn't undo mana from ${c(params.cardName)}: ${params.reason}`;
+  }
+  return L`Couldn't undo last mana: ${params.reason}`;
+}
+
+function renderCombatRefused(params: LogParamsByKind['combatRefused']): LegacyLogText | null {
+  if (params.cardName) {
+    return L`Combat: ${c(params.cardName)} can't do that: ${params.reason}`;
+  }
+  return L`Combat command refused: ${params.reason}`;
+}
+
+function renderCombatDamageDealt(params: LogParamsByKind['combatDamageDealt']): LegacyLogText | null {
+  if (params.step === 1) {
+    return L`${p(playerName(params.actor))} dealt first-strike combat damage: ${params.reason}`;
+  }
+  return L`${p(playerName(params.actor))} dealt combat damage: ${params.reason}`;
+}
+
+function renderCombatDamageUndone(params: LogParamsByKind['combatDamageUndone']): LegacyLogText | null {
+  return L`${p(playerName(params.actor))} undid the last combat damage.`;
+}
+
 function renderMonarchDraw(params: LogParamsByKind['monarchDraw']): LegacyLogText | null {
 
   return L`${p(playerName(params.actor))} draws a card for being the monarch.`;
@@ -726,6 +782,17 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'loyaltyZero': return renderLoyaltyZero(entry.params)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;
+    case 'triggerFloodCapped': return renderTriggerFloodCapped(entry.params)!;
+    case 'eotBuffsCleared': return renderEotBuffsCleared(entry.params)!;
+    case 'spellCountered': return renderSpellCountered(entry.params)!;
+    case 'enteredTapped': return renderEnteredTapped(entry.params)!;
+    case 'manaAdded': return renderManaAdded(entry.params)!;
+    case 'manaRefused': return renderManaRefused(entry.params)!;
+    case 'manaUndone': return renderManaUndone(entry.params)!;
+    case 'undoManaFailed': return renderUndoManaFailed(entry.params)!;
+    case 'combatRefused': return renderCombatRefused(entry.params)!;
+    case 'combatDamageDealt': return renderCombatDamageDealt(entry.params)!;
+    case 'combatDamageUndone': return renderCombatDamageUndone(entry.params)!;
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params)!;
     case 'tookInitiative': return renderTookInitiative(entry.params)!;
