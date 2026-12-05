@@ -8,6 +8,7 @@
       "hand": "{actor} moves {card}{from} to their hand.",
       "sideboard": "{actor} moves {card}{from} to sideboard.",
       "stack": "{actor} plays {card}{from}{faceDown}.",
+      "command": "{actor} moves {card}{from} to the command zone.",
       "library": "{actor} puts {card}{from} into their library.",
       "bottom": "{actor} puts {card}{from} onto the bottom of their library.",
       "top": "{actor} puts {card}{from} on top of their library.",
@@ -231,6 +232,11 @@
         "own": "their stack",
         "other": "the stack",
         "bare": "stack"
+      },
+      "command": {
+        "own": "their command zone",
+        "other": "the command zone",
+        "bare": "command zone"
       }
     },
     "coin": {
@@ -251,6 +257,7 @@
       "hand": " from their hand",
       "sideboard": " from sideboard",
       "stack": " from the stack",
+      "command": " from the command zone",
       "library": {
         "top": {
           "own": " from the top of their library",

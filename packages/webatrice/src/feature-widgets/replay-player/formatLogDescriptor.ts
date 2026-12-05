@@ -43,6 +43,8 @@ function renderCardMoved(params: LogParamsByKind['cardMoved'], context: LogConte
       return line('GameLog.cardMoved.sideboard', { actor: p(actor), card: cardSeg, from });
     case ZoneName.STACK:
       return line('GameLog.cardMoved.stack', { actor: p(actor), card: cardSeg, from, faceDown });
+    case 'command':
+      return line('GameLog.cardMoved.command', { actor: p(actor), card: cardSeg, from });
     case ZoneName.DECK: {
       const targetCount =
         params.targetCount;

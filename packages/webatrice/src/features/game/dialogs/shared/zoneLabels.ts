@@ -13,7 +13,13 @@ export const ZONE_LABEL_KEYS: Record<ZoneNameValue, Record<ZoneLabelForm, string
   [ZoneName.STACK]: { title: 'ZoneLabel.title.stack', inline: 'ZoneLabel.inline.stack' },
 };
 
+const EXTRA_ZONE_LABEL_KEYS: Record<string, Record<ZoneLabelForm, string>> = {
+  command: { title: 'ZoneLabel.title.command', inline: 'ZoneLabel.inline.command' },
+};
+
 export function zoneLabel(t: TFunction, zoneName: string | undefined, form: ZoneLabelForm = 'title'): string {
-  const keys = ZONE_LABEL_KEYS[zoneName as ZoneNameValue] as Record<ZoneLabelForm, string> | undefined;
+  const keys = zoneName
+    ? (ZONE_LABEL_KEYS[zoneName as ZoneNameValue] ?? EXTRA_ZONE_LABEL_KEYS[zoneName])
+    : undefined;
   return keys ? t(keys[form]) : zoneName ?? '';
 }

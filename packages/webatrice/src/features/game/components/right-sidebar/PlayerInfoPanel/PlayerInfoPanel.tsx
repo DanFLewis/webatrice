@@ -388,7 +388,7 @@ export default function PlayerInfoPanel() {
       </div>
 
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col" style={INFO_STACK_STYLE}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto" style={INFO_STACK_STYLE}>
         <div
           role="group"
           aria-label={t('PlayerInfoPanel.manaPool')}
