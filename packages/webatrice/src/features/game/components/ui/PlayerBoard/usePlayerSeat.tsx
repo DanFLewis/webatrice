@@ -30,6 +30,7 @@ import { useLibraryMenuItems } from '../ZoneStack/useLibraryMenuItems';
 import { usePileMenus } from '../ZoneStack/usePileMenus';
 import type {
   ArrowTarget,
+  BattlefieldCardViewModel,
   PlayerBoardCommands,
   PlayerBoardModel,
   PlayerCardViewModel,
@@ -168,7 +169,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     [cardMetaByName, zones.battlefield.cards, opponentBattlefieldCards, commanderColorIdentity, playerId],
   );
   const {
-    onTapCards,
+    onTapCards: onLandTapCards,
     activeManaChoice,
     pendingManaChoiceCount,
     chooseManaColor,
@@ -177,8 +178,10 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   } = useLandTapMana({
     isSelf,
     manaCounters,
+    lifeCounter,
     counterCommands,
     landManaContext,
+    onSay,
   });
   const { showCardInfo } = useCardPreviewActions();
   const relatedViewItemsFor = (cardName: string): ContextMenuItem[] =>
@@ -397,6 +400,14 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardCommands,
     onSay,
   });
+  const onTapCards = useCallback(
+    (tappedCards: readonly BattlefieldCardViewModel[]) => {
+      onLandTapCards(tappedCards);
+      counterManipulation.onTapCards(tappedCards);
+      enchantressPayoffs.onTapCards(tappedCards);
+    },
+    [onLandTapCards, counterManipulation, enchantressPayoffs],
+  );
   const { registerResolver } = useClientStackResolver();
   useEffect(() => {
     if (!isSelf) {

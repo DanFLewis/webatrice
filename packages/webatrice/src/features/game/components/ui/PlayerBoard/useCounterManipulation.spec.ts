@@ -276,4 +276,76 @@ describe('useCounterManipulation', () => {
     expect(cmds.cardCommands.setAnnotation).toHaveBeenCalledWith(10, 'Phased out');
     expect(cmds.zoneCommands.moveCards).toHaveBeenCalledWith(ZoneName.STACK, [51], { zone: ZoneName.GRAVE });
   });
+
+  it('opens interactive prompts when tapping O\'aka, Power Conduit, Thrull, Scholar, Satsuki, Goldberry, and Xavier Sal', () => {
+    const cmds = makeCommands();
+    const oaka = makeCard('20', 'O\'aka, Traveling Merchant');
+    const conduit = makeCard('21', 'Power Conduit');
+    const thrull = makeCard('22', 'Thrull Parasite');
+    const scholar = makeCard('23', 'Scholar of New Horizons');
+    const satsuki = makeCard('24', 'Satsuki, the Living Lore');
+    const goldberry = makeCard('25', 'Goldberry, River-Daughter');
+    const xavier = makeCard('26', 'Xavier Sal, Infested Captain');
+    const hex = makeCard('27', 'Hex Parasite');
+    const saga = makeCard('30', 'The Eldest Reborn', [{ id: LORE_COUNTER_ID, value: 1 }]);
+
+    const props: UseCounterManipulationArgs = {
+      isSelf: true,
+      hydrated: true,
+      playerId: 1,
+      battlefieldCards: [oaka, conduit, thrull, scholar, satsuki, goldberry, xavier, hex, saga],
+      cardMetaByName,
+      ...cmds,
+    };
+
+    const { result } = renderHook(() => useCounterManipulation(props));
+
+    // O'aka tap opens oaka_draw and deduplicates repeated taps
+    act(() => result.current.onTapCards([oaka]));
+    act(() => result.current.onTapCards([oaka]));
+    expect(result.current.activePrompt).toEqual({ kind: 'oaka_draw', sourceCardId: '20' });
+    expect(result.current.pendingCount).toBe(1);
+    act(() => result.current.pickOakaDraw('20', '30', LORE_COUNTER_ID));
+    expect(cmds.zoneCommands.draw).toHaveBeenCalledWith(1);
+    expect(result.current.activePrompt).toBeNull();
+
+    // Hex Parasite has no {T} ability, so tapping it does nothing
+    act(() => result.current.onTapCards([hex]));
+    expect(result.current.activePrompt).toBeNull();
+
+    // Power Conduit, Thrull Parasite, Scholar of New Horizons each open their picker
+    act(() => result.current.onTapCards([conduit]));
+    expect(result.current.activePrompt).toEqual({ kind: 'power_conduit_source', sourceCardId: '21' });
+    act(() => result.current.dismissCounterPrompt());
+
+    act(() => result.current.onTapCards([thrull]));
+    expect(result.current.activePrompt).toEqual({ kind: 'thrull_remove', sourceCardId: '22' });
+    act(() => result.current.dismissCounterPrompt());
+
+    act(() => result.current.onTapCards([scholar]));
+    expect(result.current.activePrompt).toEqual({ kind: 'scholar_search', sourceCardId: '23' });
+    act(() => result.current.dismissCounterPrompt());
+
+    // Satsuki opens a non-destructive confirmation prompt; confirming adds +1 lore to all Sagas
+    act(() => result.current.onTapCards([satsuki]));
+    expect(result.current.activePrompt).toEqual({ kind: 'satsuki_lore', sourceCardId: '24' });
+    act(() => result.current.confirmSatsukiLore('24'));
+    expect(cmds.counterCommands.setCardCounters).toHaveBeenCalledWith([
+      { cardId: 30, counterId: LORE_COUNTER_ID, value: 2 },
+    ]);
+    expect(result.current.activePrompt).toBeNull();
+
+    // Goldberry opens chooser -> selecting Pull transitions directly to goldberry_pull
+    act(() => result.current.onTapCards([goldberry]));
+    expect(result.current.activePrompt).toEqual({ kind: 'goldberry_choose', sourceCardId: '25' });
+    act(() => result.current.chooseTapSubAbility('goldberry_pull', '25'));
+    expect(result.current.activePrompt).toEqual({ kind: 'goldberry_pull', sourceCardId: '25' });
+    act(() => result.current.dismissCounterPrompt());
+
+    // Xavier Sal opens chooser -> selecting Proliferate transitions directly to xavier_proliferate_sac
+    act(() => result.current.onTapCards([xavier]));
+    expect(result.current.activePrompt).toEqual({ kind: 'xavier_choose', sourceCardId: '26' });
+    act(() => result.current.chooseTapSubAbility('xavier_proliferate_sac', '26'));
+    expect(result.current.activePrompt).toEqual({ kind: 'xavier_proliferate_sac', sourceCardId: '26' });
+  });
 });
