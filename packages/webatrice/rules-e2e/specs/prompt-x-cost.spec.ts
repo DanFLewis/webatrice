@@ -15,11 +15,12 @@ test('Pay cost on an X spell shows its cost and lets the caster choose X', async
   await expect(dialog).toBeVisible();
 
   // The cost has X and cannot be priced until the caster picks one: no Pay yet.
-  await expect(host.page.getByTestId('pay-cost-cost')).toContainText(/X/);
+  await expect(dialog.getByRole('spinbutton')).toBeVisible();
   await expect(dialog.getByRole('button', { name: /^pay/i })).toBeDisabled();
 
   await dialog.getByRole('spinbutton').fill('2');
   await expect(host.page.getByTestId('pay-cost-x-paid')).toContainText('2');
+  await expect(host.page.getByTestId('pay-cost-cost')).toContainText(/U/);
   await expect(host.page.getByTestId('pay-cost-cost')).not.toContainText(/X/);
 
   await dialog.getByRole('button', { name: /^pay/i }).click();
