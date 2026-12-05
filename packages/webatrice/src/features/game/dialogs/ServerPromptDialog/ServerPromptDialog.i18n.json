@@ -11,6 +11,9 @@
     "searchNoMatch": "No card matches that filter.",
     "findNothing": "Find nothing",
     "takeCard": "Take card",
+    "unlessPay": "Pay",
+    "unlessDecline": "Don't pay",
+    "unlessHint": "Paying spends mana from your pool. You can also decline and handle it by hand.",
     "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   }
 }

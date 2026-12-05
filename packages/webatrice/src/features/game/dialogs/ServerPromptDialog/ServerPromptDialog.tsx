@@ -9,6 +9,7 @@ import CardPickBody from './CardPickBody';
 import ConfirmBody from './ConfirmBody';
 import LibrarySearchBody, { isLibrarySearch } from './LibrarySearchBody';
 import OptionListBody from './OptionListBody';
+import UnlessPayBody from './UnlessPayBody';
 import { PROMPT_BUTTON } from './promptStyles';
 import { usePromptCountdown, useServerPrompt } from './useServerPrompt';
 
@@ -50,6 +51,11 @@ function ServerPromptPanel({ timeReceived, canCancel }: { timeReceived: number; 
   switch (prompt.kind) {
     case ServerInfo_Prompt_Kind.CONFIRM:
       body = <ConfirmBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />;
+      break;
+    case ServerInfo_Prompt_Kind.UNLESS_PAY:
+      body = prompt.options.length >= 2
+        ? <UnlessPayBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />
+        : <ConfirmBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />;
       break;
     case ServerInfo_Prompt_Kind.PICK_PLAYER:
     case ServerInfo_Prompt_Kind.PICK_MODE:
