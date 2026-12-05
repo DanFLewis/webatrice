@@ -25,7 +25,7 @@ test('Pay spends the mana from the pool and the effect does not happen', async (
   await expectNoPrompt(host);
 });
 
-test("Don't pay lets the effect happen and keeps the mana", async ({ newContext }) => {
+test('Declining to pay lets the effect happen and keeps the mana', async ({ newContext }) => {
   const { host } = await startGame(() => newContext(), true, { deck: DECK });
   await drawAll(host);
   await addMana(host, 'G', 1);
