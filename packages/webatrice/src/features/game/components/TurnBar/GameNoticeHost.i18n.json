@@ -11,6 +11,7 @@
     "undoManaFailedGeneric": "Couldn't undo last mana: {reason}",
     "triggerFloodCapped": "{count} more triggers were not offered; resolve them by hand.",
     "monarchDraw": "{actor} drew a card for being the monarch.",
-    "resolveUndone": "{actor} undid the resolution of {card}."
+    "resolveUndone": "{actor} undid the resolution of {card}.",
+    "phaseStop": "{actor} stopped at {phase}."
   }
 }

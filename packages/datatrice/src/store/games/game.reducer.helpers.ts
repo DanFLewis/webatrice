@@ -392,6 +392,8 @@ export interface GameInfoUpdate {
   combat?: ServerInfo_Combat | null;
   /** null = the server reports no pending prompt (a full-state sync without pending_prompt). */
   pendingPrompt?: ServerInfo_Prompt | null;
+  /** The local player's phase stops bitmask; 0 = the server reports none (a full-state sync without phase_stops). */
+  phaseStops?: number;
 }
 
 export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate | null {
@@ -431,6 +433,12 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
   } else if (data.playerList?.length > 0) {
     // A full-state sync lists the players; absent pending_prompt there means none is pending.
     update.pendingPrompt = null;
+  }
+  if (isFieldSet(data, field.phaseStops)) {
+    update.phaseStops = data.phaseStops;
+  } else if (data.playerList?.length > 0) {
+    // A full-state sync lists the players; absent phase_stops there means the recipient has none.
+    update.phaseStops = 0;
   }
   return Object.keys(update).length > 0 ? update : null;
 }
