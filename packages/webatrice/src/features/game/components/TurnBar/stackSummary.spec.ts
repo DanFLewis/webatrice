@@ -3,13 +3,19 @@ import { makeCard } from '@cockatrice/datatrice/testing';
 
 import { summarizeStack } from './stackSummary';
 
-function seat(playerId: number, name: string | undefined, cards: ReturnType<typeof makeCard>[]) {
+function seat(
+  playerId: number,
+  name: string | undefined,
+  cards: ReturnType<typeof makeCard>[],
+  cardOwners?: Record<number, number>,
+) {
   return {
     properties: { playerId, userInfo: name ? { name } : undefined },
     zones: {
       [ZoneName.STACK]: {
         order: cards.map((c) => c.id),
         byId: Object.fromEntries(cards.map((c) => [c.id, c])),
+        ...(cardOwners ? { cardOwners } : {}),
       },
     },
   };
@@ -48,6 +54,37 @@ describe('summarizeStack', () => {
       'Alice:Wrath of God',
       'Bob:Counterspell',
       'Alice:Swan Song',
+    ]);
+  });
+
+  it('surfaces explicit originalOwnerName from cardOwners even without annotation and strips duplicate Owner tag', () => {
+    const items = summarizeStack([
+      seat(1, 'Alice', []),
+      seat(
+        2,
+        'Bob',
+        [
+          makeCard({ id: 20, name: 'Sol Ring', annotation: '' }),
+          makeCard({ id: 21, name: 'Arcane Signet', annotation: 'Owner: Alice; Copied' }),
+        ],
+        { 20: 1, 21: 1 },
+      ),
+    ]);
+    expect(items).toEqual([
+      expect.objectContaining({
+        key: '2:20',
+        playerId: 2,
+        playerName: 'Bob',
+        originalOwnerName: 'Alice',
+        card: expect.objectContaining({ name: 'Sol Ring', annotation: undefined }),
+      }),
+      expect.objectContaining({
+        key: '2:21',
+        playerId: 2,
+        playerName: 'Bob',
+        originalOwnerName: 'Alice',
+        card: expect.objectContaining({ name: 'Arcane Signet', annotation: 'Copied' }),
+      }),
     ]);
   });
 });

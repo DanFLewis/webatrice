@@ -15,12 +15,15 @@ import { cloneWith, mergeSetFields } from '../../common';
 import { GamesState } from './game.interfaces';
 import {
   clearPlayerAlerts,
+  clearZoneCardOwner,
   invalidateCommanderReturns,
   invalidateSagaSacrifices,
+  parseOwnerAnnotation,
   pushEventMessage,
   pushStackOrder,
   reconcileHandSizeAlert,
   removeStackOrder,
+  setZoneCardOwner,
 } from './game.reducer.helpers';
 import type { LogEntry } from './messageLog';
 
@@ -180,18 +183,26 @@ export const primitiveReducers = {
       return;
     }
 
+    const resolvedOwner =
+      (fromCardId >= 0 ? sourceZone.cardOwners?.[fromCardId] : undefined)
+      ?? (fromCardId >= 0 ? parseOwnerAnnotation(sourceZone.byId[fromCardId]?.annotation, game.players) : undefined)
+      ?? parseOwnerAnnotation(card.annotation, game.players)
+      ?? fromPlayerId;
+
     if (fromCardId >= 0) {
       const idx = sourceZone.order.indexOf(fromCardId);
       if (idx >= 0) {
         sourceZone.order.splice(idx, 1);
       }
       delete sourceZone.byId[fromCardId];
+      clearZoneCardOwner(sourceZone, fromCardId);
     }
     sourceZone.cardCount = Math.max(0, sourceZone.cardCount - 1);
 
     targetZone.order.push(card.id);
     targetZone.byId[card.id] = card;
     targetZone.cardCount++;
+    setZoneCardOwner(targetZone, toPlayerId, card.id, resolvedOwner);
 
     if (fromZone === ZoneName.STACK) {
       removeStackOrder(game, fromPlayerId, fromCardId);
@@ -231,11 +242,18 @@ export const primitiveReducers = {
     if (fromIdx < 0) {
       return;
     }
+    const prevOwner = zone.cardOwners?.[cardId];
     zone.order.splice(fromIdx, 1);
     delete zone.byId[cardId];
+    if (card.id !== cardId) {
+      clearZoneCardOwner(zone, cardId);
+    }
     const clamped = Math.max(0, Math.min(toIndex, zone.order.length));
     zone.order.splice(clamped, 0, card.id);
     zone.byId[card.id] = card;
+    if (prevOwner !== undefined) {
+      setZoneCardOwner(zone, playerId, card.id, prevOwner);
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     playerId: number;
@@ -287,12 +305,19 @@ export const primitiveReducers = {
   // in-place mutation would go untracked. See .github/instructions/datatrice-store.instructions.md#reducer-author-hazards.
   cardFieldsUpdated: ((state, action) => {
     const { gameId, playerId, zoneName, cardId, fields } = action.payload;
-    const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
+    const game = state.games[gameId];
+    const zone = game?.players[playerId]?.zones[zoneName];
     const card = zone?.byId[cardId];
-    if (!zone || !card) {
+    if (!game || !zone || !card) {
       return;
     }
     zone.byId[cardId] = cloneWith(ServerInfo_CardSchema, card, fields);
+    if (fields.annotation && zone.cardOwners?.[cardId] === undefined) {
+      const parsed = parseOwnerAnnotation(fields.annotation, game.players);
+      if (parsed != null && parsed !== playerId) {
+        setZoneCardOwner(zone, playerId, cardId, parsed);
+      }
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     playerId: number;
@@ -335,16 +360,20 @@ export const primitiveReducers = {
   }>>,
 
   cardInsertedIntoZone: ((state, action) => {
-    const { gameId, playerId, zoneName, card } = action.payload;
-    const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
-    if (!zone) {
+    const { gameId, playerId, zoneName, card, ownerPlayerId } = action.payload;
+    const game = state.games[gameId];
+    const zone = game?.players[playerId]?.zones[zoneName];
+    if (!game || !zone) {
       return;
     }
     zone.order.push(card.id);
     zone.byId[card.id] = card;
     zone.cardCount++;
-    const game = state.games[gameId];
-    if (game && zoneName === ZoneName.STACK) {
+    const resolvedOwner = ownerPlayerId ?? parseOwnerAnnotation(card.annotation, game.players);
+    if (resolvedOwner !== undefined) {
+      setZoneCardOwner(zone, playerId, card.id, resolvedOwner);
+    }
+    if (zoneName === ZoneName.STACK) {
       pushStackOrder(game, playerId, card.id);
     }
   }) as CaseReducer<GamesState, PayloadAction<{
@@ -352,6 +381,7 @@ export const primitiveReducers = {
     playerId: number;
     zoneName: string;
     card: ServerInfo_Card;
+    ownerPlayerId?: number;
   }>>,
 
   cardRemovedFromZone: ((state, action) => {
@@ -371,6 +401,7 @@ export const primitiveReducers = {
       zone.order.splice(idx, 1);
     }
     delete zone.byId[cardId];
+    clearZoneCardOwner(zone, cardId);
     zone.cardCount = Math.max(0, zone.cardCount - 1);
     if (zoneName === ZoneName.HAND) {
       reconcileHandSizeAlert(game, playerId);

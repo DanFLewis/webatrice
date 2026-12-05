@@ -175,6 +175,13 @@ export interface ZoneEntry {
   cardCount: number;
   order: number[];
   byId: { [cardId: number]: ServerInfo_Card };
+  /**
+   * Explicit original-owner tracking (`cardId -> originalOwnerPlayerId`) for cards
+   * in this zone whose owner differs from the zone's controller (`playerId`).
+   * Tracked expressly across zone/controller moves so ownership survives annotation
+   * resets (e.g. moving a stolen card onto the stack or off the battlefield).
+   */
+  cardOwners?: { [cardId: number]: number };
   alwaysRevealTopCard: boolean;
   alwaysLookAtTopCard: boolean;
   // Transient dump-zone view (e.g. "View library"): the face-up card list returned by

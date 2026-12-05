@@ -207,6 +207,7 @@ function SharedStackCard({
           scryfallId={previewCard.scryfallId}
           pt={meta?.pt}
           annotation={item.card.annotation}
+          originalOwnerName={item.originalOwnerName}
         />
       </div>
     </div>
