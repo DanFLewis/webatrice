@@ -11,6 +11,7 @@ import {
 } from '@cockatrice/sockatrice/generated';
 import { PlayerEntry } from '@cockatrice/datatrice';
 import { ArrowColor, rgbaToCss } from '@app/types';
+import { combatArrowId, resolveCombatArrows } from './useCombatArrows';
 import { makeCardKey, makePlayerKey, useCardRegistry } from '../../../utils/CardRegistry/CardRegistryContext';
 
 // Fallback DOM lookup for consumers that don't wire the CardRegistry
@@ -55,6 +56,8 @@ export interface ResolvedArrow {
   x2: number;
   y2: number;
   color: string;
+  /** Derived from the server's combat tracking, not a Server_Arrow: not deletable by clicking. */
+  combat?: boolean;
 }
 
 const ARROW_FALLBACK_CSS = rgbaToCss(ArrowColor.RED);
@@ -126,6 +129,10 @@ export function useGameArrowOverlay({
   const registry = useCardRegistry();
   const players = useAppSelector((state) =>
     gameId != null ? games.Selectors.getPlayers(state, gameId) : undefined,
+  );
+
+  const combat = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getCombat(state, gameId) : undefined,
   );
 
   // Tick is bumped whenever we need to re-query DOM rects (card registry
@@ -237,9 +244,12 @@ export function useGameArrowOverlay({
         });
       }
     }
+    for (const arrow of resolveCombatArrows(combat, registry, containerRect)) {
+      out.push(arrow);
+    }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `tick` re-measures the DOM after layout changes
-  }, [players, registry, containerRect, tick]);
+  }, [players, combat, registry, containerRect, tick]);
 
   const handleArrowClick = (arrowId: number) => {
     if (gameId == null) {
@@ -262,8 +272,11 @@ export function useGameArrowOverlay({
         keys.add(arrowKey({ ownerPlayerId: player.properties.playerId, arrowId: a.id }));
       }
     }
+    for (const a of combat?.attack ?? []) {
+      keys.add(arrowKey({ ownerPlayerId: a.attackerPlayerId, arrowId: combatArrowId(a.attackerCardId) }));
+    }
     return keys;
-  }, [measured, players]);
+  }, [measured, players, combat]);
 
   return { arrows, gameArrowKeys, width, height, handleArrowClick };
 }

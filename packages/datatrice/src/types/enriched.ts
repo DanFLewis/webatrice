@@ -3,6 +3,7 @@ import type {
   ServerInfo_Arrow,
   ServerInfo_Card,
   ServerInfo_ChatMessage,
+  ServerInfo_Combat,
   ServerInfo_Counter,
   ServerInfo_Game,
   ServerInfo_PlayerProperties,
@@ -72,6 +73,8 @@ export interface GameEntry {
   commanderReturns?: CommanderReturnOffer[];
   // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
   lastResolve?: LastResolvedSpell;
+  // Automated card effects: the server's combat tracking (declared attackers, confirmations). Absent when there is no combat.
+  combat?: ServerInfo_Combat;
   // Automated card effects: the server prompt a card resolve is waiting on (full for the responder,
   // options-stripped for everyone else). Absent when nothing is pending.
   serverPrompt?: ServerPromptState;

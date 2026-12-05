@@ -1357,7 +1357,9 @@ describe('game listeners: branch recordings', () => {
           {
             "gameInfoUpdated": {
               "activePlayerId": 2,
+              "combat": null,
               "gameStarted": true,
+              "pendingPrompt": null,
             },
           },
           {

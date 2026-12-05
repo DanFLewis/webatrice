@@ -47,6 +47,8 @@ export { setSideboardLock } from './setSideboardLock';
 export { setPlaymat } from './setPlaymat';
 export { resolveCard } from './resolveCard';
 export { undoResolve } from './undoResolve';
+export { declareAttacker } from './declareAttacker';
+export { confirmCombat } from './confirmCombat';
 export { promptResponse } from './promptResponse';
 export { setDesignation } from './setDesignation';
 export { mulligan } from './mulligan';
