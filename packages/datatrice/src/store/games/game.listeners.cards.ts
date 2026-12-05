@@ -107,7 +107,8 @@ export function registerCardsListeners(mw: ListenerMiddlewareInstance<unknown>):
       const destroyedName = zone.byId[cardId]?.name;
       api.dispatch(Actions.cardRemovedFromZone({ gameId, playerId, zoneName, cardId }));
 
-      const message = formatCardDestroyed(game, playerId, destroyedName);
+      // An ability token only stands for an ability that left the stack; nothing was destroyed.
+      const message = data.abilityToken ? null : formatCardDestroyed(game, playerId, destroyedName);
       if (message) {
         api.dispatch(Actions.gameMessageAppended({ gameId, playerId, message }));
       }
@@ -128,7 +129,8 @@ export function registerCardsListeners(mw: ListenerMiddlewareInstance<unknown>):
       const newCard = buildTokenCard(data);
       api.dispatch(Actions.cardInsertedIntoZone({ gameId, playerId, zoneName, card: newCard }));
 
-      const message = formatTokenCreated(game, playerId, data);
+      // An ability on the stack is not a token the player created; ABILITY_ACTIVATED logs it instead.
+      const message = data.abilityToken ? null : formatTokenCreated(game, playerId, data);
       if (message) {
         api.dispatch(Actions.gameMessageAppended({ gameId, playerId, message }));
       }

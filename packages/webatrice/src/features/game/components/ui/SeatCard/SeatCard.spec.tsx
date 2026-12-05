@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { getSettings, settingsStore } from '../../../../../hooks/useSettings';
 
+import { useHighlightedAbilitySource } from '../abilitySourceHighlight';
 import Card from './SeatCard';
 
 const cardFaceRender = vi.hoisted(() => vi.fn());
@@ -131,6 +132,29 @@ describe('SeatCard image', () => {
     const { container } = render(<Card name="Rhino, Warrior Token" />);
     expect(imgSrc(container))
       .toBe('https://api.scryfall.com/cards/named?exact=Rhino%2C%20Warrior&format=image&version=large');
+  });
+
+  it('marks an ability token with an "Ability: <source>" chip and hides the duplicate annotation', () => {
+    const { container } = render(<Card name="Llanowar Elves" abilityToken annotation="Ability: Llanowar Elves" />);
+    expect(container.querySelector('[data-ability-chip="Llanowar Elves"]')).toHaveTextContent('SeatCard.abilityChip');
+    expect(container.querySelector('[data-ability-token]')).not.toBeNull();
+    expect(screen.queryByText('Ability: Llanowar Elves')).toBeNull();
+  });
+
+  it('publishes the source while an ability token is hovered, and clears it on leave', () => {
+    const { container } = render(<Card name="Llanowar Elves" abilityToken abilitySource={{ playerId: 2, cardId: 7 }} />);
+    const Probe = () => <span>{String(useHighlightedAbilitySource(2))}</span>;
+    render(<Probe />);
+    expect(screen.getByText('null')).toBeInTheDocument();
+    const root = container.querySelector('.seat-card') as HTMLElement;
+    act(() => {
+      fireEvent.mouseEnter(root);
+    });
+    expect(screen.getByText('7')).toBeInTheDocument();
+    act(() => {
+      fireEvent.mouseLeave(root);
+    });
+    expect(screen.getByText('null')).toBeInTheDocument();
   });
 
   it('keeps a name that is only the word Token', () => {
