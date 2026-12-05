@@ -22,6 +22,7 @@ import { resolveCardTableRow } from '../../battlefield/Battlefield/cardPlacement
 import { playCardMove } from '../../context-menus/CardContextMenu/handCardMenu.actions';
 import { summarizeStack, type StackSummaryItem } from '../../TurnBar/stackSummary';
 import { useCardPreviewActions } from '../CardPreviewContext';
+import { useClientStackResolver } from '../ClientStackResolverContext';
 import { useCanActFor } from '../CardVisualStateContext';
 import { useStackCommands } from '../GameBoardCell/useCommanderCommands';
 import { useGameDialogsContext } from '../GameDialogsContext';
@@ -222,6 +223,7 @@ export default function SharedStackPanel() {
   const gameId = useGameId();
   const readOnly = useGameReadOnly();
   const stackCommands = useStackCommands();
+  const { tryResolveStackCard } = useClientStackResolver();
   const canActFor = useCanActFor();
   const activeSeatDrag = useActiveSeatDrag();
   const { localPlayerId, isSpectator, isJudge } = useLocalIdentity();
@@ -332,6 +334,20 @@ export default function SharedStackPanel() {
     const isTriggerOffer = Boolean(item.card.destroyOnZoneChange && /^Trigger:/i.test(item.card.annotation ?? ''));
     const knownPermanent = !isTriggerOffer && Boolean(meta && (meta.tableRow != null || meta.typeLine) && resolveCardTableRow(meta) !== 3);
     const judgeTargetId = isJudge && item.playerId !== localPlayerId ? item.playerId : undefined;
+    if (item.playerId === localPlayerId && judgeTargetId == null && !isTriggerOffer) {
+      const handled = tryResolveStackCard(
+        {
+          id: String(item.cardId),
+          name: item.card.name,
+          scryfallId: item.card.scryfallId ?? '',
+          annotation: item.card.annotation,
+        },
+        meta,
+      );
+      if (handled) {
+        return;
+      }
+    }
     if (automateCardEffects && !knownPermanent && judgeTargetId == null) {
       stackCommands.resolveCard(item.cardId);
       return;
@@ -356,7 +372,7 @@ export default function SharedStackPanel() {
       isReversed: false,
     } as MoveCardParams;
     stackCommands.moveCard(params, judgeTargetId);
-  }, [gameId, stackCommands, canActInGame, canActFor, metaByName, isJudge, localPlayerId, automateCardEffects]);
+  }, [gameId, stackCommands, tryResolveStackCard, canActInGame, canActFor, metaByName, isJudge, localPlayerId, automateCardEffects]);
 
   if (gameId == null) {
     return null;

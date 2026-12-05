@@ -138,16 +138,23 @@ export function useLandSearch({
     setPromptQueue((prev) => prev.slice(1));
   }, []);
 
-  const replaceOrPushPrompt = useCallback((next: LandSearchPrompt, replace: boolean) => {
-    setPromptQueue((prev) => (replace && prev.length > 0 ? [next, ...prev.slice(1)] : [...prev, next]));
-  }, []);
-
   const startLandSearch = useCallback(
     (spec: LandSearchSpec, stackCardId?: string, replaceActive = false) => {
       zoneCommands.dumpLibrary?.();
-      replaceOrPushPrompt({ kind: 'search_library', spec, stackCardId }, replaceActive);
+      setPromptQueue((prev) => {
+        const filtered = stackCardId
+          ? prev.filter((p) => !(
+            (p.kind === 'confirm_ramp' || p.kind === 'search_library') && p.stackCardId === stackCardId
+          ))
+          : prev;
+        const next: LandSearchPrompt = { kind: 'search_library', spec, stackCardId };
+        if (replaceActive && filtered.length > 0 && filtered.length === prev.length) {
+          return [next, ...filtered.slice(1)];
+        }
+        return [next, ...filtered];
+      });
     },
-    [zoneCommands, replaceOrPushPrompt],
+    [zoneCommands],
   );
 
   const crackFetchland = useCallback(

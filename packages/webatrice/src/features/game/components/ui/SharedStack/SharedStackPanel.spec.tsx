@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
@@ -7,6 +8,11 @@ import { lookupCard } from '../../../../../services/cards/catalog/lookup';
 import { buildSeatGameState, cardEl, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
 import type { GameDialogs } from '../../../hooks/dialogs/gameDialogs.types';
 import { GameIdProvider } from '../GameIdContext';
+import {
+  ClientStackResolverProvider,
+  useClientStackResolver,
+  type ClientStackResolverFn,
+} from '../ClientStackResolverContext';
 import SharedStackPanel from './SharedStackPanel';
 
 vi.mock('../../../../../services/cards/catalog/lookup', async () =>
@@ -24,14 +30,22 @@ afterEach(() => {
     ({ found: false, source: 'unknown', name, printings: [] }) as Awaited<ReturnType<typeof lookupCard>>);
 });
 
+function RegisterClientResolver({ resolver }: { resolver: ClientStackResolverFn }) {
+  const { registerResolver } = useClientStackResolver();
+  useEffect(() => registerResolver(resolver), [registerResolver, resolver]);
+  return null;
+}
+
 function renderStack(
   spec: SeatGameSpec,
   {
     stackOrder,
     openSeatCardMenu,
+    clientResolver,
   }: {
     stackOrder?: { playerId: number; cardId: number }[];
     openSeatCardMenu?: GameDialogs['openSeatCardMenu'];
+    clientResolver?: ClientStackResolverFn;
   } = {},
 ) {
   const preloadedState = buildSeatGameState(spec);
@@ -40,7 +54,12 @@ function renderStack(
   }
   const webClient = createMockWebClient();
   const utils = renderWithProviders(
-    <GameIdProvider value={1}><SharedStackPanel /></GameIdProvider>,
+    <GameIdProvider value={1}>
+      <ClientStackResolverProvider>
+        {clientResolver && <RegisterClientResolver resolver={clientResolver} />}
+        <SharedStackPanel />
+      </ClientStackResolverProvider>
+    </GameIdProvider>,
     {
       preloadedState,
       webClient,
@@ -195,5 +214,30 @@ describe('SharedStackPanel', () => {
       x: 12,
       y: 34,
     });
+  });
+
+  it('routes client-handled spells like Replenish to ClientStackResolver instead of server resolveCard', async () => {
+    vi.mocked(lookupCard).mockImplementation(async (name: string) => found(name, 'Sorcery'));
+    const replenish = makeCard({ id: 88, name: 'Replenish' });
+    const clientResolver = vi.fn(() => true);
+    const { game } = renderStack(
+      {
+        localPlayerId: 1,
+        automateCardEffects: true,
+        seats: [{ playerId: 1, name: 'Alex', stack: [replenish] }],
+      },
+      { clientResolver },
+    );
+    await waitFor(() => expect(lookupCard).toHaveBeenCalledWith('Replenish'));
+    await act(async () => {});
+
+    fireEvent.click(screen.getByTestId('stack-resolve'));
+    await waitFor(() => expect(clientResolver).toHaveBeenCalledTimes(1));
+    expect(clientResolver).toHaveBeenCalledWith(
+      expect.objectContaining({ id: '88', name: 'Replenish' }),
+      expect.objectContaining({ typeLine: 'Sorcery' }),
+    );
+    expect(game.resolveCard).not.toHaveBeenCalled();
+    expect(game.moveCard).not.toHaveBeenCalled();
   });
 });
