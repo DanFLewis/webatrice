@@ -4133,6 +4133,7 @@
       "duplicateSession": "This account is already signed in somewhere else, and the server won’t replace that session.",
       "banned": "This account is banned from this server.",
       "registrationRequired": "This server only accepts registered accounts. Create an account first.",
+      "registrationRequiredClosed": "This server only accepts registered accounts. Contact the server administrator for an account.",
       "accountNotActivated": "This account hasn’t been activated yet.",
       "tooManyAttempts": "Too many failed sign-in attempts. Wait a few minutes and try again."
     },

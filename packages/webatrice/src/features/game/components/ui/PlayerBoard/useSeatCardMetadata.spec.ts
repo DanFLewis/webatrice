@@ -7,6 +7,7 @@ import { seatCardMetaFromLookup, useSeatCardMetadata, type UseSeatCardMetadataAr
 const catalog = vi.hoisted(() => ({
   lookupCard: vi.fn(),
   lookupCards: vi.fn(),
+  lookupCardsByIds: vi.fn(),
   preferences: { cardOverrides: {} as Record<string, string> },
 }));
 
@@ -61,6 +62,7 @@ beforeEach(() => {
   catalog.lookupCard.mockImplementation(async (name: string) => RECORDS[name] ?? record(name));
   catalog.lookupCards.mockImplementation(async (names: string[]) =>
     new Map(names.filter((n) => n !== 'Unknown token').map((n) => [n, record(n)])));
+  catalog.lookupCardsByIds.mockImplementation(async () => new Map());
 });
 
 describe('seatCardMetaFromLookup', () => {
@@ -153,6 +155,55 @@ describe('useSeatCardMetadata', () => {
     rerender();
     expect(result.current.tokenMetaByName.get('Goblin')?.pinnedPrintingId).toBe('pin-b');
     expect(catalog.lookupCards).toHaveBeenCalledOnce();
+  });
+
+  it('resolves same-named related tokens by scryfallId without colliding and falls back to name on miss', async () => {
+    const beastMakerA = record('Maker A', {
+      related: [{ name: 'Beast', component: 'token', origin: 'scryfall', scryfallId: 'beast-66' }],
+    });
+    const beastMakerB = record('Maker B', {
+      related: [{ name: 'Beast', component: 'token', origin: 'scryfall', scryfallId: 'beast-63' }],
+    });
+    const offlineMaker = record('Offline Maker', {
+      related: [{ name: 'Goblin', component: 'token', origin: 'scryfall', scryfallId: 'offline-goblin' }],
+    });
+    const cardsByName: Record<string, LookupResult> = {
+      'Maker A': beastMakerA,
+      'Maker B': beastMakerB,
+      'Offline Maker': offlineMaker,
+    };
+    catalog.lookupCard.mockImplementation(async (name: string) => cardsByName[name] ?? record(name));
+    catalog.lookupCardsByIds.mockImplementation(async (ids: string[]) => {
+      const hits = new Map<string, LookupResult>();
+      if (ids.includes('beast-66')) {
+        hits.set('beast-66', record('Beast', { power: '6', toughness: '6', colors: ['G'], printings: [{ scryfallId: 'beast-66' }] }));
+      }
+      if (ids.includes('beast-63')) {
+        hits.set('beast-63', record('Beast', { power: '6', toughness: '3', colors: ['G'], printings: [{ scryfallId: 'beast-63' }] }));
+      }
+      return hits;
+    });
+    catalog.preferences = { cardOverrides: { Beast: 'pinned-beast' } };
+
+    const { result } = renderMetadata({
+      battlefieldCards: [
+        battlefieldCard(1, 'Maker A'),
+        battlefieldCard(2, 'Maker B'),
+        battlefieldCard(3, 'Offline Maker'),
+      ],
+    });
+    await waitFor(() => expect(result.current.tokenMetaByName.get('beast-66')?.power).toBe('6'));
+    expect(result.current.tokenMetaByName.get('beast-66')).toMatchObject({
+      name: 'Beast', power: '6', toughness: '6', pinnedPrintingId: 'pinned-beast',
+    });
+    expect(result.current.tokenMetaByName.get('beast-63')).toMatchObject({
+      name: 'Beast', power: '6', toughness: '3', pinnedPrintingId: 'pinned-beast',
+    });
+    expect(result.current.tokenMetaByName.get('offline-goblin')).toMatchObject({
+      found: true, name: 'Goblin',
+    });
+    expect(catalog.lookupCardsByIds).toHaveBeenCalledWith(['beast-66', 'beast-63', 'offline-goblin']);
+    expect(catalog.lookupCards).toHaveBeenCalledWith(['Goblin']);
   });
 
   it('caches a token the catalog does not know as unknown, so it is not asked again', async () => {

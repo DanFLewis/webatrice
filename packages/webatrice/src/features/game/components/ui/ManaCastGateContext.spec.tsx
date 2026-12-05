@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { games } from '@cockatrice/datatrice';
 import { makeCard, makeCounter, makeZoneEntry } from '@cockatrice/datatrice/testing';
-import { ZoneName } from '@cockatrice/sockatrice';
+import { ZoneName, type GameCommands } from '@cockatrice/sockatrice';
 import {
   Event_SetCounterSchema,
   ServerInfo_Zone_ZoneType,
@@ -22,6 +22,7 @@ import {
   useManaCastGate,
   useManaCastGateController,
   type ManaCastGate,
+  type MoveCommitCallbacks,
 } from './ManaCastGateContext';
 import type { SeatCardMeta } from './PlayerBoard/useSeatCardMetadata';
 
@@ -33,11 +34,42 @@ const META = new Map<string, SeatCardMeta>([
   ['Sol Ring', { typeLine: 'Artifact', manaCost: '{1}' }],
 ]);
 
+function makePayCostPlan(overrides: Partial<GameCommands.PayCostPlan> = {}): GameCommands.PayCostPlan {
+  return {
+    status: 'forced',
+    paid: true,
+    cost: 'G',
+    baseCost: 'G',
+    commanderTax: 0,
+    pool: { w: 0, u: 0, b: 0, r: 0, g: 2, c: 0 },
+    spend: { w: 0, u: 0, b: 0, r: 0, g: 1, c: 0 },
+    life: 0,
+    shortfall: 0,
+    reasons: [],
+    issues: [],
+    sources: [],
+    needsTap: false,
+    adjustments: [],
+    ...overrides,
+  };
+}
+
 function setup({
   automateCardEffects = true,
   mana = {} as Partial<Record<'w' | 'u' | 'b' | 'r' | 'g' | 'x', number>>,
   commandZoneCards = [] as Array<{ id: number; name: string }>,
   commanderTax = 0,
+  payCostImpl,
+}: {
+  automateCardEffects?: boolean;
+  mana?: Partial<Record<'w' | 'u' | 'b' | 'r' | 'g' | 'x', number>>;
+  commandZoneCards?: Array<{ id: number; name: string }>;
+  commanderTax?: number;
+  payCostImpl?: (
+    gameId: number,
+    params: GameCommands.PayCostParams,
+    onResult: (result: GameCommands.PayCostResult) => void,
+  ) => void;
 } = {}) {
   const spec: SeatGameSpec = {
     localPlayerId: 1,
@@ -83,6 +115,11 @@ function setup({
   }
 
   const webClient = createMockWebClient();
+  const payCostMock = vi.mocked(webClient.request.game.payCost);
+  payCostMock.mockImplementation(
+    payCostImpl ?? ((_gameId, _params, onResult) => onResult({ status: 'plan', plan: makePayCostPlan({ paid: true }) })),
+  );
+
   let exposedGate: ManaCastGate | null = null;
   function Probe() {
     exposedGate = useManaCastGate();
@@ -103,10 +140,27 @@ function setup({
     exposedGate!.registerCardMeta(META);
   });
 
+  /** Simulates Command_MoveCard moving a card onto STACK with a fresh server cardId, then firing onSuccess. */
+  const commitToStack = (fromCardId: number, serverStackCardId: number, name: string) =>
+    vi.fn((callbacks?: MoveCommitCallbacks) => {
+      utils.store.dispatch(games.Actions.cardMovedBetweenZones({
+        gameId: 1,
+        fromPlayerId: 1,
+        fromZone: ZoneName.HAND,
+        fromCardId,
+        toPlayerId: 1,
+        toZone: ZoneName.STACK,
+        card: makeCard({ id: serverStackCardId, name }),
+      }));
+      callbacks?.onSuccess?.();
+    });
+
   return {
     ...utils,
     gate: () => exposedGate!,
     incCounter: vi.mocked(webClient.request.game.incCounter),
+    payCost: payCostMock,
+    commitToStack,
   };
 }
 
@@ -125,18 +179,19 @@ function move(overrides: Partial<MoveCardParams> = {}): MoveCardParams {
 
 describe('ManaCastGateContext', () => {
   it('passes through without gating when automateCardEffects is off', () => {
-    const { gate, incCounter } = setup({ automateCardEffects: false });
+    const { gate, incCounter, payCost } = setup({ automateCardEffects: false });
     const commit = vi.fn();
 
     act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 11 }] } }), commit));
 
     expect(commit).toHaveBeenCalledOnce();
     expect(incCounter).not.toHaveBeenCalled();
+    expect(payCost).not.toHaveBeenCalled();
     expect(screen.queryByTestId('cast-mana-dialog')).not.toBeInTheDocument();
   });
 
   it('passes lands, stack resolutions, graveyard moves, and face-down plays through without charging mana', () => {
-    const { gate, incCounter } = setup({ automateCardEffects: true });
+    const { gate, incCounter, payCost } = setup({ automateCardEffects: true });
     const commit = vi.fn();
 
     act(() => {
@@ -148,23 +203,79 @@ describe('ManaCastGateContext', () => {
 
     expect(commit).toHaveBeenCalledTimes(4);
     expect(incCounter).not.toHaveBeenCalled();
+    expect(payCost).not.toHaveBeenCalled();
     expect(screen.queryByTestId('cast-mana-dialog')).not.toBeInTheDocument();
   });
 
-  it('auto-deducts exact unambiguous mana and commits immediately', () => {
-    const { gate, incCounter, store } = setup({ mana: { g: 2, u: 1 } });
-    const commit = vi.fn();
+  it('delegates unambiguous stack casts to server Command_PayCost using the server stack cardId', () => {
+    const { gate, incCounter, payCost, commitToStack } = setup({ mana: { g: 2, u: 1 } });
+    const commit = commitToStack(11, 205, 'Llanowar Elves');
 
     act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 11 }] } }), commit));
 
     expect(commit).toHaveBeenCalledOnce();
-    expect(incCounter).toHaveBeenCalledWith(1, { counterId: MANA_COUNTER_IDS.g, delta: -1 }, expect.any(Object));
-    expect(store.getState().games.games[1].players[1].counters[MANA_COUNTER_IDS.g].count).toBe(1);
+    expect(payCost).toHaveBeenCalledWith(1, { cardId: 205 }, expect.any(Function));
+    // Server handles deduction & Command_UndoMana history — no duplicate client incCounter!
+    expect(incCounter).not.toHaveBeenCalled();
     expect(screen.queryByTestId('cast-mana-dialog')).not.toBeInTheDocument();
   });
 
+  it('opens server PayCostDialog when server declines auto-pay (e.g. cost modifier static on board)', () => {
+    const adjustedPlan = makePayCostPlan({
+      status: 'needsChoice',
+      paid: false,
+      cost: '1 G',
+      baseCost: '2 G',
+      pool: { w: 0, u: 0, b: 0, r: 0, g: 3, c: 0 },
+      spend: { w: 0, u: 0, b: 0, r: 0, g: 2, c: 0 },
+      adjustments: [{ cardId: 77, cardName: 'Helm of Awakening', raise: false }],
+    });
+    const { gate, payCost, commitToStack } = setup({
+      mana: { g: 3 },
+      payCostImpl: (_gameId, params, onResult) => {
+        if (params.payment) {
+          onResult({ status: 'plan', plan: { ...adjustedPlan, paid: true } });
+        } else {
+          onResult({ status: 'plan', plan: adjustedPlan });
+        }
+      },
+    });
+    const commit = commitToStack(12, 301, 'Cultivate');
+
+    act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 12 }] } }), commit));
+
+    expect(payCost).toHaveBeenCalledWith(1, { cardId: 301 }, expect.any(Function));
+    expect(screen.getByTestId('pay-cost-cost')).toHaveTextContent('1 G');
+
+    fireEvent.click(screen.getByRole('button', { name: 'PayCostDialog.confirmAnyway' }));
+    expect(payCost).toHaveBeenLastCalledWith(
+      1,
+      { cardId: 301, payment: { w: 0, u: 0, b: 0, r: 0, g: 2, c: 0 } },
+      expect.any(Function),
+    );
+    expect(screen.queryByTestId('pay-cost-cost')).not.toBeInTheDocument();
+  });
+
+  it('falls back to incCounter when casting directly to TABLE or when server lacks Command_PayCost', () => {
+    const direct = setup({ mana: { g: 2 } });
+    const directCommit = vi.fn();
+    act(() => direct.gate().gateMove(move({ cardsToMove: { card: [{ cardId: 11 }] }, targetZone: ZoneName.TABLE }), directCommit));
+    expect(directCommit).toHaveBeenCalledOnce();
+    expect(direct.payCost).not.toHaveBeenCalled();
+    expect(direct.incCounter).toHaveBeenCalledWith(1, { counterId: MANA_COUNTER_IDS.g, delta: -1 }, expect.any(Object));
+
+    const legacy = setup({
+      mana: { g: 2 },
+      payCostImpl: (_gameId, _params, onResult) => onResult({ status: 'unsupported' }),
+    });
+    const legacyCommit = legacy.commitToStack(11, 206, 'Llanowar Elves');
+    act(() => legacy.gate().gateMove(move({ cardsToMove: { card: [{ cardId: 11 }] } }), legacyCommit));
+    expect(legacy.payCost).toHaveBeenCalledWith(1, { cardId: 206 }, expect.any(Function));
+    expect(legacy.incCounter).toHaveBeenCalledWith(1, { counterId: MANA_COUNTER_IDS.g, delta: -1 }, expect.any(Object));
+  });
+
   it('blocks insufficient mana, supports Cancel and Cast anyway (Free) override', () => {
-    const { gate, incCounter } = setup({ mana: { u: 2 } });
+    const { gate, incCounter, payCost } = setup({ mana: { u: 2 } });
     const commit = vi.fn();
 
     act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 11 }] } }), commit));
@@ -180,11 +291,12 @@ describe('ManaCastGateContext', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.castFree' }));
     expect(commit).toHaveBeenCalledOnce();
     expect(incCounter).not.toHaveBeenCalled();
+    expect(payCost).not.toHaveBeenCalled();
   });
 
-  it('opens CastManaDialog for ambiguous generic mana and subtracts the user selection on confirm', () => {
-    const { gate, incCounter, store } = setup({ mana: { g: 2, w: 1, u: 1 } });
-    const commit = vi.fn();
+  it('opens CastManaDialog for ambiguous generic mana and sends chosen payment via Command_PayCost', () => {
+    const { gate, incCounter, payCost, commitToStack } = setup({ mana: { g: 2, w: 1, u: 1 } });
+    const commit = commitToStack(12, 210, 'Cultivate');
 
     act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 12 }] } }), commit));
 
@@ -194,18 +306,22 @@ describe('ManaCastGateContext', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.payAndCast' }));
 
     expect(commit).toHaveBeenCalledOnce();
-    expect(incCounter).toHaveBeenCalled();
-    const counters = store.getState().games.games[1].players[1].counters;
-    const remainingTotal =
-      counters[MANA_COUNTER_IDS.g].count
-      + counters[MANA_COUNTER_IDS.w].count
-      + counters[MANA_COUNTER_IDS.u].count;
-    expect(remainingTotal).toBe(1);
+    expect(payCost).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        cardId: 210,
+        payment: expect.objectContaining({ g: expect.any(Number) }),
+      }),
+      expect.any(Function),
+    );
+    const sentPayment = payCost.mock.calls[0][1].payment!;
+    expect((sentPayment.g ?? 0) + (sentPayment.w ?? 0) + (sentPayment.u ?? 0)).toBe(3);
+    expect(incCounter).not.toHaveBeenCalled();
   });
 
   it('updates live when mana counters increase while CastManaDialog is open', () => {
-    const { gate, store } = setup({ mana: { g: 1 } });
-    const commit = vi.fn();
+    const { gate, store, payCost, commitToStack } = setup({ mana: { g: 1 } });
+    const commit = commitToStack(12, 211, 'Cultivate');
 
     act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 12 }] } }), commit));
     expect(within(screen.getByTestId('cast-mana-dialog')).getByRole('status')).toHaveTextContent(
@@ -223,7 +339,11 @@ describe('ManaCastGateContext', () => {
     expect(within(screen.getByTestId('cast-mana-dialog')).getByRole('status')).toHaveTextContent('CastManaDialog.ready');
     fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.payAndCast' }));
     expect(commit).toHaveBeenCalledOnce();
-    expect(store.getState().games.games[1].players[1].counters[MANA_COUNTER_IDS.g].count).toBe(0);
+    expect(payCost).toHaveBeenCalledWith(
+      1,
+      { cardId: 211, payment: { w: 0, u: 0, b: 0, r: 0, g: 3, c: 0 } },
+      expect.any(Function),
+    );
   });
 
   it('applies commander tax when casting from a custom command zone', () => {

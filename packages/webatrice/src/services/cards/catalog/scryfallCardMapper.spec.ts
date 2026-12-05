@@ -49,6 +49,22 @@ describe('scryfallToLookup', () => {
     ]);
   });
 
+  it('preserves distinct same-named tokens with different scryfall ids while deduping identical ids', () => {
+    const wurmcoil: ScryfallCard = {
+      id: 'wurmcoil',
+      name: 'Wurmcoil Engine',
+      all_parts: [
+        { id: 'wurm-dt', component: 'token', name: 'Wurm', uri: '' },
+        { id: 'wurm-ll', component: 'token', name: 'Wurm', uri: '' },
+        { id: 'wurm-dt', component: 'token', name: 'Wurm', uri: '' },
+      ],
+    };
+    expect(scryfallToLookup(wurmcoil).related).toEqual([
+      { name: 'Wurm', component: 'token', origin: 'scryfall', scryfallId: 'wurm-dt' },
+      { name: 'Wurm', component: 'token', origin: 'scryfall', scryfallId: 'wurm-ll' },
+    ]);
+  });
+
   it('drops not_legal formats and carries the type line as the only property', () => {
     const result = scryfallToLookup({ ...DELVER, type_line: 'Creature — Human Wizard' });
     expect(result.legalities).toEqual({ modern: 'legal', vintage: 'restricted' });

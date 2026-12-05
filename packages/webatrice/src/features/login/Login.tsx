@@ -76,6 +76,7 @@ const Login = () => {
     passwordChangeRequired,
     loginFailed,
     isConnected,
+    registrationDisabled,
     dialogState,
     userToResetPassword,
     submitButtonDisabled,
@@ -163,22 +164,29 @@ const Login = () => {
                 )}
               </section>
 
-              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 [@media(max-height:780px)]:mt-4">
-                <button
-                  type="button"
-                  onClick={openRegistrationDialog}
-                  aria-labelledby={`${ids}-register`}
-                  aria-describedby={`${ids}-register-hint`}
-                  className={ACTION_CARD_CLASS}
-                >
-                  <ActionCardBody
-                    icon={<UserPlus size={18} className="shrink-0 text-accent" aria-hidden />}
-                    title={t('Login.action.register')}
-                    hint={serverName ? t('Login.action.registerOn', { server: serverName }) : t('Login.action.registerHint')}
-                    titleId={`${ids}-register`}
-                    hintId={`${ids}-register-hint`}
-                  />
-                </button>
+              <div
+                className={cx(
+                  'mt-5 grid grid-cols-1 gap-3 [@media(max-height:780px)]:mt-4',
+                  !registrationDisabled && 'sm:grid-cols-2',
+                )}
+              >
+                {!registrationDisabled && (
+                  <button
+                    type="button"
+                    onClick={openRegistrationDialog}
+                    aria-labelledby={`${ids}-register`}
+                    aria-describedby={`${ids}-register-hint`}
+                    className={ACTION_CARD_CLASS}
+                  >
+                    <ActionCardBody
+                      icon={<UserPlus size={18} className="shrink-0 text-accent" aria-hidden />}
+                      title={t('Login.action.register')}
+                      hint={serverName ? t('Login.action.registerOn', { server: serverName }) : t('Login.action.registerHint')}
+                      titleId={`${ids}-register`}
+                      hintId={`${ids}-register-hint`}
+                    />
+                  </button>
+                )}
                 <Link
                   to={RouteEnum.REPLAYS}
                   aria-labelledby={`${ids}-replay`}
@@ -235,11 +243,13 @@ const Login = () => {
 
         <DebugLogDialog isOpen={debugLogOpen} onClose={() => setDebugLogOpen(false)} />
 
-        <RegistrationDialog
-          isOpen={dialogState.registrationDialog}
-          onSubmit={handleRegistrationDialogSubmit}
-          handleClose={closeRegistrationDialog}
-        />
+        {!registrationDisabled && (
+          <RegistrationDialog
+            isOpen={dialogState.registrationDialog}
+            onSubmit={handleRegistrationDialogSubmit}
+            handleClose={closeRegistrationDialog}
+          />
+        )}
 
         <RequestPasswordResetDialog
           isOpen={dialogState.passwordResetRequestDialog}

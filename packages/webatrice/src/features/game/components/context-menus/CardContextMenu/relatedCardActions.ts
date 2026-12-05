@@ -8,13 +8,20 @@ import { resolveCardTableRow, STACK_TABLE_ROW } from '../../battlefield/Battlefi
 import type { CreateTokenRequest } from '../../ui/PlayerBoard/playerBoard.types';
 import type { ContextMenuItem } from '../ContextMenu/ContextMenu';
 
+export function resolveTokenMeta(
+  tokenMeta: ReadonlyMap<string, LookupResult>,
+  ref: Pick<RelatedCardRef, 'name' | 'scryfallId'>,
+): LookupResult | undefined {
+  return (ref.scryfallId ? tokenMeta.get(ref.scryfallId) : undefined) ?? tokenMeta.get(ref.name);
+}
+
 export function buildRelatedViewItems(
   t: TFunction,
   related: readonly RelatedCardRef[],
-  resolvable: (name: string) => boolean,
+  resolvable: (name: string, ref?: RelatedCardRef) => boolean,
   onView: (ref: RelatedCardRef) => void,
 ): ContextMenuItem[] {
-  if (!related.some((ref) => resolvable(ref.name))) {
+  if (!related.some((ref) => resolvable(ref.name, ref))) {
     return [];
   }
   return [
@@ -42,7 +49,7 @@ function relatedTokenAction(ref: RelatedCardRef, tok: LookupResult | undefined, 
       ? 'm'
       : tok.colors[0].toLowerCase()
     : '';
-  const tokProviderId = tok?.pinnedPrintingId ?? '';
+  const tokProviderId = tok?.pinnedPrintingId ?? ref.scryfallId ?? '';
   const countPrefix = ref.count === 'x'
     ? 'X '
     : ref.count && /^\d+$/.test(ref.count) && Number(ref.count) > 1
@@ -82,7 +89,7 @@ export function buildRelatedTokenItems(
   onCreateToken: CreateTokenHandler | undefined,
   annotate = false,
 ): ContextMenuItem[] {
-  return related.map((ref) => actionItem(t, relatedTokenAction(ref, tokenMeta.get(ref.name), annotate), onCreateToken));
+  return related.map((ref) => actionItem(t, relatedTokenAction(ref, resolveTokenMeta(tokenMeta, ref), annotate), onCreateToken));
 }
 
 export type CreateTokenHandler = (request: CreateTokenRequest) => void;
@@ -222,15 +229,15 @@ function repeatTokenRequest(ref: RelatedCardRef, tok: LookupResult | undefined, 
     annotation: annotate ? tok?.text ?? '' : '',
     destroyOnZoneChange: true,
     faceDown: false,
-    providerId: tok?.pinnedPrintingId ?? '',
+    providerId: tok?.pinnedPrintingId ?? ref.scryfallId ?? '',
   };
 }
 
 export function createAllRelated(source: RelatedCardSource): CreateAllRelated {
   const annotate = source.annotate ?? false;
-  const repeatToken = (ref: RelatedCardRef) => repeatTokenRequest(ref, source.tokenMeta.get(ref.name), annotate);
+  const repeatToken = (ref: RelatedCardRef) => repeatTokenRequest(ref, resolveTokenMeta(source.tokenMeta, ref), annotate);
   const runOne = (ref: RelatedCardRef): CreateAllRelated => {
-    const { requests } = relatedTokenAction(ref, source.tokenMeta.get(ref.name), annotate);
+    const { requests } = relatedTokenAction(ref, resolveTokenMeta(source.tokenMeta, ref), annotate);
     const { variable, count } = relationCount(ref);
     const lastToken = isSet(ref.attach) ? undefined : repeatToken(ref);
     return variable
@@ -240,7 +247,7 @@ export function createAllRelated(source: RelatedCardSource): CreateAllRelated {
   const createEach = (refs: readonly RelatedCardRef[]): CreateAllRelated => {
     const created = refs.filter((ref) => !isSet(ref.attach) && !relationCount(ref).variable);
     return {
-      requests: created.flatMap((ref) => relatedTokenAction(ref, source.tokenMeta.get(ref.name), annotate).requests),
+      requests: created.flatMap((ref) => relatedTokenAction(ref, resolveTokenMeta(source.tokenMeta, ref), annotate).requests),
       lastToken: created.length > 0 ? repeatToken(created[0]) : undefined,
     };
   };

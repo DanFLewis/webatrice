@@ -1,5 +1,5 @@
 export {
-  fetchAllPrintings, lookupCard, lookupCards, lookupCardsCached, lookupCardsForHydration,
+  fetchAllPrintings, lookupCard, lookupCards, lookupCardsByIds, lookupCardsCached, lookupCardsForHydration,
   subscribeCardLookups, cardLookupRevision, printingKey, printingRounds,
 } from './lookup';
 export { preferredPrinting } from './preferredPrinting';
