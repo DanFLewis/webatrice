@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { rooms, server } from '@cockatrice/datatrice';
+import { Response_ResponseCode } from '@cockatrice/sockatrice/generated';
 import type { CommandFailedPayload, RoomCommandFailedPayload } from '@cockatrice/datatrice';
 
 import { AlertDialog } from '@app/dialogs';
@@ -18,10 +19,15 @@ export default function CommandFailureNotices() {
 
   const push = (notice: Notice) => setNotices((queue) => [...queue, notice]);
 
-  useReduxEffect<RoomCommandFailedPayload>(({ payload: { failure } }) => {
+  useReduxEffect<RoomCommandFailedPayload>(({ payload: { failure, responseCode } }) => {
+    // The server refuses create-game with RespFunctionNotAllowed when automated card effects were
+    // requested but it has no card scripts configured.
+    const serverError = responseCode === Response_ResponseCode.RespFunctionNotAllowed
+      ? t('CommandFailureNotices.createGame.notAllowed')
+      : t('CommandFailureNotices.createGame.serverError');
     push({
       title: t('CommandFailureNotices.createGame.title'),
-      message: describeFailure(failure, t('CommandFailureNotices.createGame.serverError')),
+      message: describeFailure(failure, serverError),
     });
   }, rooms.Types.CREATE_GAME_FAILED, [describeFailure, t]);
 

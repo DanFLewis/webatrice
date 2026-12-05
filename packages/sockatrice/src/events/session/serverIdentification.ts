@@ -1,4 +1,9 @@
-import type { Event_ServerIdentification, Response_ResponseCode } from '../../generated';
+import { isFieldSet } from '@bufbuild/protobuf';
+import {
+  Event_ServerIdentificationSchema,
+  type Event_ServerIdentification,
+  type Response_ResponseCode,
+} from '../../generated';
 import { WebClient } from '../../WebClient';
 import { StatusEnum } from '../../types/StatusEnum';
 import { consumePendingOptions, getReconnectLoginOptions } from '../../utils/connectionState';
@@ -18,6 +23,10 @@ function onSaltFailure(settle: (failure?: CommandFailure, responseCode?: Respons
 
 export async function serverIdentification(info: Event_ServerIdentification): Promise<void> {
   const { serverName, serverVersion, protocolVersion, serverOptions } = info;
+  // Servers that predate the field leave it unset; keep that distinct from an explicit false.
+  const supportsCardEffectAutomation = isFieldSet(info, Event_ServerIdentificationSchema.field.supportsCardEffectAutomation)
+    ? info.supportsCardEffectAutomation
+    : undefined;
   const response = WebClient.instance.response;
 
   if (protocolVersion !== WebClient.instance.protocolVersion) {
@@ -118,5 +127,5 @@ export async function serverIdentification(info: Event_ServerIdentification): Pr
     }
   }
 
-  response.session.updateInfo(serverName, serverVersion, serverSupportsPasswordHash);
+  response.session.updateInfo(serverName, serverVersion, serverSupportsPasswordHash, supportsCardEffectAutomation);
 }
