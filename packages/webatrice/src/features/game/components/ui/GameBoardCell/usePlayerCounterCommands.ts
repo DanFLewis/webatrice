@@ -11,6 +11,50 @@ import { useAppDispatch, type RootState } from '@app/store';
 import { useGameId } from '../GameIdContext';
 import type { PlayerCounterCommands } from '../PlayerBoard/playerBoard.types';
 
+/**
+ * Counter-increment command port usable above `GameIdProvider` (e.g. from `useGame` / `ManaCastGateContext`).
+ * Optimistically updates Redux and rolls back on server error.
+ */
+export function useIncrementCounterFor(
+  gameId: number | undefined,
+): ((playerId: number, counterId: number, delta: number) => void) | undefined {
+  const webClient = useWebClient();
+  const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
+
+  return useMemo(() => {
+    if (gameId == null) {
+      return undefined;
+    }
+    const game = webClient.request.game;
+    const applyCounter = (playerId: number, counterId: number, value: number) =>
+      dispatch(games.Actions.counterSet({
+        gameId,
+        playerId,
+        data: create(Event_SetCounterSchema, { counterId, value }),
+      }));
+
+    return (playerId: number, counterId: number, delta: number) => {
+      if (delta === 0) {
+        return;
+      }
+      const previousValue = store.getState().games.games[gameId]?.players[playerId]?.counters[counterId]?.count ?? 0;
+      const nextValue = Math.max(0, previousValue + delta);
+      const appliedDelta = nextValue - previousValue;
+      if (appliedDelta === 0) {
+        return;
+      }
+      applyCounter(playerId, counterId, nextValue);
+      game.incCounter(gameId, { counterId, delta: appliedDelta }, {
+        onError: (code) => {
+          console.warn(`incCounter rejected (${code}); rolling back counter ${counterId} to ${previousValue}`);
+          applyCounter(playerId, counterId, previousValue);
+        },
+      });
+    };
+  }, [gameId, webClient, dispatch, store]);
+}
+
 export function usePlayerCounterCommands(playerId: number): PlayerCounterCommands | undefined {
   const gameId = useGameId();
   const webClient = useWebClient();

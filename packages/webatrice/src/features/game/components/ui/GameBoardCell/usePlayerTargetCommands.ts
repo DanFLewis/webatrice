@@ -11,6 +11,7 @@ import type { RootState } from '@app/store';
 import { autoPlayCard } from '../../../hooks/playCard';
 import { useJudgeTarget } from '../../../hooks/useJudgeTarget';
 import { useGameId } from '../GameIdContext';
+import { useManaCastGate } from '../ManaCastGateContext';
 import { arrowLifetime } from '../../../utils/arrowLifetime';
 import type { PlayerTargetCommands } from '../PlayerBoard/playerBoard.types';
 
@@ -26,6 +27,7 @@ export function useTargetCommandsFor(gameId: number | undefined): TargetCommands
   const { value: settings } = useSettings();
   const invertVerticalCoordinate = settings?.invertVerticalCoordinate ?? false;
   const playToStack = usePreference('playToStack');
+  const manaCastGate = useManaCastGate();
 
   return useMemo(() => {
     if (gameId == null) {
@@ -68,17 +70,33 @@ export function useTargetCommandsFor(gameId: number | undefined): TargetCommands
           if (!card) {
             return;
           }
-          void autoPlayCard({
-            webClient,
-            gameId: id,
-            sourcePlayerId: playerId,
-            sourceZone: ZoneName.HAND,
-            card,
-            faceDown: false,
-            isInverted: invertVerticalCoordinate,
-            judgeTargetId: judgeTarget(playerId),
-            playToStack,
-          }).then((playedZone) => createArrow(handCardId, playedZone, target, color));
+          const run = () => {
+            void autoPlayCard({
+              webClient,
+              gameId: id,
+              sourcePlayerId: playerId,
+              sourceZone: ZoneName.HAND,
+              card,
+              faceDown: false,
+              isInverted: invertVerticalCoordinate,
+              judgeTargetId: judgeTarget(playerId),
+              playToStack,
+            }).then((playedZone) => createArrow(handCardId, playedZone, target, color));
+          };
+          if (manaCastGate && judgeTarget(playerId) == null) {
+            manaCastGate.gateCardPlay(
+              {
+                startPlayerId: playerId,
+                startZone: ZoneName.HAND,
+                cardId: handCardId,
+                cardName: card.name,
+                faceDown: false,
+              },
+              run,
+            );
+          } else {
+            run();
+          }
         },
         clearOwnArrows: () => {
           const arrows = games.Selectors.getPlayer(store.getState(), id, playerId)?.arrows ?? {};
@@ -91,7 +109,7 @@ export function useTargetCommandsFor(gameId: number | undefined): TargetCommands
         },
       };
     };
-  }, [gameId, webClient, store, judgeTarget, invertVerticalCoordinate, playToStack]);
+  }, [gameId, webClient, store, judgeTarget, invertVerticalCoordinate, playToStack, manaCastGate]);
 }
 
 export function usePlayerTargetCommands(playerId: number): PlayerTargetCommands | undefined {
