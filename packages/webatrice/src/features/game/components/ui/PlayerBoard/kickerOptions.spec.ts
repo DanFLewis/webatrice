@@ -27,7 +27,7 @@ describe('kickerParams', () => {
 
 describe('alternative cost', () => {
   it('no longer guesses from rules text', () => {
-    expect(kickerOptionsFromText("You may pay {1}{U} rather than pay this spell's mana cost.\nCounter target spell.")).toBeNull();
+    expect(kickerOptionsFromText('You may pay {1}{U} rather than pay this spell\'s mana cost.\nCounter target spell.')).toBeNull();
     expect(kickerOptionsFromText('If you control a commander, you may cast this spell without paying its mana cost.')).toBeNull();
   });
 

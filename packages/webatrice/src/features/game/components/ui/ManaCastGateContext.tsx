@@ -22,7 +22,15 @@ import {
   type ManaPoolKey,
 } from './PlayerBoard/manaPayment';
 import { useCardSupportQuery } from './GameBoardCell/useCardSupportCommands';
-import { fetchAdvertisedAltCosts, kickerOptionsFromText, kickerParams, withAdvertisedAltCost, NO_KICKER_CHOICE, type KickerChoice, type KickerOptions } from './PlayerBoard/kickerOptions';
+import {
+  fetchAdvertisedAltCosts,
+  kickerOptionsFromText,
+  kickerParams,
+  withAdvertisedAltCost,
+  NO_KICKER_CHOICE,
+  type KickerChoice,
+  type KickerOptions,
+} from './PlayerBoard/kickerOptions';
 import { seatCardMetaFromLookup, type SeatCardMeta } from './PlayerBoard/useSeatCardMetadata';
 
 const MANA_KEY_BY_WIRE: Readonly<Record<string, ManaPoolKey>> = {
