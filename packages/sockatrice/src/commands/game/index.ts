@@ -44,5 +44,6 @@ export { deckSelect } from './deckSelect';
 export { setSideboardPlan } from './setSideboardPlan';
 export { setSideboardLock } from './setSideboardLock';
 export { setPlaymat } from './setPlaymat';
+export { setDesignation } from './setDesignation';
 export { mulligan } from './mulligan';
 export { rollDie } from './rollDie';

@@ -171,8 +171,13 @@ export class GameResponseImpl implements WebsocketTypes.IGameResponse {
     this.store.dispatch(GameActions.zonePropertiesChanged({ gameId, playerId, data }));
   }
 
-  gameLogNotice(gameId: number, playerId: number, noticeType: Event_GameLogNotice_NoticeType): void {
-    this.store.dispatch(GameActions.gameLogNotice({ gameId, playerId, noticeType }));
+  gameLogNotice(
+    gameId: number,
+    playerId: number,
+    noticeType: Event_GameLogNotice_NoticeType,
+    details?: WebsocketTypes.GameLogNoticeDetails,
+  ): void {
+    this.store.dispatch(GameActions.gameLogNotice({ gameId, playerId, noticeType, details }));
   }
 
   replayGameLoaded(gameId: number, gameInfo: ServerInfo_Game): void {
