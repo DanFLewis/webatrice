@@ -2581,6 +2581,90 @@ describe('2K: Log-only actions', () => {
     expect(msgs[0].message).toMatch(/ has taken 21 or more damage from a single commander\.$/);
   });
 
+  it.each([
+    [Event_GameLogNotice_NoticeType.LIFE_LETHAL, / is at 0 or less life\.$/],
+    [Event_GameLogNotice_NoticeType.POISON_LETHAL, / has 10 or more poison counters\.$/],
+    [Event_GameLogNotice_NoticeType.MONARCH_DRAW, / draws a card for being the monarch\.$/],
+  ])('GAME_LOG_NOTICE %s → appends its line for the player', (noticeType, pattern) => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({ gameId: 1, playerId: 1, noticeType }));
+    const msgs = result.games[1].messages;
+    expect(msgs.length).toBe(1);
+    expect(msgs[0].playerId).toBe(1);
+    expect(msgs[0].message).toMatch(pattern);
+  });
+
+  it('GAME_LOG_NOTICE HAND_SIZE_EXCEEDED → names the hand size from the details', () => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.HAND_SIZE_EXCEEDED,
+      details: { cardId: -1, cardName: '', zoneName: '', value: 9 },
+    }));
+    expect(result.games[1].messages[0].message).toMatch(/ ends the turn with 9 cards in hand and discards down to 7\.$/);
+  });
+
+  describe('commander return offers', () => {
+    const zoneChange = (playerId: number, zoneName: string, cardId: number, value = 0) => Actions.gameLogNotice({
+      gameId: 1, playerId, noticeType: Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE,
+      details: { cardId, cardName: 'Atraxa', zoneName, value },
+    });
+    const twoPlayers = () => makeState({
+      games: { 1: makeGameEntry({
+        players: {
+          1: makePlayerEntry({
+            properties: makePlayerProperties({ playerId: 1 }),
+            zones: {
+              grave: makeZoneEntry({ name: 'grave', cards: [makeCard({ id: 7, name: 'Atraxa' })] }),
+              deck: makeZoneEntry({ name: 'deck', cardCount: 40 }),
+            },
+          }),
+          2: makePlayerEntry({ properties: makePlayerProperties({ playerId: 2 }) }),
+        },
+      }) },
+    });
+
+    it('logs the line and stores an offer for the local owner', () => {
+      const result = gamesReducer(twoPlayers(), zoneChange(1, 'grave', 7));
+      expect(result.games[1].messages[0].message).toMatch(/ may return their commander Atraxa from .* to the command zone\.$/);
+      expect(result.games[1].commanderReturns).toEqual([{ zoneName: 'grave', cardId: 7, position: 0, cardName: 'Atraxa' }]);
+    });
+
+    it("logs another player's commander but offers nothing", () => {
+      const result = gamesReducer(twoPlayers(), zoneChange(2, 'grave', 3));
+      expect(result.games[1].messages).toHaveLength(1);
+      expect(result.games[1].commanderReturns).toBeUndefined();
+    });
+
+    it('a later move of the same commander replaces its offer', () => {
+      let state = gamesReducer(twoPlayers(), zoneChange(1, 'grave', 7));
+      state = gamesReducer(state, zoneChange(1, 'rfg', 12));
+      expect(state.games[1].commanderReturns).toEqual([{ zoneName: 'rfg', cardId: 12, position: 0, cardName: 'Atraxa' }]);
+    });
+
+    it('the card leaving its zone drops the offer', () => {
+      let state = gamesReducer(twoPlayers(), zoneChange(1, 'grave', 7));
+      state = gamesReducer(state, Actions.cardRemovedFromZone({ gameId: 1, playerId: 1, zoneName: 'grave', cardId: 7 }));
+      expect(state.games[1].commanderReturns).toEqual([]);
+    });
+
+    it('any library change drops a library offer, which holds a position', () => {
+      let state = gamesReducer(twoPlayers(), zoneChange(1, 'deck', 2, 5));
+      expect(state.games[1].commanderReturns?.[0].position).toBe(5);
+      state = gamesReducer(state, Actions.zoneCardCountAdjusted({ gameId: 1, playerId: 1, zoneName: 'deck', delta: -1 }));
+      expect(state.games[1].commanderReturns).toEqual([]);
+    });
+
+    it('a library shuffle drops a library offer', () => {
+      let state = gamesReducer(twoPlayers(), zoneChange(1, 'deck', 2, 5));
+      state = gamesReducer(state, Actions.zoneShuffled({ gameId: 1, playerId: 1, data: { zoneName: 'deck' } }));
+      expect(state.games[1].commanderReturns).toEqual([]);
+    });
+
+    it('dismissing drops just that offer', () => {
+      let state = gamesReducer(twoPlayers(), zoneChange(1, 'grave', 7));
+      state = gamesReducer(state, Actions.commanderReturnDismissed({ gameId: 1, zoneName: 'grave', cardId: 7 }));
+      expect(state.games[1].commanderReturns).toEqual([]);
+    });
+  });
+
   it('GAME_LOG_NOTICE with a notice type this client does not know → dropped', () => {
     const state = makeState();
     const result = gamesReducer(state, Actions.gameLogNotice({

@@ -8,6 +8,7 @@ import { ContextMenuPopup } from '../../context-menus/ContextMenu/ContextMenu';
 import { usePendingTargetContext } from '../../ui/PendingTargetContext';
 import { makeCardKey, useCardRegistry } from '../../../utils/CardRegistry/CardRegistryContext';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
+import CommanderCounters from './CommanderCounters';
 import { useCardPreviewActions } from '../../ui/CardPreviewContext';
 import { getScryfallUrlByIdOrExactName } from '@app/services';
 import { cx } from '@app/utils';
@@ -430,6 +431,7 @@ export default function PlayerInfoPanel() {
             return <div key={m.symbol} style={MANA_PIP_SLOT_STYLE}>{pip}</div>;
           })}
         </div>
+        <CommanderCounters />
         <ZoneStack />
       </div>
     </div>
