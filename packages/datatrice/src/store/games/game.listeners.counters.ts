@@ -10,7 +10,7 @@ export function registerCountersListeners(mw: ListenerMiddlewareInstance<unknown
     actionCreator: Actions.cardCounterChanged,
     effect: (action, api) => {
       const { gameId, playerId, data } = action.payload;
-      const { zoneName, cardId, counterId, counterValue } = data;
+      const { zoneName, cardId, counterId, counterValue, counterType } = data;
       const state = api.getState() as { games: GamesState };
       const game = state.games.games[gameId];
       const card = game?.players[playerId]?.zones[zoneName]?.byId[cardId];
@@ -20,7 +20,7 @@ export function registerCountersListeners(mw: ListenerMiddlewareInstance<unknown
       const cardName = card.name;
       const previousValue = card.counterList.find(c => c.id === counterId)?.value ?? 0;
 
-      const nextCounterList = mergeCardCounter(card.counterList, counterId, counterValue);
+      const nextCounterList = mergeCardCounter(card.counterList, counterId, counterValue, counterType);
       api.dispatch(Actions.cardFieldsUpdated({
         gameId, playerId, zoneName, cardId, fields: { counterList: nextCounterList },
       }));
