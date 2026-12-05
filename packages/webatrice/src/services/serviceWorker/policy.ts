@@ -10,6 +10,14 @@ export function cachePrefix(base: string): string {
   return `webatrice:${base}:`;
 }
 
+export function imageCacheName(base: string): string {
+  return `${cachePrefix(base)}images`;
+}
+
+export function isAppCacheName(name: string, base: string): boolean {
+  return name.startsWith(cachePrefix(base)) && name !== imageCacheName(base);
+}
+
 export function routeRequest(
   request: Pick<Request, 'url' | 'method' | 'mode' | 'destination'>,
   origin: string,
