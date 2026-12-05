@@ -23,6 +23,7 @@ import ManaChoiceDialog from './ManaChoiceDialog';
 import SagaBanner from './SagaBanner';
 import LandSearchBanner from './LandSearchBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
+import InteractionSpellBanner from './InteractionSpellBanner';
 import EnchantressPayoffBanner from './EnchantressPayoffBanner';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
@@ -46,6 +47,7 @@ function PlayerBoard(props: PlayerSeatProps) {
     enchantressPayoffs,
     flights,
     handPlacement,
+    interactionSpells,
     isActive,
     landSearch,
     marquee,
@@ -216,6 +218,16 @@ function PlayerBoard(props: PlayerSeatProps) {
           onConfirmProliferate={counterManipulation.confirmProliferate}
           onConfirmRipplesPhaseOut={counterManipulation.confirmRipplesPhaseOut}
           onDismiss={counterManipulation.dismissCounterPrompt}
+        />
+
+        <InteractionSpellBanner
+          prompt={interactionSpells.activePrompt}
+          ownStackCards={interactionSpells.ownStackCards}
+          onResolveHeroic={interactionSpells.resolveHeroicIntervention}
+          onTargetOpponent={interactionSpells.targetOpponentCounterspell}
+          onResolveOpponent={interactionSpells.resolveOpponentCounterspell}
+          onCounterOwn={interactionSpells.counterOwnSpell}
+          onDismiss={interactionSpells.dismissPrompt}
         />
 
         <EnchantressPayoffBanner

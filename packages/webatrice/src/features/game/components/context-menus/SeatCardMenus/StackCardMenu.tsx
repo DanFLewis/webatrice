@@ -9,6 +9,7 @@ import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { describeLandSearchTarget, resolveLandRampSpellSpec } from '../../ui/SeatCard/landSearchRules';
 import { counterSpellKindForCard } from '../../ui/SeatCard/counterRules';
+import { interactionSpellKindForCard } from '../../ui/SeatCard/interactionSpells';
 import { reanimationSpellKindForCard } from '../../ui/SeatCard/enchantressRules';
 import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/relatedCardActions';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
@@ -20,6 +21,7 @@ export default function StackCardMenu() {
     cardMetaByName,
     closeSeatCardMenu,
     counterManipulation,
+    interactionSpells,
     enchantressPayoffs,
     isSelf,
     landSearch,
@@ -162,7 +164,9 @@ export default function StackCardMenu() {
         };
         const rampSpec = card ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
         const counterSpellKind = card ? counterSpellKindForCard(card.name) : null;
+        const interactionKind = card ? interactionSpellKindForCard(card.name) : null;
         const reanimSpellKind = card ? reanimationSpellKindForCard(card.name) : null;
+        const hasClientResolver = Boolean(rampSpec || counterSpellKind || interactionKind || reanimSpellKind);
         const items: ContextMenuItem[] = [
           ...(rampSpec && card
             ? [{
@@ -184,6 +188,19 @@ export default function StackCardMenu() {
               },
             } as ContextMenuItem, { divider: true } as ContextMenuItem]
             : []),
+          ...(interactionKind && card
+            ? [{
+              label: interactionKind === 'heroic_intervention'
+                ? t('InteractionBanner.menuResolveHeroic')
+                : interactionKind === 'an_offer_you_cant_refuse'
+                  ? t('InteractionBanner.menuResolveOffer')
+                  : t('InteractionBanner.menuResolveSwan'),
+              onClick: () => {
+                interactionSpells.activateInteractionSpell(card);
+                close();
+              },
+            } as ContextMenuItem, { divider: true } as ContextMenuItem]
+            : []),
           ...(reanimSpellKind && card
             ? [{
               label: reanimSpellKind === 'dance_of_the_manse'
@@ -195,7 +212,7 @@ export default function StackCardMenu() {
               },
             } as ContextMenuItem, { divider: true } as ContextMenuItem]
             : []),
-          ...(automateCardEffects && gameId != null && numeric
+          ...(automateCardEffects && !hasClientResolver && gameId != null && numeric
             ? [{
               label: t('CardMenu.resolve'),
               onClick: () => {

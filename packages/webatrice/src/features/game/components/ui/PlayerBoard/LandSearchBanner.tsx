@@ -11,6 +11,7 @@ import {
 } from '../SeatCard/landSearchRules';
 import { isCreatureCard, isLegendaryCard } from '../SeatCard/sagaEffects';
 import { GAME_FOCUS_RING } from '../focusRing';
+import { PickerCardChip } from './PickerCardChip';
 import type { BattlefieldCardViewModel, PlayerCardViewModel } from './playerBoard.types';
 import type { LandSearchPrompt } from './useLandSearch';
 import type { SeatCardMeta } from './useSeatCardMetadata';
@@ -38,8 +39,6 @@ const CHIP = cx(
   'text-text-primary hover:border-accent hover:bg-bg-elevated',
   GAME_FOCUS_RING,
 );
-
-const CHIP_ACTIVE = 'border-accent bg-accent/20 text-accent';
 
 const PRIMARY_BTN = cx(
   'rounded-ui-sm bg-accent px-2.5 py-1 text-[11px] font-bold text-text-on-accent',
@@ -113,10 +112,15 @@ function SearchLibraryBody({
             const meta = cardMetaByName.get(c.name);
             const willEnterTapped = spec.entersTapped || Boolean(meta?.cipt);
             return (
-              <button
+              <PickerCardChip
                 key={c.id}
-                type="button"
-                className={CHIP}
+                card={c}
+                cardMetaByName={cardMetaByName}
+                label={
+                  willEnterTapped && spec.toBattlefield > 0
+                    ? `${c.name} ${t('LandSearchBanner.entersTappedTag')}`
+                    : c.name
+                }
                 onClick={() =>
                   onConfirmSearch(
                     spec,
@@ -124,11 +128,7 @@ function SearchLibraryBody({
                     spec.toHand > 0 ? [c.id] : [],
                     stackCardId,
                   )}
-              >
-                {willEnterTapped && spec.toBattlefield > 0
-                  ? `${c.name} ${t('LandSearchBanner.entersTappedTag')}`
-                  : c.name}
-              </button>
+              />
             );
           })}
           <button type="button" className={CHIP} onClick={() => onFailToFind(spec, stackCardId)}>
@@ -153,14 +153,13 @@ function SearchLibraryBody({
         </div>
         <div className="flex max-h-20 flex-wrap items-center gap-1 overflow-y-auto">
           {bfChoices.map((c) => (
-            <button
+            <PickerCardChip
               key={`bf-${c.id}`}
-              type="button"
-              className={cx(CHIP, battlefieldId === c.id && CHIP_ACTIVE)}
+              card={c}
+              cardMetaByName={cardMetaByName}
+              active={battlefieldId === c.id}
               onClick={() => setBattlefieldId((cur) => (cur === c.id ? null : c.id))}
-            >
-              {c.name}
-            </button>
+            />
           ))}
         </div>
       </div>
@@ -168,14 +167,13 @@ function SearchLibraryBody({
         <div className="text-[11px] font-semibold text-text-secondary">{t('LandSearchBanner.pickHand')}</div>
         <div className="flex max-h-20 flex-wrap items-center gap-1 overflow-y-auto">
           {handChoices.map((c) => (
-            <button
+            <PickerCardChip
               key={`hand-${c.id}`}
-              type="button"
-              className={cx(CHIP, handId === c.id && CHIP_ACTIVE)}
+              card={c}
+              cardMetaByName={cardMetaByName}
+              active={handId === c.id}
               onClick={() => setHandId((cur) => (cur === c.id ? null : c.id))}
-            >
-              {c.name}
-            </button>
+            />
           ))}
         </div>
       </div>
@@ -311,14 +309,12 @@ export default function LandSearchBanner({
                     <span className="text-[11px] text-text-muted">{t('LandSearchBanner.noLegendaryCreatures')}</span>
                   ) : (
                     legends.map((c) => (
-                      <button
+                      <PickerCardChip
                         key={c.id}
-                        type="button"
-                        className={CHIP}
+                        card={c}
+                        cardMetaByName={cardMetaByName}
                         onClick={() => onConfirmPlazaProtect(prompt.sourceCardId, c.id)}
-                      >
-                        {c.name}
-                      </button>
+                      />
                     ))
                   )}
                 </div>
