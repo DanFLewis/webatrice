@@ -25,8 +25,12 @@ describe('userMenuEntries', () => {
     STAFF_TOOLS.forEach((tool) => expect(STAFF_MENU_LABEL_KEYS[tool.id]).toMatch(/^UserMenu\./));
   });
 
-  it('offers card import and the debug log to every signed-in user', () => {
-    expect(dialogs(registered)).toEqual([UserMenuDialog.CardImport, UserMenuDialog.DebugLog]);
+  it('offers card import, the debug log, and issue reporting to every signed-in user', () => {
+    expect(dialogs(registered)).toEqual([
+      UserMenuDialog.CardImport,
+      UserMenuDialog.DebugLog,
+      UserMenuDialog.ReportIssue,
+    ]);
   });
 
   it('reads user-level flags as a bitmask', () => {

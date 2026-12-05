@@ -32,6 +32,8 @@ const cases: [LogDescriptor, string][] = [
   [{ kind: 'cardUndoneDraw', params: card }, 'Alice undoes their last draw (Bolt).'],
   [{ kind: 'undoDrawFailed', params: { actor } }, 'Alice failed to undo their last draw.'],
   [{ kind: 'cardResolved', params: { actor, cardName: 'Lightning Bolt' } }, 'Alice resolved Lightning Bolt'],
+  [{ kind: 'triggerOffered', params: { actor, cardName: 'Soulherder' } },
+    'Alice\'s Soulherder triggers. Resolve it to run, or move it off the stack to decline.'],
   [{ kind: 'cardPartiallyResolved', params: { actor, cardName: 'Opt', reason: 'finish by hand: Scry' } },
     'Alice partially resolved Opt — finish by hand: Scry'],
   [{ kind: 'resolveRefused', params: { actor, cardName: 'Lightning Bolt', reason: 'No target' } },

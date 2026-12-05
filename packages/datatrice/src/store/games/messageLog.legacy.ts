@@ -424,10 +424,12 @@ function renderCardResolved(params: LogParamsByKind['cardResolved']): LegacyLogT
 
 }
 
+function renderTriggerOffered(params: LogParamsByKind['triggerOffered']): LegacyLogText | null {
+  return L`${p(playerName(params.actor))}'s ${c(params.cardName)} triggers. Resolve it to run, or move it off the stack to decline.`;
+}
+
 function renderCardPartiallyResolved(params: LogParamsByKind['cardPartiallyResolved']): LegacyLogText | null {
-
   return L`${p(playerName(params.actor))} partially resolved ${c(params.cardName)} (${params.reason}).`;
-
 }
 
 function renderResolveRefused(params: LogParamsByKind['resolveRefused']): LegacyLogText | null {
@@ -704,6 +706,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'cardResolved': return renderCardResolved(entry.params)!;
     case 'cardPartiallyResolved': return renderCardPartiallyResolved(entry.params)!;
     case 'resolveRefused': return renderResolveRefused(entry.params)!;
+    case 'triggerOffered': return renderTriggerOffered(entry.params)!;
     case 'resolveUndone': return renderResolveUndone(entry.params)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;

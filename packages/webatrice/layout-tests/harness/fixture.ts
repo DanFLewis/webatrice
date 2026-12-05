@@ -248,9 +248,10 @@ export interface LayoutGameOptions {
   players: number;
   spectator: boolean;
   commander?: boolean;
+  stack?: boolean;
 }
 
-export function buildLayoutGame({ players: n, spectator, commander = false }: LayoutGameOptions): GameEntry {
+export function buildLayoutGame({ players: n, spectator, commander = false, stack = false }: LayoutGameOptions): GameEntry {
   nextCardId = 1000;
   const seated = SEATS.slice(0, n);
   const localId = spectator ? -1 : 1;
@@ -258,11 +259,31 @@ export function buildLayoutGame({ players: n, spectator, commander = false }: La
   for (const s of seated) {
     players[s.id] = buildPlayer(s, localId, commander, seated);
   }
+  const stackOrder: { playerId: number; cardId: number }[] = [];
+  if (stack) {
+    const pushSpell = (playerId: number, name: string) => {
+      const player = players[playerId];
+      if (!player) {
+        return;
+      }
+      const card = makeCard({ id: nextCardId++, name });
+      player.zones[ZoneName.STACK].order.push(card.id);
+      player.zones[ZoneName.STACK].byId[card.id] = card;
+      player.zones[ZoneName.STACK].cardCount++;
+      stackOrder.push({ playerId, cardId: card.id });
+    };
+    pushSpell(1, 'Wrath of God');
+    if (n >= 2) {
+      pushSpell(2, 'Counterspell');
+    }
+    pushSpell(1, 'Swan Song');
+  }
   return makeGameEntry({
     info: makeGameInfo({
       gameId: 1, roomId: 1, description: 'Commander · layout check',
       started: true, maxPlayers: n, playerCount: n, spectatorsAllowed: true, spectatorsCount: spectator ? 1 : 0,
       commanderRules: commander,
+      automateCardEffects: stack,
     }),
     hostId: 1,
     localPlayerId: localId,
@@ -274,6 +295,7 @@ export function buildLayoutGame({ players: n, spectator, commander = false }: La
     players,
     seatOrder: seated.map((s) => s.id),
     messages: [],
+    ...(stackOrder.length > 0 ? { stackOrder } : {}),
     ...(commander && !spectator
       ? { commanderReturns: [{ zoneName: 'grave', cardId: 1050, position: 0, cardName: 'Kenrith, the Returned King' }] }
       : {}),

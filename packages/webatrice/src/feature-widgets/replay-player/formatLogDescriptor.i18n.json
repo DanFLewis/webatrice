@@ -85,6 +85,9 @@
     "cardResolved": {
       "message": "{actor} resolved {card}"
     },
+    "triggerOffered": {
+      "message": "{actor}'s {card} triggers. Resolve it to run, or move it off the stack to decline."
+    },
     "cardPartiallyResolved": {
       "message": "{actor} partially resolved {card} — {reason}"
     },

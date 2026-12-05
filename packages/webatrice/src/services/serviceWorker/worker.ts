@@ -1,4 +1,11 @@
-import { cachePrefix, oldestEntries, routeRequest, type WorkerManifest } from './policy';
+import {
+  cachePrefix,
+  imageCacheName as getImageCacheName,
+  isAppCacheName,
+  oldestEntries,
+  routeRequest,
+  type WorkerManifest,
+} from './policy';
 
 interface LifetimeEvent {
   waitUntil(promise: Promise<unknown>): void;
@@ -19,13 +26,14 @@ interface WorkerEvents {
 declare const __SW_MANIFEST__: WorkerManifest;
 const worker = globalThis as unknown as {
   location: Location;
+  clients?: { claim(): Promise<void> };
   skipWaiting(): Promise<void>;
   addEventListener<K extends keyof WorkerEvents>(type: K, listener: (event: WorkerEvents[K]) => void): void;
 };
 const manifest = __SW_MANIFEST__;
 const prefix = cachePrefix(manifest.base);
 const cacheName = `${prefix}${manifest.hash}`;
-const imageCacheName = `${prefix}images`;
+const imageCacheName = getImageCacheName(manifest.base);
 const imageCap = 1000;
 let disabled = false;
 let imageWrites = Promise.resolve();
@@ -42,8 +50,9 @@ worker.addEventListener('install', (event) => {
 worker.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     await Promise.all((await caches.keys())
-      .filter((name) => name.startsWith(prefix) && name !== cacheName && name !== imageCacheName)
+      .filter((name) => isAppCacheName(name, manifest.base) && name !== cacheName)
       .map((name) => caches.delete(name)));
+    await worker.clients?.claim();
   })());
 });
 
@@ -51,13 +60,26 @@ worker.addEventListener('message', (event) => {
   if (event.data === 'ACTIVATE_ON_LOAD') {
     event.waitUntil(worker.skipWaiting());
   }
-  if (event.data === 'DISABLE') {
+  const isDisable = event.data === 'DISABLE'
+    || (typeof event.data === 'object' && event.data !== null && (event.data as { type?: unknown }).type === 'DISABLE');
+  if (isDisable) {
+    const clearImages = typeof event.data === 'object' && event.data !== null
+      && (event.data as { clearImages?: unknown }).clearImages === true;
     disabled = true;
     event.waitUntil((async () => {
       await imageWrites;
-      await Promise.all((await caches.keys()).filter((name) => name.startsWith(prefix))
+      await Promise.all((await caches.keys())
+        .filter((name) => (clearImages ? name.startsWith(prefix) : isAppCacheName(name, manifest.base)))
         .map((name) => caches.delete(name)));
       event.ports[0]?.postMessage('DISABLED');
+    })());
+  }
+  if (event.data === 'CLEAR_IMAGE_CACHE') {
+    event.waitUntil((async () => {
+      await imageWrites;
+      await caches.delete(imageCacheName);
+      imageEntryCount = 0;
+      event.ports[0]?.postMessage('IMAGE_CACHE_CLEARED');
     })());
   }
 });
@@ -125,21 +147,38 @@ async function imageResponse(cache: Cache, event: WorkerFetchEvent) {
   return response;
 }
 
-async function cachedResponse(event: WorkerFetchEvent, route: 'asset' | 'public' | 'image') {
+async function publicResponse(request: Request) {
+  const cache = await caches.open(cacheName);
+  try {
+    const response = await fetch(request, { cache: 'no-cache' });
+    if (response.ok) {
+      await remember(cache, request, response);
+      return response;
+    }
+    return await cache.match(request) || response;
+  } catch (error) {
+    const cached = await cache.match(request);
+    if (cached) {
+      return cached;
+    }
+    throw error;
+  }
+}
+
+async function cachedResponse(event: WorkerFetchEvent, route: 'asset' | 'image') {
   const request = event.request;
   const cache = await caches.open(route === 'image' ? imageCacheName : cacheName);
   const cached = await cache.match(request);
-  if (cached && route !== 'public') {
+  if (cached) {
     return cached;
   }
   const fresh = route === 'image' ? imageResponse(cache, event)
-    : fetch(request, route === 'public' ? { cache: 'no-cache' } : undefined)
-      .then(async (response) => {
-        await remember(cache, request, response);
-        return response;
-      });
+    : fetch(request).then(async (response) => {
+      await remember(cache, request, response);
+      return response;
+    });
   event.waitUntil(fresh.catch(() => undefined));
-  return cached || fresh;
+  return fresh;
 }
 
 worker.addEventListener('fetch', (event) => {
@@ -152,6 +191,8 @@ worker.addEventListener('fetch', (event) => {
   }
   if (route === 'document') {
     event.respondWith(documentResponse(event.request));
+  } else if (route === 'public') {
+    event.respondWith(publicResponse(event.request));
   } else {
     event.respondWith(cachedResponse(event, route));
   }

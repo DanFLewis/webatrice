@@ -1,0 +1,165 @@
+import { act, fireEvent, screen } from '@testing-library/react';
+
+import { games } from '@cockatrice/datatrice';
+import { Event_GameLogNotice_NoticeType } from '@cockatrice/sockatrice/generated';
+
+import { renderWithProviders } from '../../../../__test-utils__';
+import { buildSeatGameState, renderSeatCell, type SeatGameSpec } from '../../__test-utils__/seatFixtures';
+import { GameDialogActionsProvider, type GameDialogActions } from '../ui/GameDialogActionsContext';
+import { GameIdProvider } from '../ui/GameIdContext';
+import { GameReadOnlyProvider } from '../ui/GameReadOnlyContext';
+import GameNoticeHost from './GameNoticeHost';
+import HandSizeBanner from './HandSizeBanner';
+import LethalAlertBanner from './LethalAlertBanner';
+
+vi.mock('../../../../services/cards/catalog/lookup', async () =>
+  (await import('../../__test-utils__/unknownCardCatalog')).unknownCardCatalog());
+
+const SPEC: SeatGameSpec = {
+  localPlayerId: 1,
+  seats: [
+    { playerId: 1, name: 'Alice', life: 40 },
+    { playerId: 2, name: 'Bob', life: 40 },
+  ],
+};
+
+describe('Game notification tiers', () => {
+  it('LethalAlertBanner shows Concede + Keep playing for self and dismiss-only for opponents', () => {
+    const preloadedState = buildSeatGameState(SPEC);
+    preloadedState.games.games[1].started = true;
+    preloadedState.games.games[1].lethalAlerts = [
+      { id: '1:life', playerId: 1, reason: 'life', timeReceived: 1000 },
+      { id: '2:commanderDamage', playerId: 2, reason: 'commanderDamage', timeReceived: 1001 },
+    ];
+    const onRequestConcede = vi.fn();
+    const dialogActions = {
+      onRequestRollDie: vi.fn(),
+      onRequestConcede,
+      onRequestUnconcede: vi.fn(),
+      onRequestGameInfo: vi.fn(),
+      onRequestViewSideboard: vi.fn(),
+      onRequestLeave: vi.fn(),
+      onRotateView: vi.fn(),
+    } satisfies GameDialogActions;
+
+    const { store } = renderWithProviders(
+      <GameIdProvider value={1}>
+        <GameDialogActionsProvider value={dialogActions}>
+          <LethalAlertBanner />
+        </GameDialogActionsProvider>
+      </GameIdProvider>,
+      { preloadedState },
+    );
+
+    const alerts = screen.getAllByTestId('lethal-alert');
+    expect(alerts).toHaveLength(2);
+    expect(alerts[0]).toHaveTextContent('You dropped to 0 life.');
+    expect(alerts[1]).toHaveTextContent('Bob took 21 or more commander damage.');
+
+    fireEvent.click(screen.getByTestId('lethal-concede'));
+    expect(onRequestConcede).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getAllByTestId('lethal-dismiss')[0]);
+    expect(games.Selectors.getLethalAlerts(store.getState(), 1)).toHaveLength(1);
+    expect(games.Selectors.getLethalAlerts(store.getState(), 1)[0].id).toBe('2:commanderDamage');
+  });
+
+  it('HandSizeBanner renders discard count for the local player and dismisses cleanly', () => {
+    const preloadedState = buildSeatGameState(SPEC);
+    preloadedState.games.games[1].started = true;
+    preloadedState.games.games[1].handSizeAlert = { playerId: 1, count: 9, timeReceived: 1000 };
+
+    const { store } = renderWithProviders(
+      <GameIdProvider value={1}>
+        <HandSizeBanner />
+      </GameIdProvider>,
+      { preloadedState },
+    );
+
+    expect(screen.getByTestId('hand-size-banner'))
+      .toHaveTextContent('End step: discard 2 cards (9/7 in hand)');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss hand size reminder' }));
+    expect(games.Selectors.getHandSizeAlert(store.getState(), 1)).toBeUndefined();
+  });
+
+  it('GameNoticeHost pushes toasts for Tier 3 notices respecting actor scoping and readOnly', () => {
+    const preloadedState = buildSeatGameState(SPEC);
+    preloadedState.games.games[1].started = true;
+
+    const { store } = renderWithProviders(
+      <GameIdProvider value={1}>
+        <GameNoticeHost />
+      </GameIdProvider>,
+      { preloadedState },
+    );
+
+    // Opponent's RESOLVE_REFUSED does not spam the local player.
+    act(() => {
+      store.dispatch(games.Actions.gameLogNotice({
+        gameId: 1,
+        playerId: 2,
+        noticeType: Event_GameLogNotice_NoticeType.RESOLVE_REFUSED,
+        details: { cardId: -1, cardName: 'Lightning Bolt', zoneName: '', value: 0, reason: 'draw an arrow' },
+      }));
+    });
+    expect(screen.queryByText(/Lightning Bolt wasn't resolved/)).not.toBeInTheDocument();
+
+    // Local player's RESOLVE_REFUSED pushes a warning toast.
+    act(() => {
+      store.dispatch(games.Actions.gameLogNotice({
+        gameId: 1,
+        playerId: 1,
+        noticeType: Event_GameLogNotice_NoticeType.RESOLVE_REFUSED,
+        details: { cardId: -1, cardName: 'Lightning Bolt', zoneName: '', value: 0, reason: 'draw an arrow' },
+      }));
+    });
+    expect(screen.getByText('Lightning Bolt wasn\'t resolved: draw an arrow')).toBeInTheDocument();
+
+    // MONARCH_DRAW from another player is broadcast to everyone.
+    act(() => {
+      store.dispatch(games.Actions.gameLogNotice({
+        gameId: 1,
+        playerId: 2,
+        noticeType: Event_GameLogNotice_NoticeType.MONARCH_DRAW,
+        details: { cardId: -1, cardName: '', zoneName: '', value: 0, reason: '' },
+      }));
+    });
+    expect(screen.getByText('Bob drew a card for being the monarch.')).toBeInTheDocument();
+  });
+
+  it('GameNoticeHost stays silent in readOnly replay mode', () => {
+    const preloadedState = buildSeatGameState(SPEC);
+    preloadedState.games.games[1].started = true;
+
+    const { store } = renderWithProviders(
+      <GameIdProvider value={1}>
+        <GameReadOnlyProvider value>
+          <GameNoticeHost />
+        </GameReadOnlyProvider>
+      </GameIdProvider>,
+      { preloadedState },
+    );
+
+    act(() => {
+      store.dispatch(games.Actions.gameLogNotice({
+        gameId: 1,
+        playerId: 1,
+        noticeType: Event_GameLogNotice_NoticeType.RESOLVE_REFUSED,
+        details: { cardId: -1, cardName: 'Lightning Bolt', zoneName: '', value: 0, reason: 'no target' },
+      }));
+    });
+    expect(screen.queryByText(/Lightning Bolt wasn't resolved/)).not.toBeInTheDocument();
+  });
+
+  it('shows a Lethal badge on seats with an active lethal alert', () => {
+    renderSeatCell(SPEC, 2, {
+      mutateState: (state) => {
+        state.games.games[1].lethalAlerts = [
+          { id: '2:poison', playerId: 2, reason: 'poison', timeReceived: 1000 },
+        ];
+      },
+    });
+    expect(screen.getByTestId('seat-lethal')).toHaveTextContent('Lethal');
+  });
+});

@@ -3,7 +3,7 @@ export interface LogPlayer {
   name?: string;
 }
 
-export type LogTone = 'phase' | 'turn' | 'system' | 'action';
+export type LogTone = 'phase' | 'turn' | 'system' | 'action' | 'warning' | 'danger';
 export type LogSegmentKind = 'plain' | 'player' | 'card' | 'number';
 export interface LogSegment {
   text: string;
@@ -52,6 +52,7 @@ export interface LogParamsByKind {
   cardResolved: CardParams;
   cardPartiallyResolved: CardParams & { reason: string };
   resolveRefused: CardParams & { reason: string };
+  triggerOffered: CardParams;
   resolveUndone: CardParams;
   undoResolveFailed: CardParams & { reason: string };
   becameMonarch: ActorParams;

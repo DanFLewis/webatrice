@@ -39,13 +39,17 @@ export function useCardPreviewPopup(
   // related-card link there). The main window forwards it into its
   // sidebar override so the fetch + broadcast cycle keeps both
   // surfaces synced.
-  onNavigate?: (target: { name: string; scryfallId?: string }) => void,
+  onNavigate?: (target: { name: string; scryfallId?: string; kind?: string }) => void,
   // Name of the card one step back on the navigation stack, or
   // undefined when there's nowhere to go back. Mirrored into the
   // popup so it can render its own "← Back to {name}" button.
   previousName?: string,
   // Called when the popup posts a `back` message.
   onBack?: () => void,
+  // Whether the current dual-faced card preview is flipped to its other face.
+  flipped?: boolean,
+  // Called when the popup posts a `flip` message.
+  onFlip?: () => void,
 ): {
   isOpen: boolean;
   toggle: () => void;
@@ -72,8 +76,8 @@ export function useCardPreviewPopup(
     if (!isOpen) {
       return;
     }
-    postCardPreviewMessage({ kind: 'mode', mode, detail, fetchState, previousName });
-  }, [mode, detail, fetchState, previousName, isOpen]);
+    postCardPreviewMessage({ kind: 'mode', mode, detail, fetchState, previousName, flipped });
+  }, [mode, detail, fetchState, previousName, flipped, isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -93,12 +97,16 @@ export function useCardPreviewPopup(
   // re-bind whenever the caller passes a fresh function identity.
   const onNavigateRef = useRef(onNavigate);
   const onBackRef = useRef(onBack);
+  const onFlipRef = useRef(onFlip);
   useEffect(() => {
     onNavigateRef.current = onNavigate;
   }, [onNavigate]);
   useEffect(() => {
     onBackRef.current = onBack;
   }, [onBack]);
+  useEffect(() => {
+    onFlipRef.current = onFlip;
+  }, [onFlip]);
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -111,6 +119,8 @@ export function useCardPreviewPopup(
         onNavigateRef.current?.(msg.target);
       } else if (msg.kind === 'back') {
         onBackRef.current?.();
+      } else if (msg.kind === 'flip') {
+        onFlipRef.current?.();
       }
     });
   }, [isOpen]);

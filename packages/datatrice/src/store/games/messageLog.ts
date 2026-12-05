@@ -200,6 +200,10 @@ export function formatCardResolved(game: Enriched.GameEntry, playerId: number, c
   return entry('cardResolved', { actor: logPlayer(game, playerId), cardName });
 }
 
+export function formatTriggerOffered(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
+  return entry('triggerOffered', { actor: logPlayer(game, playerId), cardName });
+}
+
 export function formatCardPartiallyResolved(
   game: Enriched.GameEntry, playerId: number, cardName: string, reason: string,
 ): LogEntry {
@@ -416,14 +420,16 @@ export function logTone(kind: LogKind): LogTone {
   switch (kind) {
     case 'activePhaseSet': return 'phase';
     case 'activePlayerSet': return 'turn';
+    case 'commanderDamageLethal': case 'lifeLethal': case 'poisonLethal': case 'emptyLibraryDraw':
+      return 'danger';
+    case 'handSizeExceeded': case 'cardPartiallyResolved': case 'resolveRefused':
+    case 'undoResolveFailed': case 'undoDrawFailed':
+      return 'warning';
     case 'gameStarted': case 'gameClosed': case 'replayStarted':
     case 'playerJoined': case 'playerLeft': case 'playerConceded': case 'playerUnconceded':
     case 'playerReady': case 'playerUnready': case 'sideboardLocked': case 'sideboardUnlocked':
-    case 'deckLoaded': case 'undoDrawFailed': case 'commanderDamageLethal':
-    case 'lifeLethal': case 'poisonLethal': case 'handSizeExceeded': case 'commanderZoneChange':
-    case 'monarchDraw': case 'emptyLibraryDraw': case 'cardResolved': case 'cardPartiallyResolved':
-    case 'resolveRefused':
-    case 'resolveUndone': case 'undoResolveFailed': case 'becameMonarch': case 'tookInitiative':
+    case 'deckLoaded': case 'commanderZoneChange': case 'monarchDraw':
+    case 'cardResolved': case 'triggerOffered': case 'resolveUndone': case 'becameMonarch': case 'tookInitiative':
       return 'system';
     default: return 'action';
   }

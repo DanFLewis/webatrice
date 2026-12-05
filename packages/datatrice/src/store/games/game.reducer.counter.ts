@@ -3,6 +3,7 @@ import { clone } from '@bufbuild/protobuf';
 import { Event_CreateCounter, Event_DelCounter, Event_SetCounter, ServerInfo_CounterSchema } from '@cockatrice/sockatrice/generated';
 import { cloneWith } from '../../common';
 import { GamesState } from './game.interfaces';
+import { reconcileLethalAlertsForPlayer } from './game.reducer.helpers';
 
 export const counterReducers = {
   counterCreated: ((state, action) => {
@@ -15,14 +16,16 @@ export const counterReducers = {
 
   counterSet: ((state, action) => {
     const { gameId, playerId, data } = action.payload;
-    const player = state.games[gameId]?.players[playerId];
+    const game = state.games[gameId];
+    const player = game?.players[playerId];
     const counter = player?.counters[data.counterId];
-    if (!player || !counter) {
+    if (!game || !player || !counter) {
       return;
     }
     // Reassign a fresh clone; Immer can't draft protobuf-es, so `counter.count = …` in place
     // would go untracked.
     player.counters[data.counterId] = cloneWith(ServerInfo_CounterSchema, counter, { count: data.value });
+    reconcileLethalAlertsForPlayer(game, playerId);
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; playerId: number; data: Event_SetCounter }>>,
 
   counterDeleted: ((state, action) => {

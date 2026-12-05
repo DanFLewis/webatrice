@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, RefreshCw, X } from 'lucide-react';
 
 import { CardRelatedLinks, IconButton, ManaSymbols, Segmented, SymbolText } from '@app/components';
 import { cx } from '@app/utils';
@@ -55,13 +55,32 @@ export default function CardPreviewPane() {
         </IconButton>
       </div>
       {!pane.hidden && (
-        <Segmented<PreviewMode>
-          label={t('CardPreviewPane.modes')}
-          value={mode}
-          onChange={pane.setMode}
-          items={MODES.map(({ mode: m, key }) => ({ value: m, label: t(`CardPreviewPane.${key}`) }))}
-          className="board-motion self-start [&>button]:px-2 [&>button]:py-0.5 [&>button]:text-[11px]"
-        />
+        <div className="flex items-center justify-between gap-1">
+          <Segmented<PreviewMode>
+            label={t('CardPreviewPane.modes')}
+            value={mode}
+            onChange={pane.setMode}
+            items={MODES.map(({ mode: m, key }) => ({ value: m, label: t(`CardPreviewPane.${key}`) }))}
+            className="board-motion self-start [&>button]:px-2 [&>button]:py-0.5 [&>button]:text-[11px]"
+          />
+          {pane.canFlip && (
+            <button
+              type="button"
+              onClick={pane.flip}
+              aria-label={pane.otherFace?.name ? t('CardPreviewPane.flipTo', { name: pane.otherFace.name }) : t('CardPreviewPane.flip')}
+              title={pane.otherFace?.name ? t('CardPreviewPane.flipTo', { name: pane.otherFace.name }) : t('CardPreviewPane.flip')}
+              className={cx(
+                'inline-flex shrink-0 items-center gap-1 rounded-ui border border-border-subtle',
+                'bg-bg-elevated px-2 py-0.5 text-[11px] font-medium text-text-secondary',
+                'hover:border-border-strong hover:text-text-primary board-motion transition-colors',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+              )}
+            >
+              <RefreshCw size={11} aria-hidden />
+              <span>{t('CardPreviewPane.flip')}</span>
+            </button>
+          )}
+        </div>
       )}
       {!pane.hidden && (
         <div className="flex min-h-0 flex-col items-center gap-2">
@@ -86,7 +105,7 @@ export default function CardPreviewPane() {
                 pane.imageUrl ? (
                   <PreviewCardImage
                     src={pane.imageUrl}
-                    name={activeCard?.name}
+                    name={pane.displayedFace?.name ?? activeCard?.name}
                     className="shrink-0 shadow-md"
                     style={{
                       height: imageHeight(mode),

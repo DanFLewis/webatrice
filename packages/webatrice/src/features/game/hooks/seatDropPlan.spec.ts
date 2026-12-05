@@ -246,4 +246,38 @@ describe('seat drop zones', () => {
     expect(isSeatDropZone(zone())).toBe(true);
     expect(isSeatDropZone(undefined)).toBe(false);
   });
+
+  it('routes non-land hand drags onto own battlefield to the stack when playToStack is enabled, keeping lands on table', () => {
+    const target: SeatDropTarget = { zone: 'battlefield', playerId: 1, slot: { row: 1, col: 2 }, grid: { rows: 3, cols: 6 } };
+    const spell = source({ zone: 'hand', cards: [{ id: '10', printedPT: '2/2', isLand: false }] });
+    const land = source({ zone: 'hand', cards: [{ id: '11', isLand: true }] });
+
+    expect(planSeatMove(spell, target, { playToStack: true })).toEqual([
+      expect.objectContaining({
+        startZone: ZoneName.HAND,
+        targetPlayerId: 1,
+        targetZone: ZoneName.STACK,
+        cardsToMove: { card: [{ cardId: 10 }] },
+        x: -1,
+        y: 0,
+      }),
+    ]);
+    expect(planSeatMove(land, target, { playToStack: true })).toEqual([
+      expect.objectContaining({
+        startZone: ZoneName.HAND,
+        targetPlayerId: 1,
+        targetZone: ZoneName.TABLE,
+        cardsToMove: { card: [{ cardId: 11 }] },
+        x: 6,
+        y: 1,
+      }),
+    ]);
+    expect(planSeatMove(spell, target, { playToStack: false })).toEqual([
+      expect.objectContaining({
+        startZone: ZoneName.HAND,
+        targetZone: ZoneName.TABLE,
+        cardsToMove: { card: [{ cardId: 10, pt: '2/2' }] },
+      }),
+    ]);
+  });
 });

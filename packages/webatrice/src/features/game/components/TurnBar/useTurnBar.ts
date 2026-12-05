@@ -21,6 +21,9 @@ export function useTurnBar(gameId: number | undefined): TurnBarModel {
   const seated = useAppSelector((state) =>
     gameId != null ? games.Selectors.getSeatedPlayers(state, gameId) : undefined,
   );
+  const stackOrder = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getStackOrder(state, gameId) : undefined,
+  );
   const activePlayerId = useAppSelector((state) =>
     gameId != null ? games.Selectors.getActivePlayerId(state, gameId) : undefined,
   );
@@ -31,7 +34,7 @@ export function useTurnBar(gameId: number | undefined): TurnBarModel {
   const activePlayerName = active
     ? active.properties.userInfo?.name ?? t('GameLog.player.number', { id: active.properties.playerId })
     : undefined;
-  const stack = useMemo(() => summarizeStack(seated ?? []), [seated]);
+  const stack = useMemo(() => summarizeStack(seated ?? [], stackOrder), [seated, stackOrder]);
 
   return { activePlayerName, elapsedSeconds, stack, canPassTurn, handlePass };
 }

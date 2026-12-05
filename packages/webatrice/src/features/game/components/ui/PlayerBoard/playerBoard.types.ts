@@ -44,6 +44,7 @@ export interface PlayerSeatViewModel {
   mirrored: boolean;
   handPlacement: HandPlacement;
   isActive: boolean;
+  activePhase?: number;
   displayName: string;
   username: string;
   avatarUrl: string | null;
@@ -173,6 +174,10 @@ export interface PlayerZoneCommands {
   lendLibrary(to: number): void;
   setAlwaysRevealTopCard(value: boolean): void;
   setAlwaysLookAtTopCard(value: boolean): void;
+  /** Dump this player's full library privately so automated search/cascade pickers can read `zones.library.revealedCards`. */
+  dumpLibrary?: () => void;
+  /** Clear the private library dump after a search/cascade finishes. */
+  clearLibraryDump?: () => void;
 }
 
 export interface CardCloneSource {
@@ -192,6 +197,8 @@ export interface CreateTokenRequest {
   destroyOnZoneChange: boolean;
   faceDown: boolean;
   providerId?: string;
+  zone?: ZoneNameValue;
+  targetZone?: ZoneNameValue;
   targetCardId?: number;
   targetMode?: 'transform_into' | 'attach_to';
 }

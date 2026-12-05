@@ -38,6 +38,7 @@ interface UseSeatClickToPlayArgs {
   setCardMetaByName: Dispatch<SetStateAction<Map<string, SeatCardMeta>>>;
   zoneCommands: PlayerZoneCommands;
   cardCommands: PlayerCardCommands;
+  onTapCards?: (cards: readonly BattlefieldCardViewModel[]) => void;
 }
 
 export function useSeatClickToPlay({
@@ -50,6 +51,7 @@ export function useSeatClickToPlay({
   setCardMetaByName,
   zoneCommands,
   cardCommands,
+  onTapCards,
 }: UseSeatClickToPlayArgs) {
   const doubleClickToPlay = usePreference('doubleClickToPlay');
   const clickPlaysAllSelected = usePreference('clickPlaysAllSelected');
@@ -108,12 +110,13 @@ export function useSeatClickToPlay({
   const toggleTapped = (card: BattlefieldCardViewModel, selected: SeatSelection | null) => {
     const targets = targetsOf('battlefield', card, battlefieldDisplayList, selected);
     const tapAll = targets.some((c) => !c.tapped);
-    const ids = targets
-      .filter((c) => c.tapped !== tapAll)
-      .map((c) => Number(c.id))
-      .filter(Number.isFinite);
+    const changing = targets.filter((c) => c.tapped !== tapAll && Number.isFinite(Number(c.id)));
+    const ids = changing.map((c) => Number(c.id));
     if (ids.length > 0) {
       cardCommands.setTapped(ids, tapAll);
+      if (tapAll) {
+        onTapCards?.(changing);
+      }
     }
   };
 

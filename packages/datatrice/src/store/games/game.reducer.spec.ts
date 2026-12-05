@@ -8,6 +8,7 @@ import {
   Event_GameStateChangedSchema,
   Event_MoveCard,
   Event_SetCardAttrSchema,
+  Event_SetCounterSchema,
   ServerInfo_Card,
   ServerInfo_CardCounterSchema,
   ServerInfo_GameSchema,
@@ -2610,6 +2611,15 @@ describe('2K: Log-only actions', () => {
     expect(result.games[1].messages[0].message).toMatch(/Lightning Bolt wasn't resolved: No target$/);
   });
 
+  it('GAME_LOG_NOTICE TRIGGER_OFFERED (14) → tells the player to resolve or decline', () => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: 14 as Event_GameLogNotice_NoticeType,
+      details: { cardId: 9, cardName: 'Soulherder', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(result.games[1].messages[0].message).toMatch(
+      /'s Soulherder triggers\. Resolve it to run, or move it off the stack to decline\.$/);
+  });
+
   it('GAME_LOG_NOTICE HAND_SIZE_EXCEEDED → names the hand size from the details', () => {
     const result = gamesReducer(makeState(), Actions.gameLogNotice({
       gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.HAND_SIZE_EXCEEDED,
@@ -3326,5 +3336,92 @@ describe('undo resolve and reconnect resume state', () => {
     }));
     expect(synced.games[1].reversed).toBe(true);
     expect(synced.games[1].lastResolve).toEqual({ cardName: 'Test Bargain', playerId: 1 });
+  });
+
+  it('tracks lethalAlerts and handSizeAlert from gameLogNotice and auto-clears on recovery, concede, or turn change', () => {
+    const base = makeState({
+      games: {
+        1: makeGameEntry({
+          started: true,
+          activePlayerId: 1,
+          players: {
+            1: makePlayerEntry({
+              properties: makePlayerProperties({ playerId: 1 }),
+              counters: {
+                0: makeCounter({ id: 0, name: 'life', count: 0 }),
+              },
+              zones: {
+                hand: makeZoneEntry({ name: 'hand', cardCount: 9 }),
+                grave: makeZoneEntry({ name: 'grave', cardCount: 0 }),
+              },
+            }),
+            2: makePlayerEntry({ properties: makePlayerProperties({ playerId: 2 }) }),
+          },
+        }),
+      },
+    });
+
+    const withLethal = gamesReducer(base, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 1,
+      noticeType: Event_GameLogNotice_NoticeType.LIFE_LETHAL,
+      details: { cardId: -1, cardName: '', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(withLethal.games[1].lethalAlerts).toHaveLength(1);
+    expect(withLethal.games[1].lethalAlerts?.[0]).toMatchObject({ id: '1:life', playerId: 1, reason: 'life' });
+
+    // Correcting life back above 0 auto-clears the life lethal alert.
+    const recovered = gamesReducer(withLethal, Actions.counterSet({
+      gameId: 1,
+      playerId: 1,
+      data: create(Event_SetCounterSchema, { counterId: 0, value: 5 }),
+    }));
+    expect(recovered.games[1].lethalAlerts).toBeUndefined();
+
+    // Conceding clears any remaining lethal alert for that player.
+    const withEmptyLib = gamesReducer(recovered, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 2,
+      noticeType: Event_GameLogNotice_NoticeType.EMPTY_LIBRARY_DRAW,
+      details: { cardId: -1, cardName: '', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(withEmptyLib.games[1].lethalAlerts).toHaveLength(1);
+    const afterConcede = gamesReducer(withEmptyLib, Actions.playerPropertiesUpdated({
+      gameId: 1,
+      playerId: 2,
+      properties: create(ServerInfo_PlayerPropertiesSchema, { conceded: true }),
+    }));
+    expect(afterConcede.games[1].lethalAlerts).toBeUndefined();
+
+    // HAND_SIZE_EXCEEDED sets handSizeAlert, shrinks on discard, and clears at <= 7 or next turn.
+    const withHandAlert = gamesReducer(recovered, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 1,
+      noticeType: Event_GameLogNotice_NoticeType.HAND_SIZE_EXCEEDED,
+      details: { cardId: -1, cardName: '', zoneName: '', value: 9, reason: '' },
+    }));
+    expect(withHandAlert.games[1].handSizeAlert).toMatchObject({ playerId: 1, count: 9 });
+
+    const afterOneDiscard = gamesReducer(withHandAlert, Actions.zoneCardCountAdjusted({
+      gameId: 1,
+      playerId: 1,
+      zoneName: 'hand',
+      delta: -1,
+    }));
+    expect(afterOneDiscard.games[1].handSizeAlert?.count).toBe(8);
+
+    const atSeven = gamesReducer(afterOneDiscard, Actions.zoneCardCountAdjusted({
+      gameId: 1,
+      playerId: 1,
+      zoneName: 'hand',
+      delta: -1,
+    }));
+    expect(atSeven.games[1].handSizeAlert).toBeUndefined();
+
+    const nextTurnCleared = gamesReducer(withHandAlert, Actions.activePlayerSet({
+      gameId: 1,
+      activePlayerId: 2,
+    }));
+    expect(nextTurnCleared.games[1].handSizeAlert).toBeUndefined();
   });
 });

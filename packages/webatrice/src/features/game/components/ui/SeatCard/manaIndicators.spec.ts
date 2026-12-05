@@ -4,8 +4,11 @@ import {
   deriveCommanderColorIdentity,
   parseChosenColorAnnotation,
   parseManaCostPips,
+  resolveBattlefieldMana,
   resolveCardManaCost,
   resolveLandMana,
+  resolveLandTapOptions,
+  resolveTapManaProduction,
   type LandManaContext,
 } from './manaIndicators';
 
@@ -349,5 +352,234 @@ describe('resolveLandMana — dynamic lands', () => {
       ),
     ).toEqual(['W', 'U', 'B', 'G']);
     expect(deriveCommanderColorIdentity([], [], meta)).toBeUndefined();
+  });
+});
+
+describe('resolveLandTapOptions', () => {
+  it('includes C for pain lands, expands wildcard lands to WUBRG, and returns [] for non-mana lands', () => {
+    const forest: SeatCardMeta = { typeLine: 'Basic Land — Forest' };
+    const pain: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add {C}.\n{T}, Pay 1 life: Add {W} or {U}.',
+      producedMana: ['C', 'U', 'W'],
+    };
+    const thriving: SeatCardMeta = {
+      typeLine: 'Land',
+      text: 'As Thriving Heath enters, choose a color other than white.\n{T}: Add {W} or one mana of the chosen color.',
+    };
+    const fetchland: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}, Pay 1 life, Sacrifice Polluted Delta: Search your library for an Island or Swamp card.',
+    };
+    const bloodMoon: SeatCardMeta = { typeLine: 'Enchantment' };
+    const ctx = makeCtx([
+      ['Forest', forest],
+      ['Adarkar Wastes', pain],
+      ['Thriving Heath', thriving],
+      ['Polluted Delta', fetchland],
+      ['Blood Moon', bloodMoon],
+    ]);
+
+    expect(resolveLandTapOptions({ name: 'Forest' }, forest, ctx)).toEqual(['G']);
+    expect(resolveLandTapOptions({ name: 'Adarkar Wastes' }, pain, ctx)).toEqual(['W', 'U', 'C']);
+    expect(resolveLandTapOptions({ name: 'Thriving Heath' }, thriving, ctx)).toEqual(['W', 'U', 'B', 'R', 'G']);
+    expect(resolveLandTapOptions({ name: 'Polluted Delta' }, fetchland, ctx)).toEqual([]);
+
+    // Under Blood Moon, nonbasic Adarkar Wastes only produces R (no C option).
+    const moonCtx = makeCtx(
+      [['Adarkar Wastes', pain], ['Blood Moon', bloodMoon]],
+      { opponentBattlefield: [{ name: 'Blood Moon' }] },
+    );
+    expect(resolveLandTapOptions({ name: 'Adarkar Wastes' }, pain, moonCtx)).toEqual(['R']);
+  });
+});
+
+describe('mana rocks, mana dorks, and multi-mana lands', () => {
+  it('resolves all Tom Bombadil mana rocks and dorks accurately', () => {
+    const solRing: SeatCardMeta = { typeLine: 'Artifact', manaCost: '{1}', text: '{T}: Add {C}{C}.' };
+    const arcaneSignet: SeatCardMeta = {
+      typeLine: 'Artifact',
+      manaCost: '{2}',
+      text: '{T}: Add one mana of any color in your commander\'s color identity.',
+    };
+    const fellwar: SeatCardMeta = {
+      typeLine: 'Artifact',
+      manaCost: '{2}',
+      text: '{T}: Add one mana of any color that a land an opponent controls could produce.',
+    };
+    const birds: SeatCardMeta = {
+      typeLine: 'Creature — Bird',
+      manaCost: '{G}',
+      colors: ['G'],
+      text: 'Flying\n{T}: Add one mana of any color.',
+    };
+    const halfling: SeatCardMeta = {
+      typeLine: 'Creature — Halfling Citizen',
+      manaCost: '{G}',
+      colors: ['G'],
+      text: '{T}: Add {C}.\n{T}: Add one mana of any color. '
+        + 'Spend this mana only to cast a legendary spell, and that spell can\'t be countered.',
+    };
+    const bloomTender: SeatCardMeta = {
+      typeLine: 'Creature — Elf Druid',
+      manaCost: '{1}{G}',
+      colors: ['G'],
+      text: '{T}: For each color among permanents you control, add one mana of that color.',
+    };
+    const faeburrow: SeatCardMeta = {
+      typeLine: 'Creature — Treefolk Druid',
+      manaCost: '{1}{G}{W}',
+      colors: ['G', 'W'],
+      text: 'Vigilance\n{T}: For each color among permanents you control, add one mana of that color.',
+    };
+    const sanctumWeaver: SeatCardMeta = {
+      typeLine: 'Enchantment Creature — Dryad',
+      manaCost: '{1}{G}',
+      colors: ['G'],
+      text: '{T}: Add X mana of any one color, where X is the number of enchantments you control.',
+    };
+    const saga: SeatCardMeta = {
+      typeLine: 'Enchantment — Saga',
+      manaCost: '{1}{U}',
+      colors: ['U'],
+    };
+    const powerConduit: SeatCardMeta = {
+      typeLine: 'Artifact',
+      manaCost: '{2}',
+      text: '{T}, Remove a counter from a permanent you control: Put a charge counter on target artifact.',
+    };
+    const treasure: SeatCardMeta = {
+      typeLine: 'Token Artifact — Treasure',
+      text: '{T}, Sacrifice this artifact: Add one mana of any color.',
+    };
+    const oppIsland: SeatCardMeta = { typeLine: 'Basic Land — Island' };
+    const oppSwamp: SeatCardMeta = { typeLine: 'Basic Land — Swamp' };
+
+    const entries: [string, SeatCardMeta][] = [
+      ['Sol Ring', solRing],
+      ['Arcane Signet', arcaneSignet],
+      ['Fellwar Stone', fellwar],
+      ['Birds of Paradise', birds],
+      ['Delighted Halfling', halfling],
+      ['Bloom Tender', bloomTender],
+      ['Faeburrow Elder', faeburrow],
+      ['Sanctum Weaver', sanctumWeaver],
+      ['Medomai\'s Prophecy', saga],
+      ['Power Conduit', powerConduit],
+      ['Treasure Token', treasure],
+      ['Island', oppIsland],
+      ['Swamp', oppSwamp],
+    ];
+
+    const ctx = makeCtx(entries, {
+      commanderColorIdentity: ['W', 'U', 'B', 'R', 'G'],
+      ownBattlefield: [
+        { id: '1', name: 'Sanctum Weaver' },
+        { id: '2', name: 'Medomai\'s Prophecy' },
+        { id: '3', name: 'Faeburrow Elder' },
+        { id: '4', name: 'Bloom Tender' },
+      ],
+      opponentBattlefield: [
+        { name: 'Island' },
+        { name: 'Swamp' },
+      ],
+    });
+
+    // Sol Ring -> +2 C
+    expect(resolveBattlefieldMana({ name: 'Sol Ring' }, solRing, ctx)).toEqual({ colors: ['C'], amount: 2 });
+    expect(resolveTapManaProduction({ name: 'Sol Ring' }, solRing, ctx)).toEqual({
+      mode: 'choose',
+      options: ['C'],
+      amount: 2,
+    });
+
+    // Arcane Signet -> WUBRG commander identity
+    expect(resolveBattlefieldMana({ name: 'Arcane Signet' }, arcaneSignet, ctx)).toEqual({
+      colors: ['W', 'U', 'B', 'R', 'G'],
+      dynamic: true,
+    });
+    expect(resolveTapManaProduction({ name: 'Arcane Signet' }, arcaneSignet, ctx)).toEqual({
+      mode: 'choose',
+      options: ['W', 'U', 'B', 'R', 'G'],
+      amount: 1,
+    });
+
+    // Fellwar Stone -> opponent lands (U, B)
+    expect(resolveBattlefieldMana({ name: 'Fellwar Stone' }, fellwar, ctx)).toEqual({
+      colors: ['U', 'B'],
+      dynamic: true,
+    });
+    expect(resolveTapManaProduction({ name: 'Fellwar Stone' }, fellwar, ctx)).toEqual({
+      mode: 'choose',
+      options: ['U', 'B'],
+      amount: 1,
+    });
+
+    // Birds of Paradise -> WUBRG; Delighted Halfling -> WUBRG + C
+    expect(resolveTapManaProduction({ name: 'Birds of Paradise' }, birds, ctx)).toEqual({
+      mode: 'choose',
+      options: ['W', 'U', 'B', 'R', 'G'],
+      amount: 1,
+    });
+    expect(resolveTapManaProduction({ name: 'Delighted Halfling' }, halfling, ctx)).toEqual({
+      mode: 'choose',
+      options: ['W', 'U', 'B', 'R', 'G', 'C'],
+      amount: 1,
+    });
+
+    // Bloom Tender / Faeburrow Elder -> adds ALL permanent colors (W, U, G) simultaneously
+    expect(resolveBattlefieldMana({ id: '4', name: 'Bloom Tender' }, bloomTender, ctx)).toEqual({
+      colors: ['W', 'U', 'G'],
+      dynamic: true,
+    });
+    expect(resolveTapManaProduction({ id: '4', name: 'Bloom Tender' }, bloomTender, ctx)).toEqual({
+      mode: 'all',
+      options: ['W', 'U', 'G'],
+      amount: 1,
+    });
+
+    // Sanctum Weaver -> 2 enchantments (Sanctum Weaver + Medomai's Prophecy) -> choose 1 color for +2 mana
+    expect(resolveBattlefieldMana({ id: '1', name: 'Sanctum Weaver' }, sanctumWeaver, ctx)).toEqual({
+      colors: ['W', 'U', 'B', 'R', 'G'],
+      dynamic: true,
+      amount: 2,
+    });
+    expect(resolveTapManaProduction({ id: '1', name: 'Sanctum Weaver' }, sanctumWeaver, ctx)).toEqual({
+      mode: 'choose',
+      options: ['W', 'U', 'B', 'R', 'G'],
+      amount: 2,
+    });
+
+    // Non-mana / sacrifice tap abilities are ignored
+    expect(resolveBattlefieldMana({ name: 'Power Conduit' }, powerConduit, ctx)).toBeNull();
+    expect(resolveTapManaProduction({ name: 'Power Conduit' }, powerConduit, ctx)).toBeNull();
+    expect(resolveBattlefieldMana({ name: 'Treasure Token' }, treasure, ctx)).toBeNull();
+    expect(resolveTapManaProduction({ name: 'Treasure Token' }, treasure, ctx)).toBeNull();
+  });
+
+  it('handles double-mana lands (Ancient Tomb) and bounce lands (Simic Growth Chamber)', () => {
+    const tomb: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add {C}{C}. Ancient Tomb deals 2 damage to you.',
+      producedMana: ['C'],
+    };
+    const bounce: SeatCardMeta = {
+      typeLine: 'Land',
+      text: 'Simic Growth Chamber enters tapped.\n{T}: Add {G}{U}.',
+      producedMana: ['G', 'U'],
+    };
+    const ctx = makeCtx([['Ancient Tomb', tomb], ['Simic Growth Chamber', bounce]]);
+
+    expect(resolveBattlefieldMana({ name: 'Ancient Tomb' }, tomb, ctx)).toEqual({ colors: ['C'], amount: 2 });
+    expect(resolveTapManaProduction({ name: 'Ancient Tomb' }, tomb, ctx)).toEqual({
+      mode: 'choose',
+      options: ['C'],
+      amount: 2,
+    });
+    expect(resolveTapManaProduction({ name: 'Simic Growth Chamber' }, bounce, ctx)).toEqual({
+      mode: 'all',
+      options: ['U', 'G'],
+      amount: 1,
+    });
   });
 });

@@ -5,7 +5,7 @@ import Routes from './AppShellRoutes';
 import './AppShell.css';
 
 import { GameLinkJoinHost, RouteErrorBoundary, ToastProvider } from '@app/components';
-import { ReportUserProvider } from '@app/dialogs';
+import { ReportIssueProvider, ReportUserProvider } from '@app/dialogs';
 import { useAdminLockSession, useApplyLanguagePreference, useDocumentLanguage, useSyncLocaleToStore } from '@app/hooks';
 import { handleBeforeUnload, loadPersistedLastRoute } from '@app/services';
 import { ShortcutProvider } from '@app/feature-widgets/shortcuts';
@@ -18,7 +18,14 @@ import { DeckShareLinkRedirect } from './features/decks/components/DeckShareLink
 import { LobbyDeckStateProvider } from './features/game/components/lobby/LobbyDeckStateProvider';
 import PrivateMessageNotifier from './features/player/PrivateMessageNotifier';
 import ReportNotifier from './features/reports/ReportNotifier';
-import { AppAlerts, CommandFailureNotices, FeatureDetection, MissingFeaturesNotice, ServerNotices } from '@app/features/shell';
+import {
+  AppAlerts,
+  AppUpdateNotice,
+  CommandFailureNotices,
+  FeatureDetection,
+  MissingFeaturesNotice,
+  ServerNotices,
+} from '@app/features/shell';
 import { usePlaymatSync } from './features/game/hooks/usePlaymatSync';
 import { useDeckSummaryInvalidation } from './features/decks/hooks/useDeckSummaryInvalidation';
 import { SessionScope } from './SessionScope';
@@ -61,6 +68,7 @@ function AppShell() {
             <FeatureDetection />
             <CommandFailureNotices />
             <ServerNotices />
+            <AppUpdateNotice />
             <MissingFeaturesNotice />
             <SessionScope>
               {/* Global listener for incoming private-chat messages —
@@ -74,19 +82,21 @@ function AppShell() {
               <ResumedGameNavigator />
               <GameLinkJoinHost endpoint={liveServer} />
               <ReportNotifier />
-              <ReportUserProvider>
-                <ModerationProvider>
-                  <UserGamesProvider>
-                    <LobbyDeckStateProvider>
-                      <RouteErrorBoundary>
-                        <Routes />
-                      </RouteErrorBoundary>
-                      <ChatDock />
-                      <NotificationCentre />
-                    </LobbyDeckStateProvider>
-                  </UserGamesProvider>
-                </ModerationProvider>
-              </ReportUserProvider>
+              <ReportIssueProvider>
+                <ReportUserProvider>
+                  <ModerationProvider>
+                    <UserGamesProvider>
+                      <LobbyDeckStateProvider>
+                        <RouteErrorBoundary>
+                          <Routes />
+                        </RouteErrorBoundary>
+                        <ChatDock />
+                        <NotificationCentre />
+                      </LobbyDeckStateProvider>
+                    </UserGamesProvider>
+                  </ModerationProvider>
+                </ReportUserProvider>
+              </ReportIssueProvider>
             </SessionScope>
             <DeckShareLinkRedirect />
           </ShortcutProvider>
