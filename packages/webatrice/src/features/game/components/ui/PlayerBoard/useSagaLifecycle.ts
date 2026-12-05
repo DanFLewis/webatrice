@@ -33,6 +33,7 @@ import {
   type SagaTokenSpec,
 } from '../SeatCard/sagaEffects';
 import { specForSagaLandSearch, type LandSearchSpec } from '../SeatCard/landSearchRules';
+import { isClientRuleCard } from '../SeatCard/clientCardRules';
 import type {
   BattlefieldCardViewModel,
   ManaSymbol,
@@ -218,7 +219,7 @@ export function useSagaLifecycle({
     for (const id of Array.from(seenCardIdsRef.current)) {
       if (!liveIds.has(id)) {
         const prevName = prevNameByIdRef.current.get(id);
-        if (prevName && prevName.toLowerCase() === 'smaug') {
+        if (prevName && isClientRuleCard(prevName, 'smaug_death_treasure', 'smaug')) {
           smaugLeftIds.push(id);
         }
         seenCardIdsRef.current.delete(id);
@@ -270,7 +271,7 @@ export function useSagaLifecycle({
       }
       const meta = cardMetaByName.get(c.name);
       // Track Smaug tokens immediately even if Scryfall meta isn't loaded.
-      if (c.name.toLowerCase() === 'smaug') {
+      if (isClientRuleCard(c.name, 'smaug_death_treasure', 'smaug')) {
         seenCardIdsRef.current.add(c.id);
         prevNameByIdRef.current.set(c.id, c.name);
         prevLoreByIdRef.current.set(c.id, loreCounterValue(c));
@@ -464,7 +465,7 @@ export function useSagaLifecycle({
   );
 
   const ensureRingEmblem = useCallback(() => {
-    const hasRing = ownCards.some((c) => !c.faceDown && c.name.toLowerCase() === 'the ring');
+    const hasRing = ownCards.some((c) => !c.faceDown && isClientRuleCard(c.name, 'the_ring_emblem', 'the ring'));
     if (!hasRing) {
       spawnToken(THE_RING_EMBLEM_TOKEN, 1);
     }

@@ -2,6 +2,7 @@ import { applyPTDelta, parsePT, ptTokenToInt } from '../../context-menus/CardCon
 import type { BattlefieldCardViewModel, ManaSymbol } from '../PlayerBoard/playerBoard.types';
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
 import type { SagaChapterEntry } from './sagaRules';
+import { clientRuleFor } from './clientCardRules';
 
 /** Card counter slot B (id 1) is used for +1/+1 counters so it stays separate from Lore counters (id 0). */
 export const PLUS_ONE_COUNTER_ID = 1;
@@ -687,7 +688,7 @@ function parseGenericChapterEffects(cardName: string, chapter: SagaChapterEntry)
  */
 export function resolveChapterEffects(cardName: string, chapter: SagaChapterEntry): readonly SagaEffectAction[] {
   const lower = cardName.toLowerCase();
-  const known = KNOWN_SAGA_CHAPTERS[lower]?.[chapter.chapter];
+  const known = clientRuleFor(cardName, 'saga_chapter', KNOWN_SAGA_CHAPTERS[lower]?.[chapter.chapter]);
   if (known) {
     return known;
   }

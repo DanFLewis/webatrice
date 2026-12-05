@@ -8,6 +8,7 @@ import {
   manaValueOf,
 } from './sagaEffects';
 import { loreCounterValue } from './sagaRules';
+import { clientRuleFor } from './clientCardRules';
 
 export type EnchantressAbilityId =
   | 'tom_bombadil_cascade'
@@ -40,21 +41,21 @@ const BATTLEFIELD_PAYOFF_ABILITIES: Readonly<Record<string, readonly Enchantress
 };
 
 export function enchantressAbilitiesForCard(cardName: string): readonly EnchantressAbilityDescriptor[] {
-  return BATTLEFIELD_PAYOFF_ABILITIES[cardName.toLowerCase()] ?? [];
+  const table = BATTLEFIELD_PAYOFF_ABILITIES[cardName.toLowerCase()] ?? [];
+  return table.filter((d) => clientRuleFor(cardName, d.id, d));
 }
 
 export function reanimationSpellKindForCard(cardName: string): ReanimationSpellKind | null {
   const lower = cardName.toLowerCase();
+  let kind: ReanimationSpellKind | null = null;
   if (lower === 'replenish') {
-    return 'replenish';
+    kind = 'replenish';
+  } else if (lower === 'resurgent belief') {
+    kind = 'resurgent_belief';
+  } else if (lower === 'dance of the manse') {
+    kind = 'dance_of_the_manse';
   }
-  if (lower === 'resurgent belief') {
-    return 'resurgent_belief';
-  }
-  if (lower === 'dance of the manse') {
-    return 'dance_of_the_manse';
-  }
-  return null;
+  return clientRuleFor(cardName, kind ?? 'reanimation_spell', kind) ?? null;
 }
 
 export function isAuraCard(cardName: string, meta: SeatCardMeta | undefined): boolean {
