@@ -7,7 +7,6 @@ import {
   activeCountersOf,
   counterSlotShortName,
   formatCardCounters,
-  goldberryPullableCounterIds,
   hasAnyCounter,
   isCounterArtifact,
   isCounterCreature,
@@ -30,13 +29,11 @@ export interface CounterManipulationBannerProps {
   cardMetaByName: ReadonlyMap<string, SeatCardMeta>;
   onConfirmSatsukiLore: (sourceCardId: string) => void;
   onChooseTapSubAbility: (
-    kind: 'goldberry_pull' | 'goldberry_push' | 'xavier_populate_remove' | 'xavier_proliferate_sac',
+    kind: 'xavier_populate_remove' | 'xavier_proliferate_sac',
     sourceCardId: string,
   ) => void;
   onPickPowerConduitSource: (sourceCardId: string, targetCardId: string, counterId: number) => void;
   onPickPowerConduitDest: (targetCardId: string, mode: 'plus_one' | 'charge') => void;
-  onPickGoldberryPull: (goldberryId: string, fromCardId: string) => void;
-  onPickGoldberryPush: (goldberryId: string, toCardId: string, counterIds: readonly number[]) => void;
   onConfirmHexParasite: (
     sourceCardId: string,
     targetCardId: string | null,
@@ -182,89 +179,6 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
               ))
             )}
           </div>
-        </div>
-      );
-    }
-
-    case 'goldberry_choose':
-      return (
-        <div className="space-y-1.5">
-          <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleGoldberryChoose')}</div>
-          <div className="flex flex-wrap items-center gap-1">
-            <button
-              type="button"
-              className={PRIMARY_BTN}
-              onClick={() => props.onChooseTapSubAbility('goldberry_pull', prompt.sourceCardId)}
-            >
-              {t('CounterBanner.chooseGoldberryPull')}
-            </button>
-            <button
-              type="button"
-              className={PRIMARY_BTN}
-              onClick={() => props.onChooseTapSubAbility('goldberry_push', prompt.sourceCardId)}
-            >
-              {t('CounterBanner.chooseGoldberryPush')}
-            </button>
-            <button type="button" className={CHIP} onClick={props.onDismiss}>
-              {t('CounterBanner.skip')}
-            </button>
-          </div>
-        </div>
-      );
-
-    case 'goldberry_pull': {
-      const goldberry = ownCards.find((c) => c.id === prompt.sourceCardId);
-      const candidates = goldberry
-        ? ownCards.filter((c) => c.id !== goldberry.id && goldberryPullableCounterIds(goldberry, c).length > 0)
-        : [];
-      return (
-        <div className="space-y-1.5">
-          <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleGoldberryPull')}</div>
-          <div className="flex flex-wrap items-center gap-1">
-            {candidates.length === 0 ? (
-              <span className="text-[11px] text-text-muted">{t('CounterBanner.noCandidates')}</span>
-            ) : (
-              candidates.map((c) => (
-                <PickerCardChip
-                  key={c.id}
-                  card={c}
-                  cardMetaByName={cardMetaByName}
-                  label={`${c.name} (${formatCardCounters(c)})`}
-                  onClick={() => props.onPickGoldberryPull(prompt.sourceCardId, c.id)}
-                />
-              ))
-            )}
-          </div>
-        </div>
-      );
-    }
-
-    case 'goldberry_push': {
-      const goldberry = ownCards.find((c) => c.id === prompt.sourceCardId);
-      const gbCounters = goldberry ? activeCountersOf(goldberry) : [];
-      const others = ownCards.filter((c) => c.id !== prompt.sourceCardId && !c.faceDown);
-      return (
-        <div className="space-y-1.5">
-          <div className="text-xs font-bold text-text-primary">{t('CounterBanner.titleGoldberryPush')}</div>
-          {gbCounters.length === 0 || others.length === 0 ? (
-            <span className="text-[11px] text-text-muted">{t('CounterBanner.noCandidates')}</span>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1">
-              {others.map((c) => (
-                <PickerCardChip
-                  key={c.id}
-                  card={c}
-                  cardMetaByName={cardMetaByName}
-                  onClick={() =>
-                    props.onPickGoldberryPush(
-                      prompt.sourceCardId,
-                      c.id,
-                      gbCounters.map((cnt) => cnt.id),
-                    )}
-                />
-              ))}
-            </div>
-          )}
         </div>
       );
     }

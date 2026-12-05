@@ -63,7 +63,11 @@ import { resolveLandRampSpellSpec } from '../SeatCard/landSearchRules';
 import { useLandTapMana, type ServerManaCommands } from './useLandTapMana';
 import { useGameId } from '../GameIdContext';
 import { useManaCommands } from '../GameBoardCell/useManaCommands';
+import { useActivateAbilityCommands } from '../GameBoardCell/useActivateAbilityCommands';
 import { useGameReadOnly } from '../GameReadOnlyContext';
+import { usePushToast } from '@app/components';
+import { AlertTriangle } from 'lucide-react';
+import { useTapActivatedAbility } from './useTapActivatedAbility';
 import { useSagaOffers } from './useSagaOffers';
 import { useLandSearch } from './useLandSearch';
 import { useCounterManipulation } from './useCounterManipulation';
@@ -187,6 +191,8 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   const gameId = useGameId();
   const readOnly = useGameReadOnly();
   const manaCommands = useManaCommands(gameId);
+  const activateAbilityCommands = useActivateAbilityCommands(gameId);
+  const pushToast = usePushToast();
   const automateCardEffects = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
@@ -194,8 +200,34 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   const rulesCapabilities = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.rulesCapabilities : undefined,
   );
+  const canQueryCardSupport = supportsCardSupportQuery(rulesCapabilities);
   // One gate for name-keyed client rules: quiet when automation is off or the server covers the card.
-  useClientRuleGate(gameId, automateCardEffects, queryCardSupport, supportsCardSupportQuery(rulesCapabilities));
+  useClientRuleGate(gameId, automateCardEffects, queryCardSupport, canQueryCardSupport);
+  const onTapAbilityFailed = useCallback(
+    (cardName: string) => {
+      pushToast(t('CardMenu.activateFailed', { card: cardName }), {
+        severity: 'warning',
+        icon: AlertTriangle,
+        sessionScoped: true,
+      });
+    },
+    [pushToast, t],
+  );
+  const {
+    onTapCards: onTapActivatedAbilityCards,
+    activeTapAbilityChoice,
+    pendingTapAbilityChoiceCount,
+    chooseTapAbility,
+    dismissTapAbilityChoice,
+    dismissAllTapAbilityChoices,
+  } = useTapActivatedAbility({
+    isSelf,
+    enabled: isSelf && automateCardEffects && !readOnly && canQueryCardSupport,
+    gameId,
+    queryCardSupport,
+    activateAbilityCommands,
+    onActivateFailed: onTapAbilityFailed,
+  });
   const serverMana = useMemo<ServerManaCommands | null>(
     () => (isSelf && automateCardEffects && !readOnly && manaCommands
       ? { ...manaCommands, tapByHand: (cardIds) => cardCommands.setTapped(cardIds, true) }
@@ -430,11 +462,12 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   const onTapCards = useCallback(
     (tappedCards: readonly BattlefieldCardViewModel[]): readonly string[] => {
       const byServer = onLandTapCards(tappedCards);
+      onTapActivatedAbilityCards(tappedCards, new Set(byServer));
       counterManipulation.onTapCards(tappedCards);
       enchantressPayoffs.onTapCards(tappedCards);
       return byServer;
     },
-    [onLandTapCards, counterManipulation, enchantressPayoffs],
+    [onLandTapCards, onTapActivatedAbilityCards, counterManipulation, enchantressPayoffs],
   );
   const { registerResolver } = useClientStackResolver();
   useEffect(() => {
@@ -717,6 +750,11 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     attachPending,
     attachPicking,
     activeManaChoice,
+    activeTapAbilityChoice,
+    chooseTapAbility,
+    dismissAllTapAbilityChoices,
+    dismissTapAbilityChoice,
+    pendingTapAbilityChoiceCount,
     battlefieldDisplayList,
     battlefieldMenuItems,
     bottomLibraryItems,

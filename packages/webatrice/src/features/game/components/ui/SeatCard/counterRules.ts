@@ -33,8 +33,6 @@ export interface CardCounterEntry {
 
 export type CounterAbilityId =
   | 'power_conduit'
-  | 'goldberry_pull'
-  | 'goldberry_push'
   | 'hex_parasite'
   | 'thrull_parasite_remove'
   | 'thrull_parasite_extort'
@@ -47,8 +45,6 @@ export type CounterAbilityId =
 
 export type CounterAbilityLabelKey =
   | 'CounterBanner.abilityPowerConduit'
-  | 'CounterBanner.abilityGoldberryPull'
-  | 'CounterBanner.abilityGoldberryPush'
   | 'CounterBanner.abilityHexParasite'
   | 'CounterBanner.abilityThrullRemove'
   | 'CounterBanner.abilityThrullExtort'
@@ -70,10 +66,6 @@ export type CounterSpellKind = 'clockspinning' | 'ripples_of_potential';
 const BATTLEFIELD_ABILITIES: Readonly<Record<string, readonly CounterAbilityDescriptor[]>> = {
   'power conduit': [
     { id: 'power_conduit', labelKey: 'CounterBanner.abilityPowerConduit', requiresUntapped: true },
-  ],
-  'goldberry, river-daughter': [
-    { id: 'goldberry_pull', labelKey: 'CounterBanner.abilityGoldberryPull', requiresUntapped: true },
-    { id: 'goldberry_push', labelKey: 'CounterBanner.abilityGoldberryPush', requiresUntapped: true },
   ],
   'hex parasite': [
     { id: 'hex_parasite', labelKey: 'CounterBanner.abilityHexParasite' },
@@ -270,20 +262,6 @@ export function computeCardPTAfterDelta(
 ): string {
   const base = card.pt || (!card.faceDown ? meta?.pt : '') || '0/0';
   return applyPTDelta(base, deltaP, deltaT);
-}
-
-/**
- * Goldberry, River-Daughter ({T}):
- * Return the counter IDs present on `source` that are NOT currently on `goldberry` (value === 0).
- */
-export function goldberryPullableCounterIds(
-  goldberry: Pick<BattlefieldCardViewModel, 'counters'>,
-  source: Pick<BattlefieldCardViewModel, 'counters'>,
-): number[] {
-  const onGoldberry = new Set(activeCountersOf(goldberry).map((c) => c.id));
-  return activeCountersOf(source)
-    .filter((c) => !onGoldberry.has(c.id))
-    .map((c) => c.id);
 }
 
 /**

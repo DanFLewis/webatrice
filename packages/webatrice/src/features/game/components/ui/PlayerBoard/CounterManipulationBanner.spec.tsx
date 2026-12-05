@@ -24,8 +24,6 @@ describe('CounterManipulationBanner', () => {
     onChooseTapSubAbility: vi.fn(),
     onPickPowerConduitSource: vi.fn(),
     onPickPowerConduitDest: vi.fn(),
-    onPickGoldberryPull: vi.fn(),
-    onPickGoldberryPush: vi.fn(),
     onConfirmHexParasite: vi.fn(),
     onConfirmThrullRemove: vi.fn(),
     onConfirmThrullExtort: vi.fn(),
@@ -89,7 +87,7 @@ describe('CounterManipulationBanner', () => {
     expect(onConfirmClockspinning).toHaveBeenCalledWith('50', '10', LORE_COUNTER_ID, -1, true);
   });
 
-  it('renders tap ability choosers for Goldberry and Satsuki confirmation', () => {
+  it('renders tap ability choosers for Xavier Sal and Satsuki confirmation', () => {
     const onChooseTapSubAbility = vi.fn();
     const onConfirmSatsukiLore = vi.fn();
     const { rerender } = render(
@@ -97,15 +95,15 @@ describe('CounterManipulationBanner', () => {
         {...baseHandlers}
         onChooseTapSubAbility={onChooseTapSubAbility}
         onConfirmSatsukiLore={onConfirmSatsukiLore}
-        prompt={{ kind: 'goldberry_choose', sourceCardId: '25' }}
+        prompt={{ kind: 'xavier_choose', sourceCardId: '26' }}
         ownCards={[makeCard('10', 'The Eldest Reborn', 1)]}
         graveyardCards={[]}
         cardMetaByName={new Map([['The Eldest Reborn', { typeLine: 'Enchantment — Saga' }]])}
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'CounterBanner.chooseGoldberryPull' }));
-    expect(onChooseTapSubAbility).toHaveBeenCalledWith('goldberry_pull', '25');
+    fireEvent.click(screen.getByRole('button', { name: 'CounterBanner.chooseXavierPopulate' }));
+    expect(onChooseTapSubAbility).toHaveBeenCalledWith('xavier_populate_remove', '26');
 
     rerender(
       <CounterManipulationBanner

@@ -145,6 +145,33 @@ describe('ServerPromptDialog', () => {
     });
   });
 
+  it('answers a PICK_AMOUNTS prompt with per-option bounded amounts', () => {
+    const game = renderPrompt({
+      kind: ServerInfo_Prompt_Kind.PICK_AMOUNTS,
+      text: 'Choose one or more counters to move',
+      min: 1,
+      max: 5,
+      options: [
+        { label: '+1/+1', max: 3, suggested: 1 },
+        { label: 'oil', max: 2, suggested: 0 },
+      ],
+    });
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    expect(confirm).toBeEnabled();
+
+    // Clearing below min disables Confirm.
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(confirm).toBeDisabled();
+
+    // Increase +1/+1 to 2 and oil to 1.
+    fireEvent.click(screen.getByRole('button', { name: 'Increase +1/+1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Increase +1/+1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Increase oil' }));
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [], amount: [2, 1] });
+  });
+
   it('shows other players a banner with cancel for the caster instead of the dialog', () => {
     const game = renderPrompt({ kind: ServerInfo_Prompt_Kind.CONFIRM, responderPlayerId: 2 });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
