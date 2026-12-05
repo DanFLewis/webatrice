@@ -520,6 +520,7 @@ export default function SharedStackPanel() {
   const activeIsRemovable = isRemovableStackItem(activeTarget.card);
   const activeIsAutomatedSpell = automateCardEffects
     && (activeIsTriggerOffer
+      || isServerAbilityToken(activeTarget.card)
       || !(activeMeta && (activeMeta.tableRow != null || activeMeta.typeLine) && resolveCardTableRow(activeMeta) !== 3));
   const ownerOf = (item: StackSummaryItem) =>
     item.playerName ?? t('GameLog.player.number', { id: item.playerId });
