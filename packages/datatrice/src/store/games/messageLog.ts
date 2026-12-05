@@ -200,6 +200,10 @@ export function formatCardResolved(game: Enriched.GameEntry, playerId: number, c
   return entry('cardResolved', { actor: logPlayer(game, playerId), cardName });
 }
 
+export function formatTriggerOffered(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
+  return entry('triggerOffered', { actor: logPlayer(game, playerId), cardName });
+}
+
 export function formatResolveRefused(
   game: Enriched.GameEntry, playerId: number, cardName: string, reason: string,
 ): LogEntry {
@@ -415,7 +419,7 @@ export function logTone(kind: LogKind): LogTone {
     case 'playerReady': case 'playerUnready': case 'sideboardLocked': case 'sideboardUnlocked':
     case 'deckLoaded': case 'undoDrawFailed': case 'commanderDamageLethal':
     case 'lifeLethal': case 'poisonLethal': case 'handSizeExceeded': case 'commanderZoneChange':
-    case 'monarchDraw': case 'emptyLibraryDraw': case 'cardResolved': case 'resolveRefused':
+    case 'monarchDraw': case 'emptyLibraryDraw': case 'cardResolved': case 'resolveRefused': case 'triggerOffered':
     case 'resolveUndone': case 'undoResolveFailed': case 'becameMonarch': case 'tookInitiative':
       return 'system';
     default: return 'action';
