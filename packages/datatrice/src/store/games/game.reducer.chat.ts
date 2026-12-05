@@ -44,6 +44,7 @@ import {
   formatUndoManaFailed,
   formatCombatRefused,
   formatCombatDamageDealt,
+  formatLibrarySearched,
   formatCombatDamageUndone,
   formatPoisonLethal,
   formatZoneDumped,
@@ -224,6 +225,12 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.COMBAT_REFUSED:
         pushEventMessage(
           game, playerId, formatCombatRefused(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.LIBRARY_SEARCHED:
+        pushEventMessage(
+          game, playerId,
+          formatLibrarySearched(game, playerId, details?.cardName ?? '', (details?.value ?? 0) > 0, details?.reason ?? ''),
+          time);
         break;
       case Event_GameLogNotice_NoticeType.COMBAT_DAMAGE_DEALT:
         pushEventMessage(

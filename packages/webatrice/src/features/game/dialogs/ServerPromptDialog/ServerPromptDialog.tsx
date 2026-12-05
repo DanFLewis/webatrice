@@ -7,6 +7,7 @@ import { ServerInfo_Prompt_Kind } from '@cockatrice/sockatrice/generated';
 import { useFloatingPanelGeometry } from '../shared/useFloatingPanelGeometry';
 import CardPickBody from './CardPickBody';
 import ConfirmBody from './ConfirmBody';
+import LibrarySearchBody, { isLibrarySearch } from './LibrarySearchBody';
 import OptionListBody from './OptionListBody';
 import { PROMPT_BUTTON } from './promptStyles';
 import { usePromptCountdown, useServerPrompt } from './useServerPrompt';
@@ -56,7 +57,9 @@ function ServerPromptPanel({ timeReceived, canCancel }: { timeReceived: number; 
       body = <OptionListBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />;
       break;
     case ServerInfo_Prompt_Kind.PICK_CARDS:
-      body = <CardPickBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />;
+      body = isLibrarySearch(prompt)
+        ? <LibrarySearchBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />
+        : <CardPickBody prompt={prompt} onAnswer={(option) => commands.answer(option)} />;
       break;
     default:
       // DIVIDE, ORDER_CARDS and kinds newer than this client: the server cannot be answered from here.
