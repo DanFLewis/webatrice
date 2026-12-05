@@ -1561,6 +1561,14 @@ describe('2E: CARD_ATTR_CHANGED', () => {
     expect(cardsIn(result, 1, 1, 'table')[0].annotation).toBe('enchanted');
   });
 
+  it('AttrDamage (8) → card.damage = N, and 0 clears it without touching tapped', () => {
+    const marked = dispatchAttr(stateWithCard(), CardAttribute.AttrDamage, '3');
+    expect(cardsIn(marked, 1, 1, 'table')[0].damage).toBe(3);
+    expect(cardsIn(marked, 1, 1, 'table')[0].tapped).toBe(false);
+    const cleared = dispatchAttr(marked, CardAttribute.AttrDamage, '0');
+    expect(cardsIn(cleared, 1, 1, 'table')[0].damage).toBe(0);
+  });
+
   it('AttrDoesntUntap (7) → card.doesntUntap = true when attrValue is "1"', () => {
     const result = dispatchAttr(stateWithCard(), CardAttribute.AttrDoesntUntap, '1');
     expect(cardsIn(result, 1, 1, 'table')[0].doesntUntap).toBe(true);

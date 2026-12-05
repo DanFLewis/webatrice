@@ -119,6 +119,7 @@ export function formatCardAttrChanged(
     case CardAttribute.AttrPT:
     case CardAttribute.AttrAnnotation:
     case CardAttribute.AttrDoesntUntap:
+    case CardAttribute.AttrDamage:
       break;
     default:
       return null;
@@ -218,6 +219,14 @@ export function formatResolveRefused(
 
 export function formatResolveUndone(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
   return entry('resolveUndone', { actor: logPlayer(game, playerId), cardName });
+}
+
+export function formatLethalDamage(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
+  return entry('lethalDamage', { actor: logPlayer(game, playerId), cardName });
+}
+
+export function formatLoyaltyZero(game: Enriched.GameEntry, playerId: number, cardName: string): LogEntry {
+  return entry('loyaltyZero', { actor: logPlayer(game, playerId), cardName });
 }
 
 export function formatUndoResolveFailed(
@@ -422,7 +431,7 @@ export function logTone(kind: LogKind): LogTone {
     case 'activePlayerSet': return 'turn';
     case 'commanderDamageLethal': case 'lifeLethal': case 'poisonLethal': case 'emptyLibraryDraw':
       return 'danger';
-    case 'handSizeExceeded': case 'cardPartiallyResolved': case 'resolveRefused':
+    case 'handSizeExceeded': case 'cardPartiallyResolved': case 'resolveRefused': case 'lethalDamage': case 'loyaltyZero':
     case 'undoResolveFailed': case 'undoDrawFailed':
       return 'warning';
     case 'gameStarted': case 'gameClosed': case 'replayStarted':

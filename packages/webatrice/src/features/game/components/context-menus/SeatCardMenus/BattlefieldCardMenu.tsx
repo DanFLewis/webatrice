@@ -13,6 +13,7 @@ import {
 } from '../../ui/SeatCard/landSearchRules';
 import { counterAbilitiesForCard, type CounterAbilityId } from '../../ui/SeatCard/counterRules';
 import { enchantressAbilitiesForCard, type EnchantressAbilityId } from '../../ui/SeatCard/enchantressRules';
+import { isLethalDamage } from '../../ui/SeatCard/damage';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 import { buildRelatedActionItems } from '../CardContextMenu/relatedCardActions';
@@ -163,6 +164,11 @@ export default function BattlefieldCardMenu() {
       onSkipUntapping: run((o) => o.toggleDoesntUntap()),
       onClone: run((o) => o.clone()),
       onSetAnnotation: run((o) => o.promptAnnotation()),
+      onSetDamage: run((o) => o.promptDamage()),
+      onClearDamage: run((o) => o.setDamage(0)),
+      onDestroy: run((o) => o.move({ zone: ZoneName.GRAVE })),
+      damage: card?.damage,
+      lethalDamage: card ? isLethalDamage(card.damage, card.pt || cardMetaByName.get(card.name)?.pt) : false,
       onMoveToTop: run((o) => o.move({ zone: ZoneName.DECK })),
       onMoveToBottom: run((o) => o.move({ zone: ZoneName.DECK, reversed: true })),
       onMoveToXCardsFromTop: run((o) => o.promptMoveXFromTop()),

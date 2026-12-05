@@ -8,6 +8,7 @@ import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './ca
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { counterLetter } from './cardLabel';
 import { counterColorForId } from './counterColors';
+import { isLethalDamage } from './damage';
 import { LandManaCircle } from './ManaIndicator';
 import type { LandManaIndicator } from './manaIndicators';
 import { SagaChapterBadge } from './SagaChapterBadge';
@@ -44,6 +45,10 @@ interface Props {
    *  manifested creature's P/T remains readable. */
   faceDown?: boolean;
   counters?: readonly { id: number; value: number }[];
+  /** Damage marked on the creature (Cockatrice's `AttrDamage`). Shown as a
+   *  badge beside the P/T pill, separate from counter dots; the card is
+   *  outlined as lethal once it reaches the toughness read from `pt`. */
+  damage?: number;
   /** Explicit image URL override. When set, replaces the composed
    *  scryfallId / name-based Scryfall URL. Used by the caller to
    *  point a card at a DFC back-face image after a transform
@@ -58,7 +63,9 @@ interface Props {
   saga?: SagaBadgeState | null;
 }
 
-function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters, imageUri, landMana, saga }: Props) {
+function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters, damage, imageUri, landMana, saga }: Props) {
+  const hasDamage = damage != null && damage > 0;
+  const lethal = isLethalDamage(damage, pt);
   // Cockatrice's rule (card_item.cpp): PT is orange when face-down or
   // when the current PT differs from the printed base; otherwise white.
   // A missing basePT (non-creature with no printed PT) can't be
@@ -102,9 +109,14 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
         width: CARD_WIDTH,
         height: CARD_HEIGHT,
         borderRadius: CARD_CORNER_RADIUS,
+        ...(lethal ? { boxShadow: 'inset 0 0 0 3px var(--color-danger, #dc2626)' } : null),
       }}
-      title={[displayName, ...(counters ?? []).map((c) => t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value }))]
-        .join('\n')}
+      data-lethal-damage={lethal || undefined}
+      title={[
+        displayName,
+        ...(counters ?? []).map((c) => t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value })),
+        ...(damage && damage > 0 ? [t('SeatCard.damageBadge', { count: damage })] : []),
+      ].join('\n')}
       onMouseEnter={(e) => {
         // Face-down cards don't publish to the hover preview — the true
         // face isn't shown while the card is flipped down (matches
@@ -188,17 +200,32 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
       {/* P/T pill — same style as the name pill but anchored to the
           bottom-right. Only rendered when we have a value (creatures,
           vehicles, or any card whose in-game PT has been modified). */}
-      {pt && (
-        <div className="absolute bottom-1 right-1 flex justify-end">
-          <span
-            className={[
-              'bg-over-art-backdrop font-semibold leading-none px-1.5 py-0.5 rounded tabular-nums',
-              ptModified ? 'text-pt-modified' : 'text-over-art-text',
-            ].join(' ')}
-            style={{ fontSize: `calc(${CARD_INFO_FONT_SIZE} * 0.85)` }}
-          >
-            {pt}
-          </span>
+      {(pt || hasDamage) && (
+        <div className="absolute bottom-1 right-1 flex items-center justify-end gap-1">
+          {hasDamage && (
+            <span
+              data-testid="damage-badge"
+              aria-label={t('SeatCard.damageBadge', { count: damage })}
+              className={[
+                'font-semibold leading-none px-1.5 py-0.5 rounded tabular-nums',
+                lethal ? 'bg-danger text-white' : 'bg-over-art-backdrop text-danger',
+              ].join(' ')}
+              style={{ fontSize: `calc(${CARD_INFO_FONT_SIZE} * 0.85)` }}
+            >
+              {`-${damage}`}
+            </span>
+          )}
+          {pt && (
+            <span
+              className={[
+                'bg-over-art-backdrop font-semibold leading-none px-1.5 py-0.5 rounded tabular-nums',
+                ptModified ? 'text-pt-modified' : 'text-over-art-text',
+              ].join(' ')}
+              style={{ fontSize: `calc(${CARD_INFO_FONT_SIZE} * 0.85)` }}
+            >
+              {pt}
+            </span>
+          )}
         </div>
       )}
       {!faceDown && (landMana || saga) && (
