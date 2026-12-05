@@ -295,6 +295,9 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   const activePlayerId = useAppSelector((state) =>
     gameId != null ? games.Selectors.getActivePlayerId(state, gameId) : undefined,
   );
+  const activePhase = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.activePhase : undefined,
+  );
   const commanderRules = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.commanderRules ?? false : false,
   );
@@ -365,6 +368,7 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
       mirrored,
       handPlacement,
       isActive,
+      activePhase,
       displayName: seatDisplayName(t, realName, isLocal, playerId),
       username: realName ?? (isLocal ? 'you' : `player-${playerId}`),
       avatarUrl,
@@ -376,7 +380,7 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
       ...(undoResolveCardName !== undefined ? { undoResolve: { cardName: undoResolveCardName } } : {}),
     }),
     [
-      playerId, hydrated, isLocal, mirrored, handPlacement, isActive, realName, avatarUrl,
+      playerId, hydrated, isLocal, mirrored, handPlacement, isActive, activePhase, realName, avatarUrl,
       flipHandCardBacks, drawSeq, lastDrawCount, revealTargets, commanderRules, monarch, initiative,
       undoResolveCardName, t,
     ],
