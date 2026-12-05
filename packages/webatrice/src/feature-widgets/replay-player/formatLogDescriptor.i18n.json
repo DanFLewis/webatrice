@@ -130,7 +130,8 @@
     },
     "cycled": {
       "message": "{actor} cycled {card}.",
-      "drew": "{actor} cycled {card} and drew {count, plural, one {a card} other {# cards}}."
+      "drewOne": "{actor} cycled {card} and drew a card.",
+      "drewMany": "{actor} cycled {card} and drew {count} cards."
     },
     "manaRefused": {
       "message": "{card} wasn't tapped for mana: {reason}"

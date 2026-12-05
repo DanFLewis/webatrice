@@ -329,8 +329,9 @@ function renderManaAdded(params: LogParamsByKind['manaAdded'], context: LogConte
 
 function renderCycled(params: LogParamsByKind['cycled'], context: LogContext): FormattedLog | null {
   const { playerName, line, c } = context;
-  return line(params.count > 0 ? 'GameLog.cycled.drew' : 'GameLog.cycled.message', {
-    actor: p(playerName(params.actor)), card: c(params.cardName), count: params.count,
+  const key = params.count === 1 ? 'drewOne' : params.count > 1 ? 'drewMany' : 'message';
+  return line(`GameLog.cycled.${key}`, {
+    actor: p(playerName(params.actor)), card: c(params.cardName), count: String(params.count),
   });
 }
 

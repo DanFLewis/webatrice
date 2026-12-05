@@ -65,7 +65,7 @@ export default function HandCardMenu() {
   );
   const cycleEntry = useCycleEntry({
     gameId,
-    enabled: isSelf && automateCardEffects && !readOnly && canModify && handCardMenu != null && !handCard?.faceDown,
+    enabled: isSelf && automateCardEffects && !readOnly && canModify && handCardMenu != null,
     target: cycleTarget,
     onDone: closeSeatCardMenu,
   });
