@@ -87,9 +87,12 @@ export function parseManaCostPips(manaCost: string | undefined): ManaCostPip[] {
     if (pips.length > 0) {
       pips.push({ kind: 'divider' });
     }
-    const matches = part.matchAll(/\{([^}]+)\}/g);
+    // Accept both Scryfall braced syntax (`{2}{W}{U}`, `{W/U}`, `{G/P}`) and Cockatrice XML
+    // compact/mixed syntax (`2WU`, `3RG`, `10GG`, `XRR`, `1{G/U}`, `2(W/U)`, `1G/U`).
+    const tokenRe = /\{([^}]+)\}|\(([^)]+)\)|((?:\d+|[WUBRGCP])(?:\/[WUBRGCP])+)|(\d+)|([WUBRGCSXYZP∞])/gi;
+    const matches = part.matchAll(tokenRe);
     for (const match of matches) {
-      const raw = match[1].trim().toUpperCase();
+      const raw = (match[1] ?? match[2] ?? match[3] ?? match[4] ?? match[5] ?? '').trim().toUpperCase();
       if (!raw) {
         continue;
       }
