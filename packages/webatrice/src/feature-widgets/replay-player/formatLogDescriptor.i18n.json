@@ -69,6 +69,27 @@
     "commanderDamageLethal": {
       "message": "{actor} has taken 21 or more damage from a single commander."
     },
+    "lifeLethal": {
+      "message": "{actor} is at 0 or less life."
+    },
+    "poisonLethal": {
+      "message": "{actor} has 10 or more poison counters."
+    },
+    "handSizeExceeded": {
+      "message": "{actor} ends the turn with {count} cards in hand and discards down to 7."
+    },
+    "commanderZoneChange": {
+      "message": "{actor} may return their commander {card} from {zone} to the command zone."
+    },
+    "monarchDraw": {
+      "message": "{actor} draws a card for being the monarch."
+    },
+    "becameMonarch": {
+      "message": "{actor} becomes the monarch."
+    },
+    "tookInitiative": {
+      "message": "{actor} takes the initiative."
+    },
     "zoneShuffled": {
       "message": "{actor} shuffles their library."
     },

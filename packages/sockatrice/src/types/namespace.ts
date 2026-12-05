@@ -2,6 +2,7 @@ export type {
   ISessionResponse,
   IRoomResponse,
   IGameResponse,
+  GameLogNoticeDetails,
   IAdminResponse,
   IModeratorResponse,
   IDeveloperResponse,

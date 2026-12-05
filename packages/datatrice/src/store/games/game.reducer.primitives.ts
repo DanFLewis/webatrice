@@ -11,7 +11,7 @@ import {
 } from '@cockatrice/sockatrice/generated';
 import { cloneWith, mergeSetFields } from '../../common';
 import { GamesState } from './game.interfaces';
-import { pushEventMessage } from './game.reducer.helpers';
+import { invalidateCommanderReturns, pushEventMessage } from './game.reducer.helpers';
 import type { LogEntry } from './messageLog';
 
 const pingField = ServerInfo_PlayerPropertiesSchema.field.pingSeconds;
@@ -136,6 +136,11 @@ export const primitiveReducers = {
     targetZone.order.push(card.id);
     targetZone.byId[card.id] = card;
     targetZone.cardCount++;
+
+    invalidateCommanderReturns(game, fromPlayerId, fromZone, fromCardId);
+    if (toZone === ZoneName.DECK) {
+      invalidateCommanderReturns(game, toPlayerId, toZone);
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     fromPlayerId: number;
@@ -148,9 +153,13 @@ export const primitiveReducers = {
 
   cardMovedInSameZone: ((state, action) => {
     const { gameId, playerId, zoneName, cardId, toIndex, card } = action.payload;
-    const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
-    if (!zone) {
+    const game = state.games[gameId];
+    const zone = game?.players[playerId]?.zones[zoneName];
+    if (!game || !zone) {
       return;
+    }
+    if (zoneName === ZoneName.DECK) {
+      invalidateCommanderReturns(game, playerId, zoneName);
     }
     const fromIdx = zone.order.indexOf(cardId);
     if (fromIdx < 0) {
@@ -277,10 +286,12 @@ export const primitiveReducers = {
 
   cardRemovedFromZone: ((state, action) => {
     const { gameId, playerId, zoneName, cardId } = action.payload;
-    const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
-    if (!zone) {
+    const game = state.games[gameId];
+    const zone = game?.players[playerId]?.zones[zoneName];
+    if (!game || !zone) {
       return;
     }
+    invalidateCommanderReturns(game, playerId, zoneName, cardId);
     const idx = zone.order.indexOf(cardId);
     if (idx >= 0) {
       zone.order.splice(idx, 1);
@@ -296,9 +307,13 @@ export const primitiveReducers = {
 
   zoneCardCountAdjusted: ((state, action) => {
     const { gameId, playerId, zoneName, delta } = action.payload;
-    const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
-    if (!zone) {
+    const game = state.games[gameId];
+    const zone = game?.players[playerId]?.zones[zoneName];
+    if (!game || !zone) {
       return;
+    }
+    if (zoneName === ZoneName.DECK) {
+      invalidateCommanderReturns(game, playerId, zoneName);
     }
     zone.cardCount = Math.max(0, zone.cardCount + delta);
   }) as CaseReducer<GamesState, PayloadAction<{

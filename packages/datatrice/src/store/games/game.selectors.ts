@@ -11,6 +11,7 @@ type State = { games: GamesState };
 const EMPTY_ARRAY: ServerInfo_Card[] = [];
 const EMPTY_MESSAGES: Enriched.GameMessage[] = [];
 const EMPTY_OBJECT = {} as Record<string, never>;
+const EMPTY_COMMANDER_RETURNS: Enriched.CommanderReturnOffer[] = [];
 const EMPTY_PINGS: { [playerId: number]: number } = {};
 const EMPTY_ATTACHMENTS: ReadonlyMap<number, AttachedChild[]> = new Map();
 const EMPTY_PLAYERS: Enriched.PlayerEntry[] = [];
@@ -123,6 +124,10 @@ export const Selectors = {
   getGames: ({ games }: State): { [gameId: number]: Enriched.GameEntry } => games.games,
 
   getGame: ({ games }: State, gameId: number): Enriched.GameEntry | undefined => games.games[gameId],
+
+  /** The local player's commanders that may return to the command zone right now. */
+  getCommanderReturns: ({ games }: State, gameId: number): Enriched.CommanderReturnOffer[] =>
+    games.games[gameId]?.commanderReturns ?? EMPTY_COMMANDER_RETURNS,
 
   /** The pending "someone revealed their zone to us" notification, or null.
    *  Set by the cardsRevealed listener when Event_RevealCards arrives with
