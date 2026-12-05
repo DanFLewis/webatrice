@@ -6,6 +6,7 @@ import { usePreference } from '@app/hooks';
 import { createCardPreviewStore, type CardPreviewStore } from '../components/ui/CardPreviewContext';
 import { createSeatShortcutRegistry, type SeatShortcutRegistry } from '../components/ui/SeatShortcutsContext';
 import { useMoveCard } from '../components/ui/GameBoardCell/useMoveCard';
+import { useManaCastGateController, type ManaCastGateController } from '../components/ui/ManaCastGateContext';
 import { GamePointerSensor } from './gamePointerSensor';
 import { createCardRegistry, type CardRegistry } from '../utils/CardRegistry/CardRegistryContext';
 import { useCurrentGame, type CurrentGame } from './useCurrentGame';
@@ -44,6 +45,7 @@ export interface Game extends CurrentGame {
   arrows: GameArrowInteractions;
   dialogs: GameDialogs;
   dnd: GameDnd;
+  manaCastGate: ManaCastGateController;
 }
 
 export interface UseGameOptions {
@@ -129,7 +131,8 @@ export function useGame({ gameId: boardGameId, readOnly = false }: UseGameOption
     readOnly,
   });
   const dialogs = useGameDialogs({ gameId, isSpectator });
-  const moveCard = useMoveCard(gameId);
+  const manaCastGate = useManaCastGateController({ gameId, readOnly });
+  const moveCard = useMoveCard(gameId, manaCastGate.gate);
   const dnd = useGameDnd({
     gameId,
     judgeTarget,
@@ -185,5 +188,6 @@ export function useGame({ gameId: boardGameId, readOnly = false }: UseGameOption
     arrows,
     dialogs,
     dnd,
+    manaCastGate,
   };
 }

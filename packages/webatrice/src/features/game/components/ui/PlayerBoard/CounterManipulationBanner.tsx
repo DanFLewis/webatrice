@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '@app/utils';
@@ -17,6 +16,7 @@ import {
   isEnchantmentCreature,
 } from '../SeatCard/counterRules';
 import { LORE_COUNTER_ID, loreCounterValue } from '../SeatCard/sagaRules';
+import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { PickerCardChip } from './PickerCardChip';
 import type { BattlefieldCardViewModel, PlayerCardViewModel } from './playerBoard.types';
@@ -765,23 +765,26 @@ function BannerBody(props: Omit<CounterManipulationBannerProps, 'prompt'> & { pr
 
 export default function CounterManipulationBanner(props: CounterManipulationBannerProps) {
   const { t } = useTranslation();
+  const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
   if (!props.prompt) {
     return null;
   }
   const promptKey = `${props.prompt.kind}-${'sourceCardId' in props.prompt ? props.prompt.sourceCardId : props.prompt.stackCardId}`;
 
-  return createPortal(
-    <div
+  return (
+    <FloatingPromptItem
+      order={20}
       role="status"
-      aria-live="polite"
-      aria-label={t('CounterBanner.label')}
-      className="pointer-events-none fixed left-1/2 top-16 z-[285] flex max-w-[92vw] -translate-x-1/2 flex-col items-center"
+      ariaLabel={t('CounterBanner.label')}
+      fallbackClassName="pointer-events-none fixed left-1/2 top-16 z-[285] flex max-w-[92vw] -translate-x-1/2 flex-col items-center"
     >
       <div
         data-testid="counter-manipulation-banner"
+        onPointerDown={onDragHandlePointerDown}
         className={cx(
           'pointer-events-auto flex max-w-[600px] items-start gap-2.5 rounded-ui-md border border-accent/80',
           'bg-bg-surface/95 px-3 py-2 shadow-glow backdrop-blur-sm',
+          onDragHandlePointerDown && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
         )}
       >
         <SlidersHorizontal className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
@@ -801,7 +804,6 @@ export default function CounterManipulationBanner(props: CounterManipulationBann
           ×
         </button>
       </div>
-    </div>,
-    document.body,
+    </FloatingPromptItem>
   );
 }

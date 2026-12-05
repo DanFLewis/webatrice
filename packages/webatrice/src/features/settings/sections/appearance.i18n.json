@@ -17,7 +17,14 @@
       "description": "Colours, surfaces and accent. Each theme has a light and a dark palette; the palette setting below picks which one you see.",
       "midnight": "Midnight",
       "graphite": "Graphite",
-      "carbon": "Carbon"
+      "carbon": "Carbon",
+      "browser": "Browser"
+    },
+    "browserTheme": {
+      "synced": "Synced live with your browser theme (such as Pywalfox).",
+      "defaultTheme": "Browser extension connected, but no custom browser theme (such as Pywalfox) is currently active.",
+      "unavailable": "Waiting for the Webatrice Browser Theme Sync Firefox extension to receive colors from Pywalfox or your browser theme.",
+      "refresh": "Refresh"
     },
     "themeMode": {
       "label": "Active theme palette",

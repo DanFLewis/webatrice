@@ -1,0 +1,11 @@
+{
+  "FloatingPromptStack": {
+    "label": "Active prompts",
+    "singlePrompt": "Prompt",
+    "multiplePrompts": "Prompts ({count})",
+    "dragHint": "Drag to move (double-click to reset)",
+    "collapse": "Minimize prompts",
+    "expand": "Expand prompts ({count})",
+    "resetPosition": "Reset prompt position"
+  }
+}
