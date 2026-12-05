@@ -3739,6 +3739,8 @@
     "commanderTax": "includes {amount} commander tax",
     "pool": "Your pool",
     "spend": "Spend",
+    "x": "X",
+    "xPaid": "Paying X = {amount}",
     "life": "Also pay {amount} life",
     "forced": "The server can pay this one way.",
     "needsChoice": "This can be paid more than one way. Pick what to spend.",

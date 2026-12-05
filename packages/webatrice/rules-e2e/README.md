@@ -78,7 +78,7 @@ To skip the rebuild: `npx playwright test -c rules-e2e/playwright.config.ts [spe
 - `prompt-unless-pay`: UNLESS_PAY Pay and Don't pay (payer is the caster; an opponent payer needs second-player helpers).
 - `prompt-picks`: discard pick, choose color / creature type as a permanent enters, enters as a copy (accept, decline).
 - `prompt-library`: scry's library pick, library search (pick and Find nothing) and dig (the ORDER_CARDS dialog).
-- `prompt-x-cost`, `prompt-targeted`: `fixme` placeholders (no X dialog offline; divide and counter-kind need arrows).
+- `prompt-x-cost`: picks X in the Pay cost dialog and pays it. `prompt-targeted`: `fixme` placeholders (divide and counter-kind need arrows).
   `helpers-picks.ts` has the cast / resolve / mana pool / pick helpers these specs share.
 - `targeting`: Bolt by arrow at a creature and at a player, valid-target highlight on hover, a multi-target spell
   (one arrow per target); the "target illegal at resolve fizzles" test is `fixme` until the server has TGT-LINKS (#158).

@@ -1,8 +1,9 @@
-import { create } from '@bufbuild/protobuf';
+import { create, isFieldSet } from '@bufbuild/protobuf';
 import {
   Command_PayCostSchema,
   Command_PayCost_ext,
   Response_PayCost_Status,
+  Response_PayCostSchema,
   Response_PayCost_ext,
   Response_ResponseCode,
   type Response_PayCost,
@@ -62,6 +63,8 @@ export interface PayCostPlan {
   kicksPaid?: number;
   /** The Buyback cost is in `cost`. */
   buybackPaid?: boolean;
+  /** The X charged in `cost` (set when the request carried x and the cost has X; a paid response recorded it on the spell). */
+  xPaid?: number;
 }
 
 /**
@@ -89,6 +92,8 @@ export interface PayCostParams {
   kicks?: number;
   /** Pay the Buyback cost too. */
   buyback?: boolean;
+  /** The X to pay when the cost has X. Absent with an X cost: the server cannot price it (reason `cost:X`). */
+  x?: number;
 }
 
 function amounts(pool: { w?: number; u?: number; b?: number; r?: number; g?: number; c?: number } | undefined): ManaAmounts {
@@ -137,6 +142,7 @@ export function toPayCostPlan(resp: Response_PayCost): PayCostPlan {
     })),
     kicksPaid: resp.kicksPaid ?? 0,
     buybackPaid: resp.buybackPaid ?? false,
+    ...(isFieldSet(resp, Response_PayCostSchema.field.xPaid) ? { xPaid: resp.xPaid } : {}),
   };
 }
 
