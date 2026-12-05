@@ -11,6 +11,7 @@ import DivideBody from './DivideBody';
 import LibrarySearchBody, { isLibrarySearch } from './LibrarySearchBody';
 import OptionListBody from './OptionListBody';
 import OrderCardsBody from './OrderCardsBody';
+import PickAmountsBody from './PickAmountsBody';
 import UnlessPayBody from './UnlessPayBody';
 import { PROMPT_BUTTON } from './promptStyles';
 import { usePromptCountdown, useServerPrompt } from './useServerPrompt';
@@ -74,6 +75,9 @@ function ServerPromptPanel({ timeReceived, canCancel }: { timeReceived: number; 
       break;
     case ServerInfo_Prompt_Kind.DIVIDE:
       body = <DivideBody prompt={prompt} onAnswer={(option, amount) => commands.answer(option, amount)} />;
+      break;
+    case ServerInfo_Prompt_Kind.PICK_AMOUNTS:
+      body = <PickAmountsBody prompt={prompt} onAnswer={(amounts) => commands.answer([], amounts)} />;
       break;
     default:
       // Kinds newer than this client: the server cannot be answered from here.

@@ -4,14 +4,12 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import {
   CHARGE_COUNTER_ID,
   PLUS_ONE_COUNTER_ID,
-  activeCountersOf,
   appendCounterAnnotation,
   computeCardPTAfterDelta,
   computeProliferateUpdates,
   counterAbilitiesForCard,
   counterSpellKindForCard,
   counterValueOf,
-  goldberryPullableCounterIds,
   hasPlusOneCounter,
   isCounterCreature,
   isCounterSaga,
@@ -35,9 +33,6 @@ import type { SeatCardMeta } from './useSeatCardMetadata';
 export type CounterPrompt =
   | { kind: 'power_conduit_source'; sourceCardId: string }
   | { kind: 'power_conduit_dest'; sourceCardId: string }
-  | { kind: 'goldberry_choose'; sourceCardId: string }
-  | { kind: 'goldberry_pull'; sourceCardId: string }
-  | { kind: 'goldberry_push'; sourceCardId: string }
   | { kind: 'hex_parasite'; sourceCardId: string }
   | { kind: 'thrull_remove'; sourceCardId: string }
   | { kind: 'thrull_extort'; sourceCardId: string }
@@ -355,7 +350,7 @@ export function useCounterManipulation({
 
   const chooseTapSubAbility = useCallback(
     (
-      kind: 'goldberry_pull' | 'goldberry_push' | 'xavier_populate_remove' | 'xavier_proliferate_sac',
+      kind: 'xavier_populate_remove' | 'xavier_proliferate_sac',
       sourceCardId: string,
     ) => {
       replaceActivePrompt({ kind, sourceCardId });
@@ -398,9 +393,7 @@ export function useCounterManipulation({
           }
           continue;
         }
-        if (isClientRuleCard(card.name, 'goldberry_choose', 'goldberry, river-daughter')) {
-          enqueuePrompt({ kind: 'goldberry_choose', sourceCardId: card.id });
-        } else if (isClientRuleCard(card.name, 'xavier_choose', 'xavier sal, infested captain')) {
+        if (isClientRuleCard(card.name, 'xavier_choose', 'xavier sal, infested captain')) {
           enqueuePrompt({ kind: 'xavier_choose', sourceCardId: card.id });
         }
       }
@@ -418,12 +411,6 @@ export function useCounterManipulation({
       switch (abilityId) {
         case 'power_conduit':
           enqueuePrompt({ kind: 'power_conduit_source', sourceCardId: card.id });
-          break;
-        case 'goldberry_pull':
-          enqueuePrompt({ kind: 'goldberry_pull', sourceCardId: card.id });
-          break;
-        case 'goldberry_push':
-          enqueuePrompt({ kind: 'goldberry_push', sourceCardId: card.id });
           break;
         case 'hex_parasite':
           enqueuePrompt({ kind: 'hex_parasite', sourceCardId: card.id });
@@ -506,115 +493,6 @@ export function useCounterManipulation({
       closeActivePrompt();
     },
     [ownCards, adjustCardCounter, closeActivePrompt],
-  );
-
-  const pickGoldberryPull = useCallback(
-    (goldberryId: string, fromCardId: string) => {
-      const goldberry = ownCards.find((c) => c.id === goldberryId);
-      const from = ownCards.find((c) => c.id === fromCardId);
-      if (!goldberry || !from) {
-        closeActivePrompt();
-        return;
-      }
-      const ids = goldberryPullableCounterIds(goldberry, from);
-      if (ids.length === 0) {
-        closeActivePrompt();
-        return;
-      }
-      tapCardIfNeeded(goldberryId);
-      const entries: { cardId: number; counterId: number; value: number }[] = [];
-      const ptEntries: { cardId: number; pt: string }[] = [];
-      const gbNum = Number(goldberry.id);
-      const fromNum = Number(from.id);
-      for (const cid of ids) {
-        if (Number.isFinite(fromNum)) {
-          entries.push({ cardId: fromNum, counterId: cid, value: Math.max(0, counterValueOf(from, cid) - 1) });
-        }
-        if (Number.isFinite(gbNum)) {
-          entries.push({ cardId: gbNum, counterId: cid, value: counterValueOf(goldberry, cid) + 1 });
-        }
-        if (cid === PLUS_ONE_COUNTER_ID) {
-          const fromMeta = cardMetaByName.get(from.name);
-          if (Number.isFinite(fromNum) && isCounterCreature(from, fromMeta)) {
-            ptEntries.push({ cardId: fromNum, pt: computeCardPTAfterDelta(from, fromMeta, -1, -1) });
-          }
-          const gbMeta = cardMetaByName.get(goldberry.name);
-          if (Number.isFinite(gbNum) && isCounterCreature(goldberry, gbMeta)) {
-            ptEntries.push({ cardId: gbNum, pt: computeCardPTAfterDelta(goldberry, gbMeta, 1, 1) });
-          }
-        }
-      }
-      if (entries.length > 0) {
-        counterCommands.setCardCounters(entries);
-      }
-      if (ptEntries.length > 0) {
-        cardCommands.setPT(ptEntries);
-      }
-      closeActivePrompt();
-    },
-    [ownCards, cardMetaByName, tapCardIfNeeded, counterCommands, cardCommands, closeActivePrompt],
-  );
-
-  const pickGoldberryPush = useCallback(
-    (goldberryId: string, toCardId: string, counterIds: readonly number[]) => {
-      const goldberry = ownCards.find((c) => c.id === goldberryId);
-      const to = ownCards.find((c) => c.id === toCardId);
-      if (!goldberry || !to) {
-        closeActivePrompt();
-        return;
-      }
-      const chosenIds = counterIds.length > 0 ? counterIds : activeCountersOf(goldberry).map((c) => c.id);
-      if (chosenIds.length === 0) {
-        closeActivePrompt();
-        return;
-      }
-      tapCardIfNeeded(goldberryId);
-      spendManaIfAvailable('U', 1);
-      const entries: { cardId: number; counterId: number; value: number }[] = [];
-      const ptEntries: { cardId: number; pt: string }[] = [];
-      const gbNum = Number(goldberry.id);
-      const toNum = Number(to.id);
-      for (const cid of chosenIds) {
-        const cur = counterValueOf(goldberry, cid);
-        if (cur <= 0) {
-          continue;
-        }
-        if (Number.isFinite(gbNum)) {
-          entries.push({ cardId: gbNum, counterId: cid, value: cur - 1 });
-        }
-        if (Number.isFinite(toNum)) {
-          entries.push({ cardId: toNum, counterId: cid, value: counterValueOf(to, cid) + 1 });
-        }
-        if (cid === PLUS_ONE_COUNTER_ID) {
-          const gbMeta = cardMetaByName.get(goldberry.name);
-          if (Number.isFinite(gbNum) && isCounterCreature(goldberry, gbMeta)) {
-            ptEntries.push({ cardId: gbNum, pt: computeCardPTAfterDelta(goldberry, gbMeta, -1, -1) });
-          }
-          const toMeta = cardMetaByName.get(to.name);
-          if (Number.isFinite(toNum) && isCounterCreature(to, toMeta)) {
-            ptEntries.push({ cardId: toNum, pt: computeCardPTAfterDelta(to, toMeta, 1, 1) });
-          }
-        }
-      }
-      if (entries.length > 0) {
-        counterCommands.setCardCounters(entries);
-      }
-      if (ptEntries.length > 0) {
-        cardCommands.setPT(ptEntries);
-      }
-      zoneCommands.draw(1);
-      closeActivePrompt();
-    },
-    [
-      ownCards,
-      cardMetaByName,
-      tapCardIfNeeded,
-      spendManaIfAvailable,
-      counterCommands,
-      cardCommands,
-      zoneCommands,
-      closeActivePrompt,
-    ],
   );
 
   const confirmHexParasite = useCallback(
@@ -936,8 +814,6 @@ export function useCounterManipulation({
     chooseTapSubAbility,
     pickPowerConduitSource,
     pickPowerConduitDest,
-    pickGoldberryPull,
-    pickGoldberryPush,
     confirmHexParasite,
     confirmThrullRemove,
     confirmThrullExtort,
