@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useForkRef } from '@mui/material/utils';
-import { Check, Layers, Sparkles } from 'lucide-react';
+import { Check, GripHorizontal, Layers, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { games } from '@cockatrice/datatrice';
@@ -249,7 +249,59 @@ export default function SharedStackPanel() {
   const items = useMemo(() => summarizeStack(seated ?? [], stackOrder), [seated, stackOrder]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [metaByName, setMetaByName] = useState<Map<string, SeatCardMeta>>(() => new Map());
+  const [panelPos, setPanelPos] = useState<{ x: number; y: number } | null>(null);
+  const [draggingPanel, setDraggingPanel] = useState(false);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const dragOffsetRef = useRef<{ x: number; y: number } | null>(null);
   const mountedRef = useRef(true);
+
+  useEffect(() => {
+    if (!draggingPanel) {
+      return undefined;
+    }
+    const onMove = (e: PointerEvent) => {
+      const off = dragOffsetRef.current;
+      const parent = panelRef.current?.offsetParent as HTMLElement | null;
+      if (!off || !parent) {
+        return;
+      }
+      const pRect = parent.getBoundingClientRect();
+      const elRect = panelRef.current?.getBoundingClientRect();
+      const maxX = Math.max(0, pRect.width - (elRect?.width ?? 172));
+      const maxY = Math.max(0, pRect.height - Math.min(elRect?.height ?? 80, 80));
+      setPanelPos({
+        x: Math.max(0, Math.min(maxX, e.clientX - pRect.left - off.x)),
+        y: Math.max(0, Math.min(maxY, e.clientY - pRect.top - off.y)),
+      });
+    };
+    const onUp = () => {
+      dragOffsetRef.current = null;
+      setDraggingPanel(false);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [draggingPanel]);
+
+  const onHeaderPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || (e.target as HTMLElement | null)?.closest('button')) {
+      return;
+    }
+    const el = panelRef.current;
+    const parent = el?.offsetParent as HTMLElement | null;
+    if (!el || !parent) {
+      return;
+    }
+    e.stopPropagation();
+    const elRect = el.getBoundingClientRect();
+    const pRect = parent.getBoundingClientRect();
+    dragOffsetRef.current = { x: e.clientX - elRect.left, y: e.clientY - elRect.top };
+    setPanelPos({ x: elRect.left - pRect.left, y: elRect.top - pRect.top });
+    setDraggingPanel(true);
+  };
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -414,16 +466,30 @@ export default function SharedStackPanel() {
 
   return (
     <aside
+      ref={panelRef}
       data-testid="shared-stack"
       aria-label={t('SharedStack.label', { count: items.length })}
-      style={STACK_CARD_SIZE_VARS}
+      style={{
+        ...STACK_CARD_SIZE_VARS,
+        ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: 'auto' } : undefined),
+      }}
       className={cx(
-        'absolute top-3 right-3 z-20 flex max-h-[calc(100%-24px)] w-[172px] flex-col',
+        'absolute z-20 flex max-h-[calc(100%-24px)] w-[172px] flex-col',
+        !panelPos && 'top-3 right-3',
         'rounded-lg border border-accent/55 bg-bg-surface/95 shadow-2xl backdrop-blur-md',
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-border-subtle px-2.5 py-1.5">
+      <div
+        data-testid="shared-stack-handle"
+        onPointerDown={onHeaderPointerDown}
+        onDoubleClick={() => setPanelPos(null)}
+        className={cx(
+          'flex shrink-0 items-center justify-between gap-1.5 border-b border-border-subtle px-2.5 py-1.5 select-none',
+          draggingPanel ? 'cursor-grabbing' : 'cursor-grab',
+        )}
+      >
         <div className="flex items-center gap-1.5">
+          <GripHorizontal className="h-3 w-3 shrink-0 text-text-muted" aria-hidden="true" />
           <Layers className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
           <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-text-primary">
             {t('SharedStack.title')}

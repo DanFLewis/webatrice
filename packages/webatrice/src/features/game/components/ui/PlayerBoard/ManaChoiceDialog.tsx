@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { cx } from '@app/utils';
 import { ManaPipCircle } from '../SeatCard/ManaIndicator';
 import type { ManaColorCode, ManaCostPip } from '../SeatCard/manaIndicators';
+import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { GAME_FOCUS_RING } from '../focusRing';
 import type { ManaChoiceRequest } from './useLandTapMana';
 
@@ -39,6 +40,7 @@ export default function ManaChoiceDialog({
 }: ManaChoiceDialogProps) {
   const { t } = useTranslation();
   const firstBtnRef = useRef<HTMLButtonElement | null>(null);
+  const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
 
   useEffect(() => {
     firstBtnRef.current?.focus();
@@ -80,23 +82,27 @@ export default function ManaChoiceDialog({
     ? t('ManaChoiceDialog.chooseMany', { amount: choice.amount })
     : t('ManaChoiceDialog.choose');
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[400] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
-          onDismiss();
-        }
-      }}
+  return (
+    <FloatingPromptItem
+      order={0}
+      fallbackClassName="pointer-events-none fixed left-1/2 top-16 z-[400] flex max-w-[92vw] -translate-x-1/2 flex-col items-center"
     >
       <div
         role="dialog"
-        aria-modal="true"
         aria-label={title}
-        className="w-full max-w-sm rounded-xl border border-border-subtle bg-bg-surface p-4 text-text-primary shadow-glow"
+        className={cx(
+          'pointer-events-auto w-full max-w-sm rounded-xl border border-accent/80',
+          'bg-bg-surface/95 p-3.5 text-text-primary shadow-glow backdrop-blur-sm',
+        )}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div
+          onPointerDown={onDragHandlePointerDown}
+          className={cx(
+            'flex items-start justify-between gap-3 select-none',
+            onDragHandlePointerDown && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
+          )}
+        >
           <div>
             <h2 className="text-sm font-bold leading-snug text-text-primary">{title}</h2>
             <p className="mt-0.5 text-xs text-text-muted">{subtitle}</p>
@@ -161,7 +167,6 @@ export default function ManaChoiceDialog({
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
+    </FloatingPromptItem>
   );
 }
