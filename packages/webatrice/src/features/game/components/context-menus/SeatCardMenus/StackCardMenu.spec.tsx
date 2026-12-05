@@ -50,6 +50,21 @@ describe('StackCardMenu', () => {
     expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 60 });
   });
 
+  it('treats a server ability token as a plain server Resolve, never a name-keyed client resolver', () => {
+    const spec: SeatGameSpec = {
+      localPlayerId: 1,
+      automateCardEffects: true,
+      seats: [{
+        playerId: 1,
+        stack: [makeCard({ id: 70, name: 'Counterspell', annotation: 'Ability: Draw a card. Resolve to run it.' })],
+      }],
+    };
+    const { game } = renderMenu(1, 70, spec);
+    expect(menuLabels(openMenus()[0])[0]).toBe('Resolve');
+    chooseMenuPath('Resolve');
+    expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 70 });
+  });
+
   it('hides Resolve when the game does not automate card effects', () => {
     renderMenu(1, 50);
     expect(menuLabels(openMenus()[0])).not.toContain('Resolve');

@@ -3,6 +3,14 @@ import { createContext, useContext, useMemo, useRef, type ReactNode } from 'reac
 import type { PlayerCardViewModel } from './PlayerBoard/playerBoard.types';
 import type { SeatCardMeta } from './PlayerBoard/useSeatCardMetadata';
 
+/**
+ * True for an ability token the server put on the stack (Command_ActivateAbility): it carries the card's
+ * name, so name-keyed client resolvers must not claim it. The server marks it with an "Ability: ..." annotation.
+ */
+export function isServerAbilityToken(card: { annotation?: string } | null | undefined): boolean {
+  return card?.annotation?.startsWith('Ability: ') ?? false;
+}
+
 export type ClientStackResolverFn = (card: PlayerCardViewModel, meta?: SeatCardMeta) => boolean;
 
 export interface ClientStackResolverRegistry {
