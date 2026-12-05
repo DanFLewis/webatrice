@@ -27,6 +27,21 @@ export function gameSecondsNow(game: Enriched.GameEntry, now: number): number {
 }
 
 /**
+ * Drops command-zone return offers that a change to `zoneName` makes stale. A library offer
+ * holds a position, so any change to the owner's library drops it; elsewhere only the card's
+ * own departure does.
+ */
+export function invalidateCommanderReturns(
+  game: Enriched.GameEntry, playerId: number, zoneName: string, cardId?: number,
+): void {
+  if (!game.commanderReturns?.length || playerId !== game.localPlayerId) {
+    return;
+  }
+  game.commanderReturns = game.commanderReturns.filter((offer) => offer.zoneName !== zoneName
+    || (zoneName !== 'deck' && (cardId == null || offer.cardId !== cardId)));
+}
+
+/**
  * Push a formatted game event onto the log. Accepts a plain string for
  * legacy paths (chat, ad-hoc system messages) or a `LogEntry` from the
  * `formatX(...)` helpers — the latter carries per-token segments so
