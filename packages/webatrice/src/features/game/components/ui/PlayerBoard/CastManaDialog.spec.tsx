@@ -125,4 +125,43 @@ describe('CastManaDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.playLand' }));
     expect(onPayAndCast).toHaveBeenCalledWith(EMPTY_MANA_POOL, 0);
   });
+
+  it('preserves manual partial spend across unrelated re-renders and submits reduced payment when insufficient', () => {
+    const onPayAndCast = vi.fn();
+    const { rerender } = render(
+      <CastManaDialog
+        cardName="Hungering Puppetbeast"
+        faces={[{ label: 'Hungering Puppetbeast', manaCost: '3RG', isLand: false }]}
+        commanderTax={0}
+        pool={pool({ G: 2, W: 1 })}
+        availableLife={40}
+        onPayAndCast={onPayAndCast}
+        onCastFree={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('CastManaDialog.insufficientMissingColors');
+
+    // Reduce G spend by 1 so the user explicitly chooses W:1, G:1 instead of the default W:1, G:2
+    const decButtons = screen.getAllByRole('button', { name: 'CastManaDialog.decrease' });
+    fireEvent.click(decButtons[4]); // G
+
+    // Simulate an unrelated counter update (life changes, pool object recreated with identical values)
+    rerender(
+      <CastManaDialog
+        cardName="Hungering Puppetbeast"
+        faces={[{ label: 'Hungering Puppetbeast', manaCost: '3RG', isLand: false }]}
+        commanderTax={0}
+        pool={pool({ G: 2, W: 1 })}
+        availableLife={38}
+        onPayAndCast={onPayAndCast}
+        onCastFree={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.payReducedAndCast' }));
+    expect(onPayAndCast).toHaveBeenCalledWith(pool({ W: 1, G: 1 }), 0);
+  });
 });

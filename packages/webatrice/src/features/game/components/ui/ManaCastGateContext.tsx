@@ -294,7 +294,14 @@ export function useManaCastGateController({
               if (result.status === 'plan' && result.plan.paid) {
                 return;
               }
-              if (result.status === 'unsupported' || result.status === 'refused') {
+              // When the player explicitly chose a payment in CastManaDialog (including a reduced
+              // partial spend for cost reductions / insufficient-mana override) and the server did
+              // not deduct it, apply the chosen deduction client-side so it isn't silently dropped.
+              if (
+                result.status === 'unsupported'
+                || result.status === 'refused'
+                || (result.status === 'plan' && !result.plan.paid)
+              ) {
                 deductResources(playerId, spend, life);
               }
             },
