@@ -318,4 +318,48 @@ describe('useGameBoardLayout', () => {
       expect(result.current.cells.every((c) => !c.canAct)).toBe(true);
     });
   });
+
+  describe('focus layout (3+ players)', () => {
+    it('stays in grid mode for 1 or 2 players even when focus mode is requested', () => {
+      const two = buildGame({ localPlayerId: 1, playerSpec: seats([1, 2]) });
+      const { result } = renderHook(() => useGameBoardLayout(two, 0, 4, 'focus'));
+      expect(result.current.mode).toBe('grid');
+      expect(result.current.rows).toBe(2);
+      expect(result.current.columns).toBe(1);
+    });
+
+    it('gives the local player a full-width bottom row and puts all opponents across the top row for 3 and 4 players', () => {
+      const four = buildGame({ localPlayerId: 2, playerSpec: seats([1, 2, 3, 4]) });
+      const { result } = renderHook(() => useGameBoardLayout(four, 0, 4, 'focus'));
+      expect(result.current.mode).toBe('focus');
+      expect(result.current.rows).toBe(2);
+      expect(result.current.columns).toBe(3);
+      expect(result.current.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))');
+      expect(result.current.gridTemplateRows).toBe('minmax(0, 44fr) minmax(0, 56fr)');
+
+      const byId = cellById(result.current.cells);
+      expect(byId.get(2)).toMatchObject({ row: 1, col: 0, colSpan: 3, isLocal: true, mirrored: false });
+      expect(byId.get(3)).toMatchObject({ row: 0, col: 0, colSpan: 1, mirrored: true });
+      expect(byId.get(4)).toMatchObject({ row: 0, col: 1, colSpan: 1, mirrored: true });
+      expect(byId.get(1)).toMatchObject({ row: 0, col: 2, colSpan: 1, mirrored: true });
+    });
+
+    it('expands a spotlighted opponent column and rebalances row heights to 50/50', () => {
+      const four = buildGame({ localPlayerId: 1, playerSpec: seats([1, 2, 3, 4]) });
+      const { result } = renderHook(() => useGameBoardLayout(four, 0, 4, 'focus', 3));
+      expect(result.current.mode).toBe('focus');
+      expect(result.current.spotlightPlayerId).toBe(3);
+      expect(result.current.gridTemplateColumns).toBe(
+        'minmax(0, 0.85fr) minmax(0, 2.3fr) minmax(0, 0.85fr)',
+      );
+      expect(result.current.gridTemplateRows).toBe('minmax(0, 50fr) minmax(0, 50fr)');
+    });
+
+    it('clears spotlight cleanly if spotlightPlayerId is not an opponent', () => {
+      const four = buildGame({ localPlayerId: 1, playerSpec: seats([1, 2, 3, 4]) });
+      const { result } = renderHook(() => useGameBoardLayout(four, 0, 4, 'focus', 1));
+      expect(result.current.spotlightPlayerId).toBeNull();
+      expect(result.current.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))');
+    });
+  });
 });
