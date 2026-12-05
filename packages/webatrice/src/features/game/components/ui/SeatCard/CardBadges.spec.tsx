@@ -48,4 +48,13 @@ describe('CardBadges', () => {
     const { container } = render(<Card name="Grizzly Bears" eotBuffs="" />);
     expect(container.querySelector('[data-eot-buffs]')).toBeNull();
   });
+
+  it('SeatCard shows the summoning-sickness marker only when asked, and never face-down', () => {
+    const sick = render(<Card name="Grizzly Bears" summoningSick />);
+    expect(sick.container.querySelector('[data-summoning-sick]')).toHaveAttribute('title');
+    const down = render(<Card name="Grizzly Bears" summoningSick faceDown />);
+    expect(down.container.querySelector('[data-summoning-sick]')).toBeNull();
+    const plain = render(<Card name="Grizzly Bears" />);
+    expect(plain.container.querySelector('[data-summoning-sick]')).toBeNull();
+  });
 });

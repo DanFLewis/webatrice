@@ -320,6 +320,8 @@ export function cardAttrFields(attribute: CardAttribute, attrValue: string): Par
       return { activeFace: attrValue };
     case CardAttribute.AttrDamage:
       return { damage: parseDamage(attrValue) };
+    case CardAttribute.AttrSummoningSick:
+      return { summoningSick: attrValue === '1' };
     default:
       return undefined;
   }

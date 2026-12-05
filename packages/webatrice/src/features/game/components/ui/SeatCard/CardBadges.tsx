@@ -78,3 +78,20 @@ export const NamedCounterLabel = memo(function NamedCounterLabel({
     </div>
   );
 });
+
+/** Small "zz" marker for a creature that is summoning sick (server `summoning_sick`, no haste). Informational only. */
+export const SummoningSickMarker = memo(function SummoningSickMarker() {
+  const { t } = useTranslation();
+  return (
+    <span
+      data-summoning-sick="true"
+      title={t('SeatCard.summoningSickTitle')}
+      aria-label={t('SeatCard.summoningSickTitle')}
+      role="img"
+      className="inline-block rounded bg-over-art-backdrop px-1 py-[1px] font-bold leading-none text-over-art-text opacity-80 shadow"
+      style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)' }}
+    >
+      {t('SeatCard.summoningSickBadge')}
+    </span>
+  );
+});
