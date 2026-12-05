@@ -81,6 +81,8 @@ export interface GameEntry {
   // Automated card effects: the server prompt a card resolve is waiting on (full for the responder,
   // options-stripped for everyone else). Absent when nothing is pending.
   serverPrompt?: ServerPromptState;
+  // The local player's own phase stops as a bitmask (bit n = phase n), from the server snapshot. Absent when none.
+  phaseStops?: number;
   // Cross-player arrival order for cards currently on any player's stack (bottom to top).
   stackOrder?: StackOrderRef[];
   // Active lethal condition alerts (life <= 0, 10+ poison, 21+ commander damage, empty library draw).

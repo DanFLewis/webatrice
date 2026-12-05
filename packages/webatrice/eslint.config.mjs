@@ -103,6 +103,7 @@ export default tseslint.config(
       '**/*.spec.tsx',
       'src/features/game/components/ChatLog/useGameLog.ts',
       'src/features/game/components/PhaseTrack/usePhaseBar.ts',
+      'src/features/game/components/PhaseTrack/usePhaseStops.ts',
       'src/features/game/components/arrows/GameArrowOverlay/useGameArrowOverlay.ts',
       'src/features/game/components/context-menus/CardContextMenu/useCardContextMenu.ts',
       'src/features/game/components/context-menus/HandContextMenu/useHandContextMenu.ts',

@@ -72,6 +72,7 @@ export function createMockWebClient() {
         judge: vi.fn(),
         nextTurn: vi.fn(),
         setActivePhase: vi.fn(),
+        setPhaseStops: vi.fn(),
         reverseTurn: vi.fn(),
         moveCard: vi.fn(),
         moveCardAndShuffle: vi.fn(),

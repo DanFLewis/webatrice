@@ -132,7 +132,9 @@ function describeCard(card: ServerInfo_Card): string {
   const parts = [`#${card.id} ${card.name}`.trim()];
   for (const [key, value] of Object.entries(card)) {
     const isPosition = key === 'x' || key === 'y';
-    if (key === '$typeName' || key === 'id' || key === 'name' || (!isPosition && value === CARD_DEFAULTS[key])) {
+    const isEmptyDefaultArray = Array.isArray(value) && value.length === 0
+      && Array.isArray(CARD_DEFAULTS[key]) && (CARD_DEFAULTS[key] as unknown[]).length === 0;
+    if (key === '$typeName' || key === 'id' || key === 'name' || (!isPosition && (value === CARD_DEFAULTS[key] || isEmptyDefaultArray))) {
       continue;
     }
     if (key === 'counterList') {
@@ -1360,6 +1362,7 @@ describe('game listeners: branch recordings', () => {
               "combat": null,
               "gameStarted": true,
               "pendingPrompt": null,
+              "phaseStops": 0,
             },
           },
           {

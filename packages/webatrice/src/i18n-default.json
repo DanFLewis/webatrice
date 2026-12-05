@@ -3121,7 +3121,10 @@
   "PhaseTrack": {
     "label": "Turn phases",
     "activePlayerOnly": "Only the active player can change phases",
-    "passTitle": "Pass to the next turn"
+    "passTitle": "Pass to the next turn",
+    "stopAt": "Stop at {phase}",
+    "stopOff": "Stop here: {phase} (off)",
+    "stopOn": "Stop here: {phase} (on)"
   },
   "SidebarResizer": {
     "label": "Resize sidebar",
@@ -3163,7 +3166,8 @@
     "undoManaFailedGeneric": "Couldn't undo last mana: {reason}",
     "triggerFloodCapped": "{count} more triggers were not offered; resolve them by hand.",
     "monarchDraw": "{actor} drew a card for being the monarch.",
-    "resolveUndone": "{actor} undid the resolution of {card}."
+    "resolveUndone": "{actor} undid the resolution of {card}.",
+    "phaseStop": "{actor} stopped at {phase}."
   },
   "HandSizeBanner": {
     "label": "Hand size reminder",

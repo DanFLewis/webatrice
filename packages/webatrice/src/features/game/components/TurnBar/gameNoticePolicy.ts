@@ -35,6 +35,8 @@ export const GAME_NOTICE_POLICY: Partial<Record<Event_GameLogNotice_NoticeType, 
   [Event_GameLogNotice_NoticeType.TRIGGER_FLOOD_CAPPED]: { tier: 'toast', audience: 'all', toastSeverity: 'info' },
   [Event_GameLogNotice_NoticeType.MONARCH_DRAW]: { tier: 'toast', audience: 'all', toastSeverity: 'info' },
   [Event_GameLogNotice_NoticeType.RESOLVE_UNDONE]: { tier: 'toast', audience: 'all', toastSeverity: 'info' },
+  // Sent only to the stopper and the active player; nothing waits on it, so it is a plain info toast.
+  [Event_GameLogNotice_NoticeType.PHASE_STOP]: { tier: 'toast', audience: 'all', toastSeverity: 'info' },
 
   [Event_GameLogNotice_NoticeType.CARD_RESOLVED]: { tier: 'log', audience: 'all' },
 };
