@@ -13,7 +13,7 @@ export interface ActivateAbilityParams {
   abilityIndex: number;
   /** Pay the cost from the pool now when there is exactly one way to. */
   payCost?: boolean;
-  /** Cycle the card in the sender's hand instead (sets zone "hand"; `abilityIndex` is ignored). */
+  /** Cycle the card in the sender's hand instead (sets zone "hand"; `abilityIndex` picks the is_cycling entry). */
   cycle?: boolean;
 }
 

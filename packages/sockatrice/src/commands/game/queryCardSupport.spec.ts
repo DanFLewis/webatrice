@@ -54,12 +54,12 @@ describe('queryCardSupport', () => {
       faceNames: ['Face'],
       abilities: [
         { abilityIndex: 1, text: 'Draw a card.', cost: '2 T', isManaAbility: false, automated: true },
-        { abilityIndex: 3, text: 'Add G.', isManaAbility: true, automated: false, reason: 'mana ability' },
+        { abilityIndex: 3, text: 'Add G.', isManaAbility: true, isCycling: false, automated: false, reason: 'mana ability' },
       ],
     });
     expect(toCardSupport(r).abilities).toEqual([
-      { index: 1, text: 'Draw a card.', cost: '2 T', isManaAbility: false, automated: true, reason: '' },
-      { index: 3, text: 'Add G.', cost: '', isManaAbility: true, automated: false, reason: 'mana ability' },
+      { index: 1, text: 'Draw a card.', cost: '2 T', isManaAbility: false, isCycling: false, automated: true, reason: '' },
+      { index: 3, text: 'Add G.', cost: '', isManaAbility: true, isCycling: false, automated: false, reason: 'mana ability' },
     ]);
   });
 

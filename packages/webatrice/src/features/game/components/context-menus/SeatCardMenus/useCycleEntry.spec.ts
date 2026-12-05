@@ -1,14 +1,30 @@
-import { hasPlainCycling } from './useCycleEntry';
+import type { CardAbility } from '@cockatrice/sockatrice';
 
-describe('hasPlainCycling', () => {
-  it('matches a plain Cycling line', () => {
-    expect(hasPlainCycling('Flying\nCycling {2} ({2}, Discard this card: Draw a card.)')).toBe(true);
-    expect(hasPlainCycling('Cycling\u2014Pay 2 life.')).toBe(true);
+import { cyclingAbilities } from './useCycleEntry';
+
+const ability = (over: Partial<CardAbility>): CardAbility => ({
+  index: 0,
+  text: '',
+  cost: '',
+  isManaAbility: false,
+  isCycling: false,
+  automated: true,
+  reason: '',
+  ...over,
+});
+
+describe('cyclingAbilities', () => {
+  it('keeps the server-reported automated cycling abilities, plain and type', () => {
+    const list = [
+      ability({ index: 0, text: 'Cycling {2}', isCycling: true }),
+      ability({ index: 1, text: 'Plainscycling {1}', isCycling: true }),
+      ability({ index: 2, text: 'Draw a card.' }),
+    ];
+    expect(cyclingAbilities(list).map((a) => a.index)).toEqual([0, 1]);
   });
 
-  it('ignores TypeCycling, other text and missing text', () => {
-    expect(hasPlainCycling('Plainscycling {1}')).toBe(false);
-    expect(hasPlainCycling('Draw a card. Cycling matters.')).toBe(false);
-    expect(hasPlainCycling(undefined)).toBe(false);
+  it('drops non-automated cycling and returns nothing when the server reports no abilities', () => {
+    expect(cyclingAbilities([ability({ isCycling: true, automated: false })])).toEqual([]);
+    expect(cyclingAbilities([])).toEqual([]);
   });
 });
