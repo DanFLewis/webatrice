@@ -52,6 +52,8 @@ const cases: [LogDescriptor, string][] = [
     'Couldn\'t undo last resolve: nothing to undo'],
   [{ kind: 'triggerFloodCapped', params: { actor, count: 3 } }, '3 more triggers were not offered; resolve them by hand.'],
   [{ kind: 'eotBuffsCleared', params: { actor, count: 2 } }, '2 until-end-of-turn effects wore off.'],
+  [{ kind: 'controlChanged', params: { actor, cardName: 'Bear', controller: actor, reason: 'gained' } }, 'Alice gained control of Bear.'],
+  [{ kind: 'controlChanged', params: { actor, cardName: 'Bear', controller: actor, reason: 'returned' } }, 'Bear returned to Alice.'],
   [{ kind: 'spellCountered', params: { actor, cardName: 'Bolt', zoneName: 'grave' } }, 'Bolt was countered and put into grave.'],
   [{ kind: 'spellCountered', params: { actor, cardName: 'Bolt', zoneName: '' } }, 'Bolt was countered.'],
   [{ kind: 'enteredTapped', params: { actor, cardName: 'Tapland' } }, 'Tapland entered tapped.'],

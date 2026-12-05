@@ -308,6 +308,12 @@ function renderEotBuffsCleared(params: LogParamsByKind['eotBuffsCleared'], conte
   return context.line('GameLog.eotBuffsCleared.message', { count: n(params.count) });
 }
 
+function renderControlChanged(params: LogParamsByKind['controlChanged'], context: LogContext): FormattedLog | null {
+  const { playerName, line, c } = context;
+  const key = params.reason === 'returned' || params.reason === 'undone' ? params.reason : 'gained';
+  return line(`GameLog.controlChanged.${key}`, { card: c(params.cardName), player: p(playerName(params.controller)) });
+}
+
 function renderSpellCountered(params: LogParamsByKind['spellCountered'], context: LogContext): FormattedLog | null {
   const { line, c } = context;
   if (params.zoneName) {
@@ -668,6 +674,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'monarchDraw': return renderMonarchDraw(entry.params, context)!;
     case 'triggerFloodCapped': return renderTriggerFloodCapped(entry.params, context)!;
     case 'eotBuffsCleared': return renderEotBuffsCleared(entry.params, context)!;
+    case 'controlChanged': return renderControlChanged(entry.params, context)!;
     case 'spellCountered': return renderSpellCountered(entry.params, context)!;
     case 'enteredTapped': return renderEnteredTapped(entry.params, context)!;
     case 'manaAdded': return renderManaAdded(entry.params, context)!;

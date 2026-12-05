@@ -8,7 +8,7 @@ import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './ca
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { counterLetter } from './cardLabel';
 import { counterColorForId } from './counterColors';
-import { EotBuffPill, NamedCounterLabel } from './CardBadges';
+import { CopyOfChip, EotBuffPill, NamedCounterLabel } from './CardBadges';
 import { isLethalDamage } from './damage';
 import { LandManaCircle } from './ManaIndicator';
 import type { LandManaIndicator } from './manaIndicators';
@@ -49,6 +49,8 @@ interface Props {
   counters?: readonly { id: number; value: number; counterType?: string }[];
   /** Server `eot_buffs`: active until-end-of-turn buffs such as "+2/+2, Trample". */
   eotBuffs?: string;
+  /** Server `copy_of`: name of the card this permanent is a copy of; shown as a "Copy of X" chip. */
+  copyOf?: string;
   /** Damage marked on the creature (Cockatrice's `AttrDamage`). Shown as a
    *  badge beside the P/T pill, separate from counter dots; the card is
    *  outlined as lethal once it reaches the toughness read from `pt`. */
@@ -67,7 +69,9 @@ interface Props {
   saga?: SagaBadgeState | null;
 }
 
-function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters, eotBuffs, damage, imageUri, landMana, saga }: Props) {
+function Card({
+  name, scryfallId, pt, basePT, annotation, id, faceDown, counters, eotBuffs, copyOf, damage, imageUri, landMana, saga,
+}: Props) {
   const hasDamage = damage != null && damage > 0;
   const lethal = isLethalDamage(damage, pt);
   // Cockatrice's rule (card_item.cpp): PT is orange when face-down or
@@ -122,6 +126,7 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
           ? t('SeatCard.namedCounterBadge', { type: c.counterType, count: c.value })
           : t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value }))),
         ...(eotBuffs ? [t('SeatCard.eotBuffsTitle', { buffs: eotBuffs })] : []),
+        ...(copyOf ? [t('SeatCard.copyOfTitle', { name: copyOf })] : []),
         ...(damage && damage > 0 ? [t('SeatCard.damageBadge', { count: damage })] : []),
       ].join('\n')}
       onMouseEnter={(e) => {
@@ -239,6 +244,11 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
         <div className="absolute bottom-1 left-1 flex items-center gap-1 pointer-events-none">
           {landMana && <LandManaCircle indicator={landMana} />}
           {saga && <SagaChapterBadge saga={saga} />}
+        </div>
+      )}
+      {copyOf && !faceDown && (
+        <div className="absolute left-1 top-1 max-w-[60%] pointer-events-none">
+          <CopyOfChip name={copyOf} />
         </div>
       )}
       {eotBuffs && !faceDown && (
