@@ -14,15 +14,10 @@ import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/
 import { ContextMenuPopup } from '../ContextMenu/ContextMenu';
 import { useGameId } from '../../ui/GameIdContext';
 import { useGameReadOnly } from '../../ui/GameReadOnlyContext';
-import { castableFaceNames } from '../CardContextMenu/castFaces';
+import { castableFaceNames, supportsActiveFace } from '../CardContextMenu/castFaces';
 import { useCycleEntry } from './useCycleEntry';
 import { isHiddenZone } from '../../../utils/zones';
 import { revealedCardsToSeatCards, zoneToSeatCards } from '../../ui/GameBoardCell/usePlayerSeatViewModel';
-
-/** Server rules capability bit 1: it honors Command_MoveCard active_face. */
-export function supportsActiveFace(rulesCapabilities: bigint | undefined): boolean {
-  return ((rulesCapabilities ?? 0n) >> 1n) & 1n ? true : false;
-}
 
 export default function HandCardMenu() {
   const { t } = useTranslation();
