@@ -1,7 +1,7 @@
 import type { Mock } from 'vitest';
 
 import { dexieService } from '../../dexie';
-import { fetchAllPrintings, lookupCard, lookupCards, lookupCardsCached } from './lookup';
+import { fetchAllPrintings, lookupCard, lookupCards, lookupCardsByIds, lookupCardsCached } from './lookup';
 
 vi.mock('../../dexie', () => ({
   dexieService: {
@@ -427,6 +427,34 @@ describe('lookupCardsCached', () => {
     expect(again.get('Unknowable')).toMatchObject({ source: 'unknown' });
     const repeatBody = JSON.parse(fetchMock.mock.calls[firstFetches][1].body);
     expect(repeatBody).toEqual({ identifiers: [{ name: 'Unknowable' }] });
+  });
+});
+
+describe('lookupCardsByIds', () => {
+  it('fetches distinct same-named tokens by scryfall id without colliding or writing name-keyed cache', async () => {
+    fetchMock.mockImplementation(() => respond({
+      data: [
+        { id: 'beast-33', name: 'Beast', type_line: 'Token Creature — Beast', power: '3', toughness: '3', colors: ['G'] },
+        { id: 'beast-66', name: 'Beast', type_line: 'Token Creature — Beast', power: '6', toughness: '6', colors: ['G'] },
+        { id: 'beast-63', name: 'Beast', type_line: 'Token Creature — Beast', power: '6', toughness: '3', colors: ['G'] },
+      ],
+    }));
+
+    const first = await lookupCardsByIds(['beast-33', 'beast-66', 'beast-63', 'beast-33']);
+    expect(first.get('beast-33')).toMatchObject({ found: true, name: 'Beast', power: '3', toughness: '3', colors: ['G'] });
+    expect(first.get('beast-66')).toMatchObject({ found: true, name: 'Beast', power: '6', toughness: '6', colors: ['G'] });
+    expect(first.get('beast-63')).toMatchObject({ found: true, name: 'Beast', power: '6', toughness: '3', colors: ['G'] });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      identifiers: [{ id: 'beast-33' }, { id: 'beast-66' }, { id: 'beast-63' }],
+    });
+    expect(cache.put).not.toHaveBeenCalled();
+    expect(cache.bulkPut).not.toHaveBeenCalled();
+
+    const again = await lookupCardsByIds(['beast-33', 'beast-66']);
+    expect(again.get('beast-33')).toMatchObject({ power: '3', toughness: '3' });
+    expect(again.get('beast-66')).toMatchObject({ power: '6', toughness: '6' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

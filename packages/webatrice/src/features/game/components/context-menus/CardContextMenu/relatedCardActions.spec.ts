@@ -107,6 +107,37 @@ describe('buildRelatedTokenItems', () => {
     expect(create.mock.calls.map(([request]) => request.providerId)).toEqual(['stale-pin', '']);
   });
 
+  it('distinguishes same-named tokens by scryfallId and sends the exact token printing', () => {
+    const create = vi.fn();
+    const meta = new Map([
+      ['beast-66', lookup('Beast', { power: '6', toughness: '6', colors: ['G'], printings: [{ scryfallId: 'beast-66' }] })],
+      ['beast-63', lookup('Beast', { power: '6', toughness: '3', colors: ['G'], printings: [{ scryfallId: 'beast-63' }] })],
+      ['Beast', lookup('Beast', { power: '3', toughness: '3', colors: ['G'], printings: [{ scryfallId: 'beast-33' }] })],
+    ]);
+    const items = buildRelatedTokenItems(
+      t,
+      [
+        ref('Beast', { scryfallId: 'beast-66' }),
+        ref('Beast', { scryfallId: 'beast-63' }),
+        ref('Beast'),
+      ],
+      meta,
+      create,
+    ).map(row);
+
+    expect(items.map((item) => item.label)).toEqual([
+      'Token: 6/6 Beast',
+      'Token: 6/3 Beast',
+      'Token: 3/3 Beast',
+    ]);
+    items.forEach((item) => item.onClick!());
+    expect(create.mock.calls.map(([r]) => [r.name, r.pt, r.providerId])).toEqual([
+      ['Beast', '6/6', 'beast-66'],
+      ['Beast', '6/3', 'beast-63'],
+      ['Beast', '3/3', ''],
+    ]);
+  });
+
   it('still renders items when no create-token command is available', () => {
     const [item] = buildRelatedTokenItems(t, [ref('Soldier')], tokenMeta, undefined).map(row);
     expect(() => item.onClick!()).not.toThrow();
@@ -376,6 +407,17 @@ describe('create all related tokens', () => {
       { variable: true, count: 4 },
       { variable: true, count: 1 },
     ]);
+  });
+
+  it('passes ref.scryfallId through createAllRelated requests and lastToken', () => {
+    const beast66 = lookup('Beast', { power: '6', toughness: '6', colors: ['G'] });
+    const meta = new Map([['beast-66', beast66]]);
+    const plan = createAllRelated(source({
+      related: [ref('Beast', { scryfallId: 'beast-66' })],
+      tokenMeta: meta,
+    }));
+    expect(plan.requests).toEqual([expect.objectContaining({ name: 'Beast', pt: '6/6', color: 'g', providerId: 'beast-66' })]);
+    expect(plan.lastToken).toEqual(expect.objectContaining({ name: 'Beast', pt: '6/6', color: 'g', providerId: 'beast-66' }));
   });
 
   const CREATE_ALL = { shortcut: 'Ctrl+Shift+K', keyShortcuts: 'Control+Shift+K' };

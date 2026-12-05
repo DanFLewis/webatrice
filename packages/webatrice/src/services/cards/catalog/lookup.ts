@@ -1,5 +1,11 @@
 import { cardOverride, currentCardDataPreferences, type CardDataPreferences } from '../../cardDatabase';
-import { fetchCollection, fetchNamedCard, fetchPrintings, SCRYFALL_NAMED_RETRY_CAP } from '../../scryfall/client';
+import {
+  fetchCollection,
+  fetchCollectionByIds,
+  fetchNamedCard,
+  fetchPrintings,
+  SCRYFALL_NAMED_RETRY_CAP,
+} from '../../scryfall/client';
 import { throwIfAborted } from '../../scryfall/scheduler';
 import { bulkGetFromDexie, dexieToLookup, getFromDexie } from './dexieCardMapper';
 import {
@@ -70,6 +76,7 @@ export async function lookupCard(name: string, signal?: AbortSignal): Promise<Lo
  * dialogs opened in a session referencing the same names).
  */
 const sessionCache = new Map<string, LookupResult>();
+const sessionByIdCache = new Map<string, LookupResult>();
 const hydrationOnlyResults = new WeakSet<LookupResult>();
 
 let sessionCachePreferences: CardDataPreferences | undefined;
@@ -79,12 +86,62 @@ async function readCardDataPreferences(): Promise<CardDataPreferences | undefine
     const preferences = await currentCardDataPreferences();
     if (preferences !== sessionCachePreferences) {
       sessionCache.clear();
+      sessionByIdCache.clear();
       sessionCachePreferences = preferences;
     }
     return preferences;
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Look up exact Scryfall card records by UUID (batched via
+ * `/cards/collection`), keyed by Scryfall id. Used for related tokens
+ * whose `all_parts` entry carries an exact token UUID so distinct tokens
+ * sharing a name (e.g. 3/3 vs 6/3 vs 6/6 Beast) never collide with each
+ * other or with name-keyed `cards.xml` / `scryfallCache` entries.
+ */
+export async function lookupCardsByIds(
+  ids: readonly string[],
+  signal?: AbortSignal,
+): Promise<Map<string, LookupResult>> {
+  throwIfAborted(signal);
+  const out = new Map<string, LookupResult>();
+  const missing: string[] = [];
+  const seenMissing = new Set<string>();
+  const preferences = await readCardDataPreferences();
+  throwIfAborted(signal);
+  for (const id of ids) {
+    if (!id) {
+      continue;
+    }
+    const cached = sessionByIdCache.get(id);
+    if (cached && isScryfallCacheFresh(cached)) {
+      out.set(id, cached);
+    } else if (!seenMissing.has(id)) {
+      seenMissing.add(id);
+      missing.push(id);
+    }
+  }
+  if (missing.length === 0) {
+    return out;
+  }
+  const fetched = await fetchForLookup(fetchCollectionByIds(missing, signal));
+  throwIfAborted(signal);
+  const canRemember = preferences === await readCardDataPreferences();
+  const fetchedAt = Date.now();
+  for (const id of missing) {
+    const hit = fetched?.get(id);
+    if (hit) {
+      const parsed: LookupResult = { ...scryfallToLookup(hit), fetchedAt };
+      out.set(id, parsed);
+      if (canRemember) {
+        sessionByIdCache.set(id, parsed);
+      }
+    }
+  }
+  return out;
 }
 
 export async function lookupCardsCached(
