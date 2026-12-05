@@ -6,6 +6,7 @@ import { useWebClient } from '@cockatrice/datatrice/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
 import { useAppDispatch, type RootState } from '@app/store';
+import { useManaCastGate, type ManaCastGate } from '../ManaCastGateContext';
 
 export function resolveBattlefieldDropX(params: MoveCardParams, targetBattlefield: ZoneEntry): number {
   const x = params.x ?? 0;
@@ -64,10 +65,15 @@ export function resolveBattlefieldDropX(params: MoveCardParams, targetBattlefiel
   return requestedCol * 3;
 }
 
-export function useMoveCard(gameId: number | undefined): ((params: MoveCardParams) => void) | undefined {
+export function useMoveCard(
+  gameId: number | undefined,
+  gateOverride?: ManaCastGate | null,
+): ((params: MoveCardParams) => void) | undefined {
   const webClient = useWebClient();
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
+  const contextGate = useManaCastGate();
+  const manaCastGate = gateOverride !== undefined ? gateOverride : contextGate;
 
   return useMemo(() => {
     if (gameId == null) {
@@ -75,7 +81,7 @@ export function useMoveCard(gameId: number | undefined): ((params: MoveCardParam
     }
     const game = webClient.request.game;
 
-    return (baseParams: MoveCardParams) => {
+    const commitMove = (baseParams: MoveCardParams) => {
       let params = baseParams;
       if (baseParams.targetZone === ZoneName.TABLE) {
         const targetBattlefield = games.Selectors.getZone(
@@ -184,5 +190,13 @@ export function useMoveCard(gameId: number | undefined): ((params: MoveCardParam
         },
       });
     };
-  }, [gameId, webClient, dispatch, store]);
+
+    return (baseParams: MoveCardParams) => {
+      if (manaCastGate) {
+        manaCastGate.gateMove(baseParams, () => commitMove(baseParams));
+      } else {
+        commitMove(baseParams);
+      }
+    };
+  }, [gameId, webClient, dispatch, store, manaCastGate]);
 }
