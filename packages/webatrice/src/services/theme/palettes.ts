@@ -1,51 +1,60 @@
-import { ThemeName } from '@app/types';
+import { ThemeName, type StaticThemeName } from '@app/types';
 
 export type ColorScheme = 'light' | 'dark';
 
-export type PaletteToken =
-  | 'bg-base'
-  | 'bg-surface'
-  | 'bg-elevated'
-  | 'border-subtle'
-  | 'border-strong'
-  | 'border-control'
-  | 'accent-primary'
-  | 'accent-primary-hover'
-  | 'accent-secondary'
-  | 'text-on-accent'
-  | 'text-primary'
-  | 'text-secondary'
-  | 'text-muted'
-  | 'text-disabled'
-  | 'status-danger'
-  | 'status-success'
-  | 'status-warning'
-  | 'seat-flash-gain'
-  | 'seat-flash-loss'
-  | 'seat-select'
-  | 'seat-attach'
-  | 'seat-doesnt-untap'
-  | 'over-art-text'
-  | 'over-art-backdrop'
-  | 'over-art-life'
-  | 'pt-modified'
-  | 'mana-w'
-  | 'mana-u'
-  | 'mana-b'
-  | 'mana-r'
-  | 'mana-g'
-  | 'mana-c'
-  | 'mana-o'
-  | 'bg-sunken'
-  | 'accent-soft'
-  | 'status-info'
-  | 'text-link'
-  | 'table-felt'
-  | 'table-rim';
+export const PALETTE_TOKENS = [
+  'bg-base',
+  'bg-surface',
+  'bg-elevated',
+  'border-subtle',
+  'border-strong',
+  'border-control',
+  'accent-primary',
+  'accent-primary-hover',
+  'accent-secondary',
+  'text-on-accent',
+  'text-primary',
+  'text-secondary',
+  'text-muted',
+  'text-disabled',
+  'status-danger',
+  'status-success',
+  'status-warning',
+  'seat-flash-gain',
+  'seat-flash-loss',
+  'seat-select',
+  'seat-attach',
+  'seat-doesnt-untap',
+  'over-art-text',
+  'over-art-backdrop',
+  'over-art-life',
+  'pt-modified',
+  'mana-w',
+  'mana-u',
+  'mana-b',
+  'mana-r',
+  'mana-g',
+  'mana-c',
+  'mana-o',
+  'bg-sunken',
+  'accent-soft',
+  'status-info',
+  'text-link',
+  'table-felt',
+  'table-rim',
+] as const;
+
+export type PaletteToken = (typeof PALETTE_TOKENS)[number];
 
 export type Palette = Readonly<Record<PaletteToken, string>>;
 
-export const PALETTES: Readonly<Record<ThemeName, Readonly<Record<ColorScheme, Palette>>>> = {
+export function hexToRgbTriplet(hex: string): string {
+  const value = hex.replace(/^#/, '');
+  const full = value.length === 3 ? [...value].map((c) => c + c).join('') : value;
+  return [0, 2, 4].map((at) => parseInt(full.slice(at, at + 2), 16)).join(' ');
+}
+
+export const PALETTES: Readonly<Record<StaticThemeName, Readonly<Record<ColorScheme, Palette>>>> = {
   [ThemeName.Midnight]: {
     dark: {
       'bg-base': '#14111D',
