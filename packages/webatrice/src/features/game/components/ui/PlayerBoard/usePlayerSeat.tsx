@@ -50,6 +50,7 @@ import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
 import { useLandTapMana } from './useLandTapMana';
 import { useSagaLifecycle } from './useSagaLifecycle';
+import { useLandSearch } from './useLandSearch';
 import { useCounterManipulation } from './useCounterManipulation';
 import { useEnchantressPayoffs } from './useEnchantressPayoffs';
 
@@ -300,6 +301,21 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     (sourceCardId: number, sourceCardName: string) => startDrawArrow({ sourceCardId, sourceCardName, sourceZone: ZoneName.TABLE }),
     [startDrawArrow],
   );
+  const landSearch = useLandSearch({
+    isSelf,
+    hydrated,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    stackCards: zones.stack.cards,
+    revealedLibraryCards: zones.library.revealedCards,
+    lifeCounter,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
+    openZoneView,
+    onSay,
+  });
   const saga = useSagaLifecycle({
     isSelf,
     hydrated,
@@ -318,6 +334,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     zoneCommands,
     cardCommands,
     openZoneView,
+    onStartLandSearch: landSearch.startLandSearch,
     startArrow: startTableArrow,
     onSay,
   });
@@ -648,6 +665,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     isDragging,
     isSelf,
     landManaContext,
+    landSearch,
     libraryMenuItems,
     libraryZoneRef,
     life,
