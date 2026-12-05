@@ -362,12 +362,72 @@ export function buildTokenCard(data: Event_CreateToken): ServerInfo_Card {
   });
 }
 
+const OWNER_ANNOTATION_RE = /(?:^|[;\n])\s*Owner:\s*([^;\n]+)/i;
+
+/**
+ * Parse a legacy Cockatrice/Servatrice `"Owner: <name>"` annotation into the
+ * matching player id, if any. Used as a fallback seed on full-state sync or
+ * legacy annotation events; once recorded in `zone.cardOwners`, ownership is
+ * tracked expressly and is immune to annotation changes or clears.
+ */
+export function parseOwnerAnnotation(
+  annotation: string | undefined,
+  players: Readonly<Record<number, Enriched.PlayerEntry>>,
+): number | undefined {
+  if (!annotation) {
+    return undefined;
+  }
+  const match = OWNER_ANNOTATION_RE.exec(annotation);
+  if (!match) {
+    return undefined;
+  }
+  const target = match[1].trim().toLowerCase();
+  if (!target) {
+    return undefined;
+  }
+  for (const [idStr, player] of Object.entries(players)) {
+    const name = player?.properties.userInfo?.name?.trim().toLowerCase();
+    if (name && name === target) {
+      return Number(idStr);
+    }
+  }
+  return undefined;
+}
+
+export function setZoneCardOwner(
+  zone: Enriched.ZoneEntry,
+  zonePlayerId: number,
+  cardId: number,
+  ownerPlayerId: number | undefined,
+): void {
+  if (ownerPlayerId != null && ownerPlayerId !== zonePlayerId) {
+    if (!zone.cardOwners) {
+      zone.cardOwners = {};
+    }
+    zone.cardOwners[cardId] = ownerPlayerId;
+  } else if (zone.cardOwners && cardId in zone.cardOwners) {
+    delete zone.cardOwners[cardId];
+    if (Object.keys(zone.cardOwners).length === 0) {
+      delete zone.cardOwners;
+    }
+  }
+}
+
+export function clearZoneCardOwner(zone: Enriched.ZoneEntry, cardId: number): void {
+  if (zone.cardOwners && cardId in zone.cardOwners) {
+    delete zone.cardOwners[cardId];
+    if (Object.keys(zone.cardOwners).length === 0) {
+      delete zone.cardOwners;
+    }
+  }
+}
+
 // A gameStateChanged resync rebuilds every player from the wire, which omits two
 // things the client already holds: `userInfo` (Servatrice resyncs with
 // withUserInfo=false, server_game.cpp:280) and any open "View library" snapshot
 // (`revealedCards` is local-only). Copies both from `previous` into the freshly
 // normalized `next` in place (it is fresh from normalizePlayers, so nothing else holds
-// it), so names and open zone views survive a mid-game resync.
+// it), so names, open zone views, and explicit card owners survive a mid-game resync.
 // See .github/instructions/datatrice-game.instructions.md#servatrice-game-event-quirks.
 export function carryForwardResyncState(
   previous: { [playerId: number]: Enriched.PlayerEntry },
@@ -382,9 +442,35 @@ export function carryForwardResyncState(
     }
     if (prevPlayer) {
       for (const zoneName of Object.keys(next[id].zones)) {
-        const prevRevealed = prevPlayer.zones[zoneName]?.revealedCards;
+        const prevZone = prevPlayer.zones[zoneName];
+        const nextZone = next[id].zones[zoneName];
+        const prevRevealed = prevZone?.revealedCards;
         if (prevRevealed) {
-          next[id].zones[zoneName].revealedCards = prevRevealed;
+          nextZone.revealedCards = prevRevealed;
+        }
+        if (prevZone?.cardOwners) {
+          for (const [cardIdStr, ownerId] of Object.entries(prevZone.cardOwners)) {
+            const cardId = Number(cardIdStr);
+            if (nextZone.byId[cardId]) {
+              setZoneCardOwner(nextZone, id, cardId, ownerId);
+            }
+          }
+        }
+      }
+    }
+  }
+  // Seed explicit owners from legacy "Owner: <name>" annotations once all userInfo is populated.
+  for (const idStr of Object.keys(next)) {
+    const zonePlayerId = Number(idStr);
+    for (const zone of Object.values(next[zonePlayerId].zones)) {
+      for (const [cardIdStr, card] of Object.entries(zone.byId)) {
+        const cardId = Number(cardIdStr);
+        if (zone.cardOwners?.[cardId] !== undefined) {
+          continue;
+        }
+        const parsed = parseOwnerAnnotation(card.annotation, next);
+        if (parsed != null && parsed !== zonePlayerId) {
+          setZoneCardOwner(zone, zonePlayerId, cardId, parsed);
         }
       }
     }

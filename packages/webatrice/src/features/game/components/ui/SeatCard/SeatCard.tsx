@@ -35,6 +35,10 @@ interface Props {
    *  Clone to label a copy as `"token"`. Undefined / empty
    *  suppresses the pill. */
   annotation?: string;
+  /** Original owner's name when this card is controlled by a different
+   *  player. Tracked expressly in Datatrice independent of `annotation`
+   *  so it survives zone moves (including onto the stack) and annotation clears. */
+  originalOwnerName?: string;
   /** Numeric card id (server-assigned). When rendered face-down, the
    *  name pill shows `"# {id}"` in place of the card name — matches
    *  Cockatrice's `AbstractCardItem::paintPicture` behavior for
@@ -70,7 +74,8 @@ interface Props {
 }
 
 function Card({
-  name, scryfallId, pt, basePT, annotation, id, faceDown, counters, eotBuffs, copyOf, damage, imageUri, landMana, saga,
+  name, scryfallId, pt, basePT, annotation, originalOwnerName, id, faceDown,
+  counters, eotBuffs, copyOf, damage, imageUri, landMana, saga,
 }: Props) {
   const hasDamage = damage != null && damage > 0;
   const lethal = isLethalDamage(damage, pt);
@@ -122,6 +127,7 @@ function Card({
       data-lethal-damage={lethal || undefined}
       title={[
         displayName,
+        ...(originalOwnerName ? [t('SeatCard.ownerBadge', { name: originalOwnerName })] : []),
         ...(counters ?? []).map((c) => (c.counterType
           ? t('SeatCard.namedCounterBadge', { type: c.counterType, count: c.value })
           : t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value }))),
@@ -328,14 +334,24 @@ function Card({
           the black pill hugs each line of text instead of stretching
           to the container width. Used for both user-set annotations
           and the "token" label auto-applied to Clone-created copies. */}
-      {annotation && (
+      {(annotation || originalOwnerName) && (
         <div
-          className="absolute inset-x-1 top-1/2 -translate-y-1/2 text-center font-semibold leading-tight line-clamp-3"
+          className="absolute inset-x-1 top-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 text-center font-semibold leading-tight"
           style={{ fontSize: CARD_INFO_FONT_SIZE }}
         >
-          <span className="bg-over-art-backdrop text-over-art-text rounded box-decoration-clone">
-            {annotation}
-          </span>
+          {originalOwnerName && (
+            <span
+              data-testid="card-owner-badge"
+              className="max-w-full truncate rounded border border-accent/80 bg-over-art-backdrop px-1 text-over-art-text"
+            >
+              {t('SeatCard.ownerBadge', { name: originalOwnerName })}
+            </span>
+          )}
+          {annotation && (
+            <span className="line-clamp-3 bg-over-art-backdrop text-over-art-text rounded box-decoration-clone">
+              {annotation}
+            </span>
+          )}
         </div>
       )}
     </div>
