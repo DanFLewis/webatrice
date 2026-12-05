@@ -7,6 +7,31 @@ export { default as DebugLogDialog } from './DebugLogDialog/DebugLogDialog';
 export type { DebugLogDialogProps } from './DebugLogDialog/DebugLogDialog';
 export { default as PromptDialog } from './PromptDialog/PromptDialog';
 export {
+  ReportIssueDialog,
+  ReportIssueProvider,
+  useReportIssue,
+  DEFAULT_ISSUE_REPO_URL,
+  ISSUE_KIND_LABELS,
+  ISSUE_KINDS,
+  MAX_DEBUG_LOG_LINES,
+  MAX_GAME_LOG_LINES,
+  MAX_ISSUE_URL_LENGTH,
+  buildGitHubIssueUrl,
+  buildIssueMarkdown,
+  resolveIssueRepoUrl,
+  sanitizeRouteForIssue,
+} from './ReportIssueDialog';
+export type {
+  BuildGitHubIssueUrlParams,
+  BuildIssueBodyParams,
+  IssueEnvironmentContext,
+  IssueGameContext,
+  IssueKind,
+  OpenReportIssueParams,
+  ReportIssueActions,
+  ReportIssueDialogProps,
+} from './ReportIssueDialog';
+export {
   ReportChatScope,
   ReportUserProvider,
   useReportUser,

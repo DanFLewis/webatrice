@@ -5,7 +5,7 @@ import Routes from './AppShellRoutes';
 import './AppShell.css';
 
 import { GameLinkJoinHost, RouteErrorBoundary, ToastProvider } from '@app/components';
-import { ReportUserProvider } from '@app/dialogs';
+import { ReportIssueProvider, ReportUserProvider } from '@app/dialogs';
 import { useAdminLockSession, useApplyLanguagePreference, useDocumentLanguage, useSyncLocaleToStore } from '@app/hooks';
 import { handleBeforeUnload, loadPersistedLastRoute } from '@app/services';
 import { ShortcutProvider } from '@app/feature-widgets/shortcuts';
@@ -74,19 +74,21 @@ function AppShell() {
               <ResumedGameNavigator />
               <GameLinkJoinHost endpoint={liveServer} />
               <ReportNotifier />
-              <ReportUserProvider>
-                <ModerationProvider>
-                  <UserGamesProvider>
-                    <LobbyDeckStateProvider>
-                      <RouteErrorBoundary>
-                        <Routes />
-                      </RouteErrorBoundary>
-                      <ChatDock />
-                      <NotificationCentre />
-                    </LobbyDeckStateProvider>
-                  </UserGamesProvider>
-                </ModerationProvider>
-              </ReportUserProvider>
+              <ReportIssueProvider>
+                <ReportUserProvider>
+                  <ModerationProvider>
+                    <UserGamesProvider>
+                      <LobbyDeckStateProvider>
+                        <RouteErrorBoundary>
+                          <Routes />
+                        </RouteErrorBoundary>
+                        <ChatDock />
+                        <NotificationCentre />
+                      </LobbyDeckStateProvider>
+                    </UserGamesProvider>
+                  </ModerationProvider>
+                </ReportUserProvider>
+              </ReportIssueProvider>
             </SessionScope>
             <DeckShareLinkRedirect />
           </ShortcutProvider>

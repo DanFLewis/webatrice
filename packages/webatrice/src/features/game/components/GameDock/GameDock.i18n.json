@@ -19,6 +19,8 @@
     "rejoin": "Rejoin",
     "sideboardTitle": "Open sideboard",
     "sideboard": "Sideboard",
-    "gameInfo": "Game info"
+    "gameInfo": "Game info",
+    "reportIssue": "Report issue",
+    "reportIssueTitle": "Report an issue or suggest an improvement"
   }
 }
