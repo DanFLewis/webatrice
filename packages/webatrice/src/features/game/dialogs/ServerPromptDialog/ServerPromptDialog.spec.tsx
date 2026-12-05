@@ -147,4 +147,47 @@ describe('ServerPromptDialog', () => {
       expect(screen.getByTestId('server-prompt-cards')).toBeInTheDocument();
     });
   });
+
+  describe('player options', () => {
+    const mixed = {
+      kind: ServerInfo_Prompt_Kind.PICK_CARDS,
+      min: 2,
+      max: 2,
+      options: [{ label: 'Bob', playerId: 2 }, { label: 'Island', zoneName: 'battlefield', cardId: 5 }, { label: 'Alice', playerId: 1 }],
+    };
+
+    it('renders players by name and counts them with cards against min/max', () => {
+      const game = renderPrompt(mixed);
+      const submit = screen.getByRole('button', { name: 'Confirm' });
+      expect(submit).toBeDisabled();
+      fireEvent.click(screen.getByTestId('server-prompt-player-2'));
+      fireEvent.click(screen.getByLabelText('Island'));
+      // At the maximum a third pick is ignored.
+      fireEvent.click(screen.getByTestId('server-prompt-player-1'));
+      expect(screen.getByTestId('server-prompt-player-1')).toHaveAttribute('aria-pressed', 'false');
+      expect(submit).toBeEnabled();
+      fireEvent.click(submit);
+      expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [0, 1] });
+    });
+
+    it('picks a player by clicking their life block while the prompt is open', () => {
+      const game = renderPrompt({ ...mixed, min: 1, max: 1, options: [mixed.options[0]] });
+      const seat = document.createElement('div');
+      seat.setAttribute('data-arrow-target-kind', 'player');
+      seat.setAttribute('data-arrow-target-player-id', '2');
+      document.body.appendChild(seat);
+      const other = document.createElement('div');
+      other.setAttribute('data-arrow-target-kind', 'player');
+      other.setAttribute('data-arrow-target-player-id', '9');
+      document.body.appendChild(other);
+      fireEvent.click(other);
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+      fireEvent.click(seat);
+      expect(screen.getByTestId('server-prompt-player-2')).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [0] });
+      seat.remove();
+      other.remove();
+    });
+  });
 });
