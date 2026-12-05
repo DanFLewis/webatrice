@@ -42,7 +42,21 @@ export interface ZoneRevealPanelProps {
 }
 
 const MOVES: LibraryViewMove[] = ['top', 'bottom', 'graveyard', 'exile', 'hand'];
-const BUTTON = 'px-2.5 py-1 rounded-md text-xs font-semibold border border-border-subtle text-text-primary hover:bg-bg-elevated disabled:opacity-40 disabled:hover:bg-transparent';
+
+function moveLabel(t: ReturnType<typeof useTranslation>['t'], move: LibraryViewMove): string {
+  switch (move) {
+    case 'top': return t('ZoneView.moves.top');
+    case 'bottom': return t('ZoneView.moves.bottom');
+    case 'graveyard': return t('ZoneView.moves.graveyard');
+    case 'exile': return t('ZoneView.moves.exile');
+    case 'hand': return t('ZoneView.moves.hand');
+  }
+}
+
+const BUTTON = [
+  'px-2.5 py-1 rounded-md text-xs font-semibold border border-border-subtle',
+  'text-text-primary hover:bg-bg-elevated disabled:opacity-40 disabled:hover:bg-transparent',
+].join(' ');
 
 const STORAGE_KEY = 'webatrice.zoneReveal';
 const MIN_SIZE = { w: 400, h: 240 };
@@ -220,7 +234,7 @@ export default function ZoneRevealPanel({
                   disabled={picked.length === 0 || ordering != null}
                   onClick={() => startMove(move)}
                 >
-                  {t(`ZoneView.moves.${move}`)}
+                  {moveLabel(t, move)}
                 </button>
               ))}
             </div>
