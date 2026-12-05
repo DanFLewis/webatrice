@@ -3223,6 +3223,7 @@
   },
   "TurnBar": {
     "whoseTurn": "{name}'s turn",
+    "yourTurn": "Your turn",
     "noTurn": "No active turn",
     "elapsedTitle": "Time since the game started",
     "stack": "Stack",
@@ -3435,6 +3436,8 @@
     "manaPool": "Mana pool",
     "playerMenu": "{name}'s player menu",
     "commander": "Commander: {name}",
+    "yourTurn": "Your turn",
+    "activeTurn": "Active turn",
     "disconnected": "Disconnected",
     "disconnectedHint": "Player disconnected — their seat and game state are held until they reconnect.",
     "lethal": "Lethal",
@@ -3459,6 +3462,7 @@
     "noSpectators": "no spectators",
     "unknown": "(unknown)",
     "host": "Host",
+    "activeTurn": "Turn",
     "moreActions": "More actions for {name}",
     "role": {
       "judge": "Judge",
