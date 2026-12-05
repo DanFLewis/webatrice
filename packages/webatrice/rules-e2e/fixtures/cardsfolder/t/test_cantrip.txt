@@ -1,0 +1,5 @@
+Name:Test Cantrip
+ManaCost:U
+Types:Instant
+A:SP$ Draw | Defined$ You | NumCards$ 1 | SpellDescription$ Draw a card.
+Oracle:Draw a card.
