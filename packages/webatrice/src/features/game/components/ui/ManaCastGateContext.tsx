@@ -11,6 +11,7 @@ import { useManaCommands } from './GameBoardCell/useManaCommands';
 import { useIncrementCounterFor } from './GameBoardCell/usePlayerCounterCommands';
 import CastManaDialog from './PlayerBoard/CastManaDialog';
 import PayCostDialog, { type PayCostError } from './PlayerBoard/PayCostDialog';
+import { planHasX } from './PlayerBoard/usePayCost';
 import {
   EMPTY_MANA_POOL,
   MANA_POOL_KEYS,
@@ -118,6 +119,9 @@ interface ServerPayCostOffer {
   cardName: string;
   plan: GameCommands.PayCostPlan | null;
   error: PayCostError | null;
+  /** The cost has X (sticky once seen); `x` is the caster's choice, null until made. */
+  hasX?: boolean;
+  x?: number | null;
 }
 
 export interface ManaCastGateController {
@@ -129,6 +133,7 @@ export interface ManaCastGateController {
   castFree: () => void;
   cancel: () => void;
   confirmServerPayCost: (payment: GameCommands.PayCostPlan['pool'], life: number) => void;
+  chooseServerPayCostX: (x: number) => void;
   dismissServerPayCost: () => void;
 }
 
@@ -273,7 +278,15 @@ export function useManaCastGateController({
                 }
                 // Server did not auto-pay (e.g. cost-modifier static on board, needsChoice, or
                 // unsupported cost): surface the server's authoritative plan in PayCostDialog.
-                setServerPayCost({ playerId, cardId: stackCardId, cardName, plan: result.plan, error: null });
+                setServerPayCost({
+                  playerId,
+                  cardId: stackCardId,
+                  cardName,
+                  plan: result.plan,
+                  error: null,
+                  hasX: planHasX(result.plan),
+                  x: null,
+                });
               } else if (result.status === 'unsupported') {
                 deductResources(playerId, spend, life);
               }
@@ -509,32 +522,72 @@ export function useManaCastGateController({
     setPending(null);
   }, []);
 
+  const afterServerPayCost = useCallback(
+    (offer: ServerPayCostOffer, x: number | null, result: GameCommands.PayCostResult) => {
+      const { playerId, cardId, cardName } = offer;
+      const hasX = offer.hasX === true;
+      if (result.status === 'plan' && result.plan.paid) {
+        setServerPayCost(null);
+      } else if (result.status === 'plan') {
+        setServerPayCost({
+          playerId,
+          cardId,
+          cardName,
+          plan: result.plan,
+          error: null,
+          hasX: hasX || planHasX(result.plan),
+          x,
+        });
+      } else {
+        setServerPayCost({
+          playerId,
+          cardId,
+          cardName,
+          plan: null,
+          error: result.status === 'unsupported' ? 'unsupportedCommand' : 'refused',
+          hasX,
+          x,
+        });
+      }
+    },
+    [],
+  );
+
   const confirmServerPayCost = useCallback(
     (payment: GameCommands.PayCostPlan['pool'], life: number) => {
       if (!manaCommands || !serverPayCost) {
         return;
       }
-      const { playerId, cardId, cardName } = serverPayCost;
-      manaCommands.payCost({ cardId, payment, ...(life > 0 ? { life } : {}) }, (result) => {
+      const { cardId } = serverPayCost;
+      const x = serverPayCost.x ?? null;
+      const sendX = serverPayCost.hasX === true && x !== null;
+      manaCommands.payCost(
+        { cardId, payment, ...(life > 0 ? { life } : {}), ...(sendX ? { x } : {}) },
+        (result) => {
+          if (!mountedRef.current) {
+            return;
+          }
+          afterServerPayCost(serverPayCost, x, result);
+        },
+      );
+    },
+    [manaCommands, serverPayCost, afterServerPayCost],
+  );
+
+  const chooseServerPayCostX = useCallback(
+    (x: number) => {
+      if (!manaCommands || !serverPayCost) {
+        return;
+      }
+      setServerPayCost({ ...serverPayCost, x });
+      manaCommands.payCost({ cardId: serverPayCost.cardId, preview: true, x }, (result) => {
         if (!mountedRef.current) {
           return;
         }
-        if (result.status === 'plan' && result.plan.paid) {
-          setServerPayCost(null);
-        } else if (result.status === 'plan') {
-          setServerPayCost({ playerId, cardId, cardName, plan: result.plan, error: null });
-        } else {
-          setServerPayCost({
-            playerId,
-            cardId,
-            cardName,
-            plan: null,
-            error: result.status === 'unsupported' ? 'unsupportedCommand' : 'refused',
-          });
-        }
+        afterServerPayCost(serverPayCost, x, result);
       });
     },
-    [manaCommands, serverPayCost],
+    [manaCommands, serverPayCost, afterServerPayCost],
   );
 
   const dismissServerPayCost = useCallback(() => {
@@ -555,6 +608,7 @@ export function useManaCastGateController({
     castFree,
     cancel,
     confirmServerPayCost,
+    chooseServerPayCostX,
     dismissServerPayCost,
   };
 }
@@ -575,6 +629,7 @@ export function ManaCastGateProvider({
     castFree,
     cancel,
     confirmServerPayCost,
+    chooseServerPayCostX,
     dismissServerPayCost,
   } = controller;
 
@@ -629,6 +684,9 @@ export function ManaCastGateProvider({
           cardName={serverPayCost.cardName}
           plan={serverPayCost.plan}
           error={serverPayCost.error}
+          hasX={serverPayCost.hasX}
+          x={serverPayCost.x ?? null}
+          onXChange={chooseServerPayCostX}
           onConfirm={confirmServerPayCost}
           onCancel={dismissServerPayCost}
         />

@@ -51,6 +51,12 @@ export interface PayCostDialogProps {
   /** The server's plan; null when the server gave none (see `error`). */
   plan: GameCommands.PayCostPlan | null;
   error?: PayCostError | null;
+  /** The cost has X: show an X input. Confirm waits until an X is chosen. */
+  hasX?: boolean;
+  /** The X chosen so far (null: none yet). */
+  x?: number | null;
+  /** The caster chose an X: the owner re-asks the server for a plan priced at it. */
+  onXChange?: (x: number) => void;
   onConfirm: (payment: ManaAmounts, life: number) => void;
   onCancel: () => void;
 }
@@ -60,7 +66,7 @@ export interface PayCostDialogProps {
  * spend, lets the caster adjust the spend, and sends it on confirm. Never required: dismissing it
  * leaves the spell as it was and manual payment keeps working.
  */
-export default function PayCostDialog({ cardName, plan, error, onConfirm, onCancel }: PayCostDialogProps) {
+export default function PayCostDialog({ cardName, plan, error, hasX = false, x = null, onXChange, onConfirm, onCancel }: PayCostDialogProps) {
   const { t } = useTranslation();
   const confirmRef = useRef<HTMLButtonElement | null>(null);
   const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
@@ -136,6 +142,28 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
 
         {shown && (
           <div className="mt-3 flex flex-col gap-2">
+            {hasX && (
+              <label className="flex items-center gap-2 text-xs text-text-secondary">
+                {t('PayCostDialog.x')}
+                <input
+                  type="number"
+                  min={0}
+                  max={99}
+                  step={1}
+                  value={x ?? ''}
+                  onChange={(e) => {
+                    const n = Math.floor(Number(e.target.value));
+                    if (e.target.value !== '' && Number.isFinite(n)) {
+                      onXChange?.(Math.max(0, Math.min(99, n)));
+                    }
+                  }}
+                  className={`w-16 rounded border border-border-subtle bg-bg-elevated px-1.5 py-0.5 text-text-primary ${GAME_FOCUS_RING}`}
+                />
+                {shown.xPaid !== undefined && (
+                  <span data-testid="pay-cost-x-paid">{t('PayCostDialog.xPaid', { amount: shown.xPaid })}</span>
+                )}
+              </label>
+            )}
             <div className="grid grid-cols-6 gap-1.5 text-center text-[11px] text-text-muted">
               {MANA_KEYS.map((key) => (
                 <div key={key} className="flex flex-col items-center gap-1">
@@ -191,7 +219,7 @@ export default function PayCostDialog({ cardName, plan, error, onConfirm, onCanc
             <button
               ref={confirmRef}
               type="button"
-              disabled={total(spend) === 0 && shown.life === 0}
+              disabled={(total(spend) === 0 && shown.life === 0) || (hasX && x === null)}
               onClick={() => onConfirm(spend, shown.life)}
               className={`${buttonClass} disabled:opacity-40`}
             >

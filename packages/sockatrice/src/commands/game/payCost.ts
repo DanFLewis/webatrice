@@ -58,6 +58,8 @@ export interface PayCostPlan {
   sources: PayCostSource[];
   needsTap: boolean;
   adjustments: PayCostAdjustment[];
+  /** The X charged in `cost` (set when the request carried x and the cost has X; a paid response recorded it on the spell). */
+  xPaid?: number;
 }
 
 /**
@@ -81,6 +83,8 @@ export interface PayCostParams {
   life?: number;
   /** Permanents to tap for mana before paying. */
   sources?: { cardId: number; abilityIndex?: number; choice?: string[] }[];
+  /** The X to pay when the cost has X. Absent with an X cost: the server cannot price it (reason `cost:X`). */
+  x?: number;
 }
 
 function amounts(pool: { w?: number; u?: number; b?: number; r?: number; g?: number; c?: number } | undefined): ManaAmounts {
@@ -127,6 +131,7 @@ export function toPayCostPlan(resp: Response_PayCost): PayCostPlan {
       cardName: a.cardName ?? '',
       raise: a.raise ?? false,
     })),
+    ...(resp.xPaid !== undefined ? { xPaid: resp.xPaid } : {}),
   };
 }
 

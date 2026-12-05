@@ -56,6 +56,9 @@ export default function StackCardMenu() {
           cardName={payCost.active.cardName}
           plan={payCost.active.plan}
           error={payCost.active.error}
+          hasX={payCost.active.hasX}
+          x={payCost.active.x}
+          onXChange={payCost.chooseX}
           onConfirm={payCost.confirm}
           onCancel={payCost.dismiss}
         />
