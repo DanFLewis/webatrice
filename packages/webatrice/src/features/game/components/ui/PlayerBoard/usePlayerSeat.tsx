@@ -51,6 +51,7 @@ import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/
 import { useLandTapMana } from './useLandTapMana';
 import { useSagaLifecycle } from './useSagaLifecycle';
 import { useCounterManipulation } from './useCounterManipulation';
+import { useInteractionSpells } from './useInteractionSpells';
 
 const NO_CARD_IDS: readonly number[] = [];
 
@@ -299,6 +300,23 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     (sourceCardId: number, sourceCardName: string) => startDrawArrow({ sourceCardId, sourceCardName, sourceZone: ZoneName.TABLE }),
     [startDrawArrow],
   );
+  const startStackArrow = useCallback(
+    (sourceCardId: number, sourceCardName: string) => startDrawArrow({ sourceCardId, sourceCardName, sourceZone: ZoneName.STACK }),
+    [startDrawArrow],
+  );
+  const interactionSpells = useInteractionSpells({
+    isSelf,
+    hydrated,
+    isActive,
+    activePhase,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    stackCards: zones.stack.cards,
+    zoneCommands,
+    cardCommands,
+    startStackArrow,
+    onSay,
+  });
   const saga = useSagaLifecycle({
     isSelf,
     hydrated,
@@ -623,6 +641,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     handSize,
     handZoneRef,
     horizontalHand,
+    interactionSpells,
     isActive,
     isDragging,
     isSelf,

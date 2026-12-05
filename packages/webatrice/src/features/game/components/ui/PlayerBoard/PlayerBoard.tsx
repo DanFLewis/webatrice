@@ -22,6 +22,7 @@ import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
 import SagaBanner from './SagaBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
+import InteractionSpellBanner from './InteractionSpellBanner';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
 import { usePlayerSeat, type PlayerSeatProps } from './usePlayerSeat';
@@ -43,6 +44,7 @@ function PlayerBoard(props: PlayerSeatProps) {
     dismissManaChoice,
     flights,
     handPlacement,
+    interactionSpells,
     isActive,
     marquee,
     name,
@@ -199,6 +201,16 @@ function PlayerBoard(props: PlayerSeatProps) {
           onConfirmProliferate={counterManipulation.confirmProliferate}
           onConfirmRipplesPhaseOut={counterManipulation.confirmRipplesPhaseOut}
           onDismiss={counterManipulation.dismissCounterPrompt}
+        />
+
+        <InteractionSpellBanner
+          prompt={interactionSpells.activePrompt}
+          ownStackCards={interactionSpells.ownStackCards}
+          onResolveHeroic={interactionSpells.resolveHeroicIntervention}
+          onTargetOpponent={interactionSpells.targetOpponentCounterspell}
+          onResolveOpponent={interactionSpells.resolveOpponentCounterspell}
+          onCounterOwn={interactionSpells.counterOwnSpell}
+          onDismiss={interactionSpells.dismissPrompt}
         />
 
         {/* Drag ghost — a floating copy of the dragged card(s) tracking the
