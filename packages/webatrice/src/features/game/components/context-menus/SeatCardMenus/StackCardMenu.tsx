@@ -4,6 +4,7 @@ import { usePreference } from '@app/hooks';
 import { useAppSelector } from '@app/store';
 import { useTranslation } from 'react-i18next';
 
+import { isServerAbilityToken } from '../../ui/ClientStackResolverContext';
 import { useGameId } from '../../ui/GameIdContext';
 import { useManaCommands } from '../../ui/GameBoardCell/useManaCommands';
 import PayCostDialog from '../../ui/PlayerBoard/PayCostDialog';
@@ -177,10 +178,12 @@ export default function StackCardMenu() {
           }
           zoneCommands.moveCards(ZoneName.STACK, targetIds, { reversed: false, ...to });
         };
-        const rampSpec = card ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
-        const counterSpellKind = card ? counterSpellKindForCard(card.name) : null;
-        const interactionKind = card ? interactionSpellKindForCard(card.name) : null;
-        const reanimSpellKind = card ? reanimationSpellKindForCard(card.name) : null;
+        // An ability token carries its card's name but is never a spell: no name-keyed resolver applies.
+        const abilityToken = isServerAbilityToken(card);
+        const rampSpec = card && !abilityToken ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
+        const counterSpellKind = card && !abilityToken ? counterSpellKindForCard(card.name) : null;
+        const interactionKind = card && !abilityToken ? interactionSpellKindForCard(card.name) : null;
+        const reanimSpellKind = card && !abilityToken ? reanimationSpellKindForCard(card.name) : null;
         const hasClientResolver = Boolean(rampSpec || counterSpellKind || interactionKind || reanimSpellKind);
         const items: ContextMenuItem[] = [
           ...(rampSpec && card

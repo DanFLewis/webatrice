@@ -44,8 +44,23 @@ describe('queryCardSupport', () => {
     const p = queryCardSupport(5, { cardName: 'Some Card' });
     lastOptions().onSuccess(resp(Response_CardSupport_SupportStatus.PARTIAL, ['api:Tap'], '1 of 2 abilities automated'));
     await expect(p).resolves.toEqual({
-      status: 'partial', reasons: ['api:Tap'], summary: '1 of 2 abilities automated', faceNames: ['Face'],
+      status: 'partial', reasons: ['api:Tap'], summary: '1 of 2 abilities automated', faceNames: ['Face'], abilities: [],
     });
+  });
+
+  it('maps the activated ability list', () => {
+    const r = create(Response_CardSupportSchema, {
+      status: Response_CardSupport_SupportStatus.PARTIAL,
+      faceNames: ['Face'],
+      abilities: [
+        { abilityIndex: 1, text: 'Draw a card.', cost: '2 T', isManaAbility: false, automated: true },
+        { abilityIndex: 3, text: 'Add G.', isManaAbility: true, automated: false, reason: 'mana ability' },
+      ],
+    });
+    expect(toCardSupport(r).abilities).toEqual([
+      { index: 1, text: 'Draw a card.', cost: '2 T', isManaAbility: false, automated: true, reason: '' },
+      { index: 3, text: 'Add G.', cost: '', isManaAbility: true, automated: false, reason: 'mana ability' },
+    ]);
   });
 
   it('maps every status', () => {

@@ -16,7 +16,7 @@ import { useBattlefieldMenuItems } from '../../battlefield/Battlefield/useBattle
 import type { ContextMenuItem } from '../../context-menus/ContextMenu/ContextMenu';
 import { buildRelatedViewItems } from '../../context-menus/CardContextMenu/relatedCardActions';
 import { useCardPreviewActions } from '../CardPreviewContext';
-import { useClientStackResolver } from '../ClientStackResolverContext';
+import { isServerAbilityToken, useClientStackResolver } from '../ClientStackResolverContext';
 import {
   STACK_MIN_CARD_VISIBLE_PX,
   VERTICAL_PILE_X_SPACE_PX,
@@ -446,6 +446,9 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
       return undefined;
     }
     return registerResolver((card, meta) => {
+      if (isServerAbilityToken(card)) {
+        return false;
+      }
       const effectiveMeta = meta ?? cardMetaByName.get(card.name);
       if (resolveLandRampSpellSpec(card.name, effectiveMeta)) {
         landSearch.startRampFromStack(card, true);
