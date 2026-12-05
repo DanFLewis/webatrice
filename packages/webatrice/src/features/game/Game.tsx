@@ -16,6 +16,7 @@ import CommanderReturnBanner from './components/TurnBar/CommanderReturnBanner';
 import GameNoticeHost from './components/TurnBar/GameNoticeHost';
 import HandSizeBanner from './components/TurnBar/HandSizeBanner';
 import LethalAlertBanner from './components/TurnBar/LethalAlertBanner';
+import ServerPromptBanner from './components/TurnBar/ServerPromptBanner';
 import UndoResolveBanner from './components/TurnBar/UndoResolveBanner';
 import CombatBar from './components/combat/CombatBar';
 import ReconnectBanner from './components/TurnBar/ReconnectBanner';
@@ -30,6 +31,7 @@ import { BigCardPreview } from './components/ui/BigCardPreview/BigCardPreview';
 import { BoardMotionConfig } from './components/ui/BoardMotionConfig/BoardMotionConfig';
 import { CardScaleProvider } from './components/ui/CardScaleContext';
 import IncomingRevealDialog from './dialogs/IncomingRevealDialog/IncomingRevealDialog';
+import ServerPromptDialog from './dialogs/ServerPromptDialog/ServerPromptDialog';
 import TallyOverlay from './components/TallyOverlay/TallyOverlay';
 import { SharedStackProvider } from './components/ui/SharedStack/SharedStackContext';
 import SharedStackPanel from './components/ui/SharedStack/SharedStackPanel';
@@ -297,6 +299,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                               <HandSizeBanner inline />
                                               <CombatBar inline />
                                               <UndoResolveBanner inline />
+                                              <ServerPromptBanner inline />
                                             </div>
                                           </div>
 
@@ -352,6 +355,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                               or "to all players" including us). Reads /
                               dismisses via the incomingReveal slice. */}
                                           <IncomingRevealDialog />
+                                          <ServerPromptDialog />
 
                                           <ConfirmDialog
                                             isOpen={dialogs.concedeConfirm === 'concede'}

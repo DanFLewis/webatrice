@@ -9,6 +9,7 @@ import {
   ServerInfo_PlayerProperties,
   ServerInfo_PlayerPropertiesSchema,
   ServerInfo_Combat,
+  ServerInfo_Prompt,
 } from '@cockatrice/sockatrice/generated';
 import { cloneWith, mergeSetFields } from '../../common';
 import { GamesState } from './game.interfaces';
@@ -91,7 +92,7 @@ export const primitiveReducers = {
 
   gameInfoUpdated: withEventTime(((state, action) => {
     const {
-      gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, lastResolve, combat,
+      gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, lastResolve, combat, pendingPrompt,
     } = action.payload;
     const game = state.games[gameId];
     if (!game) {
@@ -102,6 +103,7 @@ export const primitiveReducers = {
       if (!gameStarted) {
         delete game.lastResolve;
         delete game.combat;
+        delete game.serverPrompt;
         delete game.lethalAlerts;
         delete game.handSizeAlert;
       }
@@ -129,6 +131,11 @@ export const primitiveReducers = {
     } else if (combat !== undefined) {
       game.combat = combat;
     }
+    if (pendingPrompt === null) {
+      delete game.serverPrompt;
+    } else if (pendingPrompt !== undefined) {
+      game.serverPrompt = { prompt: pendingPrompt, timeReceived: action.payload.timeReceived };
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     gameStarted?: boolean;
@@ -138,6 +145,7 @@ export const primitiveReducers = {
     reversed?: boolean;
     lastResolve?: Enriched.LastResolvedSpell | null;
     combat?: ServerInfo_Combat | null;
+    pendingPrompt?: ServerInfo_Prompt | null;
   } & EventTime>>),
 
   gameTimeSynced: withEventTime(((state, action) => {

@@ -9,6 +9,10 @@ import {
   Event_GameLogNoticeSchema,
   Event_GameStateChangedSchema,
   Event_CombatChangedSchema,
+  Event_PromptClosed_Reason,
+  Event_PromptClosedSchema,
+  Event_PromptRequestSchema,
+  ServerInfo_Prompt_Kind,
   GameEventContextSchema,
   ServerInfo_PlayerPropertiesSchema,
 } from '../../generated';
@@ -16,6 +20,8 @@ import { WebClient } from '../../WebClient';
 import { gameLogNotice } from './gameLogNotice';
 import { combatChanged } from './combatChanged';
 import { gameStateChanged } from './gameStateChanged';
+import { promptClosed } from './promptClosed';
+import { promptRequest } from './promptRequest';
 import { playerPropertiesChanged } from './playerPropertiesChanged';
 
 const meta = { gameId: 5, playerId: 2, context: null, secondsElapsed: 0, forcedByJudge: 0 };
@@ -114,5 +120,26 @@ describe('combatChanged event', () => {
     const data = create(Event_CombatChangedSchema, { combat: { attackersConfirmed: true } });
     combatChanged(data, meta);
     expect(WebClient.instance.response.game.combatChanged).toHaveBeenCalledWith(5, data.combat);
+  });
+});
+
+describe('prompt events', () => {
+  it('promptRequest forwards the prompt with the game id', () => {
+    const data = create(Event_PromptRequestSchema, {
+      prompt: { promptId: 3, kind: ServerInfo_Prompt_Kind.CONFIRM, text: 'Pay?' },
+    });
+    promptRequest(data, meta);
+    expect(WebClient.instance.response.game.promptRequest).toHaveBeenCalledWith(5, data.prompt);
+  });
+
+  it('promptRequest ignores an event with no prompt', () => {
+    promptRequest(create(Event_PromptRequestSchema, {}), meta);
+    expect(WebClient.instance.response.game.promptRequest).not.toHaveBeenCalled();
+  });
+
+  it('promptClosed forwards the prompt id and reason', () => {
+    const data = create(Event_PromptClosedSchema, { promptId: 3, reason: Event_PromptClosed_Reason.TIMEOUT });
+    promptClosed(data, meta);
+    expect(WebClient.instance.response.game.promptClosed).toHaveBeenCalledWith(5, 3, Event_PromptClosed_Reason.TIMEOUT);
   });
 });

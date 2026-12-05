@@ -41,6 +41,7 @@ import {
   Command_DeclareAttacker_ext,
   Command_ConfirmCombat_ext,
   Command_ConfirmCombat_Step,
+  Command_PromptResponse_ext,
   Command_SetDesignation_ext,
   Response_DeckDownload_ext,
   Response_ResponseCode,
@@ -79,6 +80,7 @@ import { resolveCard } from './resolveCard';
 import { undoResolve } from './undoResolve';
 import { declareAttacker } from './declareAttacker';
 import { confirmCombat } from './confirmCombat';
+import { promptResponse } from './promptResponse';
 import { setDesignation } from './setDesignation';
 import { setPlaymat } from './setPlaymat';
 import { setSideboardLock } from './setSideboardLock';
@@ -404,6 +406,20 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
     confirmCombat(gameId, { step: Command_ConfirmCombat_Step.ATTACKERS, unconfirm: true });
     expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
       gameId, Command_ConfirmCombat_ext, expect.objectContaining({ unconfirm: true })
+    );
+  });
+
+  it('promptResponse sends the prompt id, chosen options and amounts', () => {
+    promptResponse(gameId, { promptId: 4, option: [1, 2], amount: [3] });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_PromptResponse_ext, expect.objectContaining({ promptId: 4, option: [1, 2], amount: [3] })
+    );
+  });
+
+  it('promptResponse can cancel', () => {
+    promptResponse(gameId, { promptId: 4, cancel: true });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_PromptResponse_ext, expect.objectContaining({ promptId: 4, cancel: true })
     );
   });
 

@@ -258,6 +258,9 @@ export const Selectors = {
   ): ServerInfo_Combat_Attack | undefined =>
     games.games[gameId]?.combat?.attack.find((a) => a.attackerPlayerId === playerId && a.attackerCardId === cardId),
 
+  getServerPrompt: ({ games }: State, gameId: number): Enriched.ServerPromptState | undefined =>
+    games.games[gameId]?.serverPrompt,
+
   getStackOrder: ({ games }: State, gameId: number): readonly Enriched.StackOrderRef[] =>
     games.games[gameId]?.stackOrder ?? EMPTY_STACK_ORDER,
 

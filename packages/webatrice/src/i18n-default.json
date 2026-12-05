@@ -3137,6 +3137,12 @@
   "ReconnectBanner": {
     "reconnecting": "Connection lost — reconnecting to resume game…"
   },
+  "ServerPromptBanner": {
+    "waiting": "Waiting for {player} to choose",
+    "waitingCard": "Waiting for {player} to choose for {card}",
+    "secondsLeft": "{count}s",
+    "cancel": "Cancel resolve"
+  },
   "TurnBar": {
     "whoseTurn": "{name}'s turn",
     "noTurn": "No active turn",
@@ -3722,6 +3728,15 @@
     "validation": {
       "positiveInteger": "Enter an integer ≥ 1"
     }
+  },
+  "ServerPromptDialog": {
+    "title": "{card}: your choice",
+    "titleGeneric": "Your choice",
+    "step": "Question {step} of {count}",
+    "secondsLeft": "{count, plural, one {# second left} other {# seconds left}}",
+    "chooseRange": "Choose {min}–{max} ({count} selected)",
+    "submit": "Confirm",
+    "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   },
   "ZoneViewPanel": {
     "expand": "Expand the card view",

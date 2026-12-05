@@ -26,6 +26,7 @@ import {
   ServerInfo_CardSchema,
   ServerInfo_CombatSchema,
   ServerInfo_GameSchema,
+  ServerInfo_PromptSchema,
   ServerInfo_PlayerPropertiesSchema,
 } from '@cockatrice/sockatrice/generated';
 import { Actions as GameActions } from '../store/games/game.actions';
@@ -315,6 +316,22 @@ describe('GameResponseImpl', () => {
     const combat = create(ServerInfo_CombatSchema, { attackersConfirmed: true });
     impl.combatChanged(7, combat);
     expect(dispatch).toHaveBeenCalledWith(GameActions.combatChanged({ gameId: 7, combat }));
+  });
+
+  it('promptRequest dispatches serverPromptReceived', () => {
+    const { impl, dispatch } = setup();
+    const prompt = create(ServerInfo_PromptSchema, { promptId: 2 });
+    impl.promptRequest(7, prompt);
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: GameActions.serverPromptReceived.type,
+      payload: expect.objectContaining({ gameId: 7, prompt }),
+    }));
+  });
+
+  it('promptClosed dispatches serverPromptClosed', () => {
+    const { impl, dispatch } = setup();
+    impl.promptClosed(7, 2);
+    expect(dispatch).toHaveBeenCalledWith(GameActions.serverPromptClosed({ gameId: 7, promptId: 2 }));
   });
 
   it('gameLogNotice dispatches the gameLogNotice action', () => {
