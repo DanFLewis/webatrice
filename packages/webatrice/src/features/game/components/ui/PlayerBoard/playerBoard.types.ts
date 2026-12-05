@@ -32,7 +32,9 @@ export interface BattlefieldCardViewModel extends PlayerCardViewModel {
   color?: string;
   attachTargetPlayerId?: number;
   attachTargetCardId?: number;
-  counters?: readonly { id: number; value: number }[];
+  counters?: readonly { id: number; value: number; counterType?: string }[];
+  /** Server `eot_buffs`: until-end-of-turn buffs such as "+2/+2, Trample"; undefined when none. */
+  eotBuffs?: string;
 }
 
 export type ManaSymbol = 'W' | 'U' | 'B' | 'R' | 'G' | 'C' | 'O';

@@ -317,15 +317,18 @@ export function mergeCardCounter(
   counterList: ServerInfo_CardCounter[],
   counterId: number,
   counterValue: number,
+  counterType?: string,
 ): ServerInfo_CardCounter[] {
   if (counterValue <= 0) {
     return counterList.filter(c => c.id !== counterId);
   }
+  // A named counter's type rides on the event; keep the stored one when the event leaves it empty.
+  const typeField = counterType ? { counterType } : {};
   const idx = counterList.findIndex(c => c.id === counterId);
   if (idx < 0) {
-    return [...counterList, create(ServerInfo_CardCounterSchema, { id: counterId, value: counterValue })];
+    return [...counterList, create(ServerInfo_CardCounterSchema, { id: counterId, value: counterValue, ...typeField })];
   }
-  return counterList.map((c, i) => (i === idx ? cloneWith(ServerInfo_CardCounterSchema, c, { value: counterValue }) : c));
+  return counterList.map((c, i) => (i === idx ? cloneWith(ServerInfo_CardCounterSchema, c, { value: counterValue, ...typeField }) : c));
 }
 
 // Unattach is an Event_AttachCard with an empty targetZone (proto3 can't tell the
