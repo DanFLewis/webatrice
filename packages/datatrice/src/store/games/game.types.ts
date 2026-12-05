@@ -47,6 +47,7 @@ export const Types = {
   ZONE_PROPERTIES_CHANGED: a.zonePropertiesChanged.type,
   GAME_SAY: a.gameSay.type,
   GAME_LOG_NOTICE: a.gameLogNotice.type,
+  COMBAT_CHANGED: a.combatChanged.type,
   COMMANDER_RETURN_DISMISSED: a.commanderReturnDismissed.type,
 } as const;
 

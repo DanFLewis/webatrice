@@ -49,6 +49,7 @@ import incomingRevealTitles from '../features/game/dialogs/IncomingRevealDialog/
 import playerInfoLabels from '../features/game/components/right-sidebar/PlayerInfoPanel/PlayerInfoPanel.i18n.json';
 import commanderCountersText from '../features/game/components/right-sidebar/PlayerInfoPanel/CommanderCounters.i18n.json';
 import commanderStatusText from '../features/game/components/TurnBar/CommanderStatus.i18n.json';
+import combatBarText from '../features/game/components/combat/CombatBar.i18n.json';
 import undoResolveBannerText from '../features/game/components/TurnBar/UndoResolveBanner.i18n.json';
 import reconnectBannerText from '../features/game/components/TurnBar/ReconnectBanner.i18n.json';
 import sharedStackText from '../features/game/components/ui/SharedStack/SharedStackPanel.i18n.json';
@@ -180,6 +181,7 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...boardTrayText,
         ...turnBarText,
         ...undoResolveBannerText,
+        ...combatBarText,
         ...reconnectBannerText,
         ...lethalAlertBannerText,
         ...handSizeBannerText,

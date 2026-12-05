@@ -17,6 +17,7 @@ import GameNoticeHost from './components/TurnBar/GameNoticeHost';
 import HandSizeBanner from './components/TurnBar/HandSizeBanner';
 import LethalAlertBanner from './components/TurnBar/LethalAlertBanner';
 import UndoResolveBanner from './components/TurnBar/UndoResolveBanner';
+import CombatBar from './components/combat/CombatBar';
 import ReconnectBanner from './components/TurnBar/ReconnectBanner';
 import GameDock from './components/GameDock/GameDock';
 import BoardTray from './components/BoardTray/BoardTray';
@@ -294,6 +295,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                             >
                                               <CommanderReturnBanner inline />
                                               <HandSizeBanner inline />
+                                              <CombatBar inline />
                                               <UndoResolveBanner inline />
                                             </div>
                                           </div>

@@ -3,6 +3,7 @@ import { usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
+import { useCombat } from '../../../hooks/useCombat';
 import { COMMAND_ZONE } from '../../ui/GameBoardCell/useCommanderCommands';
 import type { BattlefieldCardOps } from '../../ui/PlayerBoard/useBattlefieldCardOps';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
@@ -62,6 +63,7 @@ export default function BattlefieldCardMenu() {
     tokenMetaByName,
   } = usePlayerSeatContext();
   const annotateTokens = usePreference('annotateTokens');
+  const combat = useCombat();
 
   if (!cardContextMenu) {
     return null;
@@ -144,6 +146,30 @@ export default function BattlefieldCardMenu() {
         disabled: ability.requiresUntapped && card.tapped,
         onClick: () => {
           enchantressPayoffs.activateEnchantressAbility(card, ability.id);
+          closeSeatCardMenu();
+        },
+      });
+    }
+  }
+
+  if (isSelf && card && !Number.isNaN(cardIdNum) && combat.canDeclare && combat.opponents.length > 0) {
+    const attack = combat.attackOf(cardIdNum);
+    abilityItems.push({
+      label: t('CombatBar.attack'),
+      submenu: combat.opponents.map((opponent) => ({
+        label: opponent.name,
+        checked: attack?.defenderPlayerId === opponent.id && attack.defenderCardId < 0,
+        onClick: () => {
+          combat.declare(cardIdNum, opponent.id);
+          closeSeatCardMenu();
+        },
+      })),
+    });
+    if (attack) {
+      abilityItems.push({
+        label: t('CombatBar.removeFromCombat'),
+        onClick: () => {
+          combat.remove(cardIdNum);
           closeSeatCardMenu();
         },
       });

@@ -3,6 +3,7 @@ import type {
   ServerInfo_Arrow,
   ServerInfo_Card,
   ServerInfo_ChatMessage,
+  ServerInfo_Combat,
   ServerInfo_Counter,
   ServerInfo_Game,
   ServerInfo_PlayerProperties,
@@ -71,6 +72,8 @@ export interface GameEntry {
   commanderReturns?: CommanderReturnOffer[];
   // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
   lastResolve?: LastResolvedSpell;
+  // Automated card effects: the server's combat tracking (declared attackers, confirmations). Absent when there is no combat.
+  combat?: ServerInfo_Combat;
   // Cross-player arrival order for cards currently on any player's stack (bottom to top).
   stackOrder?: StackOrderRef[];
   // Active lethal condition alerts (life <= 0, 10+ poison, 21+ commander damage, empty library draw).

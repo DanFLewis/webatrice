@@ -14,6 +14,7 @@ export type ArrowPlan =
   | { kind: 'none' }
   | { kind: 'arrow'; source: ArrowSource; target: ArrowTarget }
   | { kind: 'playThenArrow'; source: ArrowSource; target: ArrowTarget }
+  | { kind: 'attack'; cardId: number; defenderPlayerId: number }
   | { kind: 'attach'; sourcePlayerId: number; sourceCardIds: readonly number[]; target: { playerId: number; cardId: number } };
 
 const isSameCard = (source: ArrowSource, target: ArrowTarget) =>
@@ -22,9 +23,28 @@ const isSameCard = (source: ArrowSource, target: ArrowTarget) =>
   && target.zone === source.zone
   && target.cardId === source.cardId;
 
-export function planArrow(source: ArrowSource, target: ArrowTarget, localPlayerId: number | undefined): ArrowPlan {
+/**
+ * `canAttack` is true while the local player may declare attackers (automated card effects,
+ * their declare attackers step). Then a battlefield card of theirs dropped on an opponent's seat
+ * declares an attack on that player instead of drawing an arrow.
+ */
+export function planArrow(
+  source: ArrowSource,
+  target: ArrowTarget,
+  localPlayerId: number | undefined,
+  canAttack = false,
+): ArrowPlan {
   if (isSameCard(source, target)) {
     return { kind: 'none' };
+  }
+  if (
+    canAttack
+    && source.zone === ZoneName.TABLE
+    && source.playerId === localPlayerId
+    && target.kind === 'player'
+    && target.playerId !== localPlayerId
+  ) {
+    return { kind: 'attack', cardId: source.cardId, defenderPlayerId: target.playerId };
   }
   const fromLocalHand = source.zone === ZoneName.HAND && source.playerId === localPlayerId;
   const toHand = target.kind === 'card' && target.zone === ZoneName.HAND;
@@ -60,8 +80,12 @@ export function sendArrowPlan(
   plan: ArrowPlan,
   commandsFor: (playerId: number) => PlayerTargetCommands,
   color: ColorRGBA = ArrowColor.RED,
+  declareAttack?: (cardId: number, defenderPlayerId: number) => void,
 ): void {
   switch (plan.kind) {
+    case 'attack':
+      declareAttack?.(plan.cardId, plan.defenderPlayerId);
+      return;
     case 'arrow':
       commandsFor(plan.source.playerId).createArrow(plan.source.cardId, plan.source.zone, plan.target, color);
       return;

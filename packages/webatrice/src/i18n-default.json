@@ -3155,6 +3155,16 @@
     "partialWarningGeneric": "Partially resolved — {warning}",
     "dismiss": "Dismiss undo resolve"
   },
+  "CombatBar": {
+    "label": "Combat",
+    "attackers": "{count, plural, one {# attacker} other {# attackers}}",
+    "confirm": "Confirm attackers",
+    "unconfirm": "Undo confirm",
+    "confirmed": "Attackers confirmed",
+    "attack": "Attack",
+    "removeFromCombat": "Remove from combat",
+    "issues": "Not checked: {issues}"
+  },
   "CardMenu": {
     "tapUntap": "Tap / Untap",
     "skipUntapping": "Skip untapping",

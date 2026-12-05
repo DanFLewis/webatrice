@@ -34,6 +34,7 @@ import {
   Event_ChangeZoneProperties_ext,
   Event_ReverseTurn_ext,
   Event_GameLogNotice_ext,
+  Event_CombatChanged_ext,
 } from '../../generated';
 
 import type { GameEventMeta } from '../../types/WebSocketConfig';
@@ -52,6 +53,7 @@ import { flipCard } from './flipCard';
 import { gameClosed } from './gameClosed';
 import { gameHostChanged } from './gameHostChanged';
 import { gameLogNotice } from './gameLogNotice';
+import { combatChanged } from './combatChanged';
 import { gameSay } from './gameSay';
 import { gameStateChanged } from './gameStateChanged';
 import { joinGame } from './joinGame';
@@ -110,4 +112,5 @@ export const GameEvents: GameExtensionRegistry = [
   makeGameEntry(Event_ChangeZoneProperties_ext, changeZoneProperties),
   makeGameEntry(Event_ReverseTurn_ext, reverseTurn),
   makeGameEntry(Event_GameLogNotice_ext, gameLogNotice),
+  makeGameEntry(Event_CombatChanged_ext, combatChanged),
 ];
