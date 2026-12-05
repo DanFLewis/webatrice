@@ -5,6 +5,9 @@ import { useAppSelector } from '@app/store';
 import { useTranslation } from 'react-i18next';
 
 import { useGameId } from '../../ui/GameIdContext';
+import { useManaCommands } from '../../ui/GameBoardCell/useManaCommands';
+import PayCostDialog from '../../ui/PlayerBoard/PayCostDialog';
+import { usePayCost } from '../../ui/PlayerBoard/usePayCost';
 import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { describeLandSearchTarget, resolveLandRampSpellSpec } from '../../ui/SeatCard/landSearchRules';
@@ -42,8 +45,20 @@ export default function StackCardMenu() {
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
 
+  const manaCommands = useManaCommands(gameId);
+  const payCost = usePayCost(automateCardEffects ? manaCommands : undefined);
+
   return (
     <>
+      {payCost.active && (
+        <PayCostDialog
+          cardName={payCost.active.cardName}
+          plan={payCost.active.plan}
+          error={payCost.active.error}
+          onConfirm={payCost.confirm}
+          onCancel={payCost.dismiss}
+        />
+      )}
       {stackCardMenu &&
       (() => {
         const cardIdNum = Number(stackCardMenu.cardId);
@@ -220,6 +235,15 @@ export default function StackCardMenu() {
                 close();
               },
             } as ContextMenuItem, { divider: true } as ContextMenuItem]
+            : []),
+          ...(automateCardEffects && gameId != null && numeric && card
+            ? [{
+              label: t('CardMenu.payCost'),
+              onClick: () => {
+                payCost.offer(cardIdNum, card.name);
+                close();
+              },
+            } as ContextMenuItem]
             : []),
           {
             label: t('CardMenu.play'),

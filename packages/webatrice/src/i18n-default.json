@@ -3295,6 +3295,7 @@
     "addCounter": "Add counter ({letter})",
     "setCounters": "Set counters ({letter})...",
     "resolve": "Resolve",
+    "payCost": "Pay cost...",
     "play": "Play",
     "playFaceDown": "Play Face Down",
     "playFlipside": "Play \"{name}\"",
@@ -3631,6 +3632,25 @@
     "remaining": "{count} remaining",
     "skip": "Skip",
     "skipAll": "Skip all"
+  },
+  "PayCostDialog": {
+    "title": "Pay for {card}",
+    "cost": "Cost",
+    "commanderTax": "includes {amount} commander tax",
+    "pool": "Your pool",
+    "spend": "Spend",
+    "life": "Also pay {amount} life",
+    "forced": "The server can pay this one way.",
+    "needsChoice": "This can be paid more than one way. Pick what to spend.",
+    "insufficient": "Your pool is {shortfall} short. Tap more lands, or pay by hand.",
+    "unsupported": "The server cannot work this cost out. Pick what to spend, or pay by hand.",
+    "unsupportedCommand": "This server cannot pay costs. Pay by hand.",
+    "refused": "The server refused to pay this cost. Pay by hand.",
+    "increase": "More {color}",
+    "decrease": "Less {color}",
+    "confirm": "Pay",
+    "confirmAnyway": "Pay anyway",
+    "cancel": "Not now"
   },
   "PlayerBoard": {
     "seat": "{name}'s seat",

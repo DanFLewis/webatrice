@@ -1,0 +1,173 @@
+import { create } from '@bufbuild/protobuf';
+import {
+  Command_PayCostSchema,
+  Command_PayCost_ext,
+  Response_PayCost_Status,
+  Response_PayCost_ext,
+  Response_ResponseCode,
+  type Response_PayCost,
+} from '../../generated';
+import { WebClient } from '../../WebClient';
+import type { CommandFailure } from '../../types/CommandFailure';
+
+/** Mana by colour (`c` is colourless). Absent colours read as 0. */
+export interface ManaAmounts {
+  w: number;
+  u: number;
+  b: number;
+  r: number;
+  g: number;
+  c: number;
+}
+
+export interface PayCostSource {
+  cardId: number;
+  cardName: string;
+  abilityIndex: number;
+  /** Letters it can add: all of them when `choose` is false, else one of them per mana. */
+  produces: string;
+  choose: boolean;
+  amount: number;
+}
+
+export interface PayCostAdjustment {
+  cardId: number;
+  cardName: string;
+  raise: boolean;
+}
+
+export type PayCostPlanStatus = 'forced' | 'needsChoice' | 'insufficient' | 'unsupported';
+
+/** The server's payment plan for a spell on the stack, recomputed from the board on every call. */
+export interface PayCostPlan {
+  status: PayCostPlanStatus;
+  /** This call spent mana / tapped sources (false for a preview or a plan that needs more input). */
+  paid: boolean;
+  /** The effective cost, commander tax included (`3 W U`). */
+  cost: string;
+  baseCost: string;
+  commanderTax: number;
+  pool: ManaAmounts;
+  /** What is (or was) taken from the pool. */
+  spend: ManaAmounts;
+  life: number;
+  shortfall: number;
+  reasons: string[];
+  /** Advisory problems in words; the server never refuses a payment the caster picked. */
+  issues: string[];
+  sources: PayCostSource[];
+  needsTap: boolean;
+  adjustments: PayCostAdjustment[];
+}
+
+/**
+ * What the server did with a pay-cost request:
+ * - `plan`: the server answered; `plan.paid` says whether it spent anything.
+ * - `unsupported`: the server lacks the command (older server) or refuses to model it; pay by hand.
+ * - `refused`: the server refused (card not on the stack, ...) or the transport failed.
+ */
+export type PayCostResult =
+  | { status: 'plan'; plan: PayCostPlan }
+  | { status: 'unsupported' }
+  | { status: 'refused'; failure?: CommandFailure };
+
+export interface PayCostParams {
+  cardId: number;
+  /** Ask for the plan only; nothing changes either way. */
+  preview?: boolean;
+  /** The mana the caster chose to spend. Absent: the server pays only when there is one way to. */
+  payment?: Partial<ManaAmounts>;
+  /** Life to pay with a chosen payment; absent means the cost's own amount. */
+  life?: number;
+  /** Permanents to tap for mana before paying. */
+  sources?: { cardId: number; abilityIndex?: number; choice?: string[] }[];
+}
+
+function amounts(pool: { w?: number; u?: number; b?: number; r?: number; g?: number; c?: number } | undefined): ManaAmounts {
+  return { w: pool?.w ?? 0, u: pool?.u ?? 0, b: pool?.b ?? 0, r: pool?.r ?? 0, g: pool?.g ?? 0, c: pool?.c ?? 0 };
+}
+
+function statusOf(status: Response_PayCost_Status | undefined): PayCostPlanStatus {
+  switch (status) {
+    case Response_PayCost_Status.NEEDS_CHOICE:
+      return 'needsChoice';
+    case Response_PayCost_Status.INSUFFICIENT:
+      return 'insufficient';
+    case Response_PayCost_Status.UNSUPPORTED:
+      return 'unsupported';
+    default:
+      return 'forced';
+  }
+}
+
+export function toPayCostPlan(resp: Response_PayCost): PayCostPlan {
+  return {
+    status: statusOf(resp.status),
+    paid: resp.paid ?? false,
+    cost: resp.cost ?? '',
+    baseCost: resp.baseCost || resp.cost || '',
+    commanderTax: resp.commanderTax ?? 0,
+    pool: amounts(resp.pool),
+    spend: amounts(resp.spend),
+    life: resp.life ?? 0,
+    shortfall: resp.shortfall ?? 0,
+    reasons: [...resp.reasons],
+    issues: [...resp.issues],
+    sources: resp.sources.map((s) => ({
+      cardId: s.cardId ?? -1,
+      cardName: s.cardName ?? '',
+      abilityIndex: s.abilityIndex ?? 0,
+      produces: s.produces ?? '',
+      choose: s.choose ?? false,
+      amount: s.amount ?? 1,
+    })),
+    needsTap: resp.needsTap ?? false,
+    adjustments: resp.adjustments.map((a) => ({
+      cardId: a.cardId ?? -1,
+      cardName: a.cardName ?? '',
+      raise: a.raise ?? false,
+    })),
+  };
+}
+
+/**
+ * Asks the server to pay the cost of a spell on the sender's stack from their pool (games with
+ * automated card effects). Paying is offered, never required: nothing gates casting, tapping or
+ * resolving by hand. The pool and tapped permanents update through ordinary events; the answer is
+ * handed to `onResult` only.
+ */
+export function payCost(
+  gameId: number,
+  params: PayCostParams,
+  onResult: (result: PayCostResult) => void,
+): void {
+  const { payment, sources, ...rest } = params;
+  WebClient.instance.protobuf.sendGameCommand(
+    gameId,
+    Command_PayCost_ext,
+    create(Command_PayCostSchema, {
+      ...rest,
+      ...(payment ? { payment: amounts(payment) } : {}),
+      sources: (sources ?? []).map((s) => ({
+        cardId: s.cardId,
+        abilityIndex: s.abilityIndex ?? 0,
+        choice: s.choice ?? [],
+      })),
+    }),
+    {
+      responseExt: Response_PayCost_ext,
+      onSuccess: (resp) => onResult({ status: 'plan', plan: toPayCostPlan(resp) }),
+      onError: (responseCode, _raw, failure) => {
+        if (
+          failure === undefined
+          && (responseCode === Response_ResponseCode.RespFunctionNotAllowed
+            || responseCode === Response_ResponseCode.RespInvalidCommand)
+        ) {
+          onResult({ status: 'unsupported' });
+          return;
+        }
+        onResult(failure === undefined ? { status: 'refused' } : { status: 'refused', failure });
+      },
+    },
+  );
+}

@@ -1,0 +1,98 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { GameCommands } from '@cockatrice/sockatrice';
+import PayCostDialog from './PayCostDialog';
+
+const NONE = { w: 0, u: 0, b: 0, r: 0, g: 0, c: 0 };
+
+function plan(overrides: Partial<GameCommands.PayCostPlan> = {}): GameCommands.PayCostPlan {
+  return {
+    status: 'forced',
+    paid: false,
+    cost: '2 W',
+    baseCost: '2 W',
+    commanderTax: 0,
+    pool: { ...NONE, w: 1, g: 2 },
+    spend: { ...NONE, w: 1, g: 2 },
+    life: 0,
+    shortfall: 0,
+    reasons: [],
+    issues: [],
+    sources: [],
+    needsTap: false,
+    adjustments: [],
+    ...overrides,
+  };
+}
+
+describe('PayCostDialog', () => {
+  it('renders the cost, the pool and what the server would spend', () => {
+    render(<PayCostDialog cardName="Swords" plan={plan({ commanderTax: 2 })} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('pay-cost-cost')).toHaveTextContent('2 W');
+    expect(screen.getByText(/PayCostDialog\.commanderTax/)).toBeInTheDocument();
+    expect(screen.getByLabelText('PayCostDialog.pool G')).toHaveTextContent('2');
+    expect(screen.getByLabelText('PayCostDialog.spend W')).toHaveTextContent('1');
+    expect(screen.getByLabelText('PayCostDialog.spend U')).toHaveTextContent('0');
+    expect(screen.getByRole('status')).toHaveTextContent('PayCostDialog.forced');
+  });
+
+  it('confirm sends the planned spend', () => {
+    const onConfirm = vi.fn();
+    render(<PayCostDialog cardName="Swords" plan={plan()} onConfirm={onConfirm} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'PayCostDialog.confirm' }));
+    expect(onConfirm).toHaveBeenCalledWith({ ...NONE, w: 1, g: 2 }, 0);
+  });
+
+  it('lets the caster adjust the spend within the pool before confirming', () => {
+    const onConfirm = vi.fn();
+    render(
+      <PayCostDialog
+        cardName="Swords"
+        plan={plan({ status: 'needsChoice', spend: { ...NONE, w: 1 } })}
+        onConfirm={onConfirm}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('PayCostDialog.needsChoice');
+    fireEvent.click(screen.getAllByRole('button', { name: 'PayCostDialog.increase' })[4]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'PayCostDialog.increase' })[4]);
+    expect(screen.getByLabelText('PayCostDialog.spend G')).toHaveTextContent('2');
+    expect(screen.getAllByRole('button', { name: 'PayCostDialog.increase' })[4]).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'PayCostDialog.confirmAnyway' }));
+    expect(onConfirm).toHaveBeenCalledWith({ ...NONE, w: 1, g: 2 }, 0);
+  });
+
+  it('shows the shortfall when the pool cannot pay', () => {
+    render(
+      <PayCostDialog
+        cardName="Swords"
+        plan={plan({ status: 'insufficient', shortfall: 2, issues: ['not enough W'] })}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('PayCostDialog.insufficient');
+    expect(screen.getByText('not enough W')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['unsupportedCommand', 'PayCostDialog.unsupportedCommand'],
+    ['refused', 'PayCostDialog.refused'],
+  ] as const)('shows a %s refusal with no way to confirm', (error, text) => {
+    const onCancel = vi.fn();
+    render(<PayCostDialog cardName="Swords" plan={null} error={error} onConfirm={vi.fn()} onCancel={onCancel} />);
+    expect(screen.getByRole('status')).toHaveTextContent(text);
+    expect(screen.queryByRole('button', { name: 'PayCostDialog.confirm' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'PayCostDialog.confirmAnyway' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'PayCostDialog.cancel' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape dismisses it', () => {
+    const onCancel = vi.fn();
+    render(<PayCostDialog cardName="Swords" plan={plan()} onConfirm={vi.fn()} onCancel={onCancel} />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});

@@ -36,6 +36,7 @@
     "addCounter": "Add counter ({letter})",
     "setCounters": "Set counters ({letter})...",
     "resolve": "Resolve",
+    "payCost": "Pay cost...",
     "play": "Play",
     "playFaceDown": "Play Face Down",
     "playFlipside": "Play \"{name}\"",
