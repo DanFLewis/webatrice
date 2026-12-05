@@ -1,0 +1,4 @@
+Name:Test Elf
+ManaCost:G
+Types:Creature Elf
+PT:1/1

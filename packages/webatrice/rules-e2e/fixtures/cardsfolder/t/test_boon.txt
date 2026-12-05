@@ -1,0 +1,5 @@
+Name:Test Boon
+ManaCost:2 U
+Types:Sorcery
+A:SP$ Draw | NumCards$ 2 | Optional$ True
+Oracle:You may draw two cards.

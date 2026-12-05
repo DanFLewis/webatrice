@@ -74,3 +74,9 @@ To skip the rebuild: `npx playwright test -c rules-e2e/playwright.config.ts [spe
 - `trigger-offer`: an enters trigger is offered on the stack; accept, decline, or ignore it.
 - `prompt-charm`: a Charm spell prompts its caster for a mode (guest sees nothing); the chosen mode runs.
 - `automation-off`: the same plays offer nothing and show no automation menu entries.
+- `prompt-optional`: "you may" Yes / No / left open, and ChoosePlayer.
+- `prompt-unless-pay`: UNLESS_PAY Pay and Don't pay (payer is the caster; an opponent payer needs second-player helpers).
+- `prompt-picks`: discard pick, choose color / creature type as a permanent enters, enters as a copy (accept, decline).
+- `prompt-library`: scry's library pick; library search and dig are `fixme` (client bugs, see the spec comments).
+- `prompt-x-cost`, `prompt-targeted`: `fixme` placeholders (no X dialog offline; divide and counter-kind need arrows).
+  `helpers-picks.ts` has the cast / resolve / mana pool / pick helpers these specs share.

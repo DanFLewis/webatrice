@@ -1,0 +1,5 @@
+Name:Test Tax
+ManaCost:1
+Types:Sorcery
+A:SP$ GainLife | LifeAmount$ 2 | UnlessCost$ 1 | UnlessPayer$ You
+Oracle:You gain 2 life unless you pay {1}.
