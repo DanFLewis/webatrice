@@ -5,7 +5,7 @@ import { expect, type Locator } from '@playwright/test';
 
 import type { Player } from './helpers';
 
-export type PromptKind = 'confirm' | 'options' | 'cards' | 'order' | 'library-search' | 'unless-pay' | 'unsupported';
+export type PromptKind = 'confirm' | 'options' | 'cards' | 'order' | 'library-search' | 'unless-pay' | 'divide' | 'unsupported';
 
 const BODY_TESTIDS: Record<PromptKind, string> = {
   confirm: 'server-prompt-confirm',
@@ -14,6 +14,7 @@ const BODY_TESTIDS: Record<PromptKind, string> = {
   order: 'server-prompt-order',
   'library-search': 'server-prompt-library-search',
   'unless-pay': 'server-prompt-unless-pay',
+  divide: 'server-prompt-divide',
   unsupported: 'server-prompt-unsupported',
 };
 
@@ -58,7 +59,7 @@ export async function promptDialog(player: Player, timeout = 15_000): Promise<Pr
   let options: string[] = [];
   if (buttonKind) {
     options = (await body.getByRole('button').allTextContents()).map((s) => s.trim());
-  } else if (kind === 'options') {
+  } else if (kind === 'options' || kind === 'divide') {
     options = (await body.locator('label').allTextContents()).map((s) => s.trim());
   } else if (kind === 'cards' || kind === 'order') {
     options = (await body.getByRole('button').evaluateAll((els) =>
