@@ -61,7 +61,10 @@ describe('BattlefieldCardMenu generic Activate entries', () => {
   const ABILITIES = [
     { index: 0, text: 'Add G.', cost: 'T', isManaAbility: true, isCycling: false, automated: true, reason: '' },
     { index: 1, text: 'Draw a card.', cost: '2 T', isManaAbility: false, isCycling: false, automated: true, reason: '' },
-    { index: 2, text: 'Destroy target land.', cost: 'T', isManaAbility: false, isCycling: false, automated: false, reason: 'not automated yet' },
+    {
+      index: 2, text: 'Destroy target land.', cost: 'T', isManaAbility: false, isCycling: false,
+      automated: false, reason: 'not automated yet',
+    },
   ];
 
   function renderActivate(
