@@ -25,6 +25,7 @@ import {
   formatHandSizeExceeded,
   formatLifeLethal,
   formatCardResolved,
+  formatCardPartiallyResolved,
   formatMonarchDraw,
   formatResolveRefused,
   formatTriggerOffered,
@@ -35,10 +36,7 @@ import {
   formatZoneShuffled,
 } from './messageLog';
 
-// Event_GameLogNotice.NoticeType.TRIGGER_OFFERED. The vendored protocol (commander-rules) does not define
-// value 14 yet, so the generated enum lacks it. Switch to the generated enum member once the server's
-// etb-triggers PR merges and the submodule is bumped, then delete this constant.
-export const TRIGGER_OFFERED_NOTICE_TYPE = 14 as Event_GameLogNotice_NoticeType;
+export const TRIGGER_OFFERED_NOTICE_TYPE = Event_GameLogNotice_NoticeType.TRIGGER_OFFERED;
 
 export const chatReducers = {
   gameSay: ((state, action) => {
@@ -139,6 +137,13 @@ export const chatReducers = {
         const cardName = details?.cardName ?? '';
         game.lastResolve = { cardName, playerId };
         pushEventMessage(game, playerId, formatCardResolved(game, playerId, cardName), time);
+        break;
+      }
+      case Event_GameLogNotice_NoticeType.CARD_PARTIALLY_RESOLVED: {
+        const cardName = details?.cardName ?? '';
+        const reason = details?.reason ?? '';
+        game.lastResolve = { cardName, playerId, ...(reason ? { partialWarning: reason } : {}) };
+        pushEventMessage(game, playerId, formatCardPartiallyResolved(game, playerId, cardName, reason), time);
         break;
       }
       case Event_GameLogNotice_NoticeType.RESOLVE_REFUSED:

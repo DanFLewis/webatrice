@@ -3282,6 +3282,20 @@ describe('undo resolve and reconnect resume state', () => {
 
     const afterDismiss = gamesReducer(afterResolve, Actions.lastResolveDismissed({ gameId: 1 }));
     expect(afterDismiss.games[1].lastResolve).toBeUndefined();
+
+    const afterPartial = gamesReducer(base, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 1,
+      noticeType: Event_GameLogNotice_NoticeType.CARD_PARTIALLY_RESOLVED,
+      details: { cardId: -1, cardName: 'Test Opt', zoneName: '', value: 0, reason: 'finish by hand: Scry' },
+    }));
+    expect(afterPartial.games[1].lastResolve).toEqual({
+      cardName: 'Test Opt',
+      playerId: 1,
+      partialWarning: 'finish by hand: Scry',
+    });
+    expect(afterPartial.games[1].messages.at(-1)?.message).toContain('partially resolved Test Opt');
+    expect(afterPartial.games[1].messages.at(-1)?.message).toContain('finish by hand: Scry');
   });
 
   it('gameJoined with resuming=true preserves existing chat messages and board state in-place', () => {

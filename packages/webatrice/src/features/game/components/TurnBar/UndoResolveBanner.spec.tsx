@@ -19,7 +19,7 @@ function renderBanner(options: {
   started?: boolean;
   localConceded?: boolean;
   judge?: boolean;
-  lastResolve?: { cardName: string; playerId: number } | undefined;
+  lastResolve?: { cardName: string; playerId: number; partialWarning?: string } | undefined;
 } = {}) {
   const {
     automateCardEffects = true,
@@ -74,5 +74,22 @@ describe('UndoResolveBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss undo resolve' }));
     expect(game.undoResolve).not.toHaveBeenCalled();
     expect(games.Selectors.getLastResolve(store.getState(), 1)).toBeUndefined();
+  });
+
+  it('surfaces a partial-resolve warning alongside Undo for the caster and shows the warning to opponents without Undo', () => {
+    const caster = renderBanner({
+      lastResolve: { cardName: 'Test Opt', playerId: 1, partialWarning: 'finish by hand: Scry' },
+    });
+    expect(screen.getByTestId('partial-resolve-warning'))
+      .toHaveTextContent('Partially resolved Test Opt — finish by hand: Scry');
+    expect(screen.getByTestId('undo-resolve')).toHaveTextContent('Undo resolve: Test Opt');
+    caster.unmount();
+
+    renderBanner({
+      lastResolve: { cardName: 'Test Plow', playerId: 2, partialWarning: 'finish by hand: GainLife' },
+    });
+    expect(screen.getByTestId('partial-resolve-warning'))
+      .toHaveTextContent('Partially resolved Test Plow — finish by hand: GainLife');
+    expect(screen.queryByTestId('undo-resolve')).not.toBeInTheDocument();
   });
 });
