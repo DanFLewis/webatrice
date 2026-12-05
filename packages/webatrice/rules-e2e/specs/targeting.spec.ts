@@ -86,7 +86,9 @@ test('a multi-target spell takes one arrow per target and hits each', async ({ n
   await expectLife(guest, guest, 18);
 });
 
-test('a target that is illegal when the spell resolves makes it fizzle', async ({ newContext }) => {
+// The servatrice.exe these specs were written against (83e1c01, before TGT-LINKS #158) refuses the resolve
+// ("<target> is not a legal target") and leaves the spell on the stack; #158 drops illegal targets and fizzles.
+test.fixme('a target that is illegal when the spell resolves makes it fizzle (needs a server with #158)', async ({ newContext }) => {
   const { host, guest } = await startGame(() => newContext(), true, {
     deck: { host: [['Test Smite', 2], ['Forest', 2]], guest: GUEST_DECK },
   });

@@ -83,6 +83,8 @@ export async function drawArrow(
   target: Locator,
   /** Where on the source to press, as fractions of its box (default the centre). A committed arrow starts at the centre and covers it, so a second arrow from the same card needs another point. */
   from: { x: number; y: number } = { x: 0.5, y: 0.5 },
+  /** Where on the target to release, as fractions of its box (stack cards overlap, so a covered centre may belong to the card above). */
+  to: { x: number; y: number } = { x: 0.5, y: 0.5 },
 ): Promise<void> {
   const { page } = player;
   await source.scrollIntoViewIfNeeded();
@@ -97,7 +99,7 @@ export async function drawArrow(
   await page.mouse.move(sx, sy);
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(sx + 12, sy + 12, { steps: 3 });
-  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 12 });
+  await page.mouse.move(t.x + t.width * to.x, t.y + t.height * to.y, { steps: 12 });
   await page.mouse.up({ button: 'right' });
 }
 
@@ -178,4 +180,17 @@ export async function putOnBattlefield(player: Player, cardName: string): Promis
 export async function toggleTap(player: Player, card: Locator): Promise<void> {
   await card.first().click({ button: 'right' });
   await player.page.getByRole('menuitem', { name: /^tap \/ untap$/i }).click();
+}
+
+/** Right-click a battlefield card and walk a menu path ("Attack", "<opponent>"): hover the parents, click the last. */
+export async function cardMenuPath(player: Player, card: Locator, ...path: Array<string | RegExp>): Promise<void> {
+  await card.first().click({ button: 'right' });
+  for (let i = 0; i < path.length; i++) {
+    const item = player.page.getByRole('menu').getByText(path[i]).last();
+    if (i < path.length - 1) {
+      await item.hover();
+    } else {
+      await item.click();
+    }
+  }
 }
