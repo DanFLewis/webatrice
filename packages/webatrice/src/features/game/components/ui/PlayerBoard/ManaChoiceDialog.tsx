@@ -73,7 +73,12 @@ export default function ManaChoiceDialog({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [choice, onChoose, onDismiss]);
 
-  const title = t('ManaChoiceDialog.title', { card: choice.cardName });
+  const title = choice.amount > 1
+    ? t('ManaChoiceDialog.titleMany', { card: choice.cardName, amount: choice.amount })
+    : t('ManaChoiceDialog.title', { card: choice.cardName });
+  const subtitle = choice.amount > 1
+    ? t('ManaChoiceDialog.chooseMany', { amount: choice.amount })
+    : t('ManaChoiceDialog.choose');
 
   return createPortal(
     <div
@@ -94,7 +99,7 @@ export default function ManaChoiceDialog({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold leading-snug text-text-primary">{title}</h2>
-            <p className="mt-0.5 text-xs text-text-muted">{t('ManaChoiceDialog.choose')}</p>
+            <p className="mt-0.5 text-xs text-text-muted">{subtitle}</p>
           </div>
           {remainingCount > 1 && (
             <span className="shrink-0 rounded-full bg-bg-elevated px-2 py-0.5 text-[11px] font-semibold text-text-secondary tabular-nums">
