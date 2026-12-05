@@ -8,6 +8,7 @@ import { getScryfallUrlByIdOrExactName } from '@app/services';
 import { useCardPreviewActions } from '../CardPreviewContext';
 import { usePlayerSeatContext } from '../PlayerBoard/PlayerSeatContext';
 import { useSeatPiles } from './useSeatPiles';
+import CommandZonePile from './CommandZonePile';
 import { INFO_GAP_EM } from '../seatFit';
 
 const PILE_ROW_STYLE = { gap: `${INFO_GAP_EM}em` };
@@ -321,6 +322,7 @@ function SeatPiles({ playerId, library, graveyard, exile }: { playerId: number }
           {exile.popup}
         </div>
       </div>
+      <CommandZonePile />
     </>
   );
 }

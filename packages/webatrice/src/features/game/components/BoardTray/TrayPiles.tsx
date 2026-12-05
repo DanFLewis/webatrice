@@ -8,6 +8,7 @@ import { useCardPreviewActions } from '../ui/CardPreviewContext';
 import { useGameDialogActions } from '../ui/GameDialogActionsContext';
 import { useGameReadOnly } from '../ui/GameReadOnlyContext';
 import { useSeatPiles, type PileName, type SeatPile } from '../ui/ZoneStack/useSeatPiles';
+import CommandZonePile from '../ui/ZoneStack/CommandZonePile';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 
 const ICON: Record<PileName, LucideIcon> = { library: Layers, graveyard: Skull, exile: Sparkles };
@@ -63,6 +64,7 @@ export default function TrayPiles() {
       <PileRow pile={library} playerId={playerId} />
       <PileRow pile={graveyard} playerId={playerId} />
       <PileRow pile={exile} playerId={playerId} />
+      <CommandZonePile compact />
       <button
         type="button"
         onClick={onRequestViewSideboard}

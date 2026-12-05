@@ -3236,7 +3236,12 @@
     "exile": "Exile",
     "pile": "{zone}, {count, plural, one {# card} other {# cards}}",
     "pileWithTop": "{zone}, {count, plural, one {# card} other {# cards}}, top: {top}",
-    "hand": "Hand, {count, plural, one {# card} other {# cards}}"
+    "hand": "Hand, {count, plural, one {# card} other {# cards}}",
+    "commandZone": "Command zone",
+    "commander": "{card}, commander tax {tax}",
+    "castCommander": "Cast (to stack)",
+    "commanderToBattlefield": "Put onto battlefield",
+    "viewCommandZone": "View command zone"
   },
   "CreateTokenDialog": {
     "title": "Create token",
