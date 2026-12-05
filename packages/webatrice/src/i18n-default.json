@@ -3749,7 +3749,13 @@
     "decrease": "Less {color}",
     "confirm": "Pay",
     "confirmAnyway": "Pay anyway",
-    "cancel": "Not now"
+    "cancel": "Not now",
+    "kick": "Kick it (pay the kicker cost)",
+    "multikick": "Kicker times",
+    "fewerKicks": "Fewer kicks",
+    "moreKicks": "More kicks",
+    "kickCount": "Kicks",
+    "buyback": "Buyback (return it to hand)"
   },
   "PlayerBoard": {
     "seat": "{name}'s seat",

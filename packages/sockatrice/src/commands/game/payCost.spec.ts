@@ -41,6 +41,11 @@ describe('payCost', () => {
     expect(send.mock.calls[0][2].payment).toBeUndefined();
   });
 
+  it('sends kicks and buyback when chosen', () => {
+    payCost(gameId, { cardId: 7, kicks: 2, buyback: true }, () => {});
+    expect(send.mock.calls[0][2]).toEqual(expect.objectContaining({ kicks: 2, buyback: true }));
+  });
+
   it('sends preview, payment, life and sources', () => {
     payCost(gameId, {
       cardId: 7,
