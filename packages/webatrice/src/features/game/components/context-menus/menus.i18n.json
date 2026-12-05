@@ -6,6 +6,7 @@
     "turnOverFaceUp": "Turn Over (face up)",
     "peek": "Peek at card face",
     "clone": "Clone",
+    "removeFromStack": "Remove from stack",
     "moveTo": "Move to",
     "topLibraryRandom": "Top of library in random order",
     "xFromTop": "X cards from the top of library...",

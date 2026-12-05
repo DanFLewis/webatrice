@@ -1,0 +1,148 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { CardAbility, CardSupport } from '@cockatrice/sockatrice';
+
+import type { ActivateAbilityCommands } from '../GameBoardCell/useActivateAbilityCommands';
+import type { BattlefieldCardViewModel } from './playerBoard.types';
+import {
+  formatAbilityCost,
+  tapActivatedAbilities,
+  useTapActivatedAbility,
+} from './useTapActivatedAbility';
+
+function makeCard(id: string, name: string, extra: Partial<BattlefieldCardViewModel> = {}): BattlefieldCardViewModel {
+  return {
+    id,
+    name,
+    scryfallId: '',
+    slot: { row: 1, col: 0 },
+    subSlot: 0,
+    tapped: false,
+    ...extra,
+  };
+}
+
+function makeAbility(overrides: Partial<CardAbility> = {}): CardAbility {
+  return {
+    index: 0,
+    text: 'Move a counter',
+    cost: 'T',
+    isManaAbility: false,
+    isCycling: false,
+    automated: true,
+    reason: '',
+    ...overrides,
+  };
+}
+
+function makeSupport(abilities: CardAbility[]): CardSupport {
+  return {
+    status: 'automated',
+    reasons: [],
+    summary: '',
+    faceNames: [],
+    abilities,
+  };
+}
+
+describe('useTapActivatedAbility', () => {
+  it('filters to automated non-mana non-cycling abilities whose cost includes T', () => {
+    const abilities = [
+      makeAbility({ index: 0, cost: 'T', text: 'Tap only' }),
+      makeAbility({ index: 1, cost: 'U T', text: 'Blue and tap' }),
+      makeAbility({ index: 2, cost: '2 G', text: 'Mana only' }),
+      makeAbility({ index: 3, cost: 'T', isManaAbility: true, text: 'Tap for mana' }),
+      makeAbility({ index: 4, cost: 'T', automated: false, text: 'Manual tap' }),
+      makeAbility({ index: 5, cost: 'SubCounter<1/TIME>', text: 'Time counter cost' }),
+    ];
+    expect(tapActivatedAbilities(abilities).map((a) => a.index)).toEqual([0, 1]);
+  });
+
+  it('formats Forge Cost$ strings into readable cost labels', () => {
+    expect(formatAbilityCost('T')).toBe('{T}');
+    expect(formatAbilityCost('U T')).toBe('{U}, {T}');
+    expect(formatAbilityCost('2 G T')).toBe('{2}{G}, {T}');
+  });
+
+  it('prompts on tap when a permanent has server-automated tap abilities and activates the chosen one', async () => {
+    const abilities = [
+      makeAbility({ index: 0, cost: 'T', text: 'Pull missing counters' }),
+      makeAbility({ index: 1, cost: 'U T', text: 'Move one or more counters and draw' }),
+    ];
+    const queryCardSupport = vi.fn().mockResolvedValue(makeSupport(abilities));
+    const activateAbility = vi.fn();
+    const activateAbilityCommands: ActivateAbilityCommands = { activateAbility };
+
+    const { result } = renderHook(() => useTapActivatedAbility({
+      isSelf: true,
+      enabled: true,
+      gameId: 7,
+      queryCardSupport,
+      activateAbilityCommands,
+    }));
+
+    act(() => {
+      result.current.onTapCards([makeCard('42', 'Test Keeper')]);
+    });
+
+    await waitFor(() => {
+      expect(result.current.activeTapAbilityChoice).toEqual({
+        cardId: 42,
+        cardName: 'Test Keeper',
+        abilities,
+      });
+    });
+
+    // Picking ability 1 (cost U T) passes payCost: true.
+    act(() => result.current.chooseTapAbility(1));
+    expect(activateAbility).toHaveBeenCalledWith(
+      { cardId: 42, abilityIndex: 1, payCost: true },
+      expect.any(Function),
+    );
+    expect(result.current.activeTapAbilityChoice).toBeNull();
+
+    // Picking ability 0 (cost T only) omits payCost.
+    act(() => {
+      result.current.onTapCards([makeCard('42', 'Test Keeper')]);
+    });
+    await waitFor(() => {
+      expect(result.current.activeTapAbilityChoice).not.toBeNull();
+    });
+    act(() => result.current.chooseTapAbility(0));
+    expect(activateAbility).toHaveBeenLastCalledWith(
+      { cardId: 42, abilityIndex: 0 },
+      expect.any(Function),
+    );
+  });
+
+  it('does nothing when disabled, face-down, or already claimed by mana tap', async () => {
+    const queryCardSupport = vi.fn().mockResolvedValue(makeSupport([makeAbility()]));
+    const { result } = renderHook(() => useTapActivatedAbility({
+      isSelf: true,
+      enabled: false,
+      gameId: 7,
+      queryCardSupport,
+      activateAbilityCommands: { activateAbility: vi.fn() },
+    }));
+
+    act(() => {
+      result.current.onTapCards([makeCard('10', 'Test Keeper')]);
+    });
+    expect(queryCardSupport).not.toHaveBeenCalled();
+
+    const { result: enabledResult } = renderHook(() => useTapActivatedAbility({
+      isSelf: true,
+      enabled: true,
+      gameId: 7,
+      queryCardSupport,
+      activateAbilityCommands: { activateAbility: vi.fn() },
+    }));
+    act(() => {
+      enabledResult.current.onTapCards(
+        [makeCard('10', 'Test Keeper', { faceDown: true }), makeCard('11', 'Test Keeper')],
+        new Set(['11']),
+      );
+    });
+    expect(queryCardSupport).not.toHaveBeenCalled();
+  });
+});
