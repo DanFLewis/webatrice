@@ -73,7 +73,7 @@ describe('ServerPromptDialog', () => {
     const game = renderPrompt({
       kind: ServerInfo_Prompt_Kind.UNLESS_PAY,
       text: 'Pay 2, or the effect of Test Tithe happens?',
-      options: options('Pay 2', "Don't pay"),
+      options: options('Pay 2', 'Don\'t pay'),
     });
     expect(screen.getByText('Pay 2, or the effect of Test Tithe happens?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Pay 2' }));
@@ -84,9 +84,9 @@ describe('ServerPromptDialog', () => {
     const game = renderPrompt({
       kind: ServerInfo_Prompt_Kind.UNLESS_PAY,
       text: 'Pay 1 W, or the effect of Test Tax happens?',
-      options: options('Pay 1 W', "Don't pay"),
+      options: options('Pay 1 W', 'Don\'t pay'),
     });
-    fireEvent.click(screen.getByRole('button', { name: "Don't pay" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Don\'t pay' }));
     expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [1] });
   });
 
