@@ -255,14 +255,15 @@ export default function StackCardMenu() {
               },
             } as ContextMenuItem]
             : []),
-          {
+          // An ability is never a card on the battlefield: no Play, Play face down or Clone for it.
+          ...(abilityToken ? [] : [{
             label: t('CardMenu.play'),
             onClick: () => {
               moveFromStack({ zone: ZoneName.TABLE, index: 'end' });
               close();
             },
-          },
-          {
+          } as ContextMenuItem]),
+          ...(abilityToken ? [] : [{
             label: t('CardMenu.playFaceDown'),
             onClick: () => {
               if (targetIds.length === 0) {
@@ -276,9 +277,9 @@ export default function StackCardMenu() {
               );
               close();
             },
-          },
+          } as ContextMenuItem]),
           { divider: true },
-          {
+          ...(abilityToken ? [] : [{
             label: t('CardMenu.clone'),
             ...menuShortcut('game.cloneCard'),
             onClick: () => {
@@ -299,7 +300,7 @@ export default function StackCardMenu() {
               }
               close();
             },
-          },
+          } as ContextMenuItem]),
           {
             label: t('CardMenu.moveTo'),
             submenu: [
@@ -310,13 +311,13 @@ export default function StackCardMenu() {
                   close();
                 },
               },
-              {
+              ...(abilityToken ? [] : [{
                 label: t('CardMenu.table'),
                 onClick: () => {
                   moveFromStack({ zone: ZoneName.TABLE, index: 'end' });
                   close();
                 },
-              },
+              }]),
               {
                 label: t('ZoneLabel.title.grave'),
                 onClick: () => {
