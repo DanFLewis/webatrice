@@ -12,6 +12,7 @@ import {
   resolveLandUtilityKind,
 } from '../../ui/SeatCard/landSearchRules';
 import { counterAbilitiesForCard, type CounterAbilityId } from '../../ui/SeatCard/counterRules';
+import { enchantressAbilitiesForCard, type EnchantressAbilityId } from '../../ui/SeatCard/enchantressRules';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 import { buildRelatedActionItems } from '../CardContextMenu/relatedCardActions';
@@ -33,6 +34,15 @@ function counterAbilityLabel(t: TFunction, id: CounterAbilityId): string {
   }
 }
 
+function enchantressAbilityLabel(t: TFunction, id: EnchantressAbilityId): string {
+  switch (id) {
+    case 'tom_bombadil_cascade': return t('EnchantressBanner.menuTomCascade');
+    case 'smothering_tithe_treasure': return t('EnchantressBanner.menuSmotheringTithe');
+    case 'eivor_combat_damage': return t('EnchantressBanner.menuEivorCombat');
+    case 'terra_trance': return t('EnchantressBanner.menuTerraTrance');
+  }
+}
+
 export default function BattlefieldCardMenu() {
   const { t } = useTranslation();
   const {
@@ -43,6 +53,7 @@ export default function BattlefieldCardMenu() {
     cardOps,
     closeSeatCardMenu,
     counterManipulation,
+    enchantressPayoffs,
     isSelf,
     landSearch,
     relatedViewItemsFor,
@@ -123,6 +134,16 @@ export default function BattlefieldCardMenu() {
         disabled: ability.requiresUntapped && card.tapped,
         onClick: () => {
           counterManipulation.activateCounterAbility(card, ability.id);
+          closeSeatCardMenu();
+        },
+      });
+    }
+    for (const ability of enchantressAbilitiesForCard(card.name)) {
+      abilityItems.push({
+        label: enchantressAbilityLabel(t, ability.id),
+        disabled: ability.requiresUntapped && card.tapped,
+        onClick: () => {
+          enchantressPayoffs.activateEnchantressAbility(card, ability.id);
           closeSeatCardMenu();
         },
       });

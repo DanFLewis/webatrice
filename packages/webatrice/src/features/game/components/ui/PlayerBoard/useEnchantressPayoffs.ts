@@ -1,0 +1,658 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Phase } from '@cockatrice/datatrice';
+import { ZoneName } from '@cockatrice/sockatrice';
+import { usePreference } from '@app/hooks';
+
+import { tableRowToGridY } from '../../battlefield/Battlefield/cardPlacement';
+import { PLUS_ONE_COUNTER_ID, computeCardPTAfterDelta, counterValueOf } from '../SeatCard/counterRules';
+import {
+  ESPER_TERRA_TRANSFORM,
+  computeEnchantmentETBPayoffs,
+  findFirstLibrarySaga,
+  isTomBombadilProtected,
+  reanimationSpellKindForCard,
+  type EnchantressAbilityId,
+} from '../SeatCard/enchantressRules';
+import {
+  effectivePower,
+  isEnchantmentCard,
+  isLandCard,
+  manaValueOf,
+} from '../SeatCard/sagaEffects';
+import { loreCounterValue, resolveSagaInfo } from '../SeatCard/sagaRules';
+import type {
+  BattlefieldCardViewModel,
+  PlayerCardCommands,
+  PlayerCardViewModel,
+  PlayerCounterCommands,
+  PlayerCounterViewModel,
+  PlayerZoneCommands,
+  SeatMoveCard,
+} from './playerBoard.types';
+import type { SeatCardMeta } from './useSeatCardMetadata';
+
+const PERMANENT_ROW = tableRowToGridY(1);
+const LAND_ROW = tableRowToGridY(0);
+
+export type EnchantressPrompt =
+  | {
+    kind: 'enchantment_etb';
+    enteredCardName: string;
+    drawCount: number;
+    setessanChampionIds: readonly string[];
+    historiansBoonCount: number;
+    sourceNames: readonly string[];
+  }
+  | {
+    kind: 'saga_final_payoffs';
+    sagaName: string;
+    sagaManaValue: number;
+    hasTomBombadil: boolean;
+    hasNarci: boolean;
+    hasHistoriansBoon: boolean;
+  }
+  | {
+    kind: 'tom_bombadil_cascade';
+    sagaName?: string;
+    libraryDumped: boolean;
+  }
+  | { kind: 'narci_sacrifice'; sacrificedName: string }
+  | { kind: 'smothering_tithe' }
+  | { kind: 'eivor_damage'; sourceCardId: string; defaultDamage: number }
+  | { kind: 'eivor_pick'; excludeIds: readonly string[] }
+  | { kind: 'terra_etb'; sourceCardId: string }
+  | { kind: 'terra_pick'; excludeIds: readonly string[] }
+  | { kind: 'replenish'; stackCardId: string; spellName: string }
+  | { kind: 'resurgent_suspend_cast'; exileCardId: string }
+  | { kind: 'dance_of_the_manse'; stackCardId: string };
+
+export interface UseEnchantressPayoffsArgs {
+  isSelf: boolean;
+  hydrated: boolean;
+  isActive: boolean;
+  activePhase: number | undefined;
+  playerId: number;
+  battlefieldCards: readonly BattlefieldCardViewModel[];
+  stackCards?: readonly PlayerCardViewModel[];
+  graveyardCards?: readonly PlayerCardViewModel[];
+  exileCards?: readonly PlayerCardViewModel[];
+  revealedLibraryCards?: readonly PlayerCardViewModel[];
+  deckCount?: number;
+  lifeCounter?: PlayerCounterViewModel['life'];
+  cardMetaByName: ReadonlyMap<string, SeatCardMeta>;
+  counterCommands: PlayerCounterCommands;
+  zoneCommands: PlayerZoneCommands;
+  cardCommands: PlayerCardCommands;
+  onSay?: (message: string) => void;
+}
+
+const EMPTY_LIST: readonly PlayerCardViewModel[] = [];
+
+export function useEnchantressPayoffs({
+  isSelf,
+  hydrated,
+  isActive,
+  activePhase,
+  playerId,
+  battlefieldCards,
+  stackCards = EMPTY_LIST,
+  graveyardCards = EMPTY_LIST,
+  exileCards = EMPTY_LIST,
+  revealedLibraryCards = EMPTY_LIST,
+  deckCount = 0,
+  lifeCounter,
+  cardMetaByName,
+  counterCommands,
+  zoneCommands,
+  cardCommands,
+  onSay,
+}: UseEnchantressPayoffsArgs) {
+  const annotateTokens = usePreference('annotateTokens');
+  const [promptQueue, setPromptQueue] = useState<EnchantressPrompt[]>([]);
+  const [suspendedResurgent, setSuspendedResurgent] = useState<{ cardId: string; timeCounters: number } | null>(null);
+
+  const initializedRef = useRef(false);
+  const seenBoardIdsRef = useRef<Set<string>>(new Set());
+  const prevBoardInfoRef = useRef<Map<string, { name: string; isEnchantment: boolean }>>(new Map());
+  const prevSagaLoreRef = useRef<Map<string, number>>(new Map());
+  const seenStackIdsRef = useRef<Set<string>>(new Set());
+  const seenExileIdsRef = useRef<Set<string>>(new Set());
+  const tomUsedThisTurnRef = useRef(false);
+  const prevPhaseRef = useRef<number | undefined>(undefined);
+  const prevActiveRef = useRef(false);
+
+  const ownCards = battlefieldCards.filter(
+    (c) => c.ownerPlayerId == null || c.ownerPlayerId === playerId,
+  );
+  const tomProtected = isTomBombadilProtected(ownCards, cardMetaByName);
+
+  // Watch Enchantment ETBs, Saga final chapters, Narci sacrifices, Terra ETB,
+  // reanimation spells on stack, and Resurgent Belief Suspend 2 upkeep ticks.
+  useEffect(() => {
+    if (!isSelf || !hydrated) {
+      return;
+    }
+    const currentOwn = battlefieldCards.filter(
+      (c) => c.ownerPlayerId == null || c.ownerPlayerId === playerId,
+    );
+    const liveBoardIds = new Set(currentOwn.map((c) => c.id));
+    const liveStackIds = new Set(stackCards.map((c) => c.id));
+    const liveExileIds = new Set(exileCards.map((c) => c.id));
+    const graveNames = new Set(graveyardCards.map((c) => c.name.toLowerCase()));
+
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      for (const c of currentOwn) {
+        seenBoardIdsRef.current.add(c.id);
+        prevBoardInfoRef.current.set(c.id, {
+          name: c.name,
+          isEnchantment: isEnchantmentCard(c.name, cardMetaByName.get(c.name)),
+        });
+        prevSagaLoreRef.current.set(c.id, loreCounterValue(c));
+      }
+      for (const sc of stackCards) {
+        seenStackIdsRef.current.add(sc.id);
+      }
+      for (const ec of exileCards) {
+        seenExileIdsRef.current.add(ec.id);
+      }
+      prevPhaseRef.current = activePhase;
+      prevActiveRef.current = isActive;
+      return;
+    }
+
+    // Reset Tom Bombadil's once-per-turn guard when turn switches or enters Untap.
+    const newTurn = (isActive && !prevActiveRef.current)
+      || (!isActive && prevActiveRef.current)
+      || (activePhase === Phase.Untap && prevPhaseRef.current !== Phase.Untap);
+    if (newTurn) {
+      tomUsedThisTurnRef.current = false;
+    }
+
+    const enteredUpkeep = isActive
+      && activePhase === Phase.Upkeep
+      && (prevPhaseRef.current !== Phase.Upkeep || !prevActiveRef.current);
+
+    prevPhaseRef.current = activePhase;
+    prevActiveRef.current = isActive;
+
+    const additions: EnchantressPrompt[] = [];
+
+    // 1. Detect enchantments leaving battlefield to graveyard (Narci, Fable Singer sacrifice draw).
+    const hasNarci = currentOwn.some((c) => !c.faceDown && c.name.toLowerCase() === 'narci, fable singer');
+    for (const id of Array.from(seenBoardIdsRef.current)) {
+      if (!liveBoardIds.has(id)) {
+        const prev = prevBoardInfoRef.current.get(id);
+        if (hasNarci && prev?.isEnchantment && graveNames.has(prev.name.toLowerCase())) {
+          additions.push({ kind: 'narci_sacrifice', sacrificedName: prev.name });
+        }
+        seenBoardIdsRef.current.delete(id);
+        prevBoardInfoRef.current.delete(id);
+        prevSagaLoreRef.current.delete(id);
+      }
+    }
+
+    // 2. Detect newly entered enchantments (Constellation/Eerie/Historian's Boon) & Terra ETB.
+    for (const c of currentOwn) {
+      if (seenBoardIdsRef.current.has(c.id)) {
+        continue;
+      }
+      const meta = cardMetaByName.get(c.name);
+      if (!meta && !c.faceDown) {
+        continue;
+      }
+      seenBoardIdsRef.current.add(c.id);
+      const isEnch = !c.faceDown && isEnchantmentCard(c.name, meta);
+      prevBoardInfoRef.current.set(c.id, { name: c.name, isEnchantment: isEnch });
+      prevSagaLoreRef.current.set(c.id, loreCounterValue(c));
+
+      if (!c.faceDown && c.name.toLowerCase() === 'terra, magical adept') {
+        additions.push({ kind: 'terra_etb', sourceCardId: c.id });
+      }
+      if (isEnch) {
+        const payoffs = computeEnchantmentETBPayoffs(c, currentOwn);
+        if (payoffs.drawCount > 0 || payoffs.historiansBoonCount > 0) {
+          additions.push({
+            kind: 'enchantment_etb',
+            enteredCardName: c.name,
+            ...payoffs,
+          });
+        }
+      }
+    }
+
+    // 3. Detect Sagas reaching their final chapter (Tom Bombadil, Narci, Historian's Boon).
+    const hasTom = !tomUsedThisTurnRef.current
+      && currentOwn.some((c) => !c.faceDown && c.name.toLowerCase() === 'tom bombadil');
+    const hasBoon = currentOwn.some((c) => !c.faceDown && c.name.toLowerCase() === 'historian\'s boon');
+    for (const c of currentOwn) {
+      const lore = loreCounterValue(c);
+      const prevLore = prevSagaLoreRef.current.get(c.id) ?? 0;
+      prevSagaLoreRef.current.set(c.id, lore);
+      if (lore <= prevLore) {
+        continue;
+      }
+      const meta = cardMetaByName.get(c.name);
+      const info = resolveSagaInfo(c, meta, currentOwn);
+      if (info && lore >= info.finalChapter && prevLore < info.finalChapter && (hasTom || hasNarci || hasBoon)) {
+        additions.push({
+          kind: 'saga_final_payoffs',
+          sagaName: c.name,
+          sagaManaValue: manaValueOf(meta),
+          hasTomBombadil: hasTom,
+          hasNarci,
+          hasHistoriansBoon: hasBoon,
+        });
+      }
+    }
+
+    // 4. Detect Replenish / Resurgent Belief / Dance of the Manse on stack.
+    for (const id of Array.from(seenStackIdsRef.current)) {
+      if (!liveStackIds.has(id)) {
+        seenStackIdsRef.current.delete(id);
+      }
+    }
+    for (const sc of stackCards) {
+      if (seenStackIdsRef.current.has(sc.id)) {
+        continue;
+      }
+      seenStackIdsRef.current.add(sc.id);
+      const kind = reanimationSpellKindForCard(sc.name);
+      if (kind === 'replenish' || kind === 'resurgent_belief') {
+        additions.push({ kind: 'replenish', stackCardId: sc.id, spellName: sc.name });
+      } else if (kind === 'dance_of_the_manse') {
+        additions.push({ kind: 'dance_of_the_manse', stackCardId: sc.id });
+      }
+    }
+
+    // 5. Track Resurgent Belief Suspend 2 in Exile & tick down on Upkeep.
+    for (const id of Array.from(seenExileIdsRef.current)) {
+      if (!liveExileIds.has(id)) {
+        seenExileIdsRef.current.delete(id);
+      }
+    }
+    let nextSuspended = suspendedResurgent;
+    if (nextSuspended && !liveExileIds.has(nextSuspended.cardId)) {
+      nextSuspended = null;
+    }
+    for (const ec of exileCards) {
+      if (seenExileIdsRef.current.has(ec.id)) {
+        continue;
+      }
+      seenExileIdsRef.current.add(ec.id);
+      if (ec.name.toLowerCase() === 'resurgent belief') {
+        nextSuspended = { cardId: ec.id, timeCounters: 2 };
+      }
+    }
+    if (enteredUpkeep && nextSuspended && nextSuspended.timeCounters > 0) {
+      const remaining = nextSuspended.timeCounters - 1;
+      if (remaining === 0) {
+        additions.push({ kind: 'resurgent_suspend_cast', exileCardId: nextSuspended.cardId });
+        nextSuspended = null;
+      } else {
+        nextSuspended = { ...nextSuspended, timeCounters: remaining };
+      }
+    }
+    if (
+      nextSuspended?.cardId !== suspendedResurgent?.cardId
+      || nextSuspended?.timeCounters !== suspendedResurgent?.timeCounters
+    ) {
+      setSuspendedResurgent(nextSuspended);
+    }
+
+    if (additions.length > 0) {
+      setPromptQueue((prev) => [...prev, ...additions]);
+    }
+  }, [
+    isSelf,
+    hydrated,
+    isActive,
+    activePhase,
+    playerId,
+    battlefieldCards,
+    stackCards,
+    graveyardCards,
+    exileCards,
+    cardMetaByName,
+    suspendedResurgent,
+  ]);
+
+  const closeActivePrompt = useCallback(() => {
+    setPromptQueue((prev) => prev.slice(1));
+  }, []);
+
+  const replaceActivePrompt = useCallback((next: EnchantressPrompt) => {
+    setPromptQueue((prev) => (prev.length > 0 ? [next, ...prev.slice(1)] : [next]));
+  }, []);
+
+  const millCards = useCallback(
+    (count: number) => {
+      const actual = Math.min(count, deckCount);
+      if (actual <= 0) {
+        return 0;
+      }
+      const indices: number[] = [];
+      for (let i = actual - 1; i >= 0; i--) {
+        indices.push(i);
+      }
+      zoneCommands.moveCards(ZoneName.DECK, indices, { zone: ZoneName.GRAVE });
+      return actual;
+    },
+    [deckCount, zoneCommands],
+  );
+
+  const activateEnchantressAbility = useCallback(
+    (card: BattlefieldCardViewModel, abilityId: EnchantressAbilityId) => {
+      if (abilityId === 'tom_bombadil_cascade') {
+        zoneCommands.dumpLibrary?.();
+        setPromptQueue((prev) => [...prev, { kind: 'tom_bombadil_cascade', libraryDumped: true }]);
+        return;
+      }
+      if (abilityId === 'smothering_tithe_treasure') {
+        setPromptQueue((prev) => [...prev, { kind: 'smothering_tithe' }]);
+        return;
+      }
+      if (abilityId === 'eivor_combat_damage') {
+        const power = effectivePower(card, cardMetaByName.get(card.name)) || 7;
+        setPromptQueue((prev) => [...prev, { kind: 'eivor_damage', sourceCardId: card.id, defaultDamage: power }]);
+        return;
+      }
+      if (abilityId === 'terra_trance') {
+        const numericId = Number(card.id);
+        if (Number.isFinite(numericId)) {
+          void cardCommands.createToken({
+            name: ESPER_TERRA_TRANSFORM.name,
+            color: ESPER_TERRA_TRANSFORM.color,
+            pt: ESPER_TERRA_TRANSFORM.pt,
+            annotation: annotateTokens ? ESPER_TERRA_TRANSFORM.annotation : '',
+            destroyOnZoneChange: false,
+            faceDown: false,
+            targetCardId: numericId,
+            targetMode: 'transform_into',
+          });
+          onSay?.('Terra, Magical Adept: Trance — transformed into Esper Terra!');
+        }
+      }
+    },
+    [cardMetaByName, zoneCommands, cardCommands, annotateTokens, onSay],
+  );
+
+  const activateReanimationSpell = useCallback((stackCard: PlayerCardViewModel) => {
+    const kind = reanimationSpellKindForCard(stackCard.name);
+    if (kind === 'replenish' || kind === 'resurgent_belief') {
+      setPromptQueue((prev) => [...prev, { kind: 'replenish', stackCardId: stackCard.id, spellName: stackCard.name }]);
+    } else if (kind === 'dance_of_the_manse') {
+      setPromptQueue((prev) => [...prev, { kind: 'dance_of_the_manse', stackCardId: stackCard.id }]);
+    }
+  }, []);
+
+  // --- Interactive resolutions ---
+
+  const resolveEnchantmentETB = useCallback(
+    (prompt: Extract<EnchantressPrompt, { kind: 'enchantment_etb' }>) => {
+      if (prompt.drawCount > 0) {
+        zoneCommands.draw(prompt.drawCount);
+      }
+      const counterUpdates: { cardId: number; counterId: number; value: number }[] = [];
+      const ptUpdates: { cardId: number; pt: string }[] = [];
+      for (const id of prompt.setessanChampionIds) {
+        const champ = ownCards.find((c) => c.id === id);
+        const numericId = Number(id);
+        if (champ && Number.isFinite(numericId)) {
+          const cur = counterValueOf(champ, PLUS_ONE_COUNTER_ID);
+          counterUpdates.push({ cardId: numericId, counterId: PLUS_ONE_COUNTER_ID, value: cur + 1 });
+          ptUpdates.push({
+            cardId: numericId,
+            pt: computeCardPTAfterDelta(champ, cardMetaByName.get(champ.name), 1, 1),
+          });
+        }
+      }
+      if (counterUpdates.length > 0) {
+        counterCommands.setCardCounters(counterUpdates);
+      }
+      if (ptUpdates.length > 0) {
+        cardCommands.setPT(ptUpdates);
+      }
+      for (let i = 0; i < prompt.historiansBoonCount; i++) {
+        void cardCommands.createToken({
+          name: 'Soldier',
+          color: 'w',
+          pt: '1/1',
+          annotation: '',
+          destroyOnZoneChange: true,
+          faceDown: false,
+        });
+      }
+      closeActivePrompt();
+    },
+    [ownCards, cardMetaByName, zoneCommands, counterCommands, cardCommands, closeActivePrompt],
+  );
+
+  const resolveSagaFinalPayoffs = useCallback(
+    (prompt: Extract<EnchantressPrompt, { kind: 'saga_final_payoffs' }>) => {
+      if (prompt.hasNarci && prompt.sagaManaValue > 0) {
+        if (lifeCounter) {
+          counterCommands.increment(lifeCounter.id, prompt.sagaManaValue);
+        }
+        onSay?.(
+          `Narci, Fable Singer (${prompt.sagaName}): Each opponent loses ${prompt.sagaManaValue} life `
+          + `and I gain ${prompt.sagaManaValue} life!`,
+        );
+      }
+      if (prompt.hasHistoriansBoon) {
+        void cardCommands.createToken({
+          name: 'Angel',
+          color: 'w',
+          pt: '4/4',
+          annotation: annotateTokens ? 'Flying, vigilance' : '',
+          destroyOnZoneChange: true,
+          faceDown: false,
+        });
+      }
+      if (prompt.hasTomBombadil) {
+        tomUsedThisTurnRef.current = true;
+        zoneCommands.dumpLibrary?.();
+        replaceActivePrompt({ kind: 'tom_bombadil_cascade', sagaName: prompt.sagaName, libraryDumped: true });
+        return;
+      }
+      closeActivePrompt();
+    },
+    [lifeCounter, counterCommands, cardCommands, annotateTokens, zoneCommands, onSay, replaceActivePrompt, closeActivePrompt],
+  );
+
+  const executeTomCascade = useCallback(() => {
+    const hit = findFirstLibrarySaga(revealedLibraryCards, cardMetaByName);
+    if (!hit) {
+      zoneCommands.shuffleLibrary();
+      zoneCommands.clearLibraryDump?.();
+      onSay?.('Tom Bombadil: Revealed library — no Saga cards found, shuffled.');
+      closeActivePrompt();
+      return;
+    }
+    const revealCount = hit.index + 1;
+    zoneCommands.reveal(ZoneName.DECK, 'all', { top: revealCount });
+    // Put the found Saga (at positional index hit.index) onto the battlefield first.
+    zoneCommands.moveCards(ZoneName.DECK, [hit.index], {
+      zone: ZoneName.TABLE,
+      index: 'end',
+      row: PERMANENT_ROW,
+    });
+    // Put the remaining revealed non-Saga cards (indices hit.index - 1 .. 0) on bottom in random order.
+    if (hit.index > 0) {
+      const rest: number[] = [];
+      for (let i = hit.index - 1; i >= 0; i--) {
+        rest.push(i);
+      }
+      zoneCommands.moveCards(ZoneName.DECK, rest, {
+        zone: ZoneName.DECK,
+        reversed: true,
+        shuffleMoved: true,
+      });
+    }
+    zoneCommands.clearLibraryDump?.();
+    onSay?.(`Tom Bombadil: Revealed ${revealCount} card(s) and put ${hit.card.name} onto the battlefield!`);
+    closeActivePrompt();
+  }, [revealedLibraryCards, cardMetaByName, zoneCommands, onSay, closeActivePrompt]);
+
+  const resolveNarciSacrifice = useCallback(() => {
+    zoneCommands.draw(1);
+    closeActivePrompt();
+  }, [zoneCommands, closeActivePrompt]);
+
+  const createSmotheringTreasures = useCallback(
+    (count: number) => {
+      for (let i = 0; i < count; i++) {
+        void cardCommands.createToken({
+          name: 'Treasure',
+          color: '',
+          pt: '',
+          annotation: annotateTokens ? 'Artifact — {T}, Sacrifice: Add one mana of any color.' : '',
+          destroyOnZoneChange: true,
+          faceDown: false,
+        });
+      }
+      closeActivePrompt();
+    },
+    [cardCommands, annotateTokens, closeActivePrompt],
+  );
+
+  const startEivorMill = useCallback(
+    (damage: number) => {
+      const preIds = graveyardCards.map((c) => c.id);
+      millCards(damage);
+      replaceActivePrompt({ kind: 'eivor_pick', excludeIds: preIds });
+    },
+    [graveyardCards, millCards, replaceActivePrompt],
+  );
+
+  const confirmEivorPick = useCallback(
+    (sagaId: string | null, landId: string | null) => {
+      if (sagaId) {
+        const id = Number(sagaId);
+        if (Number.isFinite(id)) {
+          zoneCommands.moveCards(ZoneName.GRAVE, [id], { zone: ZoneName.TABLE, index: 'end', row: PERMANENT_ROW });
+        }
+      }
+      if (landId && landId !== sagaId) {
+        const id = Number(landId);
+        if (Number.isFinite(id)) {
+          zoneCommands.moveCards(ZoneName.GRAVE, [id], { zone: ZoneName.TABLE, index: 'end', row: LAND_ROW });
+        }
+      }
+      closeActivePrompt();
+    },
+    [zoneCommands, closeActivePrompt],
+  );
+
+  const startTerraMill = useCallback(() => {
+    const preIds = graveyardCards.map((c) => c.id);
+    millCards(5);
+    replaceActivePrompt({ kind: 'terra_pick', excludeIds: preIds });
+  }, [graveyardCards, millCards, replaceActivePrompt]);
+
+  const confirmTerraPick = useCallback(
+    (enchantmentId: string | null) => {
+      if (enchantmentId) {
+        const id = Number(enchantmentId);
+        if (Number.isFinite(id)) {
+          zoneCommands.moveCards(ZoneName.GRAVE, [id], { zone: ZoneName.HAND, index: 'end' });
+        }
+      }
+      closeActivePrompt();
+    },
+    [zoneCommands, closeActivePrompt],
+  );
+
+  const confirmReplenish = useCallback(
+    (stackCardId: string, selectedGraveIds: readonly string[], spellName: string) => {
+      const ids = selectedGraveIds.map((id) => Number(id)).filter((id) => Number.isFinite(id));
+      if (ids.length > 0) {
+        zoneCommands.moveCards(ZoneName.GRAVE, ids, { zone: ZoneName.TABLE, index: 'end', row: PERMANENT_ROW });
+      }
+      const stackNum = Number(stackCardId);
+      if (Number.isFinite(stackNum) && stackCards.some((sc) => sc.id === stackCardId)) {
+        zoneCommands.moveCards(ZoneName.STACK, [stackNum], { zone: ZoneName.GRAVE });
+      }
+      onSay?.(`${spellName}: Returned ${ids.length} enchantment(s) from graveyard to battlefield!`);
+      closeActivePrompt();
+    },
+    [stackCards, zoneCommands, onSay, closeActivePrompt],
+  );
+
+  const castSuspendedResurgent = useCallback(
+    (exileCardId: string) => {
+      const numericId = Number(exileCardId);
+      if (Number.isFinite(numericId)) {
+        zoneCommands.moveCards(ZoneName.EXILE, [numericId], { zone: ZoneName.STACK, index: 'end' });
+      }
+      closeActivePrompt();
+    },
+    [zoneCommands, closeActivePrompt],
+  );
+
+  const confirmDanceOfTheManse = useCallback(
+    (stackCardId: string, x: number, selectedGraveIds: readonly string[]) => {
+      const animate = x >= 6;
+      const cards: SeatMoveCard[] = [];
+      for (const idStr of selectedGraveIds) {
+        const id = Number(idStr);
+        if (!Number.isFinite(id)) {
+          continue;
+        }
+        const graveCard = graveyardCards.find((c) => c.id === idStr);
+        const meta = graveCard ? cardMetaByName.get(graveCard.name) : undefined;
+        const alreadyLand = graveCard ? isLandCard(graveCard.name, meta) : false;
+        cards.push(animate && !alreadyLand ? { id, pt: '4/4' } : id);
+      }
+      if (cards.length > 0) {
+        zoneCommands.moveCards(ZoneName.GRAVE, cards, {
+          zone: ZoneName.TABLE,
+          index: 'end',
+          row: animate ? tableRowToGridY(2) : PERMANENT_ROW,
+        });
+      }
+      const stackNum = Number(stackCardId);
+      if (Number.isFinite(stackNum) && stackCards.some((sc) => sc.id === stackCardId)) {
+        zoneCommands.moveCards(ZoneName.STACK, [stackNum], { zone: ZoneName.GRAVE });
+      }
+      onSay?.(
+        `Dance of the Manse (X=${x}): Returned ${cards.length} card(s)`
+        + `${animate ? ' as 4/4 creatures' : ''}!`,
+      );
+      closeActivePrompt();
+    },
+    [graveyardCards, stackCards, cardMetaByName, zoneCommands, onSay, closeActivePrompt],
+  );
+
+  const dismissPrompt = useCallback(() => {
+    const active = promptQueue[0];
+    if (active?.kind === 'tom_bombadil_cascade' && active.libraryDumped) {
+      zoneCommands.clearLibraryDump?.();
+    }
+    closeActivePrompt();
+  }, [promptQueue, zoneCommands, closeActivePrompt]);
+
+  return {
+    activePrompt: promptQueue[0] ?? null,
+    suspendedResurgent,
+    tomProtected,
+    ownCards,
+    graveyardCards,
+    revealedLibraryCards,
+    activateEnchantressAbility,
+    activateReanimationSpell,
+    resolveEnchantmentETB,
+    resolveSagaFinalPayoffs,
+    executeTomCascade,
+    resolveNarciSacrifice,
+    createSmotheringTreasures,
+    startEivorMill,
+    confirmEivorPick,
+    startTerraMill,
+    confirmTerraPick,
+    confirmReplenish,
+    castSuspendedResurgent,
+    confirmDanceOfTheManse,
+    dismissPrompt,
+  };
+}

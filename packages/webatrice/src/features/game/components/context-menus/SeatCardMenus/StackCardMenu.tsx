@@ -9,6 +9,7 @@ import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { describeLandSearchTarget, resolveLandRampSpellSpec } from '../../ui/SeatCard/landSearchRules';
 import { counterSpellKindForCard } from '../../ui/SeatCard/counterRules';
+import { reanimationSpellKindForCard } from '../../ui/SeatCard/enchantressRules';
 import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/relatedCardActions';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 
@@ -19,6 +20,7 @@ export default function StackCardMenu() {
     cardMetaByName,
     closeSeatCardMenu,
     counterManipulation,
+    enchantressPayoffs,
     isSelf,
     landSearch,
     relatedViewItemsFor,
@@ -160,6 +162,7 @@ export default function StackCardMenu() {
         };
         const rampSpec = card ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
         const counterSpellKind = card ? counterSpellKindForCard(card.name) : null;
+        const reanimSpellKind = card ? reanimationSpellKindForCard(card.name) : null;
         const items: ContextMenuItem[] = [
           ...(rampSpec && card
             ? [{
@@ -177,6 +180,17 @@ export default function StackCardMenu() {
                 : t('CounterBanner.resolveRipples'),
               onClick: () => {
                 counterManipulation.activateCounterSpell(card);
+                close();
+              },
+            } as ContextMenuItem, { divider: true } as ContextMenuItem]
+            : []),
+          ...(reanimSpellKind && card
+            ? [{
+              label: reanimSpellKind === 'dance_of_the_manse'
+                ? t('EnchantressBanner.menuResolveDance')
+                : t('EnchantressBanner.menuResolveReplenish', { spell: card.name }),
+              onClick: () => {
+                enchantressPayoffs.activateReanimationSpell(card);
                 close();
               },
             } as ContextMenuItem, { divider: true } as ContextMenuItem]
