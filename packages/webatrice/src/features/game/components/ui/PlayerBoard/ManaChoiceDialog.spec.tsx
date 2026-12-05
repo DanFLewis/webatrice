@@ -33,4 +33,60 @@ describe('ManaChoiceDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ManaChoiceDialog.skipAll' }));
     expect(onDismissAll).toHaveBeenCalledTimes(1);
   });
+
+  it('shows secondary effects underneath only the options they apply to', () => {
+    render(
+      <ManaChoiceDialog
+        choice={{
+          cardId: '20',
+          cardName: 'Shivan Reef',
+          options: ['U', 'R', 'C'],
+          amount: 1,
+          optionDetails: [
+            { color: 'U', abilityIndex: 1, amount: 1, selfDamage: 1 },
+            { color: 'R', abilityIndex: 1, amount: 1, selfDamage: 1 },
+            { color: 'C', abilityIndex: 0, amount: 1 },
+          ],
+        }}
+        remainingCount={1}
+        onChoose={vi.fn()}
+        onDismiss={vi.fn()}
+        onDismissAll={vi.fn()}
+      />,
+    );
+
+    const blueBtn = screen.getByRole('button', { name: 'PlayerInfoPanel.mana.U' });
+    const redBtn = screen.getByRole('button', { name: 'PlayerInfoPanel.mana.R' });
+    const colorlessBtn = screen.getByRole('button', { name: 'PlayerInfoPanel.mana.C' });
+
+    expect(blueBtn).toHaveTextContent('ManaChoiceDialog.dealsDamage');
+    expect(redBtn).toHaveTextContent('ManaChoiceDialog.dealsDamage');
+    expect(colorlessBtn).not.toHaveTextContent('ManaChoiceDialog.dealsDamage');
+  });
+
+  it('shows pay-life, trigger-damage, and sacrifice secondary effects under matching options', () => {
+    render(
+      <ManaChoiceDialog
+        choice={{
+          cardId: '21',
+          cardName: 'Test Mana Source',
+          options: ['W', 'U', 'B'],
+          amount: 1,
+          optionDetails: [
+            { color: 'W', abilityIndex: 0, amount: 1, lifeCost: 1 },
+            { color: 'U', abilityIndex: 0, amount: 1, triggerDamage: 1 },
+            { color: 'B', abilityIndex: 1, amount: 1, sacrificesSelf: true },
+          ],
+        }}
+        remainingCount={1}
+        onChoose={vi.fn()}
+        onDismiss={vi.fn()}
+        onDismissAll={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'PlayerInfoPanel.mana.W' })).toHaveTextContent('ManaChoiceDialog.payLife');
+    expect(screen.getByRole('button', { name: 'PlayerInfoPanel.mana.U' })).toHaveTextContent('ManaChoiceDialog.triggersDamage');
+    expect(screen.getByRole('button', { name: 'PlayerInfoPanel.mana.B' })).toHaveTextContent('ManaChoiceDialog.sacrificesSelf');
+  });
 });

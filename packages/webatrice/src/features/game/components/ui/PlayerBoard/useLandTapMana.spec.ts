@@ -245,6 +245,11 @@ describe('useLandTapMana', () => {
     vi.mocked(counterCommands.increment).mockClear();
     act(() => result.current.onTapCards([adarkar]));
     expect(result.current.activeManaChoice?.options).toEqual(['W', 'U', 'C']);
+    expect(result.current.activeManaChoice?.optionDetails).toEqual([
+      { color: 'W', selfDamage: 1 },
+      { color: 'U', selfDamage: 1 },
+      { color: 'C' },
+    ]);
     act(() => result.current.chooseManaColor('C'));
     expect(counterCommands.increment).toHaveBeenCalledWith(6, 1);
     expect(counterCommands.increment).not.toHaveBeenCalledWith(99, -1);
@@ -318,7 +323,7 @@ describe('useLandTapMana', () => {
       });
       expect(claimed).toEqual(['1']);
       expect(server.tapForMana).toHaveBeenCalledTimes(1);
-      expect(server.tapForMana).toHaveBeenCalledWith(1, 0, undefined, expect.any(Function));
+      expect(server.tapForMana).toHaveBeenCalledWith(1, -1, undefined, expect.any(Function));
       expect(counterCommands.increment).not.toHaveBeenCalled();
     });
 
@@ -383,6 +388,106 @@ describe('useLandTapMana', () => {
       answer(server, 0, { status: 'refused', reason: 'it is already tapped' });
       expect(server.tapByHand).not.toHaveBeenCalled();
       expect(counterCommands.increment).not.toHaveBeenCalled();
+    });
+
+    it('routes multi-ability painland options to their respective ability index and preserves secondary effects', () => {
+      const shivanMeta: SeatCardMeta = {
+        typeLine: 'Land',
+        text: '{T}: Add {C}.\n{T}: Add {U} or {R}. Shivan Reef deals 1 damage to you.',
+      };
+      const meta = new Map<string, SeatCardMeta>([...cardMetaByName, ['Shivan Reef', shivanMeta]]);
+      const server = makeServer();
+      const counterCommands = makeCounterCommands();
+      const { result } = renderHook(() => useLandTapMana({
+        isSelf: true,
+        manaCounters: MANA_COUNTERS,
+        counterCommands,
+        landManaContext: { cardMetaByName: meta, ownBattlefield: [] },
+        serverMana: server,
+      }));
+
+      act(() => {
+        result.current.onTapCards([makeCard('20', 'Shivan Reef')]);
+      });
+      expect(server.tapForMana).toHaveBeenCalledWith(20, -1, undefined, expect.any(Function));
+
+      answer(server, 0, {
+        status: 'needsChoice',
+        abilityIndex: 0,
+        options: ['C', 'U', 'R'],
+        amount: 1,
+        detailedOptions: [
+          { abilityIndex: 0, mana: 'C', amount: 1, selfDamage: 0, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0 },
+          { abilityIndex: 1, mana: 'U', amount: 1, selfDamage: 1, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0 },
+          { abilityIndex: 1, mana: 'R', amount: 1, selfDamage: 1, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0 },
+        ],
+      });
+
+      expect(result.current.activeManaChoice?.options).toEqual(['U', 'R', 'C']);
+      expect(result.current.activeManaChoice?.optionDetails).toEqual([
+        { color: 'U', abilityIndex: 1, amount: 1, selfDamage: 1 },
+        { color: 'R', abilityIndex: 1, amount: 1, selfDamage: 1 },
+        { color: 'C', abilityIndex: 0, amount: 1 },
+      ]);
+
+      // Picking U sends abilityIndex 1 (the damaging ability)
+      act(() => result.current.chooseManaColor('U'));
+      expect(server.tapForMana).toHaveBeenLastCalledWith(20, 1, ['U'], expect.any(Function));
+
+      // Picking C sends abilityIndex 0 (the colorless non-damaging ability)
+      act(() => {
+        result.current.onTapCards([makeCard('20', 'Shivan Reef')]);
+      });
+      answer(server, 2, {
+        status: 'needsChoice',
+        abilityIndex: 0,
+        options: ['C', 'U', 'R'],
+        amount: 1,
+        detailedOptions: [
+          { abilityIndex: 0, mana: 'C', amount: 1, selfDamage: 0, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0 },
+          { abilityIndex: 1, mana: 'U', amount: 1, selfDamage: 1, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0 },
+        ],
+      });
+      act(() => result.current.chooseManaColor('C'));
+      expect(server.tapForMana).toHaveBeenLastCalledWith(20, 0, ['C'], expect.any(Function));
+    });
+
+    it('preserves triggerDamage and lifeCost from server detailedOptions', () => {
+      const server = makeServer();
+      const { result } = setupServer(server);
+      act(() => {
+        result.current.onTapCards([makeCard('2', 'Hallowed Fountain')]);
+      });
+      answer(server, 0, {
+        status: 'needsChoice',
+        abilityIndex: 0,
+        options: ['W', 'U'],
+        amount: 1,
+        detailedOptions: [
+          { abilityIndex: 0, mana: 'W', amount: 1, selfDamage: 0, lifeCost: 1, sacrificesSelf: false, triggerDamage: 0 },
+          { abilityIndex: 0, mana: 'U', amount: 1, selfDamage: 0, lifeCost: 0, sacrificesSelf: false, triggerDamage: 1 },
+        ],
+      });
+      expect(result.current.activeManaChoice?.optionDetails).toEqual([
+        { color: 'W', abilityIndex: 0, amount: 1, lifeCost: 1 },
+        { color: 'U', abilityIndex: 0, amount: 1, triggerDamage: 1 },
+      ]);
+    });
+
+    it('retries once with abilityIndex 0 when an older server rejects abilityIndex -1', () => {
+      const server = makeServer();
+      const { result } = setupServer(server);
+      act(() => {
+        result.current.onTapCards([makeCard('1', 'Forest')]);
+      });
+      expect(server.tapForMana).toHaveBeenCalledWith(1, -1, undefined, expect.any(Function));
+      answer(server, 0, { status: 'refused', reason: 'no such mana ability' });
+      expect(server.tapForMana).toHaveBeenCalledTimes(2);
+      expect(server.tapForMana).toHaveBeenLastCalledWith(1, 0, undefined, expect.any(Function));
+
+      // Does not loop if ability 0 also returns the same refusal
+      answer(server, 1, { status: 'refused', reason: 'no such mana ability' });
+      expect(server.tapForMana).toHaveBeenCalledTimes(2);
     });
   });
 });
