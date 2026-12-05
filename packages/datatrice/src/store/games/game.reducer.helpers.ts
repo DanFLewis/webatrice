@@ -44,6 +44,16 @@ export function invalidateCommanderReturns(
     || (zoneName !== ZoneName.DECK && (cardId == null || offer.cardId !== cardId)));
 }
 
+/** Drops a Saga sacrifice offer once its card leaves the battlefield. */
+export function invalidateSagaSacrifices(
+  game: Enriched.GameEntry, playerId: number, zoneName: string, cardId: number,
+): void {
+  if (!game.sagaSacrifices?.length || playerId !== game.localPlayerId || zoneName !== ZoneName.TABLE) {
+    return;
+  }
+  game.sagaSacrifices = game.sagaSacrifices.filter((offer) => offer.cardId !== cardId);
+}
+
 export function pushStackOrder(game: Enriched.GameEntry, playerId: number, cardId: number): void {
   const existing = (game.stackOrder ?? []).filter((entry) => entry.playerId !== playerId || entry.cardId !== cardId);
   existing.push({ playerId, cardId });

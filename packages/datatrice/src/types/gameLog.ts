@@ -56,6 +56,7 @@ export interface LogParamsByKind {
   resolveUndone: CardParams;
   lethalDamage: CardParams;
   loyaltyZero: CardParams;
+  sagaSacrifice: CardParams & { chapters: number };
   undoResolveFailed: CardParams & { reason: string };
   triggerFloodCapped: ActorParams & { count: number };
   eotBuffsCleared: ActorParams & { count: number };

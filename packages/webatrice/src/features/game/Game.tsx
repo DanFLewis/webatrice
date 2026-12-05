@@ -13,6 +13,7 @@ import { useCurrentGame } from './hooks/useCurrentGame';
 import GameArrowOverlay from './components/arrows/GameArrowOverlay/GameArrowOverlay';
 import TurnBar from './components/TurnBar/TurnBar';
 import CommanderReturnBanner from './components/TurnBar/CommanderReturnBanner';
+import SagaSacrificeBanner from './components/TurnBar/SagaSacrificeBanner';
 import GameNoticeHost from './components/TurnBar/GameNoticeHost';
 import HandSizeBanner from './components/TurnBar/HandSizeBanner';
 import LethalAlertBanner from './components/TurnBar/LethalAlertBanner';
@@ -298,6 +299,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                               }
                                             >
                                               <CommanderReturnBanner inline />
+                                              <SagaSacrificeBanner inline />
                                               <HandSizeBanner inline />
                                               <CombatBar inline />
                                               <UndoResolveBanner inline />

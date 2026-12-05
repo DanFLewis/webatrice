@@ -229,6 +229,10 @@ export function formatLoyaltyZero(game: Enriched.GameEntry, playerId: number, ca
   return entry('loyaltyZero', { actor: logPlayer(game, playerId), cardName });
 }
 
+export function formatSagaSacrifice(game: Enriched.GameEntry, playerId: number, cardName: string, chapters: number): LogEntry {
+  return entry('sagaSacrifice', { actor: logPlayer(game, playerId), cardName, chapters });
+}
+
 export function formatTriggerFloodCapped(game: Enriched.GameEntry, playerId: number, count: number): LogEntry {
   return entry('triggerFloodCapped', { actor: logPlayer(game, playerId), count });
 }
@@ -488,6 +492,7 @@ export function logTone(kind: LogKind): LogTone {
     case 'commanderDamageLethal': case 'lifeLethal': case 'poisonLethal': case 'emptyLibraryDraw':
       return 'danger';
     case 'handSizeExceeded': case 'cardPartiallyResolved': case 'resolveRefused': case 'lethalDamage': case 'loyaltyZero':
+    case 'sagaSacrifice':
     case 'undoResolveFailed': case 'undoDrawFailed': case 'manaRefused': case 'undoManaFailed': case 'combatRefused':
       return 'warning';
     case 'gameStarted': case 'gameClosed': case 'replayStarted':
