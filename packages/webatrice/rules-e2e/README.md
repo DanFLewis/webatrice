@@ -5,7 +5,7 @@ against a local `servatrice.exe` built from the `commander-rules` server branch,
 "Automate card effects" on (and one spec with it off). No docker, no database, no internet:
 the existing e2e network stubbing (`../e2e/fixtures/test.ts`) is reused, and the server reads
 the tiny Forge-format scripts in `fixtures/cardsfolder` (Forest, Mountain, Lightning Bolt,
-Grizzly Bears, Quick Study, Elvish Visionary). The main `e2e/` suite is not touched.
+Grizzly Bears, Quick Study, Elvish Visionary, Twin Study). The main `e2e/` suite is not touched.
 
 ## 1. Build the server (Windows, once per server change)
 
@@ -55,12 +55,22 @@ To skip the rebuild: `npx playwright test -c rules-e2e/playwright.config.ts [spe
 2. Create `specs/<name>.spec.ts`; import `test`/`expect` from `../../e2e/fixtures/test` and the
    helpers from `../helpers` (`startGame(() => newContext(), automate)`, `drawAll`, `playFromHand`,
    `stackMenu`).
-3. `drawAll` draws 55 of the 60 cards, so cards are picked from hand by name.
-4. If a real server or client bug blocks the spec, mark it `test.fixme(...)` with a one-line reason.
+3. Without options the shared deck is used and `drawAll` draws 55 of its 60 cards. For a known hand pass a
+   per-spec deck: `startGame(() => newContext(), true, { deck: [['Twin Study', 2], ['Forest', 4]] })` (or
+   `{ deck: { host, guest } }`). The deck file is generated, `drawAll(player)` draws all of it, so the hand is
+   exactly the list, and `putOnLibraryTop(player, name)` fixes the next draw (the server always shuffles a
+   deck on load and has no seed option, so this is the way to a known library). Every card in a deck needs a
+   script under `fixtures/cardsfolder`.
+4. `helpers-prompts.ts`: `promptDialog(player)` waits for the server prompt dialog and returns its `kind`
+   (`confirm`, `options`, `cards`, `library-search`, `unless-pay`, `unsupported`), `title`, `options` (labels) and
+   `answer(...labels|indexes)` / `cancel()`; `promptLocator(player)` is for "no prompt open" checks
+   (`toHaveCount(0)`). `expectLog(player, text|regex)` waits for a game-log line.
+5. If a real server or client bug blocks the spec, mark it `test.fixme(...)` with a one-line reason.
 
 ## Specs
 
 - `game-start`: two players start an automated game; the "Automated" pill shows on a scripted card.
 - `cast-and-resolve`: land to the battlefield, spell to the stack, Resolve, card in the graveyard.
 - `trigger-offer`: an enters trigger is offered on the stack; accept, decline, or ignore it.
+- `prompt-charm`: a Charm spell prompts its caster for a mode (guest sees nothing); the chosen mode runs.
 - `automation-off`: the same plays offer nothing and show no automation menu entries.
