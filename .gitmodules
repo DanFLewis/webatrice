@@ -2,4 +2,4 @@
 	path = vendor/cockatrice
 	url = https://github.com/DanFLewis/cockatrice-commander.git
 	shallow = true
-	branch = webatrice-protos
+	branch = commander-rules
