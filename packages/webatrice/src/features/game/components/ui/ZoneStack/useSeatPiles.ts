@@ -116,6 +116,51 @@ export function useSeatPiles(): Record<PileName, SeatPile> {
     },
   } as HTMLAttributes<HTMLDivElement>);
   const canDrag = !readOnly && isSelf;
+  const handledPointerRef = useRef<Partial<Record<PileName, boolean>>>({});
+
+  const markPointerHandled = (pileName: PileName) => {
+    handledPointerRef.current[pileName] = true;
+    const clear = () => {
+      window.removeEventListener('pointerup', clear);
+      window.removeEventListener('pointercancel', clear);
+      window.setTimeout(() => {
+        handledPointerRef.current[pileName] = false;
+      }, 0);
+    };
+    window.addEventListener('pointerup', clear);
+    window.addEventListener('pointercancel', clear);
+  };
+
+  const pileClickProps = (
+    pileName: 'graveyard' | 'exile',
+    zoneName: string,
+    canOpen: boolean,
+  ): Pick<HTMLAttributes<HTMLDivElement>, 'onClick'> =>
+    canOpen
+      ? {
+        onClick: () => {
+          if (handledPointerRef.current[pileName]) {
+            handledPointerRef.current[pileName] = false;
+            return;
+          }
+          openZoneView({ playerId, zoneName });
+        },
+      }
+      : {};
+
+  const pilePointerDown = (
+    pileName: 'graveyard' | 'exile',
+    zoneName: string,
+    cards: readonly PlayerCardViewModel[],
+  ) =>
+    canDrag && cards.length > 0
+      ? (e: React.PointerEvent<HTMLDivElement>) => {
+        if (e.button === 0) {
+          markPointerHandled(pileName);
+        }
+        startPileDrag(e, cards[cards.length - 1], pileName, () => openZoneView({ playerId, zoneName }));
+      }
+      : undefined;
 
   return {
     library: {
@@ -139,10 +184,13 @@ export function useSeatPiles(): Record<PileName, SeatPile> {
       label: graveyard.label,
       count: displayedGraveyardCount,
       topCard: graveyardTop,
-      pileProps: { ...graveyard.pileProps, ...(readOnly && replayViewProps(ZoneName.GRAVE)) },
-      onPointerDown: canDrag && graveDisplayList.length > 0
-        ? (e) => startPileDrag(e, graveDisplayList[graveDisplayList.length - 1], 'graveyard')
-        : undefined,
+      pileProps: {
+        ...graveyard.pileProps,
+        ...(readOnly
+          ? replayViewProps(ZoneName.GRAVE)
+          : pileClickProps('graveyard', ZoneName.GRAVE, isSelf || displayedGraveyardCount > 0)),
+      },
+      onPointerDown: pilePointerDown('graveyard', ZoneName.GRAVE, graveDisplayList),
       arrowAnchorZone: ZoneName.GRAVE,
       popup: graveyard.popup,
     },
@@ -153,10 +201,13 @@ export function useSeatPiles(): Record<PileName, SeatPile> {
       label: exile.label,
       count: displayedExileCount,
       topCard: exileTop,
-      pileProps: { ...exile.pileProps, ...(readOnly && replayViewProps(ZoneName.EXILE)) },
-      onPointerDown: canDrag && exileDisplayList.length > 0
-        ? (e) => startPileDrag(e, exileDisplayList[exileDisplayList.length - 1], 'exile')
-        : undefined,
+      pileProps: {
+        ...exile.pileProps,
+        ...(readOnly
+          ? replayViewProps(ZoneName.EXILE)
+          : pileClickProps('exile', ZoneName.EXILE, isSelf || displayedExileCount > 0)),
+      },
+      onPointerDown: pilePointerDown('exile', ZoneName.EXILE, exileDisplayList),
       arrowAnchorZone: ZoneName.EXILE,
       popup: exile.popup,
     },

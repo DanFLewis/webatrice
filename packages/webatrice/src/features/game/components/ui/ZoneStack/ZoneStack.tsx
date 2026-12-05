@@ -85,7 +85,7 @@ const LargeZoneBox = forwardRef<
               style={{
                 width: '100%',
                 height: CARD_WIDTH,
-                cursor: draggable ? 'grab' : undefined,
+                cursor: draggable ? 'grab' : pileProps?.onClick ? 'pointer' : undefined,
                 touchAction: draggable ? 'none' : undefined,
               }}
               title={
