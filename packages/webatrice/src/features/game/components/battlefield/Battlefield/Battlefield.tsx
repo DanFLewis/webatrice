@@ -505,6 +505,7 @@ export default function Battlefield() {
                     annotation={c.annotation}
                     damage={c.damage}
                     counters={c.counters}
+                    eotBuffs={c.eotBuffs}
                     imageUri={resolveFaceImageUri(c.name)}
                     landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}
                     saga={resolveSagaBadge(c, cardMetaByName.get(c.name))}
