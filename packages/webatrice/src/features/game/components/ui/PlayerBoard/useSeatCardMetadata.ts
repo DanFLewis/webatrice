@@ -22,6 +22,9 @@ export interface SeatCardMeta {
   manaCost?: string;
   cmc?: number;
   colors?: string[];
+  colorIdentity?: string[];
+  producedMana?: string[];
+  text?: string;
   power?: string;
   toughness?: string;
   /** Names of tokens (and other related cards) this card
@@ -62,6 +65,9 @@ export function seatCardMetaFromLookup(r: LookupResult): SeatCardMeta {
     manaCost: r.manaCost,
     cmc: r.cmc,
     colors: r.colors,
+    colorIdentity: r.colorIdentity,
+    producedMana: r.producedMana,
+    text: r.text,
     power: r.power,
     toughness: r.toughness,
     related: r.related,

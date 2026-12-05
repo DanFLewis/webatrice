@@ -277,6 +277,7 @@ function mergeLookup(
     source: 'dexie+scryfall',
     fetchedAt: scryfall!.fetchedAt,
     colorIdentity: xml!.colorIdentity ?? scryfall!.colorIdentity,
+    ...(scryfall!.producedMana ? { producedMana: scryfall!.producedMana } : {}),
     related: overlaid.length > 0 ? overlaid : undefined,
     // Layout + faces only live on Scryfall records (cards.xml
     // doesn't carry them), so pull directly from that side without

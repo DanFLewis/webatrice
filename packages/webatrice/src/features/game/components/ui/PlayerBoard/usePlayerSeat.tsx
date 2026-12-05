@@ -45,6 +45,7 @@ import { useSeatMarquee } from './useSeatMarquee';
 import { useSeatPrompts } from './useSeatPrompts';
 import { useSeatShortcutOperations } from './useSeatShortcutOperations';
 import { seatGrid as buildSeatGrid } from './seatGrid';
+import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
 
 const NO_CARD_IDS: readonly number[] = [];
 
@@ -76,6 +77,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     lastDrawCount,
   } = seat;
   const deckCards = model.deck;
+  const opponentBattlefieldCards = model.opponentBattlefieldCards;
   const otherVisibleCards = useMemo(
     () => [
       zones.stack.cards,
@@ -84,9 +86,10 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
       zones.library.revealedCards,
       zones.sideboard.revealedCards,
       ...(zones.customZones ?? []).map((zone) => zone.cards),
+      ...(opponentBattlefieldCards ? [opponentBattlefieldCards] : []),
     ],
     [zones.stack.cards, zones.graveyard.cards, zones.exile.cards,
-      zones.library.revealedCards, zones.sideboard.revealedCards, zones.customZones],
+      zones.library.revealedCards, zones.sideboard.revealedCards, zones.customZones, opponentBattlefieldCards],
   );
   const manaCounters = counters.mana;
   const commanderCounters = counters.commander ?? [];
@@ -134,6 +137,20 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     resolveFaceImageUri,
     describeCard,
   } = useSeatCardMetadata({ isSelf, deckCards, battlefieldCards: zones.battlefield.cards, otherVisibleCards });
+  const commanderColorIdentity = useMemo(
+    () => deriveCommanderColorIdentity(deckCards, zones.customZones, cardMetaByName),
+    [deckCards, zones.customZones, cardMetaByName],
+  );
+  const landManaContext = useMemo<LandManaContext>(
+    () => ({
+      cardMetaByName,
+      ownBattlefield: zones.battlefield.cards,
+      opponentBattlefield: opponentBattlefieldCards,
+      commanderColorIdentity,
+      ownPlayerId: playerId,
+    }),
+    [cardMetaByName, zones.battlefield.cards, opponentBattlefieldCards, commanderColorIdentity, playerId],
+  );
   const { showCardInfo } = useCardPreviewActions();
   const relatedViewItemsFor = (cardName: string): ContextMenuItem[] =>
     buildRelatedViewItems(
@@ -535,6 +552,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     isActive,
     isDragging,
     isSelf,
+    landManaContext,
     libraryMenuItems,
     libraryZoneRef,
     life,

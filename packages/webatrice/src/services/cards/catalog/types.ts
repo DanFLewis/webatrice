@@ -11,6 +11,7 @@ export interface LookupResult {
   cmc?: number;
   colors?: string[]; // ["W", "U", ...]
   colorIdentity?: string[];
+  producedMana?: string[];
   power?: string;
   toughness?: string;
   cipt?: boolean;

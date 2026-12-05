@@ -7,6 +7,7 @@ export interface ScryfallCard {
   type_line?: string;
   colors?: string[];
   color_identity?: string[];
+  produced_mana?: string[];
   power?: string;
   toughness?: string;
   set?: string;
