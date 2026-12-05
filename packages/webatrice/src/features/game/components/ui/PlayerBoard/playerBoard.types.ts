@@ -128,6 +128,7 @@ export interface CustomZoneViewModel {
 
 export interface OpponentBoardCardRef {
   name: string;
+  ownerPlayerId?: number;
   annotation?: string;
   faceDown?: boolean;
 }

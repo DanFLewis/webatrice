@@ -3,21 +3,25 @@ import { describe, expect, it } from 'vitest';
 import type { BattlefieldCardViewModel } from '../PlayerBoard/playerBoard.types';
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
 import {
+  CANONICAL_PLUS_ONE_COUNTER_ID,
   CHARGE_COUNTER_ID,
   PLUS_ONE_COUNTER_ID,
   computeCardPTAfterDelta,
   computeProliferateUpdates,
   counterAbilitiesForCard,
+  counterSlotShortName,
   counterSpellKindForCard,
   formatCardCounters,
   goldberryPullableCounterIds,
+  hasPlusOneCounter,
+  opponentControlsMoreLands,
 } from './counterRules';
 import { LORE_COUNTER_ID } from './sagaRules';
 
 function makeCard(
   id: string,
   name: string,
-  counters: { id: number; value: number }[] = [],
+  counters: { id: number; value: number; counterType?: string }[] = [],
   pt?: string,
 ): BattlefieldCardViewModel {
   return {
@@ -87,5 +91,56 @@ describe('counterRules', () => {
     ]);
     expect(res.ptEntries).toEqual([{ cardId: 11, pt: '3/3' }]);
     expect(computeCardPTAfterDelta(scholar, meta.get('Scholar of New Horizons'), 1, 0)).toBe('3/2');
+  });
+
+  it('recognizes server canonical named counters and checks per-opponent land counts', () => {
+    const scholar = makeCard('20', 'Scholar of New Horizons', [
+      { id: CANONICAL_PLUS_ONE_COUNTER_ID, value: 1, counterType: '+1/+1' },
+      { id: 103, value: 2, counterType: 'lore' },
+      { id: 107, value: 1, counterType: 'stun' },
+    ]);
+    expect(hasPlusOneCounter(scholar)).toBe(true);
+    expect(counterSlotShortName(CANONICAL_PLUS_ONE_COUNTER_ID, '+1/+1')).toBe('+1/+1');
+    expect(counterSlotShortName(CANONICAL_PLUS_ONE_COUNTER_ID)).toBe('+1/+1');
+    expect(counterSlotShortName(103, 'lore')).toBe('Lore');
+    expect(counterSlotShortName(150, 'verse')).toBe('Verse');
+    expect(formatCardCounters(scholar)).toBe('+1/+1 ×1, Lore ×2, Stun ×1');
+
+    const landMeta = new Map<string, SeatCardMeta>([
+      ['Plains', { typeLine: 'Basic Land — Plains' }],
+      ['Hallowed Fountain', { typeLine: 'Land — Plains Island' }],
+      ['Island', { typeLine: 'Basic Land — Island' }],
+      ['Forest', { typeLine: 'Basic Land — Forest' }],
+      ['Sol Ring', { typeLine: 'Artifact' }],
+    ]);
+    const own = [makeCard('1', 'Plains'), makeCard('2', 'Hallowed Fountain')];
+
+    // Two opponents with 2 lands each (4 total) do NOT individually control more lands than our 2
+    expect(
+      opponentControlsMoreLands(
+        own,
+        [
+          { name: 'Island', ownerPlayerId: 2 },
+          { name: 'Forest', ownerPlayerId: 2 },
+          { name: 'Island', ownerPlayerId: 3 },
+          { name: 'Forest', ownerPlayerId: 3 },
+          { name: 'Sol Ring', ownerPlayerId: 3 },
+        ],
+        landMeta,
+      ),
+    ).toBe(false);
+
+    // One opponent with 3 lands DOES control more lands than our 2
+    expect(
+      opponentControlsMoreLands(
+        own,
+        [
+          { name: 'Island', ownerPlayerId: 2 },
+          { name: 'Forest', ownerPlayerId: 2 },
+          { name: 'Plains', ownerPlayerId: 2 },
+        ],
+        landMeta,
+      ),
+    ).toBe(true);
   });
 });

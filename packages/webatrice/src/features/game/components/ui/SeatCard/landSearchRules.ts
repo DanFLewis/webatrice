@@ -12,6 +12,8 @@ export interface LandSearchSpec {
   toBattlefield: number;
   toHand: number;
   entersTapped: boolean;
+  /** Single-card search where the player chooses between battlefield (tapped) and hand (e.g. catch-up ramp). */
+  chooseDestination?: boolean;
   lifeCost: number;
   isFetchland: boolean;
 }
