@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CHARGE_COUNTER_ID, PLUS_ONE_COUNTER_ID } from '../SeatCard/counterRules';
+import { CANONICAL_PLUS_ONE_COUNTER_ID, CHARGE_COUNTER_ID, PLUS_ONE_COUNTER_ID } from '../SeatCard/counterRules';
 import { configureClientRules, resetClientRules } from '../SeatCard/clientCardRules';
 import { LORE_COUNTER_ID } from '../SeatCard/sagaRules';
 import type {
@@ -17,7 +17,7 @@ import type { SeatCardMeta } from './useSeatCardMetadata';
 function makeCard(
   id: string,
   name: string,
-  counters: { id: number; value: number }[] = [],
+  counters: { id: number; value: number; counterType?: string }[] = [],
   pt?: string,
 ): BattlefieldCardViewModel {
   return {
@@ -348,6 +348,86 @@ describe('useCounterManipulation', () => {
     expect(result.current.activePrompt).toEqual({ kind: 'xavier_choose', sourceCardId: '26' });
     act(() => result.current.chooseTapSubAbility('xavier_proliferate_sac', '26'));
     expect(result.current.activePrompt).toEqual({ kind: 'xavier_proliferate_sac', sourceCardId: '26' });
+  });
+
+  it('handles Scholar of New Horizons with server canonical +1/+1 counters and Plains land search', () => {
+    const cmds = makeCommands();
+    const onStartLandSearch = vi.fn();
+    const landMeta = new Map<string, SeatCardMeta>([
+      ...cardMetaByName,
+      ['Plains', { typeLine: 'Basic Land — Plains' }],
+      ['Island', { typeLine: 'Basic Land — Island' }],
+    ]);
+    const ownPlains = makeCard('1', 'Plains');
+    const scholarWithServerCounter = makeCard(
+      '6',
+      'Scholar of New Horizons',
+      [{ id: CANONICAL_PLUS_ONE_COUNTER_ID, value: 1, counterType: '+1/+1' }],
+      '2/2',
+    );
+    const baseProps: UseCounterManipulationArgs = {
+      isSelf: true,
+      hydrated: true,
+      playerId: 1,
+      battlefieldCards: [ownPlains],
+      opponentBattlefieldCards: [
+        { name: 'Island', ownerPlayerId: 2 },
+        { name: 'Island', ownerPlayerId: 2 },
+      ],
+      cardMetaByName: landMeta,
+      onStartLandSearch,
+      ...cmds,
+    };
+
+    const { result, rerender } = renderHook(
+      (props: UseCounterManipulationArgs) => useCounterManipulation(props),
+      { initialProps: baseProps },
+    );
+
+    // Entering with a server-placed canonical +1/+1 counter must NOT add a duplicate slot-1 counter or override P/T
+    rerender({ ...baseProps, battlefieldCards: [ownPlains, scholarWithServerCounter] });
+    expect(cmds.counterCommands.setCardCounters).not.toHaveBeenCalled();
+    expect(cmds.cardCommands.setPT).not.toHaveBeenCalled();
+
+    // Tapping Scholar opens scholar_search; picking the canonical counter removes it without overriding P/T
+    // and starts a Plains search with chooseDestination=true (opponent has 2 lands vs our 1)
+    act(() => result.current.onTapCards([scholarWithServerCounter]));
+    expect(result.current.activePrompt).toEqual({ kind: 'scholar_search', sourceCardId: '6' });
+    act(() => result.current.pickScholarSearch('6', '6', CANONICAL_PLUS_ONE_COUNTER_ID));
+
+    expect(cmds.counterCommands.setCardCounters).toHaveBeenCalledWith([
+      { cardId: 6, counterId: CANONICAL_PLUS_ONE_COUNTER_ID, value: 0 },
+    ]);
+    expect(cmds.cardCommands.setPT).not.toHaveBeenCalled();
+    expect(onStartLandSearch).toHaveBeenCalledWith({
+      sourceName: 'Scholar of New Horizons',
+      subtypes: ['Plains'],
+      basicOnly: false,
+      toBattlefield: 1,
+      toHand: 1,
+      entersTapped: true,
+      chooseDestination: true,
+      lifeCost: 0,
+      isFetchland: false,
+    });
+
+    // When no opponent controls more lands than we do, Scholar searches a Plains straight to hand
+    onStartLandSearch.mockClear();
+    rerender({
+      ...baseProps,
+      battlefieldCards: [ownPlains, makeCard('2', 'Plains'), scholarWithServerCounter],
+    });
+    act(() => result.current.pickScholarSearch('6', '6', CANONICAL_PLUS_ONE_COUNTER_ID));
+    expect(onStartLandSearch).toHaveBeenCalledWith({
+      sourceName: 'Scholar of New Horizons',
+      subtypes: ['Plains'],
+      basicOnly: false,
+      toBattlefield: 0,
+      toHand: 1,
+      entersTapped: true,
+      lifeCost: 0,
+      isFetchland: false,
+    });
   });
 });
 
