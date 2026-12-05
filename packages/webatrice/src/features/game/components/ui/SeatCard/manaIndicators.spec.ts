@@ -56,6 +56,44 @@ describe('parseManaCostPips', () => {
     ]);
   });
 
+  it('parses unbraced and mixed Cockatrice XML mana cost strings', () => {
+    expect(parseManaCostPips('3RG')).toEqual([
+      { kind: 'generic', label: '3' },
+      { kind: 'color', color: 'R' },
+      { kind: 'color', color: 'G' },
+    ]);
+
+    expect(parseManaCostPips('10GG')).toEqual([
+      { kind: 'generic', label: '10' },
+      { kind: 'color', color: 'G' },
+      { kind: 'color', color: 'G' },
+    ]);
+
+    expect(parseManaCostPips('U')).toEqual([{ kind: 'color', color: 'U' }]);
+
+    expect(parseManaCostPips('XRR')).toEqual([
+      { kind: 'generic', label: 'X' },
+      { kind: 'color', color: 'R' },
+      { kind: 'color', color: 'R' },
+    ]);
+
+    expect(parseManaCostPips('1{G/U}2(2/W)B/G/P')).toEqual([
+      { kind: 'generic', label: '1' },
+      { kind: 'hybrid', colors: ['G', 'U'] },
+      { kind: 'generic', label: '2' },
+      { kind: 'hybrid', colors: ['C', 'W'], generic: '2' },
+      { kind: 'phyrexian', colors: ['B', 'G'] },
+    ]);
+
+    expect(parseManaCostPips('1R // 1U')).toEqual([
+      { kind: 'generic', label: '1' },
+      { kind: 'color', color: 'R' },
+      { kind: 'divider' },
+      { kind: 'generic', label: '1' },
+      { kind: 'color', color: 'U' },
+    ]);
+  });
+
   it('resolves active face mana cost for MDFCs', () => {
     const meta: SeatCardMeta = {
       typeLine: 'Sorcery // Land',
