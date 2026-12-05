@@ -20,6 +20,8 @@ function makeCard(id: string, name: string, lore = 0): BattlefieldCardViewModel 
 
 describe('CounterManipulationBanner', () => {
   const baseHandlers = {
+    onConfirmSatsukiLore: vi.fn(),
+    onChooseTapSubAbility: vi.fn(),
     onPickPowerConduitSource: vi.fn(),
     onPickPowerConduitDest: vi.fn(),
     onPickGoldberryPull: vi.fn(),
@@ -85,5 +87,39 @@ describe('CounterManipulationBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CounterBanner.buybackToggle' }));
     fireEvent.click(screen.getByRole('button', { name: 'CounterBanner.removeOne' }));
     expect(onConfirmClockspinning).toHaveBeenCalledWith('50', '10', LORE_COUNTER_ID, -1, true);
+  });
+
+  it('renders tap ability choosers for Goldberry and Satsuki confirmation', () => {
+    const onChooseTapSubAbility = vi.fn();
+    const onConfirmSatsukiLore = vi.fn();
+    const { rerender } = render(
+      <CounterManipulationBanner
+        {...baseHandlers}
+        onChooseTapSubAbility={onChooseTapSubAbility}
+        onConfirmSatsukiLore={onConfirmSatsukiLore}
+        prompt={{ kind: 'goldberry_choose', sourceCardId: '25' }}
+        ownCards={[makeCard('10', 'The Eldest Reborn', 1)]}
+        graveyardCards={[]}
+        cardMetaByName={new Map([['The Eldest Reborn', { typeLine: 'Enchantment — Saga' }]])}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'CounterBanner.chooseGoldberryPull' }));
+    expect(onChooseTapSubAbility).toHaveBeenCalledWith('goldberry_pull', '25');
+
+    rerender(
+      <CounterManipulationBanner
+        {...baseHandlers}
+        onChooseTapSubAbility={onChooseTapSubAbility}
+        onConfirmSatsukiLore={onConfirmSatsukiLore}
+        prompt={{ kind: 'satsuki_lore', sourceCardId: '24' }}
+        ownCards={[makeCard('10', 'The Eldest Reborn', 1)]}
+        graveyardCards={[]}
+        cardMetaByName={new Map([['The Eldest Reborn', { typeLine: 'Enchantment — Saga' }]])}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'CounterBanner.confirmSatsukiLore' }));
+    expect(onConfirmSatsukiLore).toHaveBeenCalledWith('24');
   });
 });

@@ -187,4 +187,86 @@ describe('useLandTapMana', () => {
     expect(counterCommands.increment).toHaveBeenCalledWith(4, 2);
     expect(result.current.activeManaChoice).toBeNull();
   });
+
+  it('adds bonus mana for Utopia Sprawl attached to a Forest and handles pain/City of Brass/Forbidden Orchard effects', () => {
+    const utopiaMeta: SeatCardMeta = { typeLine: 'Enchantment — Aura' };
+    const adarkarMeta: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add {C}.\n{T}: Add {W} or {U}. Adarkar Wastes deals 1 damage to you.',
+    };
+    const cityMeta: SeatCardMeta = {
+      typeLine: 'Land',
+      text: 'Whenever City of Brass becomes tapped, it deals 1 damage to you.\n{T}: Add one mana of any color.',
+    };
+    const orchardMeta: SeatCardMeta = {
+      typeLine: 'Land',
+      text: '{T}: Add one mana of any color.\n'
+        + 'Whenever you tap Forbidden Orchard for mana, target opponent creates a 1/1 colorless Spirit creature token.',
+    };
+    const meta = new Map<string, SeatCardMeta>([
+      ['Forest', forestMeta],
+      ['Utopia Sprawl', utopiaMeta],
+      ['Adarkar Wastes', adarkarMeta],
+      ['City of Brass', cityMeta],
+      ['Forbidden Orchard', orchardMeta],
+    ]);
+    const forest = makeCard('10', 'Forest');
+    const utopia = makeCard('11', 'Utopia Sprawl', {
+      annotation: 'Blue',
+      attachTargetCardId: 10,
+      attachTargetPlayerId: 1,
+    });
+    const adarkar = makeCard('12', 'Adarkar Wastes');
+    const city = makeCard('13', 'City of Brass');
+    const orchard = makeCard('14', 'Forbidden Orchard');
+
+    const counterCommands = makeCounterCommands();
+    const onSay = vi.fn();
+    const { result } = renderHook(() => useLandTapMana({
+      isSelf: true,
+      manaCounters: MANA_COUNTERS,
+      lifeCounter: { id: 99, value: 40 },
+      counterCommands,
+      landManaContext: {
+        cardMetaByName: meta,
+        ownBattlefield: [forest, utopia, adarkar, city, orchard],
+        ownPlayerId: 1,
+      },
+      onSay,
+    }));
+
+    // 1. Forest + Utopia Sprawl ("Blue") immediately adds +1 G AND +1 U without prompting
+    act(() => result.current.onTapCards([forest]));
+    expect(counterCommands.increment).toHaveBeenCalledWith(5, 1);
+    expect(counterCommands.increment).toHaveBeenCalledWith(2, 1);
+    expect(result.current.activeManaChoice).toBeNull();
+
+    // 2. Adarkar Wastes: choosing C costs 0 life; choosing W costs 1 life
+    vi.mocked(counterCommands.increment).mockClear();
+    act(() => result.current.onTapCards([adarkar]));
+    expect(result.current.activeManaChoice?.options).toEqual(['W', 'U', 'C']);
+    act(() => result.current.chooseManaColor('C'));
+    expect(counterCommands.increment).toHaveBeenCalledWith(6, 1);
+    expect(counterCommands.increment).not.toHaveBeenCalledWith(99, -1);
+
+    vi.mocked(counterCommands.increment).mockClear();
+    act(() => result.current.onTapCards([adarkar]));
+    act(() => result.current.chooseManaColor('W'));
+    expect(counterCommands.increment).toHaveBeenCalledWith(1, 1);
+    expect(counterCommands.increment).toHaveBeenCalledWith(99, -1);
+
+    // 3. City of Brass: deducts 1 life immediately upon tapping
+    vi.mocked(counterCommands.increment).mockClear();
+    act(() => result.current.onTapCards([city]));
+    expect(counterCommands.increment).toHaveBeenCalledWith(99, -1);
+    act(() => result.current.chooseManaColor('G'));
+    expect(counterCommands.increment).toHaveBeenCalledWith(5, 1);
+
+    // 4. Forbidden Orchard: announces 1/1 Spirit token when mana color is chosen
+    act(() => result.current.onTapCards([orchard]));
+    act(() => result.current.chooseManaColor('R'));
+    expect(onSay).toHaveBeenCalledWith(
+      'Forbidden Orchard: Target opponent creates a 1/1 colorless Spirit creature token.',
+    );
+  });
 });

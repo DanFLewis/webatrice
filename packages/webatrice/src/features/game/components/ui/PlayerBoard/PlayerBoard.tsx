@@ -199,6 +199,8 @@ function PlayerBoard(props: PlayerSeatProps) {
           ownCards={counterManipulation.ownCards}
           graveyardCards={counterManipulation.graveyardCards}
           cardMetaByName={cardMetaByName}
+          onConfirmSatsukiLore={counterManipulation.confirmSatsukiLore}
+          onChooseTapSubAbility={counterManipulation.chooseTapSubAbility}
           onPickPowerConduitSource={counterManipulation.pickPowerConduitSource}
           onPickPowerConduitDest={counterManipulation.pickPowerConduitDest}
           onPickGoldberryPull={counterManipulation.pickGoldberryPull}
@@ -246,6 +248,7 @@ function PlayerBoard(props: PlayerSeatProps) {
           onConfirmEivorPick={enchantressPayoffs.confirmEivorPick}
           onStartTerraMill={enchantressPayoffs.startTerraMill}
           onConfirmTerraPick={enchantressPayoffs.confirmTerraPick}
+          onConfirmTerraTrance={enchantressPayoffs.confirmTerraTrance}
           onConfirmReplenish={enchantressPayoffs.confirmReplenish}
           onCastSuspendedResurgent={enchantressPayoffs.castSuspendedResurgent}
           onConfirmDanceOfTheManse={enchantressPayoffs.confirmDanceOfTheManse}
