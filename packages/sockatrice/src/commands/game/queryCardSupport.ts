@@ -19,6 +19,20 @@ export interface CardSupport {
   summary: string;
   /** Faces the verdict covers; more than one only for a multi-face card queried without a face. */
   faceNames: string[];
+  /** The activated abilities of the face asked for (empty for a multi-face card queried without a face). */
+  abilities: CardAbility[];
+}
+
+/** One activated ability the server lists; `index` is what Command_ActivateAbility takes. */
+export interface CardAbility {
+  index: number;
+  /** Display text (SpellDescription / StackDescription, else cost and API name). */
+  text: string;
+  cost: string;
+  isManaAbility: boolean;
+  /** The server can run the whole chain; otherwise `reason` says why not. */
+  automated: boolean;
+  reason: string;
 }
 
 export interface QueryCardSupportArgs {
@@ -39,6 +53,14 @@ export function toCardSupport(resp: Response_CardSupport): CardSupport {
     reasons: [...resp.reasons],
     summary: resp.summary ?? '',
     faceNames: [...resp.faceNames],
+    abilities: resp.abilities.map((a) => ({
+      index: a.abilityIndex ?? 0,
+      text: a.text ?? '',
+      cost: a.cost ?? '',
+      isManaAbility: a.isManaAbility ?? false,
+      automated: a.automated ?? false,
+      reason: a.reason ?? '',
+    })),
   };
 }
 
