@@ -153,6 +153,7 @@ export default function Battlefield() {
     seatId,
     selection,
     startSeatCardDrag,
+    tokenMetaByName,
   } = usePlayerSeatContext();
   const keysHintId = useId();
   const playmat = usePlayerPlaymat(playerId, isSelf);
@@ -201,7 +202,14 @@ export default function Battlefield() {
   });
   const battlefieldScrollRef = useForkRef(scrollContainerRef, battlefieldDropRef);
 
-  const shownPT = (c: BattlefieldCardViewModel) => c.pt || (c.faceDown ? undefined : cardMetaByName.get(c.name)?.pt);
+  const basePTFor = (c: BattlefieldCardViewModel) => {
+    const tok = c.scryfallId ? tokenMetaByName?.get(c.scryfallId) : undefined;
+    if (tok?.power != null && tok.toughness != null) {
+      return `${tok.power}/${tok.toughness}`;
+    }
+    return cardMetaByName.get(c.name)?.pt;
+  };
+  const shownPT = (c: BattlefieldCardViewModel) => c.pt || (c.faceDown ? undefined : basePTFor(c));
   const isAttached = (c: BattlefieldCardViewModel) => c.attachTargetCardId != null && c.attachTargetCardId >= 0;
   const lines = (() => {
     const byRow: BattlefieldCardViewModel[][] = Array.from({ length: BATTLEFIELD_ROWS }, () => []);
@@ -501,7 +509,7 @@ export default function Battlefield() {
                     // creature's stats stay readable (Cockatrice does
                     // the same).
                     pt={shownPT(c)}
-                    basePT={cardMetaByName.get(c.name)?.pt}
+                    basePT={basePTFor(c)}
                     annotation={c.annotation}
                     originalOwnerName={c.originalOwnerName}
                     damage={c.damage}
