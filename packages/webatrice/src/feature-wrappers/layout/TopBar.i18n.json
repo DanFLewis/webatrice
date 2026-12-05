@@ -4,6 +4,7 @@
       "tab": "Replays"
     },
     "replayTab": "Replay",
+    "reportIssue": "Report an issue",
     "tab": {
       "lobby": "Lobby",
       "room": "Room {id}",
