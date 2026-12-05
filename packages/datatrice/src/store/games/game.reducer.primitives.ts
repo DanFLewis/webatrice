@@ -11,7 +11,12 @@ import {
 } from '@cockatrice/sockatrice/generated';
 import { cloneWith, mergeSetFields } from '../../common';
 import { GamesState } from './game.interfaces';
-import { invalidateCommanderReturns, pushEventMessage } from './game.reducer.helpers';
+import {
+  clearPlayerAlerts,
+  invalidateCommanderReturns,
+  pushEventMessage,
+  reconcileHandSizeAlert,
+} from './game.reducer.helpers';
 import type { LogEntry } from './messageLog';
 
 const pingField = ServerInfo_PlayerPropertiesSchema.field.pingSeconds;
@@ -60,8 +65,10 @@ export const primitiveReducers = {
       return;
     }
     game.players = players;
-    // Full player replacement (game start/restart/resync) invalidates any pending return offers.
+    // Full player replacement (game start/restart/resync) invalidates any pending return offers and alerts.
     delete game.commanderReturns;
+    delete game.lethalAlerts;
+    delete game.handSizeAlert;
     // Seat order from the server's ordered player list when provided; otherwise
     // fall back to the map's key order (numeric). Keep only ids that are present.
     const ids = order ?? Object.keys(players).map(Number);
@@ -88,6 +95,8 @@ export const primitiveReducers = {
       game.started = gameStarted;
       if (!gameStarted) {
         delete game.lastResolve;
+        delete game.lethalAlerts;
+        delete game.handSizeAlert;
       }
     }
     if (activePlayerId !== undefined) {
@@ -155,6 +164,9 @@ export const primitiveReducers = {
     invalidateCommanderReturns(game, fromPlayerId, fromZone, fromCardId);
     if (toZone === ZoneName.DECK) {
       invalidateCommanderReturns(game, toPlayerId, toZone);
+    }
+    if (fromZone === ZoneName.HAND) {
+      reconcileHandSizeAlert(game, fromPlayerId);
     }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
@@ -313,6 +325,9 @@ export const primitiveReducers = {
     }
     delete zone.byId[cardId];
     zone.cardCount = Math.max(0, zone.cardCount - 1);
+    if (zoneName === ZoneName.HAND) {
+      reconcileHandSizeAlert(game, playerId);
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     playerId: number;
@@ -331,6 +346,9 @@ export const primitiveReducers = {
       invalidateCommanderReturns(game, playerId, zoneName);
     }
     zone.cardCount = Math.max(0, zone.cardCount + delta);
+    if (zoneName === ZoneName.HAND) {
+      reconcileHandSizeAlert(game, playerId);
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     playerId: number;
@@ -356,8 +374,11 @@ export const primitiveReducers = {
     const next = clone(ServerInfo_PlayerPropertiesSchema, player.properties);
     mergeSetFields(ServerInfo_PlayerPropertiesSchema, next, properties);
     player.properties = next;
-    if (playerId === game.localPlayerId && next.conceded) {
-      delete game.commanderReturns;
+    if (next.conceded) {
+      clearPlayerAlerts(game, playerId);
+      if (playerId === game.localPlayerId) {
+        delete game.commanderReturns;
+      }
     }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;

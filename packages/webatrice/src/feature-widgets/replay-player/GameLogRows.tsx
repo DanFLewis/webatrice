@@ -11,6 +11,8 @@ const TONE_CLASS: Record<LogTone, string> = {
   turn: 'text-success font-semibold',
   phase: 'text-sky-400 light:text-sky-700',
   system: 'text-rose-400 light:text-rose-700 italic',
+  warning: 'text-amber-400 light:text-amber-700 font-medium',
+  danger: 'text-red-400 light:text-red-700 font-semibold',
   action: 'text-text-primary/85',
 };
 

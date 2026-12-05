@@ -42,6 +42,89 @@ export function invalidateCommanderReturns(
     || (zoneName !== ZoneName.DECK && (cardId == null || offer.cardId !== cardId)));
 }
 
+const MAX_HAND_SIZE = 7;
+const POISON_LETHAL_THRESHOLD = 10;
+const COMMANDER_DAMAGE_LETHAL_THRESHOLD = 21;
+const COMMANDER_DAMAGE_PREFIX = 'Cmdr dmg: ';
+
+export function upsertLethalAlert(
+  game: Enriched.GameEntry,
+  playerId: number,
+  reason: Enriched.LethalReason,
+  timeReceived: number,
+): void {
+  const id = `${playerId}:${reason}`;
+  const next: Enriched.LethalAlert = { id, playerId, reason, timeReceived };
+  const existing = game.lethalAlerts ?? [];
+  const filtered = existing.filter((alert) => alert.id !== id);
+  filtered.push(next);
+  game.lethalAlerts = filtered;
+}
+
+export function clearPlayerAlerts(game: Enriched.GameEntry, playerId: number): void {
+  if (game.lethalAlerts?.length) {
+    const remaining = game.lethalAlerts.filter((alert) => alert.playerId !== playerId);
+    if (remaining.length > 0) {
+      game.lethalAlerts = remaining;
+    } else {
+      delete game.lethalAlerts;
+    }
+  }
+  if (game.handSizeAlert?.playerId === playerId) {
+    delete game.handSizeAlert;
+  }
+}
+
+export function reconcileLethalAlertsForPlayer(game: Enriched.GameEntry, playerId: number): void {
+  if (!game.lethalAlerts?.length) {
+    return;
+  }
+  const player = game.players[playerId];
+  if (!player) {
+    clearPlayerAlerts(game, playerId);
+    return;
+  }
+  const counters = Object.values(player.counters);
+  const life = counters.find((c) => c.name.trim().toLowerCase() === 'life');
+  const poison = counters.find((c) => c.name === 'poison');
+  const maxCmdrDmg = counters.reduce(
+    (max, c) => (c.name.startsWith(COMMANDER_DAMAGE_PREFIX) ? Math.max(max, c.count) : max),
+    0,
+  );
+  const remaining = game.lethalAlerts.filter((alert) => {
+    if (alert.playerId !== playerId) {
+      return true;
+    }
+    if (alert.reason === 'life' && life && life.count > 0) {
+      return false;
+    }
+    if (alert.reason === 'poison' && poison && poison.count < POISON_LETHAL_THRESHOLD) {
+      return false;
+    }
+    if (alert.reason === 'commanderDamage' && maxCmdrDmg < COMMANDER_DAMAGE_LETHAL_THRESHOLD) {
+      return false;
+    }
+    return true;
+  });
+  if (remaining.length > 0) {
+    game.lethalAlerts = remaining;
+  } else {
+    delete game.lethalAlerts;
+  }
+}
+
+export function reconcileHandSizeAlert(game: Enriched.GameEntry, playerId: number): void {
+  if (game.handSizeAlert?.playerId !== playerId) {
+    return;
+  }
+  const hand = game.players[playerId]?.zones[ZoneName.HAND];
+  if (!hand || hand.cardCount <= MAX_HAND_SIZE) {
+    delete game.handSizeAlert;
+  } else {
+    game.handSizeAlert = { ...game.handSizeAlert, count: hand.cardCount };
+  }
+}
+
 /**
  * Push a formatted game event onto the log. Accepts a plain string for
  * legacy paths (chat, ad-hoc system messages) or a `LogEntry` from the

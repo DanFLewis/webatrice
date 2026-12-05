@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Heart, MoreVertical, WifiOff } from 'lucide-react';
+import { Heart, MoreVertical, Skull, WifiOff } from 'lucide-react';
 import { useAnimationPreference } from '@app/hooks';
 import { useAppSelector } from '@app/store';
 
@@ -13,7 +13,7 @@ import CommanderCounters from './CommanderCounters';
 import { useCardPreviewActions } from '../../ui/CardPreviewContext';
 import { getScryfallUrlByIdOrExactName } from '@app/services';
 import { cx } from '@app/utils';
-import { games, ScryfallImageSize } from '@cockatrice/datatrice';
+import { games, ScryfallImageSize, type Enriched } from '@cockatrice/datatrice';
 import { useGameId } from '../../ui/GameIdContext';
 import { CARD_WIDTH } from '../../ui/SeatCard/cardSize';
 import { useValueFlash } from '../../ui/ValueFlash/useValueFlash';
@@ -33,6 +33,15 @@ import {
 } from '../../ui/seatFit';
 import { GAME_FOCUS_RING } from '../../ui/focusRing';
 import { OVER_ART_ICON_SHADOW, OVER_ART_SHADOW_LIFE, OVER_ART_SHADOW_NAME, OVER_ART_SHADOW_PIP } from '../../ui/seatColors/seatColors';
+
+function lethalHint(t: ReturnType<typeof useTranslation>['t'], reason: Enriched.LethalReason): string {
+  switch (reason) {
+    case 'life': return t('PlayerInfoPanel.lethalHint.life');
+    case 'poison': return t('PlayerInfoPanel.lethalHint.poison');
+    case 'commanderDamage': return t('PlayerInfoPanel.lethalHint.commanderDamage');
+    case 'emptyLibrary': return t('PlayerInfoPanel.lethalHint.emptyLibrary');
+  }
+}
 
 function counterStep(event: KeyboardEvent): 1 | -1 | 0 {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -219,6 +228,12 @@ export default function PlayerInfoPanel() {
   const disconnected = useAppSelector((state) =>
     gameId != null ? games.Selectors.getPlayerPing(state, gameId, playerId) === -1 : false,
   );
+  const lethalReason = useAppSelector((state) => {
+    if (gameId == null) {
+      return undefined;
+    }
+    return games.Selectors.getLethalAlerts(state, gameId).find((alert) => alert.playerId === playerId)?.reason;
+  });
   const { setHoveredCard } = useCardPreviewActions();
   const commander = deck.find((c) => c.commander);
   const backdrop = seat.avatarUrl
@@ -388,19 +403,37 @@ export default function PlayerInfoPanel() {
               {t('PlayerInfoPanel.commander', { name: commander.name })}
             </span>
           )}
-          {disconnected && (
-            <span
-              data-testid="seat-disconnected"
-              title={t('PlayerInfoPanel.disconnectedHint')}
-              className={cx(
-                'relative z-10 mx-[0.4em] mb-[0.3em] inline-flex items-center gap-[0.3em] self-start',
-                'rounded-ui-sm border border-status-warning/70 bg-bg-base/85 px-[0.4em] py-[0.1em]',
-                'text-[0.7em] font-semibold text-status-warning',
+          {(disconnected || lethalReason) && (
+            <div className="relative z-10 mx-[0.4em] mb-[0.3em] flex flex-wrap items-center gap-[0.3em]">
+              {lethalReason && (
+                <span
+                  data-testid="seat-lethal"
+                  title={lethalHint(t, lethalReason)}
+                  className={cx(
+                    'inline-flex items-center gap-[0.3em] self-start',
+                    'rounded-ui-sm border border-status-error/80 bg-bg-base/90 px-[0.4em] py-[0.1em]',
+                    'text-[0.7em] font-semibold text-status-error',
+                  )}
+                >
+                  <Skull size="0.9em" className="shrink-0" aria-hidden />
+                  <span className="truncate">{t('PlayerInfoPanel.lethal')}</span>
+                </span>
               )}
-            >
-              <WifiOff size="0.9em" className="shrink-0" aria-hidden />
-              <span className="truncate">{t('PlayerInfoPanel.disconnected')}</span>
-            </span>
+              {disconnected && (
+                <span
+                  data-testid="seat-disconnected"
+                  title={t('PlayerInfoPanel.disconnectedHint')}
+                  className={cx(
+                    'inline-flex items-center gap-[0.3em] self-start',
+                    'rounded-ui-sm border border-status-warning/70 bg-bg-base/85 px-[0.4em] py-[0.1em]',
+                    'text-[0.7em] font-semibold text-status-warning',
+                  )}
+                >
+                  <WifiOff size="0.9em" className="shrink-0" aria-hidden />
+                  <span className="truncate">{t('PlayerInfoPanel.disconnected')}</span>
+                </span>
+              )}
+            </div>
           )}
           <ValueFlashOverlay flash={lifeFlash} kind="change" />
         </div>

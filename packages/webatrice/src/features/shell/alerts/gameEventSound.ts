@@ -1,5 +1,5 @@
 import { ZoneName } from '@cockatrice/sockatrice';
-import { CardAttribute } from '@cockatrice/sockatrice/generated';
+import { CardAttribute, Event_GameLogNotice_NoticeType } from '@cockatrice/sockatrice/generated';
 import { games, type GamesState } from '@cockatrice/datatrice';
 
 import { PHASE_SOUNDS, type SoundName } from '@app/services';
@@ -67,6 +67,19 @@ export function gameEventSound(action: ObservedAction, before: GamesState, after
     case PROPERTIES_UPDATED:
       return propertiesSound(payload, before, after);
 
+    case T.GAME_LOG_NOTICE: {
+      const noticeType = (payload as { noticeType?: Event_GameLogNotice_NoticeType }).noticeType;
+      if (
+        noticeType === Event_GameLogNotice_NoticeType.LIFE_LETHAL
+        || noticeType === Event_GameLogNotice_NoticeType.POISON_LETHAL
+        || noticeType === Event_GameLogNotice_NoticeType.COMMANDER_DAMAGE_LETHAL
+        || noticeType === Event_GameLogNotice_NoticeType.EMPTY_LIBRARY_DRAW
+      ) {
+        return 'player_concede';
+      }
+      return null;
+    }
+
     default:
       return null;
   }
@@ -113,7 +126,7 @@ const ATTENTION_EVENTS: ReadonlySet<string> = new Set([
   T.CARD_MOVED, T.CARD_FLIPPED, T.CARD_DESTROYED, T.CARD_ATTACHED, T.TOKEN_CREATED, T.CARD_ATTR_CHANGED,
   T.CARD_COUNTER_CHANGED, T.ARROW_CREATED, T.ARROW_DELETED, T.COUNTER_CREATED, T.COUNTER_SET, T.COUNTER_DELETED,
   T.CARDS_DRAWN, T.CARDS_REVEALED, T.ZONE_SHUFFLED, T.DIE_ROLLED, T.ACTIVE_PLAYER_SET, T.ACTIVE_PHASE_SET,
-  T.TURN_REVERSED, T.ZONE_DUMPED, T.ZONE_PROPERTIES_CHANGED, T.GAME_SAY,
+  T.TURN_REVERSED, T.ZONE_DUMPED, T.ZONE_PROPERTIES_CHANGED, T.GAME_SAY, T.GAME_LOG_NOTICE,
 ]);
 
 export const isGameAttentionEvent = (type: string | null): boolean => type != null && ATTENTION_EVENTS.has(type);

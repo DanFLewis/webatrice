@@ -71,6 +71,26 @@ export interface GameEntry {
   commanderReturns?: CommanderReturnOffer[];
   // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
   lastResolve?: LastResolvedSpell;
+  // Active lethal condition alerts (life <= 0, 10+ poison, 21+ commander damage, empty library draw).
+  // Cleared automatically if the player concedes/leaves or corrects the lethal counter, or dismissed locally.
+  lethalAlerts?: LethalAlert[];
+  // Active end-step hand-size cleanup reminder (discard down to 7). Auto-cleared when hand <= 7 or turn ends.
+  handSizeAlert?: HandSizeAlert;
+}
+
+export type LethalReason = 'life' | 'poison' | 'commanderDamage' | 'emptyLibrary';
+
+export interface LethalAlert {
+  id: string;
+  playerId: number;
+  reason: LethalReason;
+  timeReceived: number;
+}
+
+export interface HandSizeAlert {
+  playerId: number;
+  count: number;
+  timeReceived: number;
 }
 
 export interface LastResolvedSpell {

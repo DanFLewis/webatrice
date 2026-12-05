@@ -7,6 +7,13 @@
     "commander": "Commander: {name}",
     "disconnected": "Disconnected",
     "disconnectedHint": "Player disconnected — their seat and game state are held until they reconnect.",
+    "lethal": "Lethal",
+    "lethalHint": {
+      "life": "Player dropped to 0 life.",
+      "poison": "Player reached 10 or more poison counters.",
+      "commanderDamage": "Player took 21 or more commander damage from a single commander.",
+      "emptyLibrary": "Player attempted to draw from an empty library."
+    },
     "mana": {
       "W": "White",
       "U": "Blue",

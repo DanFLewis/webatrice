@@ -13,6 +13,9 @@ import { useCurrentGame } from './hooks/useCurrentGame';
 import GameArrowOverlay from './components/arrows/GameArrowOverlay/GameArrowOverlay';
 import TurnBar from './components/TurnBar/TurnBar';
 import CommanderReturnBanner from './components/TurnBar/CommanderReturnBanner';
+import GameNoticeHost from './components/TurnBar/GameNoticeHost';
+import HandSizeBanner from './components/TurnBar/HandSizeBanner';
+import LethalAlertBanner from './components/TurnBar/LethalAlertBanner';
 import UndoResolveBanner from './components/TurnBar/UndoResolveBanner';
 import ReconnectBanner from './components/TurnBar/ReconnectBanner';
 import GameDock from './components/GameDock/GameDock';
@@ -266,7 +269,16 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                             ))}
                                           </div>
                                         )}
-                                        <ReconnectBanner />
+                                        <GameNoticeHost />
+                                        <div
+                                          className={
+                                            'pointer-events-none absolute inset-x-0 top-2.5 z-30 '
+                                            + 'flex flex-col items-center gap-1.5 px-3'
+                                          }
+                                        >
+                                          <ReconnectBanner inline />
+                                          <LethalAlertBanner inline />
+                                        </div>
                                         <TallyOverlay />
                                         <div
                                           className={
@@ -275,6 +287,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                           }
                                         >
                                           <CommanderReturnBanner inline />
+                                          <HandSizeBanner inline />
                                           <UndoResolveBanner inline />
                                         </div>
                                       </div>

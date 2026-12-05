@@ -14,6 +14,7 @@ import {
   gameSecondsNow,
   invalidateCommanderReturns,
   pushEventMessage,
+  upsertLethalAlert,
 } from './game.reducer.helpers';
 import {
   formatDieRolled,
@@ -104,21 +105,28 @@ export const chatReducers = {
         pushEventMessage(game, playerId, formatUndoDrawFailed(game, playerId), action.payload.timeReceived);
         break;
       case Event_GameLogNotice_NoticeType.COMMANDER_DAMAGE_LETHAL:
-        pushEventMessage(game, playerId, formatCommanderDamageLethal(game, playerId), action.payload.timeReceived);
+        upsertLethalAlert(game, playerId, 'commanderDamage', time);
+        pushEventMessage(game, playerId, formatCommanderDamageLethal(game, playerId), time);
         break;
       case Event_GameLogNotice_NoticeType.LIFE_LETHAL:
+        upsertLethalAlert(game, playerId, 'life', time);
         pushEventMessage(game, playerId, formatLifeLethal(game, playerId), time);
         break;
       case Event_GameLogNotice_NoticeType.POISON_LETHAL:
+        upsertLethalAlert(game, playerId, 'poison', time);
         pushEventMessage(game, playerId, formatPoisonLethal(game, playerId), time);
         break;
-      case Event_GameLogNotice_NoticeType.HAND_SIZE_EXCEEDED:
-        pushEventMessage(game, playerId, formatHandSizeExceeded(game, playerId, details?.value ?? 0), time);
+      case Event_GameLogNotice_NoticeType.HAND_SIZE_EXCEEDED: {
+        const count = details?.value ?? 0;
+        game.handSizeAlert = { playerId, count, timeReceived: time };
+        pushEventMessage(game, playerId, formatHandSizeExceeded(game, playerId, count), time);
         break;
+      }
       case Event_GameLogNotice_NoticeType.MONARCH_DRAW:
         pushEventMessage(game, playerId, formatMonarchDraw(game, playerId), time);
         break;
       case Event_GameLogNotice_NoticeType.EMPTY_LIBRARY_DRAW:
+        upsertLethalAlert(game, playerId, 'emptyLibrary', time);
         pushEventMessage(game, playerId, formatEmptyLibraryDraw(game, playerId), time);
         break;
       case Event_GameLogNotice_NoticeType.CARD_RESOLVED: {
@@ -181,6 +189,26 @@ export const chatReducers = {
     const game = state.games[action.payload.gameId];
     if (game) {
       delete game.lastResolve;
+    }
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number }>>,
+
+  lethalAlertDismissed: ((state, action) => {
+    const game = state.games[action.payload.gameId];
+    if (!game?.lethalAlerts?.length) {
+      return;
+    }
+    const remaining = game.lethalAlerts.filter((alert) => alert.id !== action.payload.id);
+    if (remaining.length > 0) {
+      game.lethalAlerts = remaining;
+    } else {
+      delete game.lethalAlerts;
+    }
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; id: string }>>,
+
+  handSizeAlertDismissed: ((state, action) => {
+    const game = state.games[action.payload.gameId];
+    if (game) {
+      delete game.handSizeAlert;
     }
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number }>>,
 };
