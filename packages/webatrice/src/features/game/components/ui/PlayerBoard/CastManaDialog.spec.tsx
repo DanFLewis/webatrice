@@ -1,0 +1,128 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import CastManaDialog from './CastManaDialog';
+import { EMPTY_MANA_POOL, type ManaPool } from './manaPayment';
+
+const pool = (overrides: Partial<ManaPool> = {}): ManaPool => ({ ...EMPTY_MANA_POOL, ...overrides });
+
+describe('CastManaDialog', () => {
+  it('shows insufficient status and allows Cast anyway (Free) override or Cancel', () => {
+    const onPayAndCast = vi.fn();
+    const onCastFree = vi.fn();
+    const onCancel = vi.fn();
+
+    render(
+      <CastManaDialog
+        cardName="Wrath of God"
+        faces={[{ label: 'Wrath of God', manaCost: '{2}{W}{W}', isLand: false }]}
+        commanderTax={0}
+        pool={pool({ W: 1, G: 2 })}
+        onPayAndCast={onPayAndCast}
+        onCastFree={onCastFree}
+        onCancel={onCancel}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('CastManaDialog.insufficientMissingColors');
+    fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.castFree' }));
+    expect(onCastFree).toHaveBeenCalledOnce();
+    expect(onPayAndCast).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it('lets the player choose which mana to spend when generic payment is ambiguous', () => {
+    const onPayAndCast = vi.fn();
+
+    render(
+      <CastManaDialog
+        cardName="Cultivate"
+        faces={[{ label: 'Cultivate', manaCost: '{2}{G}', isLand: false }]}
+        commanderTax={0}
+        pool={pool({ G: 2, W: 1, U: 1 })}
+        onPayAndCast={onPayAndCast}
+        onCastFree={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    // Default suggested spend is valid (3 mana total including >= 1 G)
+    expect(screen.getByRole('status')).toHaveTextContent('CastManaDialog.ready');
+
+    // Adjust to specifically spend G:1, W:1, U:1 (buttons ordered [W, U, B, R, G, C])
+    const decButtons = screen.getAllByRole('button', { name: 'CastManaDialog.decrease' });
+    const incButtons = screen.getAllByRole('button', { name: 'CastManaDialog.increase' });
+
+    // Drain W, U, G to 0 then build exact { G: 1, W: 1, U: 1 }
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(decButtons[0]); // W
+      fireEvent.click(decButtons[1]); // U
+      fireEvent.click(decButtons[4]); // G
+    }
+    fireEvent.click(incButtons[4]); // G = 1
+    fireEvent.click(incButtons[0]); // W = 1
+    fireEvent.click(incButtons[1]); // U = 1
+
+    expect(screen.getByRole('status')).toHaveTextContent('CastManaDialog.ready');
+    fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.payAndCast' }));
+    expect(onPayAndCast).toHaveBeenCalledWith(pool({ G: 1, W: 1, U: 1 }), 0);
+  });
+
+  it('updates live when pool changes after tapping lands', () => {
+    const onPayAndCast = vi.fn();
+    const { rerender } = render(
+      <CastManaDialog
+        cardName="Cultivate"
+        faces={[{ label: 'Cultivate', manaCost: '{2}{G}', isLand: false }]}
+        commanderTax={0}
+        pool={pool({ G: 1 })}
+        onPayAndCast={onPayAndCast}
+        onCastFree={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('CastManaDialog.insufficientShortfall');
+
+    rerender(
+      <CastManaDialog
+        cardName="Cultivate"
+        faces={[{ label: 'Cultivate', manaCost: '{2}{G}', isLand: false }]}
+        commanderTax={0}
+        pool={pool({ G: 3 })}
+        onPayAndCast={onPayAndCast}
+        onCastFree={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('CastManaDialog.ready');
+    fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.payAndCast' }));
+    expect(onPayAndCast).toHaveBeenCalledWith(pool({ G: 3 }), 0);
+  });
+
+  it('lets the user switch to the land face on a modal DFC', () => {
+    const onPayAndCast = vi.fn();
+
+    render(
+      <CastManaDialog
+        cardName="Bala Ged Recovery"
+        faces={[
+          { label: 'Bala Ged Recovery', manaCost: '{2}{G}', isLand: false },
+          { label: 'Bala Ged Sanctuary', manaCost: '', isLand: true },
+        ]}
+        commanderTax={0}
+        pool={pool()}
+        onPayAndCast={onPayAndCast}
+        onCastFree={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Bala Ged Sanctuary/ }));
+    expect(screen.getByRole('status')).toHaveTextContent('CastManaDialog.landFaceReady');
+    fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.playLand' }));
+    expect(onPayAndCast).toHaveBeenCalledWith(EMPTY_MANA_POOL, 0);
+  });
+});

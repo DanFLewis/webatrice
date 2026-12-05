@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useMemo, useRef } from 'react';
+import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useSensor, useSensors } from '@dnd-kit/core';
 
@@ -6,6 +6,7 @@ import { usePreference } from '@app/hooks';
 import { createCardPreviewStore, type CardPreviewStore } from '../components/ui/CardPreviewContext';
 import { createSeatShortcutRegistry, type SeatShortcutRegistry } from '../components/ui/SeatShortcutsContext';
 import { useMoveCard } from '../components/ui/GameBoardCell/useMoveCard';
+import { useManaCastGateController, type ManaCastGateController } from '../components/ui/ManaCastGateContext';
 import { GamePointerSensor } from './gamePointerSensor';
 import { createCardRegistry, type CardRegistry } from '../utils/CardRegistry/CardRegistryContext';
 import { useCurrentGame, type CurrentGame } from './useCurrentGame';
@@ -15,7 +16,15 @@ import { useGameDialogs, type GameDialogs } from './useGameDialogs';
 import { useGameDnd, type GameDnd } from './useGameDnd';
 import { useJudgeTarget } from './useJudgeTarget';
 import { useGameLifecycleNavigation } from './useGameLifecycleNavigation';
-import { useGameBoardLayout, type GameBoardLayout, type RotationStep } from './useGameBoardLayout';
+import {
+  readStoredBoardLayoutMode,
+  useGameBoardLayout,
+  writeStoredBoardLayoutMode,
+  type BoardLayoutMode,
+  type GameBoardLayout,
+  type RotationStep,
+} from './useGameBoardLayout';
+import type { BoardLayoutControls } from '../components/ui/BoardLayoutContext';
 import { useGameSelection, type GameSelection } from './useGameSelection';
 import { useGameShortcuts } from './useGameShortcuts';
 import { useGameRotation } from './useGameRotation';
@@ -31,10 +40,12 @@ export interface Game extends CurrentGame {
   setSelectedCardKeys: GameSelection['setSelectedCardKeys'];
   localAccess: GameAccess;
   layout: GameBoardLayout;
+  boardLayoutControls: BoardLayoutControls;
   rotateView: (step: RotationStep) => void;
   arrows: GameArrowInteractions;
   dialogs: GameDialogs;
   dnd: GameDnd;
+  manaCastGate: ManaCastGateController;
 }
 
 export interface UseGameOptions {
@@ -72,7 +83,44 @@ export function useGame({ gameId: boardGameId, readOnly = false }: UseGameOption
   const selection = useGameSelection();
 
   const { rotationSteps, rotateView } = useGameRotation(gameId);
-  const layout = useGameBoardLayout(game, rotationSteps, usePreference('minPlayersForMultiColumnLayout'));
+  const [layoutMode, setLayoutMode] = useState<BoardLayoutMode>(() => readStoredBoardLayoutMode());
+  const [spotlightPlayerId, setSpotlightPlayerId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setSpotlightPlayerId(null);
+  }, [gameId]);
+
+  const layout = useGameBoardLayout(
+    game,
+    rotationSteps,
+    usePreference('minPlayersForMultiColumnLayout'),
+    layoutMode,
+    spotlightPlayerId,
+  );
+  const toggleMode = useCallback(() => {
+    setLayoutMode((prev) => {
+      const next: BoardLayoutMode = prev === 'focus' ? 'grid' : 'focus';
+      writeStoredBoardLayoutMode(next);
+      return next;
+    });
+    setSpotlightPlayerId(null);
+  }, []);
+  const toggleSpotlight = useCallback((playerId: number) => {
+    setSpotlightPlayerId((prev) => (prev === playerId ? null : playerId));
+  }, []);
+  const clearSpotlight = useCallback(() => setSpotlightPlayerId(null), []);
+  const canToggleFocus = layout.cells.length >= 3;
+  const boardLayoutControls = useMemo<BoardLayoutControls>(
+    () => ({
+      mode: layout.mode,
+      canToggleFocus,
+      toggleMode,
+      spotlightPlayerId: layout.spotlightPlayerId,
+      toggleSpotlight,
+      clearSpotlight,
+    }),
+    [layout.mode, canToggleFocus, toggleMode, layout.spotlightPlayerId, toggleSpotlight, clearSpotlight],
+  );
   const localAccess = useGameAccess(gameId, game?.localPlayerId);
   const judgeTarget = useJudgeTarget(gameId);
 
@@ -83,7 +131,8 @@ export function useGame({ gameId: boardGameId, readOnly = false }: UseGameOption
     readOnly,
   });
   const dialogs = useGameDialogs({ gameId, isSpectator });
-  const moveCard = useMoveCard(gameId);
+  const manaCastGate = useManaCastGateController({ gameId, readOnly });
+  const moveCard = useMoveCard(gameId, manaCastGate.gate);
   const dnd = useGameDnd({
     gameId,
     judgeTarget,
@@ -134,9 +183,11 @@ export function useGame({ gameId: boardGameId, readOnly = false }: UseGameOption
     setSelectedCardKeys: selection.setSelectedCardKeys,
     localAccess,
     layout,
+    boardLayoutControls,
     rotateView,
     arrows,
     dialogs,
     dnd,
+    manaCastGate,
   };
 }

@@ -3230,7 +3230,11 @@
     "stackItem": "{card} on the stack ({name})",
     "pass": "Pass turn",
     "passDisabled": "You cannot pass the turn right now",
-    "toggleDock": "Toggle chat and players panel"
+    "toggleDock": "Toggle chat and players panel",
+    "layoutFocus": "Focus",
+    "layoutGrid": "Grid",
+    "switchToGrid": "Switch to grid layout",
+    "switchToFocus": "Switch to focus layout"
   },
   "UndoResolveBanner": {
     "label": "Undo last resolve",
@@ -3482,6 +3486,19 @@
     "accountAge": "Account age",
     "userLevel": "User level"
   },
+  "FloatingPromptStack": {
+    "label": "Active prompts",
+    "singlePrompt": "Prompt",
+    "multiplePrompts": "Prompts ({count})",
+    "dragHint": "Drag to move (double-click to reset)",
+    "collapse": "Minimize prompts",
+    "expand": "Expand prompts ({count})",
+    "resetPosition": "Reset prompt position"
+  },
+  "GameBoardCell": {
+    "spotlight": "Spotlight {name}",
+    "exitSpotlight": "Exit spotlight on {name}"
+  },
   "HandZone": {
     "button": "Hand — {count, plural, one {# card} other {# cards}}",
     "menu": "Hand"
@@ -3497,6 +3514,32 @@
     "arrow": "Choose a target for the arrow from {name}: press Enter on a card, or on a player's life. Escape cancels.",
     "attach": "Choose a battlefield card to attach {name} to, and press Enter on it. Escape cancels.",
     "thisCard": "this card"
+  },
+  "CastManaDialog": {
+    "title": "Pay mana for {card}",
+    "cost": "Cost",
+    "commanderTax": "+{amount} commander tax",
+    "landFace": "Land",
+    "landFaceReady": "Land face — no mana required.",
+    "pool": "Pool",
+    "spend": "Spend",
+    "increase": "Increase {color} mana to spend",
+    "decrease": "Decrease {color} mana to spend",
+    "payLife": "Pay life",
+    "increaseLife": "Increase life paid by 2",
+    "decreaseLife": "Decrease life paid by 2",
+    "ready": "Ready to pay and cast.",
+    "readyWithX": "Ready to cast (X = {x}).",
+    "needsChoice": "Choose which mana from your pool to spend.",
+    "overpaid": "Selected {amount} more mana than needed.",
+    "insufficientMissingColors": "Not enough mana — missing {missing}. Tap lands or override below.",
+    "insufficientShortfall": "Not enough mana — need {shortfall} more. Tap lands or override below.",
+    "partialReduced": "Partial payment selected ({paid}) — use for cost reductions.",
+    "cancel": "Cancel",
+    "castFree": "Cast anyway (Free)",
+    "playLand": "Play land",
+    "payAndCast": "Pay & Cast",
+    "payReducedAndCast": "Pay reduced & Cast"
   },
   "CounterBanner": {
     "label": "Counter manipulation",
@@ -5148,7 +5191,14 @@
       "description": "Colours, surfaces and accent. Each theme has a light and a dark palette; the palette setting below picks which one you see.",
       "midnight": "Midnight",
       "graphite": "Graphite",
-      "carbon": "Carbon"
+      "carbon": "Carbon",
+      "browser": "Browser"
+    },
+    "browserTheme": {
+      "synced": "Synced live with your browser theme (such as Pywalfox).",
+      "defaultTheme": "Browser extension connected, but no custom browser theme (such as Pywalfox) is currently active.",
+      "unavailable": "Waiting for the Webatrice Browser Theme Sync Firefox extension to receive colors from Pywalfox or your browser theme.",
+      "refresh": "Refresh"
     },
     "themeMode": {
       "label": "Active theme palette",

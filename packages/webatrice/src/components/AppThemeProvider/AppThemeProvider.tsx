@@ -5,9 +5,12 @@ import { useApplyAnimationPolicy, useApplyCardPresentation, useApplyColorScheme 
 import { createAppTheme } from '@app/services';
 
 export default function AppThemeProvider({ children }: { children: ReactNode }) {
-  const { scheme, themeName } = useApplyColorScheme();
+  const { scheme, themeName, browserSnapshot } = useApplyColorScheme();
   useApplyCardPresentation();
   useApplyAnimationPolicy();
-  const theme = useMemo(() => createAppTheme(themeName, scheme), [themeName, scheme]);
+  const theme = useMemo(
+    () => createAppTheme(themeName, scheme, browserSnapshot),
+    [themeName, scheme, browserSnapshot],
+  );
   return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
 }
