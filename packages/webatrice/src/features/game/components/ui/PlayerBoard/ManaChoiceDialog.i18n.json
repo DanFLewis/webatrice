@@ -1,0 +1,9 @@
+{
+  "ManaChoiceDialog": {
+    "title": "Add mana from {card}",
+    "choose": "Choose a mana color to add to your pool",
+    "remaining": "{count} remaining",
+    "skip": "Skip",
+    "skipAll": "Skip all"
+  }
+}
