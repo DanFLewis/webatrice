@@ -16,6 +16,10 @@
     "hide": "Hide card info",
     "show": "Show card info",
     "flip": "Flip",
-    "flipTo": "Flip to {name}"
+    "flipTo": "Flip to {name}",
+    "supportAutomated": "Automated",
+    "supportPartial": "Partly automated",
+    "supportManual": "Manual",
+    "supportNoScript": "The server has no script for this card; play it by hand."
   }
 }
