@@ -130,11 +130,21 @@ describe('Game board arrangement', () => {
   it('puts the active player, the phases, a shared stack and Pass turn in the turn bar', () => {
     renderBoard();
     const bar = screen.getByTestId('turn-bar');
+    expect(bar).not.toHaveAttribute('data-local-turn');
+    expect(screen.getByTestId('board-tray')).not.toHaveAttribute('data-local-turn');
     expect(within(bar).getByTestId('turn-bar-active')).toHaveTextContent('Bob\'s turn');
     expect(within(bar).getByRole('navigation', { name: 'PhaseTrack.label' })).toBeInTheDocument();
     const stack = within(bar).getByRole('group', { name: 'Stack' });
     expect(within(stack).getAllByRole('button').map((b) => b.textContent)).toEqual(['AliceCounterspell', 'BobLightning Bolt']);
     expect(within(bar).getByRole('button', { name: /^Pass turn/ })).toBeEnabled();
+  });
+
+  it('highlights the turn bar and tray with "Your turn" during the local player\'s turn', () => {
+    renderBoard({ ...SPEC, activePlayerId: 1 });
+    const bar = screen.getByTestId('turn-bar');
+    expect(bar).toHaveAttribute('data-local-turn', 'true');
+    expect(within(bar).getByTestId('turn-bar-active')).toHaveTextContent('Your turn');
+    expect(screen.getByTestId('board-tray')).toHaveAttribute('data-local-turn', 'true');
   });
 
   it('drops into the tray hand by pointer x even when the vertical-hand preference is on', () => {

@@ -193,8 +193,8 @@ function PlayerList({ kind = 'all' }: PlayerListProps) {
                 openMenu({ x: e.clientX, y: e.clientY }, null);
               }}
               className={[
-                'flex items-center gap-2 px-3 py-2 board-motion transition-colors cursor-default',
-                isActive ? 'bg-accent/10' : 'hover:bg-bg-elevated',
+                'flex items-center gap-2 border-l-[3px] pl-[9px] pr-3 py-2 board-motion transition-colors cursor-default',
+                isActive ? 'border-l-accent bg-accent/10' : 'border-l-transparent hover:bg-bg-elevated',
               ].join(' ')}
             >
               <span className={['flex shrink-0', isConceded ? 'opacity-50 grayscale' : ''].join(' ')}>
@@ -222,6 +222,17 @@ function PlayerList({ kind = 'all' }: PlayerListProps) {
                   )}
                   {wireUser && (
                     <UserBadges userLevel={wireUser.userLevel} size={11} />
+                  )}
+                  {isActive && (
+                    <span
+                      data-testid="player-list-active-badge"
+                      className={[
+                        'ml-auto shrink-0 rounded-full bg-accent px-1.5 py-0.5',
+                        'text-[9.5px] font-bold uppercase tracking-wide text-text-on-accent',
+                      ].join(' ')}
+                    >
+                      {t('PlayerList.activeTurn')}
+                    </span>
                   )}
                 </div>
                 <div className="text-[10px] text-text-muted inline-flex items-center gap-1">

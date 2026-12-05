@@ -4,6 +4,7 @@
     "noSpectators": "no spectators",
     "unknown": "(unknown)",
     "host": "Host",
+    "activeTurn": "Turn",
     "moreActions": "More actions for {name}",
     "role": {
       "judge": "Judge",

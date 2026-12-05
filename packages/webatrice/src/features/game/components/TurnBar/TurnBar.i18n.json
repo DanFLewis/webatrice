@@ -1,6 +1,7 @@
 {
   "TurnBar": {
     "whoseTurn": "{name}'s turn",
+    "yourTurn": "Your turn",
     "noTurn": "No active turn",
     "elapsedTitle": "Time since the game started",
     "stack": "Stack",

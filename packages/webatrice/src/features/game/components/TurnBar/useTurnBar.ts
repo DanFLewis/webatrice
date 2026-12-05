@@ -10,6 +10,7 @@ import { summarizeStack, type StackSummaryItem } from './stackSummary';
 
 export interface TurnBarModel {
   activePlayerName: string | undefined;
+  isLocalTurn: boolean;
   elapsedSeconds: number;
   stack: StackSummaryItem[];
   canPassTurn: boolean;
@@ -27,6 +28,9 @@ export function useTurnBar(gameId: number | undefined): TurnBarModel {
   const activePlayerId = useAppSelector((state) =>
     gameId != null ? games.Selectors.getActivePlayerId(state, gameId) : undefined,
   );
+  const localPlayerId = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getLocalPlayerId(state, gameId) : undefined,
+  );
   const elapsedSeconds = useGameClock(gameId);
   const { canPassTurn, handlePass } = usePhaseBar(gameId);
 
@@ -34,7 +38,8 @@ export function useTurnBar(gameId: number | undefined): TurnBarModel {
   const activePlayerName = active
     ? active.properties.userInfo?.name ?? t('GameLog.player.number', { id: active.properties.playerId })
     : undefined;
+  const isLocalTurn = active != null && localPlayerId != null && localPlayerId >= 0 && activePlayerId === localPlayerId;
   const stack = useMemo(() => summarizeStack(seated ?? [], stackOrder), [seated, stackOrder]);
 
-  return { activePlayerName, elapsedSeconds, stack, canPassTurn, handlePass };
+  return { activePlayerName, isLocalTurn, elapsedSeconds, stack, canPassTurn, handlePass };
 }
