@@ -54,7 +54,8 @@ const redHuman = token('tinr-human-red', { power: '1', toughness: '1', colors: [
 const lifelinkHuman = token('lifelink-human', { power: '1', toughness: '1', colors: ['W'], oracle_text: 'Lifelink' });
 const wardHuman = token('twho-ward-human', {
   power: '1', toughness: '1', colors: ['W'],
-  oracle_text: 'Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)',
+  oracle_text: 'Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, '
+    + 'counter it unless that player pays {2}.)',
 });
 const humanCleric = token('snc-human-cleric', {
   name: 'Human Cleric', type_line: 'Token Creature — Human Cleric', power: '2', toughness: '1', colors: ['R', 'W'],

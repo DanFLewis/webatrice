@@ -120,8 +120,8 @@ function Card({
     : generated
       ? undefined
       : imageUri
-      ? imageUri
-      : getScryfallUrlByIdOrExactName({ scryfallId, name: scryfallLookupName }, ScryfallImageSize.Large);
+        ? imageUri
+        : getScryfallUrlByIdOrExactName({ scryfallId, name: scryfallLookupName }, ScryfallImageSize.Large);
 
   // Cockatrice paints a face-down card's label as `"# {id}"` (see
   // `AbstractCardItem::paintPicture`). We use the same "# " prefix so

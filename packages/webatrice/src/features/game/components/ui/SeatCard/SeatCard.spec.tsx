@@ -158,7 +158,9 @@ describe('SeatCard image', () => {
   });
 
   it('draws a generated token with no by-name art lookup, keeping its name and P/T', () => {
-    const { container } = render(<Card name="Treasure Token" generated annotation="{T}, Sacrifice this token: Add one mana of any color." />);
+    const { container } = render(
+      <Card name="Treasure Token" generated annotation="{T}, Sacrifice this token: Add one mana of any color." />,
+    );
     expect(container.querySelector('img[src*="scryfall"]')).toBeNull();
     expect(screen.getByText('Treasure Token')).toBeInTheDocument();
     const human = render(<Card name="Human Token" generated pt="1/1" />);
