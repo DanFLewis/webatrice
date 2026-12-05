@@ -1,4 +1,5 @@
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
+import { clientRuleFor } from './clientCardRules';
 
 export const BASIC_LAND_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'] as const;
 export type BasicLandType = (typeof BASIC_LAND_TYPES)[number];
@@ -99,7 +100,7 @@ function extractSubtypesFromPhrase(phrase: string): BasicLandType[] {
 }
 
 export function resolveFetchlandSpec(cardName: string, meta?: SeatCardMeta): LandSearchSpec | null {
-  const known = KNOWN_FETCHLANDS[cardName.toLowerCase()];
+  const known = clientRuleFor(cardName, 'fetch_land', KNOWN_FETCHLANDS[cardName.toLowerCase()]);
   if (known) {
     return { sourceName: cardName, ...known };
   }
@@ -134,7 +135,7 @@ export function resolveFetchlandSpec(cardName: string, meta?: SeatCardMeta): Lan
 }
 
 export function resolveLandRampSpellSpec(cardName: string, meta?: SeatCardMeta): LandSearchSpec | null {
-  const known = KNOWN_RAMP_SPELLS[cardName.toLowerCase()];
+  const known = clientRuleFor(cardName, 'land_ramp_spell', KNOWN_RAMP_SPELLS[cardName.toLowerCase()]);
   if (known) {
     return { sourceName: cardName, ...known };
   }
@@ -181,13 +182,13 @@ export function resolveLandRampSpellSpec(cardName: string, meta?: SeatCardMeta):
 
 export function resolveLandUtilityKind(cardName: string): LandUtilityKind | null {
   const lower = cardName.toLowerCase();
+  let kind: LandUtilityKind | null = null;
   if (lower === 'plaza of heroes') {
-    return 'plaza_of_heroes';
+    kind = 'plaza_of_heroes';
+  } else if (lower === 'path of ancestry') {
+    kind = 'path_of_ancestry';
   }
-  if (lower === 'path of ancestry') {
-    return 'path_of_ancestry';
-  }
-  return null;
+  return clientRuleFor(cardName, kind ?? 'land_utility', kind) ?? null;
 }
 
 const BASIC_LAND_NAMES = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'wastes']);

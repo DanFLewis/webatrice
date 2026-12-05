@@ -52,6 +52,9 @@ import { resolveCardTableRow } from '../../battlefield/Battlefield/cardPlacement
 import { useSharedStackActive } from '../SharedStack/SharedStackContext';
 import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
+import { useClientRuleGate } from '../SeatCard/clientCardRules';
+import { supportsCardSupportQuery } from '../../CardPreviewPane/CardSupportBadge';
+import { useCardSupportQuery } from '../GameBoardCell/useCardSupportCommands';
 import { counterSpellKindForCard } from '../SeatCard/counterRules';
 import { reanimationSpellKindForCard } from '../SeatCard/enchantressRules';
 import { interactionSpellKindForCard } from '../SeatCard/interactionSpells';
@@ -180,6 +183,12 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   const automateCardEffects = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
+  const queryCardSupport = useCardSupportQuery();
+  const rulesCapabilities = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.rulesCapabilities : undefined,
+  );
+  // One gate for name-keyed client rules: quiet when automation is off or the server covers the card.
+  useClientRuleGate(gameId, automateCardEffects, queryCardSupport, supportsCardSupportQuery(rulesCapabilities));
   const serverMana = useMemo<ServerManaCommands | null>(
     () => (isSelf && automateCardEffects && !readOnly && manaCommands
       ? { ...manaCommands, tapByHand: (cardIds) => cardCommands.setTapped(cardIds, true) }

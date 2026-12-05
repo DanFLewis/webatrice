@@ -1,3 +1,5 @@
+import { clientRuleFor } from './clientCardRules';
+
 export type InteractionSpellKind =
   | 'heroic_intervention'
   | 'an_offer_you_cant_refuse'
@@ -7,16 +9,15 @@ export const HEROIC_EOT_TAG = 'Hexproof & indestructible until EOT';
 
 export function interactionSpellKindForCard(cardName: string): InteractionSpellKind | null {
   const lower = cardName.toLowerCase();
+  let kind: InteractionSpellKind | null = null;
   if (lower === 'heroic intervention') {
-    return 'heroic_intervention';
+    kind = 'heroic_intervention';
+  } else if (lower === 'an offer you can\'t refuse') {
+    kind = 'an_offer_you_cant_refuse';
+  } else if (lower === 'swan song') {
+    kind = 'swan_song';
   }
-  if (lower === 'an offer you can\'t refuse') {
-    return 'an_offer_you_cant_refuse';
-  }
-  if (lower === 'swan song') {
-    return 'swan_song';
-  }
-  return null;
+  return clientRuleFor(cardName, kind ?? 'interaction_spell', kind) ?? null;
 }
 
 export function addTagToAnnotation(existing: string | undefined, tag: string): string {

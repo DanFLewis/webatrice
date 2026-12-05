@@ -17,6 +17,7 @@ import {
   type CounterAbilityId,
 } from '../SeatCard/counterRules';
 import { LORE_COUNTER_ID, loreCounterValue } from '../SeatCard/sagaRules';
+import { isClientRuleCard } from '../SeatCard/clientCardRules';
 import type {
   BattlefieldCardViewModel,
   PlayerCardCommands,
@@ -161,7 +162,7 @@ export function useCounterManipulation({
         const prevName = prevBoardNameRef.current.get(id);
         if (
           prevName
-          && prevName.toLowerCase() === 'satsuki, the living lore'
+          && isClientRuleCard(prevName, 'satsuki_lore', 'satsuki, the living lore')
           && graveNames.has('satsuki, the living lore')
         ) {
           newPrompts.push({ kind: 'satsuki_death', sourceCardId: id });
@@ -183,7 +184,7 @@ export function useCounterManipulation({
 
       if (
         !c.faceDown
-        && c.name.toLowerCase() === 'scholar of new horizons'
+        && isClientRuleCard(c.name, 'scholar_search', 'scholar of new horizons')
         && counterValueOf(c, PLUS_ONE_COUNTER_ID) === 0
       ) {
         const numericId = Number(c.id);
@@ -199,7 +200,7 @@ export function useCounterManipulation({
 
     // 3. Detect Saga lore counter increases while Sigurd, Jarl of Ravensthorpe is on board.
     const sigurd = currentOwn.find(
-      (c) => !c.faceDown && c.name.toLowerCase() === 'sigurd, jarl of ravensthorpe',
+      (c) => !c.faceDown && isClientRuleCard(c.name, 'sigurd_boast', 'sigurd, jarl of ravensthorpe'),
     );
     for (const c of currentOwn) {
       const lore = loreCounterValue(c);
