@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { GripHorizontal, X } from 'lucide-react';
 import { cx } from '@app/utils';
+import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { ManaPipCircle } from '../SeatCard/ManaIndicator';
 import type { ManaCostPip } from '../SeatCard/manaIndicators';
 import { GAME_FOCUS_RING } from '../focusRing';
@@ -60,9 +60,8 @@ export default function CastManaDialog({
   onCancel,
 }: CastManaDialogProps) {
   const { t } = useTranslation();
+  const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
   const [faceIndex, setFaceIndex] = useState(0);
-  const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const dialogRef = useRef<HTMLDivElement | null>(null);
   const primaryRef = useRef<HTMLButtonElement | null>(null);
 
   const activeFace = faces[Math.min(faceIndex, Math.max(0, faces.length - 1))] ?? {
@@ -119,31 +118,6 @@ export default function CastManaDialog({
     setLife((prev) => Math.max(0, Math.min(availableLife ?? 99, prev + delta)));
   };
 
-  const startDrag = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) {
-      return;
-    }
-    e.preventDefault();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const origin = { ...offset };
-
-    const onMove = (ev: PointerEvent) => {
-      setOffset({
-        x: origin.x + (ev.clientX - startX),
-        y: origin.y + (ev.clientY - startY),
-      });
-    };
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-  };
-
   const title = t('CastManaDialog.title', { card: cardName });
   const totalSelected = totalMana(spend);
   const missingColorsText = formatMissingColors(plan.missingColors);
@@ -187,217 +161,222 @@ export default function CastManaDialog({
   const hasAnyPayment = totalSelected > 0 || life > 0;
   const canSubmitPayment = activeFace.isLand || validation.complete || hasAnyPayment;
 
-  return createPortal(
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-label={title}
-      data-testid="cast-mana-dialog"
-      style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
-      className={cx(
-        'fixed bottom-20 right-6 z-[400] w-[360px] max-w-[calc(100vw-2rem)]',
-        'rounded-xl border border-border-subtle bg-bg-surface/95 p-4 text-text-primary shadow-glow backdrop-blur-md',
-      )}
+  return (
+    <FloatingPromptItem
+      order={2}
+      fallbackClassName="pointer-events-none fixed bottom-20 right-6 z-[400] flex max-w-[calc(100vw-2rem)] flex-col"
     >
       <div
-        onPointerDown={startDrag}
-        onDoubleClick={() => setOffset({ x: 0, y: 0 })}
-        className="flex cursor-grab items-center justify-between gap-2 select-none active:cursor-grabbing"
-      >
-        <div className="flex min-w-0 items-center gap-1.5">
-          <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden />
-          <h2 className="truncate text-sm font-bold leading-snug text-text-primary">{title}</h2>
-        </div>
-        <button
-          type="button"
-          aria-label={t('CastManaDialog.cancel')}
-          onClick={onCancel}
-          className={cx('rounded p-1 text-text-muted hover:bg-bg-elevated hover:text-text-primary', GAME_FOCUS_RING)}
-        >
-          <X className="h-3.5 w-3.5" aria-hidden />
-        </button>
-      </div>
-
-      {faces.length > 1 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t('CastManaDialog.cost')}>
-          {faces.map((face, idx) => (
-            <button
-              key={`${face.label}-${idx}`}
-              type="button"
-              onClick={() => setFaceIndex(idx)}
-              className={cx(
-                'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
-                idx === faceIndex
-                  ? 'border-accent/60 bg-accent/20 text-accent-bright'
-                  : 'border-border-subtle bg-bg-elevated/60 text-text-secondary hover:text-text-primary',
-                GAME_FOCUS_RING,
-              )}
-            >
-              {face.label}
-              {face.isLand ? ` (${t('CastManaDialog.landFace')})` : face.manaCost ? ` ${face.manaCost}` : ''}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {!activeFace.isLand && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
-          <span>{t('CastManaDialog.cost')}:</span>
-          <span className="inline-flex items-center gap-0.5" data-testid="cast-mana-cost">
-            {plan.pips.map((pip, idx) => (
-              <ManaPipCircle key={idx} pip={pip} size={18} />
-            ))}
-          </span>
-          {effectiveTax > 0 && (
-            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-300">
-              {t('CastManaDialog.commanderTax', { amount: effectiveTax })}
-            </span>
-          )}
-        </div>
-      )}
-
-      <p
-        role="status"
+        role="dialog"
+        aria-label={title}
+        data-testid="cast-mana-dialog"
+        onMouseDown={(e) => e.stopPropagation()}
         className={cx(
-          'mt-2.5 rounded-md border px-2.5 py-1.5 text-xs',
-          statusTone === 'ready' && 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300',
-          statusTone === 'warn' && 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-          statusTone === 'info' && 'border-border-subtle bg-bg-elevated/60 text-text-secondary',
+          'pointer-events-auto w-[360px] max-w-full rounded-xl border border-border-subtle',
+          'bg-bg-surface/95 p-4 text-text-primary shadow-glow backdrop-blur-md',
         )}
       >
-        {statusText}
-      </p>
-
-      {!activeFace.isLand && (
-        <div className="mt-3 flex flex-col gap-2">
-          <div className="grid grid-cols-6 gap-1.5 text-center text-[11px] text-text-muted">
-            {MANA_POOL_KEYS.map((key) => {
-              const available = pool[key];
-              const chosen = spend[key];
-              return (
-                <div key={key} className="flex flex-col items-center gap-1">
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    disabled={chosen >= available}
-                    onClick={() => adjustSpend(key, 1)}
-                    className={cx(
-                      'rounded-full transition-opacity disabled:opacity-45',
-                      GAME_FOCUS_RING,
-                    )}
-                  >
-                    <ManaPipCircle pip={toPip(key)} size={24} />
-                  </button>
-                  <span aria-label={`${t('CastManaDialog.pool')} ${key}`} className="tabular-nums">
-                    {available}
-                  </span>
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      type="button"
-                      aria-label={t('CastManaDialog.decrease', { color: key })}
-                      disabled={chosen <= 0}
-                      onClick={() => adjustSpend(key, -1)}
-                      className={cx('rounded px-1 text-text-secondary hover:bg-bg-elevated disabled:opacity-35', GAME_FOCUS_RING)}
-                    >
-                      -
-                    </button>
-                    <span
-                      aria-label={`${t('CastManaDialog.spend')} ${key}`}
-                      className={cx(
-                        'min-w-[1.2ch] font-semibold tabular-nums',
-                        chosen > 0 ? 'text-accent-bright' : 'text-text-primary',
-                      )}
-                    >
-                      {chosen}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t('CastManaDialog.increase', { color: key })}
-                      disabled={chosen >= available}
-                      onClick={() => adjustSpend(key, 1)}
-                      className={cx('rounded px-1 text-text-secondary hover:bg-bg-elevated disabled:opacity-35', GAME_FOCUS_RING)}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {plan.hasPhyrexian && (
-            <div
-              className={cx(
-                'flex items-center justify-between rounded-md border border-border-subtle',
-                'bg-bg-elevated/40 px-2.5 py-1.5 text-xs',
-              )}
-            >
-              <span className="text-text-secondary">{t('CastManaDialog.payLife')}</span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label={t('CastManaDialog.decreaseLife')}
-                  disabled={life <= 0}
-                  onClick={() => adjustLife(-2)}
-                  className={cx('rounded border border-border-subtle px-1.5 py-0.5 disabled:opacity-35', GAME_FOCUS_RING)}
-                >
-                  -2
-                </button>
-                <span data-testid="cast-mana-life" className="min-w-[2ch] text-center font-semibold tabular-nums">
-                  {life}
-                </span>
-                <button
-                  type="button"
-                  aria-label={t('CastManaDialog.increaseLife')}
-                  disabled={availableLife != null && life + 2 > availableLife}
-                  onClick={() => adjustLife(2)}
-                  className={cx('rounded border border-border-subtle px-1.5 py-0.5 disabled:opacity-35', GAME_FOCUS_RING)}
-                >
-                  +2
-                </button>
-              </div>
-            </div>
+        <div
+          onPointerDown={onDragHandlePointerDown}
+          className={cx(
+            'flex items-center justify-between gap-2 select-none',
+            onDragHandlePointerDown && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
           )}
-        </div>
-      )}
-
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-        <button type="button" onClick={onCancel} className={buttonBase}>
-          {t('CastManaDialog.cancel')}
-        </button>
-
-        {!activeFace.isLand && (
+        >
+          <div className="flex min-w-0 items-center gap-1.5">
+            <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden />
+            <h2 className="truncate text-sm font-bold leading-snug text-text-primary">{title}</h2>
+          </div>
           <button
             type="button"
-            onClick={onCastFree}
-            className={buttonBase}
+            aria-label={t('CastManaDialog.cancel')}
+            onClick={onCancel}
+            className={cx('rounded p-1 text-text-muted hover:bg-bg-elevated hover:text-text-primary', GAME_FOCUS_RING)}
           >
-            {t('CastManaDialog.castFree')}
+            <X className="h-3.5 w-3.5" aria-hidden />
           </button>
+        </div>
+
+        {faces.length > 1 && (
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t('CastManaDialog.cost')}>
+            {faces.map((face, idx) => (
+              <button
+                key={`${face.label}-${idx}`}
+                type="button"
+                onClick={() => setFaceIndex(idx)}
+                className={cx(
+                  'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                  idx === faceIndex
+                    ? 'border-accent/60 bg-accent/20 text-accent-bright'
+                    : 'border-border-subtle bg-bg-elevated/60 text-text-secondary hover:text-text-primary',
+                  GAME_FOCUS_RING,
+                )}
+              >
+                {face.label}
+                {face.isLand ? ` (${t('CastManaDialog.landFace')})` : face.manaCost ? ` ${face.manaCost}` : ''}
+              </button>
+            ))}
+          </div>
         )}
 
-        <button
-          ref={primaryRef}
-          type="button"
-          disabled={!canSubmitPayment}
-          onClick={() => {
-            if (activeFace.isLand) {
-              onPayAndCast(EMPTY_MANA_POOL, 0);
-            } else {
-              onPayAndCast(spend, life);
-            }
-          }}
-          className={validation.complete || activeFace.isLand ? primaryButton : cx(buttonBase, 'disabled:opacity-40')}
+        {!activeFace.isLand && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
+            <span>{t('CastManaDialog.cost')}:</span>
+            <span className="inline-flex items-center gap-0.5" data-testid="cast-mana-cost">
+              {plan.pips.map((pip, idx) => (
+                <ManaPipCircle key={idx} pip={pip} size={18} />
+              ))}
+            </span>
+            {effectiveTax > 0 && (
+              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-300">
+                {t('CastManaDialog.commanderTax', { amount: effectiveTax })}
+              </span>
+            )}
+          </div>
+        )}
+
+        <p
+          role="status"
+          className={cx(
+            'mt-2.5 rounded-md border px-2.5 py-1.5 text-xs',
+            statusTone === 'ready' && 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300',
+            statusTone === 'warn' && 'border-amber-500/40 bg-amber-500/10 text-amber-200',
+            statusTone === 'info' && 'border-border-subtle bg-bg-elevated/60 text-text-secondary',
+          )}
         >
-          {activeFace.isLand
-            ? t('CastManaDialog.playLand')
-            : validation.complete
-              ? t('CastManaDialog.payAndCast')
-              : t('CastManaDialog.payReducedAndCast')}
-        </button>
+          {statusText}
+        </p>
+
+        {!activeFace.isLand && (
+          <div className="mt-3 flex flex-col gap-2">
+            <div className="grid grid-cols-6 gap-1.5 text-center text-[11px] text-text-muted">
+              {MANA_POOL_KEYS.map((key) => {
+                const available = pool[key];
+                const chosen = spend[key];
+                return (
+                  <div key={key} className="flex flex-col items-center gap-1">
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      disabled={chosen >= available}
+                      onClick={() => adjustSpend(key, 1)}
+                      className={cx(
+                        'rounded-full transition-opacity disabled:opacity-45',
+                        GAME_FOCUS_RING,
+                      )}
+                    >
+                      <ManaPipCircle pip={toPip(key)} size={24} />
+                    </button>
+                    <span aria-label={`${t('CastManaDialog.pool')} ${key}`} className="tabular-nums">
+                      {available}
+                    </span>
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        aria-label={t('CastManaDialog.decrease', { color: key })}
+                        disabled={chosen <= 0}
+                        onClick={() => adjustSpend(key, -1)}
+                        className={cx('rounded px-1 text-text-secondary hover:bg-bg-elevated disabled:opacity-35', GAME_FOCUS_RING)}
+                      >
+                      -
+                      </button>
+                      <span
+                        aria-label={`${t('CastManaDialog.spend')} ${key}`}
+                        className={cx(
+                          'min-w-[1.2ch] font-semibold tabular-nums',
+                          chosen > 0 ? 'text-accent-bright' : 'text-text-primary',
+                        )}
+                      >
+                        {chosen}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={t('CastManaDialog.increase', { color: key })}
+                        disabled={chosen >= available}
+                        onClick={() => adjustSpend(key, 1)}
+                        className={cx('rounded px-1 text-text-secondary hover:bg-bg-elevated disabled:opacity-35', GAME_FOCUS_RING)}
+                      >
+                      +
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {plan.hasPhyrexian && (
+              <div
+                className={cx(
+                  'flex items-center justify-between rounded-md border border-border-subtle',
+                  'bg-bg-elevated/40 px-2.5 py-1.5 text-xs',
+                )}
+              >
+                <span className="text-text-secondary">{t('CastManaDialog.payLife')}</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label={t('CastManaDialog.decreaseLife')}
+                    disabled={life <= 0}
+                    onClick={() => adjustLife(-2)}
+                    className={cx('rounded border border-border-subtle px-1.5 py-0.5 disabled:opacity-35', GAME_FOCUS_RING)}
+                  >
+                  -2
+                  </button>
+                  <span data-testid="cast-mana-life" className="min-w-[2ch] text-center font-semibold tabular-nums">
+                    {life}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={t('CastManaDialog.increaseLife')}
+                    disabled={availableLife != null && life + 2 > availableLife}
+                    onClick={() => adjustLife(2)}
+                    className={cx('rounded border border-border-subtle px-1.5 py-0.5 disabled:opacity-35', GAME_FOCUS_RING)}
+                  >
+                  +2
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onClick={onCancel} className={buttonBase}>
+            {t('CastManaDialog.cancel')}
+          </button>
+
+          {!activeFace.isLand && (
+            <button
+              type="button"
+              onClick={onCastFree}
+              className={buttonBase}
+            >
+              {t('CastManaDialog.castFree')}
+            </button>
+          )}
+
+          <button
+            ref={primaryRef}
+            type="button"
+            disabled={!canSubmitPayment}
+            onClick={() => {
+              if (activeFace.isLand) {
+                onPayAndCast(EMPTY_MANA_POOL, 0);
+              } else {
+                onPayAndCast(spend, life);
+              }
+            }}
+            className={validation.complete || activeFace.isLand ? primaryButton : cx(buttonBase, 'disabled:opacity-40')}
+          >
+            {activeFace.isLand
+              ? t('CastManaDialog.playLand')
+              : validation.complete
+                ? t('CastManaDialog.payAndCast')
+                : t('CastManaDialog.payReducedAndCast')}
+          </button>
+        </div>
       </div>
-    </div>,
-    document.body,
+    </FloatingPromptItem>
   );
 }

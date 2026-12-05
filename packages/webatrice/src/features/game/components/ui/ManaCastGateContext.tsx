@@ -2,14 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useStore } from 'react-redux';
 
 import { games } from '@cockatrice/datatrice';
-import { ZoneName, isBuiltinZone } from '@cockatrice/sockatrice';
+import { ZoneName, isBuiltinZone, type GameCommands } from '@cockatrice/sockatrice';
 import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
 import { lookupCard } from '@app/services';
 import { useAppSelector, type RootState } from '@app/store';
 
+import { useManaCommands } from './GameBoardCell/useManaCommands';
 import { useIncrementCounterFor } from './GameBoardCell/usePlayerCounterCommands';
-
 import CastManaDialog from './PlayerBoard/CastManaDialog';
+import PayCostDialog, { type PayCostError } from './PlayerBoard/PayCostDialog';
 import {
   EMPTY_MANA_POOL,
   MANA_POOL_KEYS,
@@ -71,9 +72,21 @@ function readCounterSnapshot(
   return { pool, manaCounterIds, lifeCounter, commanderTaxByCardLower };
 }
 
+function toWireMana(pool: ManaPool): GameCommands.PayCostPlan['pool'] {
+  return { w: pool.W, u: pool.U, b: pool.B, r: pool.R, g: pool.G, c: pool.C };
+}
+
+export interface MoveCommitCallbacks {
+  onSuccess?: () => void;
+  onError?: () => void;
+}
+
+export type GateCommitFn = (callbacks?: MoveCommitCallbacks) => void;
+
 export interface GateCardPlayArgs {
   startPlayerId: number;
   startZone: string;
+  targetZone?: string;
   cardId: number;
   cardName: string;
   faceDown?: boolean;
@@ -81,9 +94,9 @@ export interface GateCardPlayArgs {
 
 export interface ManaCastGate {
   /** Intercept a MoveCardParams if it represents a local player cast in an automated game. */
-  gateMove(params: MoveCardParams, commit: () => void): void;
+  gateMove(params: MoveCardParams, commit: GateCommitFn): void;
   /** Direct entry point for non-useMoveCard cast paths (e.g. playAndCreateArrow). */
-  gateCardPlay(args: GateCardPlayArgs, commit: () => void): void;
+  gateCardPlay(args: GateCardPlayArgs, commit: GateCommitFn): void;
   /** Feed hydrated card metadata from local PlayerSeat so common casts resolve synchronously. */
   registerCardMeta(metaByName: ReadonlyMap<string, SeatCardMeta>): void;
 }
@@ -91,20 +104,32 @@ export interface ManaCastGate {
 interface PendingCast {
   playerId: number;
   startZone: string;
+  targetZone?: string;
   cardId: number;
   cardName: string;
   faces: readonly CastableFaceCost[];
   commanderTax: number;
-  commit: () => void;
+  commit: GateCommitFn;
+}
+
+interface ServerPayCostOffer {
+  playerId: number;
+  cardId: number;
+  cardName: string;
+  plan: GameCommands.PayCostPlan | null;
+  error: PayCostError | null;
 }
 
 export interface ManaCastGateController {
   gameId: number | undefined;
   gate: ManaCastGate;
   pending: PendingCast | null;
+  serverPayCost: ServerPayCostOffer | null;
   confirmPayment: (spend: ManaPool, life: number) => void;
   castFree: () => void;
   cancel: () => void;
+  confirmServerPayCost: (payment: GameCommands.PayCostPlan['pool'], life: number) => void;
+  dismissServerPayCost: () => void;
 }
 
 const ManaCastGateContext = createContext<ManaCastGate | null>(null);
@@ -121,6 +146,28 @@ function isCastTargetZone(zoneName: string): boolean {
   return zoneName === ZoneName.STACK || zoneName === ZoneName.TABLE;
 }
 
+function findMovedStackCardId(
+  stackZone: { order: readonly number[]; byId: Record<number, { name?: string }> } | undefined,
+  existingIds: ReadonlySet<number>,
+  sourceCardId: number,
+  cardName: string,
+): number | null {
+  if (!stackZone) {
+    return null;
+  }
+  // Prefer the newest card on stack not present before the move (Servatrice assigns a fresh id on HAND -> STACK).
+  for (let i = stackZone.order.length - 1; i >= 0; i--) {
+    const id = stackZone.order[i];
+    if (!existingIds.has(id) && stackZone.byId[id]?.name === cardName) {
+      return id;
+    }
+  }
+  if (stackZone.byId[sourceCardId]?.name === cardName) {
+    return sourceCardId;
+  }
+  return null;
+}
+
 export function useManaCastGateController({
   gameId,
   readOnly = false,
@@ -128,9 +175,11 @@ export function useManaCastGateController({
   gameId: number | undefined;
   readOnly?: boolean;
 }): ManaCastGateController {
+  const manaCommands = useManaCommands(gameId);
   const incrementCounter = useIncrementCounterFor(gameId);
   const store = useStore<RootState>();
   const [pending, setPending] = useState<PendingCast | null>(null);
+  const [serverPayCost, setServerPayCost] = useState<ServerPayCostOffer | null>(null);
   const metaCacheRef = useRef<Map<string, SeatCardMeta>>(new Map());
   const inFlightRef = useRef<Set<number>>(new Set());
   const mountedRef = useRef(true);
@@ -142,9 +191,10 @@ export function useManaCastGateController({
     };
   }, []);
 
-  // Reset pending prompt if switching games or entering read-only mode.
+  // Reset pending prompts if switching games or entering read-only mode.
   useEffect(() => {
     setPending(null);
+    setServerPayCost(null);
   }, [gameId, readOnly]);
 
   const deductResources = useCallback(
@@ -170,8 +220,93 @@ export function useManaCastGateController({
     [gameId, store, incrementCounter],
   );
 
+  /**
+   * Execute a cast move and pay its cost:
+   * - When casting to `ZoneName.STACK` with `manaCommands` available, commits the move first and then
+   *   delegates payment to the server via `Command_PayCost` so mana/life deduction integrates with
+   *   `Command_UndoMana` as one atomic unit and respects server-detected cost modifiers
+   *   (`ReduceCost` / `RaiseCost` / `SetCost`).
+   * - Falls back to client `incCounter` deduction when the server doesn't support `Command_PayCost`
+   *   or when casting directly onto `ZoneName.TABLE` (`playToStack: false`).
+   */
+  const commitWithPayment = useCallback(
+    (args: {
+      playerId: number;
+      cardId: number;
+      cardName: string;
+      targetZone?: string;
+      commit: GateCommitFn;
+      mode: 'auto' | 'chosen';
+      spend: ManaPool;
+      life: number;
+    }) => {
+      const { playerId, cardId, cardName, targetZone, commit, mode, spend, life } = args;
+      if (gameId == null || !manaCommands || targetZone !== ZoneName.STACK) {
+        deductResources(playerId, spend, life);
+        commit();
+        return;
+      }
+
+      const stackBefore = games.Selectors.getZone(store.getState(), gameId, playerId, ZoneName.STACK);
+      const existingStackIds = new Set<number>(stackBefore?.order ?? []);
+
+      commit({
+        onSuccess: () => {
+          if (!mountedRef.current) {
+            return;
+          }
+          const stackNow = games.Selectors.getZone(store.getState(), gameId, playerId, ZoneName.STACK);
+          const stackCardId = findMovedStackCardId(stackNow, existingStackIds, cardId, cardName);
+          if (stackCardId == null) {
+            deductResources(playerId, spend, life);
+            return;
+          }
+
+          if (mode === 'auto') {
+            manaCommands.payCost({ cardId: stackCardId }, (result) => {
+              if (!mountedRef.current) {
+                return;
+              }
+              if (result.status === 'plan') {
+                if (result.plan.paid) {
+                  return;
+                }
+                // Server did not auto-pay (e.g. cost-modifier static on board, needsChoice, or
+                // unsupported cost): surface the server's authoritative plan in PayCostDialog.
+                setServerPayCost({ playerId, cardId: stackCardId, cardName, plan: result.plan, error: null });
+              } else if (result.status === 'unsupported') {
+                deductResources(playerId, spend, life);
+              }
+            });
+            return;
+          }
+
+          manaCommands.payCost(
+            {
+              cardId: stackCardId,
+              payment: toWireMana(spend),
+              ...(life > 0 ? { life } : {}),
+            },
+            (result) => {
+              if (!mountedRef.current) {
+                return;
+              }
+              if (result.status === 'plan' && result.plan.paid) {
+                return;
+              }
+              if (result.status === 'unsupported' || result.status === 'refused') {
+                deductResources(playerId, spend, life);
+              }
+            },
+          );
+        },
+      });
+    },
+    [gameId, manaCommands, store, deductResources],
+  );
+
   const evaluateWithMeta = useCallback(
-    (args: GateCardPlayArgs, meta: SeatCardMeta | undefined, commit: () => void) => {
+    (args: GateCardPlayArgs, meta: SeatCardMeta | undefined, commit: GateCommitFn) => {
       if (gameId == null) {
         commit();
         return;
@@ -209,8 +344,16 @@ export function useManaCastGateController({
           return;
         }
         if (plan.status === 'auto') {
-          deductResources(args.startPlayerId, plan.spend, plan.life);
-          commit();
+          commitWithPayment({
+            playerId: args.startPlayerId,
+            cardId: args.cardId,
+            cardName: args.cardName,
+            targetZone: args.targetZone,
+            commit,
+            mode: 'auto',
+            spend: plan.spend,
+            life: plan.life,
+          });
           return;
         }
       }
@@ -219,6 +362,7 @@ export function useManaCastGateController({
       setPending({
         playerId: args.startPlayerId,
         startZone: args.startZone,
+        targetZone: args.targetZone,
         cardId: args.cardId,
         cardName: args.cardName,
         faces,
@@ -226,11 +370,11 @@ export function useManaCastGateController({
         commit,
       });
     },
-    [gameId, store, deductResources],
+    [gameId, store, commitWithPayment],
   );
 
   const gateCardPlay = useCallback(
-    (args: GateCardPlayArgs, commit: () => void) => {
+    (args: GateCardPlayArgs, commit: GateCommitFn) => {
       if (gameId == null || readOnly || args.faceDown) {
         commit();
         return;
@@ -287,7 +431,7 @@ export function useManaCastGateController({
   );
 
   const gateMove = useCallback(
-    (params: MoveCardParams, commit: () => void) => {
+    (params: MoveCardParams, commit: GateCommitFn) => {
       if (
         gameId == null
         || readOnly
@@ -314,6 +458,7 @@ export function useManaCastGateController({
         {
           startPlayerId: params.startPlayerId,
           startZone: params.startZone,
+          targetZone: params.targetZone,
           cardId,
           cardName: sourceCard.name,
           faceDown: false,
@@ -337,10 +482,18 @@ export function useManaCastGateController({
       }
       const current = pending;
       setPending(null);
-      deductResources(current.playerId, spend, life);
-      current.commit();
+      commitWithPayment({
+        playerId: current.playerId,
+        cardId: current.cardId,
+        cardName: current.cardName,
+        targetZone: current.targetZone,
+        commit: current.commit,
+        mode: 'chosen',
+        spend,
+        life,
+      });
     },
-    [pending, deductResources],
+    [pending, commitWithPayment],
   );
 
   const castFree = useCallback(() => {
@@ -356,12 +509,54 @@ export function useManaCastGateController({
     setPending(null);
   }, []);
 
+  const confirmServerPayCost = useCallback(
+    (payment: GameCommands.PayCostPlan['pool'], life: number) => {
+      if (!manaCommands || !serverPayCost) {
+        return;
+      }
+      const { playerId, cardId, cardName } = serverPayCost;
+      manaCommands.payCost({ cardId, payment, ...(life > 0 ? { life } : {}) }, (result) => {
+        if (!mountedRef.current) {
+          return;
+        }
+        if (result.status === 'plan' && result.plan.paid) {
+          setServerPayCost(null);
+        } else if (result.status === 'plan') {
+          setServerPayCost({ playerId, cardId, cardName, plan: result.plan, error: null });
+        } else {
+          setServerPayCost({
+            playerId,
+            cardId,
+            cardName,
+            plan: null,
+            error: result.status === 'unsupported' ? 'unsupportedCommand' : 'refused',
+          });
+        }
+      });
+    },
+    [manaCommands, serverPayCost],
+  );
+
+  const dismissServerPayCost = useCallback(() => {
+    setServerPayCost(null);
+  }, []);
+
   const gate = useMemo<ManaCastGate>(
     () => ({ gateMove, gateCardPlay, registerCardMeta }),
     [gateMove, gateCardPlay, registerCardMeta],
   );
 
-  return { gameId, gate, pending, confirmPayment, castFree, cancel };
+  return {
+    gameId,
+    gate,
+    pending,
+    serverPayCost,
+    confirmPayment,
+    castFree,
+    cancel,
+    confirmServerPayCost,
+    dismissServerPayCost,
+  };
 }
 
 export function ManaCastGateProvider({
@@ -371,7 +566,17 @@ export function ManaCastGateProvider({
   controller: ManaCastGateController;
   children: ReactNode;
 }) {
-  const { gameId, gate, pending, confirmPayment, castFree, cancel } = controller;
+  const {
+    gameId,
+    gate,
+    pending,
+    serverPayCost,
+    confirmPayment,
+    castFree,
+    cancel,
+    confirmServerPayCost,
+    dismissServerPayCost,
+  } = controller;
 
   // Read live counters and verify the pending card is still in its source zone.
   const countersMap = useAppSelector((state) =>
@@ -384,12 +589,23 @@ export function ManaCastGateProvider({
       ? games.Selectors.getZone(state, gameId, pending.playerId, pending.startZone)?.byId[pending.cardId] != null
       : false,
   );
+  const stackCardStillPresent = useAppSelector((state) =>
+    gameId != null && serverPayCost != null
+      ? games.Selectors.getZone(state, gameId, serverPayCost.playerId, ZoneName.STACK)?.byId[serverPayCost.cardId] != null
+      : false,
+  );
 
   useEffect(() => {
     if (pending != null && !cardStillPresent) {
       cancel();
     }
   }, [pending, cardStillPresent, cancel]);
+
+  useEffect(() => {
+    if (serverPayCost != null && !stackCardStillPresent) {
+      dismissServerPayCost();
+    }
+  }, [serverPayCost, stackCardStillPresent, dismissServerPayCost]);
 
   const liveSnapshot = useMemo(() => readCounterSnapshot(countersMap), [countersMap]);
 
@@ -406,6 +622,15 @@ export function ManaCastGateProvider({
           onPayAndCast={confirmPayment}
           onCastFree={castFree}
           onCancel={cancel}
+        />
+      )}
+      {serverPayCost && stackCardStillPresent && (
+        <PayCostDialog
+          cardName={serverPayCost.cardName}
+          plan={serverPayCost.plan}
+          error={serverPayCost.error}
+          onConfirm={confirmServerPayCost}
+          onCancel={dismissServerPayCost}
         />
       )}
     </ManaCastGateContext.Provider>
