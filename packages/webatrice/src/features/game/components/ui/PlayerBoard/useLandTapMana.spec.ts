@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { BattlefieldCardViewModel, ManaSymbol, PlayerCounterCommands } from './playerBoard.types';
 import type { SeatCardMeta } from './useSeatCardMetadata';
-import { useLandTapMana } from './useLandTapMana';
+import { useLandTapMana, type ServerManaCommands } from './useLandTapMana';
 
 const MANA_COUNTERS: Partial<Record<ManaSymbol, { id: number; count: number }>> = {
   W: { id: 1, count: 0 },
@@ -268,5 +268,121 @@ describe('useLandTapMana', () => {
     expect(onSay).toHaveBeenCalledWith(
       'Forbidden Orchard: Target opponent creates a 1/1 colorless Spirit creature token.',
     );
+  });
+
+  describe('server tap for mana (automated games)', () => {
+    type OnResult = Parameters<ServerManaCommands['tapForMana']>[3];
+
+    function setupServer(serverMana: ServerManaCommands | null = makeServer()) {
+      const counterCommands = makeCounterCommands();
+      const { result } = renderHook(() => useLandTapMana({
+        isSelf: true,
+        manaCounters: MANA_COUNTERS,
+        counterCommands,
+        landManaContext: { cardMetaByName, ownBattlefield: [] },
+        serverMana,
+      }));
+      return { result, counterCommands, serverMana };
+    }
+
+    function makeServer() {
+      return { tapForMana: vi.fn(), undoMana: vi.fn(), tapByHand: vi.fn() } satisfies ServerManaCommands;
+    }
+
+    function answer(server: ReturnType<typeof makeServer>, call: number, value: Parameters<OnResult>[0]) {
+      const onResult = server.tapForMana.mock.calls[call][3] as OnResult;
+      act(() => onResult(value));
+    }
+
+    it('leaves manual games exactly as today and claims no card', () => {
+      const { result, counterCommands } = setupServer(null);
+      let claimed: readonly string[] = ['x'];
+      act(() => {
+        claimed = result.current.onTapCards([makeCard('1', 'Forest')]);
+      });
+      expect(claimed).toEqual([]);
+      expect(counterCommands.increment).toHaveBeenCalledWith(5, 1);
+      expect(result.current.lastServerMana).toBeNull();
+    });
+
+    it('sends mana-making cards to the server and returns their ids, adding nothing itself', () => {
+      const server = makeServer();
+      const { result, counterCommands } = setupServer(server);
+      let claimed: readonly string[] = [];
+      act(() => {
+        claimed = result.current.onTapCards([
+          makeCard('1', 'Forest'),
+          makeCard('4', 'Grizzly Bears'),
+          makeCard('7', 'Forest', { faceDown: true }),
+        ]);
+      });
+      expect(claimed).toEqual(['1']);
+      expect(server.tapForMana).toHaveBeenCalledTimes(1);
+      expect(server.tapForMana).toHaveBeenCalledWith(1, 0, undefined, expect.any(Function));
+      expect(counterCommands.increment).not.toHaveBeenCalled();
+    });
+
+    it('offers Undo mana after the server adds the mana', () => {
+      const server = makeServer();
+      const { result, counterCommands } = setupServer(server);
+      act(() => {
+        result.current.onTapCards([makeCard('1', 'Forest')]);
+      });
+      answer(server, 0, { status: 'done', amount: 1, restrictionNotTracked: false });
+      expect(counterCommands.increment).not.toHaveBeenCalled();
+      expect(result.current.lastServerMana).toEqual({ cardName: 'Forest' });
+      act(() => result.current.undoServerMana());
+      expect(server.undoMana).toHaveBeenCalledTimes(1);
+      expect(result.current.lastServerMana).toBeNull();
+    });
+
+    it('shows the server options and sends the pick back to the server', () => {
+      const server = makeServer();
+      const { result, counterCommands } = setupServer(server);
+      act(() => {
+        result.current.onTapCards([makeCard('2', 'Hallowed Fountain')]);
+      });
+      answer(server, 0, { status: 'needsChoice', abilityIndex: 0, options: ['W', 'U'], amount: 1 });
+      expect(result.current.activeManaChoice?.options).toEqual(['W', 'U']);
+      act(() => result.current.chooseManaColor('U'));
+      expect(server.tapForMana).toHaveBeenLastCalledWith(2, 0, ['U'], expect.any(Function));
+      expect(counterCommands.increment).not.toHaveBeenCalled();
+      expect(result.current.activeManaChoice).toBeNull();
+    });
+
+    it('taps by hand, with no mana, when the player skips a server choice', () => {
+      const server = makeServer();
+      const { result } = setupServer(server);
+      act(() => {
+        result.current.onTapCards([makeCard('2', 'Hallowed Fountain')]);
+      });
+      answer(server, 0, { status: 'needsChoice', abilityIndex: 0, options: ['W', 'U'], amount: 1 });
+      act(() => result.current.dismissManaChoice());
+      expect(server.tapByHand).toHaveBeenCalledWith([2]);
+      expect(server.tapForMana).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to tapping by hand and the client heuristic when the server says unsupported', () => {
+      const server = makeServer();
+      const { result, counterCommands } = setupServer(server);
+      act(() => {
+        result.current.onTapCards([makeCard('1', 'Forest')]);
+      });
+      answer(server, 0, { status: 'unsupported', reason: 'no card script for this card' });
+      expect(server.tapByHand).toHaveBeenCalledWith([1]);
+      expect(counterCommands.increment).toHaveBeenCalledWith(5, 1);
+      expect(result.current.lastServerMana).toBeNull();
+    });
+
+    it('does nothing else on any other refusal (the notice explains it)', () => {
+      const server = makeServer();
+      const { result, counterCommands } = setupServer(server);
+      act(() => {
+        result.current.onTapCards([makeCard('1', 'Forest')]);
+      });
+      answer(server, 0, { status: 'refused', reason: 'it is already tapped' });
+      expect(server.tapByHand).not.toHaveBeenCalled();
+      expect(counterCommands.increment).not.toHaveBeenCalled();
+    });
   });
 });

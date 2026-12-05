@@ -94,6 +94,20 @@ describe('useBattlefieldCardOps', () => {
     ]);
   });
 
+  it('leaves the cards the server taps for mana out of setTapped', () => {
+    const onTapCards = vi.fn(() => ['11']);
+    const { ops, props } = setup({ onTapCards });
+    ops.forSelection()!.toggleTapped();
+    expect(onTapCards).toHaveBeenCalledWith([expect.objectContaining({ id: '11' })]);
+    expect(vi.mocked(props.cardCommands.setTapped).mock.calls).toEqual([[[10], false]]);
+  });
+
+  it('taps every card by hand when onTapCards hands nothing to the server', () => {
+    const { ops, props } = setup({ onTapCards: vi.fn() });
+    ops.forCard('12')!.toggleTapped();
+    expect(vi.mocked(props.cardCommands.setTapped).mock.calls).toEqual([[[12], true]]);
+  });
+
   it('drives the other toggles from the clicked card, or from the first selected card for a shortcut', () => {
     const { ops, props } = setup();
     ops.forCard('11')!.toggleFaceDown();

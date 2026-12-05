@@ -54,4 +54,6 @@ export { promptResponse } from './promptResponse';
 export { setDesignation } from './setDesignation';
 export { mulligan } from './mulligan';
 export { rollDie } from './rollDie';
+export { tapForMana, type TapForManaResult } from './tapForMana';
+export { undoMana } from './undoMana';
 export { queryCardSupport } from './queryCardSupport';
