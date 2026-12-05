@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { BattlefieldCardViewModel } from '../PlayerBoard/playerBoard.types';
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
 import {
-  computeEnchantmentETBPayoffs,
   eligibleDanceOfTheManseCards,
   eligibleForestTargets,
   eligibleReplenishCards,
@@ -14,7 +13,6 @@ import {
   reanimationSpellKindForCard,
 } from './enchantressRules';
 import { LORE_COUNTER_ID } from './sagaRules';
-import { configureClientRules, recordCardSupport, resetClientRules } from './clientCardRules';
 
 function makeCard(id: string, name: string, lore = 0): BattlefieldCardViewModel {
   return {
@@ -70,43 +68,6 @@ describe('enchantressRules', () => {
       meta,
     );
     expect(hit).toEqual({ index: 2, card: { id: '2', name: 'The Bath Song', scryfallId: '' } });
-  });
-
-  it('computes bundled Enchantment ETB payoffs accurately', () => {
-    const entered = makeCard('10', 'The Bath Song');
-    const board = [
-      makeCard('1', 'Eidolon of Blossoms'),
-      makeCard('2', 'Entity Tracker'),
-      makeCard('3', 'Setessan Champion'),
-      makeCard('4', 'Historian\'s Boon'),
-      entered,
-    ];
-    expect(computeEnchantmentETBPayoffs(entered, board)).toEqual({
-      drawCount: 3,
-      setessanChampionIds: ['3'],
-      historiansBoonCount: 1,
-      sourceNames: ['Eidolon of Blossoms', 'Entity Tracker', 'Setessan Champion', 'Historian\'s Boon'],
-    });
-  });
-
-  it('skips ETB payoff sources the server automates, and all of them when automation is off (#109)', () => {
-    const entered = makeCard('10', 'The Bath Song');
-    const board = [makeCard('3', 'Setessan Champion'), makeCard('1', 'Eidolon of Blossoms'), entered];
-    try {
-      configureClientRules({ gameId: 7, automateCardEffects: true, query: null });
-      recordCardSupport(7, 'Setessan Champion', true);
-      recordCardSupport(7, 'Eidolon of Blossoms', false);
-      expect(computeEnchantmentETBPayoffs(entered, board)).toEqual({
-        drawCount: 1,
-        setessanChampionIds: [],
-        historiansBoonCount: 0,
-        sourceNames: ['Eidolon of Blossoms'],
-      });
-      configureClientRules({ gameId: 7, automateCardEffects: false, query: null });
-      expect(computeEnchantmentETBPayoffs(entered, board).drawCount).toBe(0);
-    } finally {
-      resetClientRules();
-    }
   });
 
   it('filters Replenish, Dance of the Manse (MV <= X, non-Aura), and Eivor milled cards', () => {

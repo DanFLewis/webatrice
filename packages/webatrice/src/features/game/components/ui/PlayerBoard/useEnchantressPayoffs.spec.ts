@@ -112,28 +112,12 @@ describe('useEnchantressPayoffs', () => {
       { initialProps: baseProps },
     );
 
-    // 1. Smothering Tithe enters -> triggers Eidolon + Setessan Champion + Historian's Boon
+    // Enchantment ETB payoffs (Eidolon, Setessan Champion, Boon) are the server's trigger offers now: no client prompt.
     rerender({
       ...baseProps,
       battlefieldCards: [...baseProps.battlefieldCards, makeCard('20', 'Smothering Tithe')],
     });
-    expect(result.current.activePrompt).toMatchObject({
-      kind: 'enchantment_etb',
-      drawCount: 2,
-      setessanChampionIds: ['3'],
-      historiansBoonCount: 1,
-    });
-    act(() => {
-      if (result.current.activePrompt?.kind === 'enchantment_etb') {
-        result.current.resolveEnchantmentETB(result.current.activePrompt);
-      }
-    });
-    expect(cmds.zoneCommands.draw).toHaveBeenCalledWith(2);
-    expect(cmds.counterCommands.setCardCounters).toHaveBeenCalledWith([
-      { cardId: 3, counterId: PLUS_ONE_COUNTER_ID, value: 1 },
-    ]);
-    expect(cmds.cardCommands.setPT).toHaveBeenCalledWith([{ cardId: 3, pt: '2/4' }]);
-    expect(cmds.cardCommands.createToken).toHaveBeenCalledWith(expect.objectContaining({ name: 'Soldier', pt: '1/1' }));
+    expect(result.current.activePrompt).toBeNull();
 
     // 2. The Eldest Reborn reaches chapter III -> triggers Narci (5 life drain) + Boon (4/4 Angel) + Tom cascade
     rerender({

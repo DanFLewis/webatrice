@@ -9,7 +9,6 @@ import {
   ESPER_TERRA_TRANSFORM,
   WUBRG_COLOR_NAME,
   TOM_PROTECTED_TAG,
-  computeEnchantmentETBPayoffs,
   enchantressAbilitiesForCard,
   findFirstLibrarySaga,
   isTomBombadilProtected,
@@ -42,14 +41,6 @@ const PERMANENT_ROW = tableRowToGridY(1);
 const LAND_ROW = tableRowToGridY(0);
 
 export type EnchantressPrompt =
-  | {
-    kind: 'enchantment_etb';
-    enteredCardName: string;
-    drawCount: number;
-    setessanChampionIds: readonly string[];
-    historiansBoonCount: number;
-    sourceNames: readonly string[];
-  }
   | {
     kind: 'saga_final_payoffs';
     sagaName: string;
@@ -273,16 +264,6 @@ export function useEnchantressPayoffs({
       }
       if (!c.faceDown && isClientRuleCard(c.name, 'utopia_sprawl_setup', 'utopia sprawl')) {
         additions.push({ kind: 'utopia_sprawl_setup', sourceCardId: c.id });
-      }
-      if (isEnch) {
-        const payoffs = computeEnchantmentETBPayoffs(c, currentOwn);
-        if (payoffs.drawCount > 0 || payoffs.historiansBoonCount > 0) {
-          additions.push({
-            kind: 'enchantment_etb',
-            enteredCardName: c.name,
-            ...payoffs,
-          });
-        }
       }
     }
 
@@ -510,46 +491,6 @@ export function useEnchantressPayoffs({
   }, []);
 
   // --- Interactive resolutions ---
-
-  const resolveEnchantmentETB = useCallback(
-    (prompt: Extract<EnchantressPrompt, { kind: 'enchantment_etb' }>) => {
-      if (prompt.drawCount > 0) {
-        zoneCommands.draw(prompt.drawCount);
-      }
-      const counterUpdates: { cardId: number; counterId: number; value: number }[] = [];
-      const ptUpdates: { cardId: number; pt: string }[] = [];
-      for (const id of prompt.setessanChampionIds) {
-        const champ = ownCards.find((c) => c.id === id);
-        const numericId = Number(id);
-        if (champ && Number.isFinite(numericId)) {
-          const cur = counterValueOf(champ, PLUS_ONE_COUNTER_ID);
-          counterUpdates.push({ cardId: numericId, counterId: PLUS_ONE_COUNTER_ID, value: cur + 1 });
-          ptUpdates.push({
-            cardId: numericId,
-            pt: computeCardPTAfterDelta(champ, cardMetaByName.get(champ.name), 1, 1),
-          });
-        }
-      }
-      if (counterUpdates.length > 0) {
-        counterCommands.setCardCounters(counterUpdates);
-      }
-      if (ptUpdates.length > 0) {
-        cardCommands.setPT(ptUpdates);
-      }
-      for (let i = 0; i < prompt.historiansBoonCount; i++) {
-        void cardCommands.createToken({
-          name: 'Soldier',
-          color: 'w',
-          pt: '1/1',
-          annotation: '',
-          destroyOnZoneChange: true,
-          faceDown: false,
-        });
-      }
-      closeActivePrompt();
-    },
-    [ownCards, cardMetaByName, zoneCommands, counterCommands, cardCommands, closeActivePrompt],
-  );
 
   const resolveSagaFinalPayoffs = useCallback(
     (prompt: Extract<EnchantressPrompt, { kind: 'saga_final_payoffs' }>) => {
@@ -795,7 +736,6 @@ export function useEnchantressPayoffs({
     activateEnchantressAbility,
     activateReanimationSpell,
     confirmTerraTrance,
-    resolveEnchantmentETB,
     resolveSagaFinalPayoffs,
     executeTomCascade,
     resolveNarciSacrifice,

@@ -119,51 +119,6 @@ export function findFirstLibrarySaga(
   return null;
 }
 
-export interface EnchantmentETBPayoffSummary {
-  drawCount: number;
-  setessanChampionIds: string[];
-  historiansBoonCount: number;
-  sourceNames: string[];
-}
-
-/**
- * Compute all Enchantress triggers firing when `enteredCard` (an enchantment) enters your battlefield.
- */
-export function computeEnchantmentETBPayoffs(
-  enteredCard: BattlefieldCardViewModel,
-  ownBattlefield: readonly BattlefieldCardViewModel[],
-): EnchantmentETBPayoffSummary {
-  let drawCount = 0;
-  const setessanChampionIds: string[] = [];
-  let historiansBoonCount = 0;
-  const sourceNames: string[] = [];
-
-  for (const c of ownBattlefield) {
-    if (c.faceDown) {
-      continue;
-    }
-    // Each source goes through the server-support gate: a card the server automates triggers on the
-    // server, so the client payoff must not fire a second time (webatrice #109).
-    const lower = c.name.toLowerCase();
-    if (clientRuleFor(c.name, 'enchantment_etb_eidolon', lower === 'eidolon of blossoms' || undefined)) {
-      drawCount += 1;
-      sourceNames.push(c.name);
-    } else if (clientRuleFor(c.name, 'enchantment_etb_tracker', (lower === 'entity tracker' && c.id !== enteredCard.id) || undefined)) {
-      drawCount += 1;
-      sourceNames.push(c.name);
-    } else if (clientRuleFor(c.name, 'enchantment_etb_setessan', (lower === 'setessan champion' && c.id !== enteredCard.id) || undefined)) {
-      drawCount += 1;
-      setessanChampionIds.push(c.id);
-      sourceNames.push(c.name);
-    } else if (clientRuleFor(c.name, 'enchantment_etb_boon', lower === 'historian\'s boon' || undefined)) {
-      historiansBoonCount += 1;
-      sourceNames.push(c.name);
-    }
-  }
-
-  return { drawCount, setessanChampionIds, historiansBoonCount, sourceNames };
-}
-
 /**
  * Cards in your graveyard eligible for Replenish / Resurgent Belief (all enchantments).
  */
