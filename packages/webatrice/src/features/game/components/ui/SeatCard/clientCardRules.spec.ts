@@ -6,7 +6,7 @@ import { clientRuleFor, configureClientRules, isClientRuleCard, resetClientRules
 import { counterSpellKindForCard } from './counterRules';
 
 const RULE = { id: 'rule' };
-const support = (status: CardSupport['status']): CardSupport => ({ status, reasons: [], summary: '', faceNames: [], abilities: [] });
+const support = (status: CardSupport['status']): CardSupport => ({ status, reasons: [], summary: '', faceNames: [], abilities: [], altCosts: [] });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 afterEach(() => resetClientRules());

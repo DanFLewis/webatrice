@@ -9,7 +9,8 @@ import { isServerAbilityToken } from '../../ui/ClientStackResolverContext';
 import { useGameId } from '../../ui/GameIdContext';
 import { useManaCommands } from '../../ui/GameBoardCell/useManaCommands';
 import PayCostDialog from '../../ui/PlayerBoard/PayCostDialog';
-import { kickerOptionsFromText } from '../../ui/PlayerBoard/kickerOptions';
+import { useCardSupportQuery } from '../../ui/GameBoardCell/useCardSupportCommands';
+import { fetchAdvertisedAltCosts, kickerOptionsFromText, withAdvertisedAltCost } from '../../ui/PlayerBoard/kickerOptions';
 import { usePayCost } from '../../ui/PlayerBoard/usePayCost';
 import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
@@ -50,6 +51,7 @@ export default function StackCardMenu() {
 
   const manaCommands = useManaCommands(gameId);
   const payCost = usePayCost(automateCardEffects ? manaCommands : undefined);
+  const queryCardSupport = useCardSupportQuery();
 
   return (
     <>
@@ -254,8 +256,17 @@ export default function StackCardMenu() {
             ? [{
               label: t('CardMenu.payCost'),
               onClick: () => {
-                payCost.offer(cardIdNum, card.name, kickerOptionsFromText(cardMetaByName?.get(card.name)?.text));
+                const kicker = kickerOptionsFromText(cardMetaByName?.get(card.name)?.text);
+                const name = card.name;
                 close();
+                // The alternative cost comes from the server's list for the card, never from its rules text.
+                if (!queryCardSupport) {
+                  payCost.offer(cardIdNum, name, kicker);
+                } else {
+                  void fetchAdvertisedAltCosts(queryCardSupport, gameId, name).then((altCosts) => {
+                    payCost.offer(cardIdNum, name, withAdvertisedAltCost(kicker, altCosts));
+                  });
+                }
               },
             } as ContextMenuItem]
             : []),

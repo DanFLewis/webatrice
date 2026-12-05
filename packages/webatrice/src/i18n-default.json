@@ -1150,6 +1150,10 @@
     "manaAdded": {
       "message": "{actor} tapped {card} for mana: {reason}"
     },
+    "altCostPaid": {
+      "message": "{actor} cast {card} for its alternative cost.",
+      "withCost": "{actor} cast {card} for its alternative cost ({cost})."
+    },
     "cycled": {
       "message": "{actor} cycled {card}.",
       "drewOne": "{actor} cycled {card} and drew a card.",

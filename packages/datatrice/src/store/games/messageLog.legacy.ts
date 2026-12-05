@@ -508,6 +508,11 @@ function renderManaAdded(params: LogParamsByKind['manaAdded']): LegacyLogText | 
   return L`${p(playerName(params.actor))} tapped ${c(params.cardName)} for mana: ${params.reason}`;
 }
 
+function renderAltCostPaid(params: LogParamsByKind['altCostPaid']): LegacyLogText | null {
+  const cost = params.cost ? ` (${params.cost})` : '';
+  return L`${p(playerName(params.actor))} cast ${c(params.cardName)} for its alternative cost${cost}.`;
+}
+
 function renderCycled(params: LogParamsByKind['cycled']): LegacyLogText | null {
   const drew = params.count > 0
     ? ` and drew ${params.count === 1 ? 'a card' : `${params.count} cards`}`
@@ -830,6 +835,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'enteredAttacking': return renderEnteredAttacking(entry.params)!;
     case 'manaAdded': return renderManaAdded(entry.params)!;
     case 'cycled': return renderCycled(entry.params)!;
+    case 'altCostPaid': return renderAltCostPaid(entry.params)!;
     case 'manaRefused': return renderManaRefused(entry.params)!;
     case 'manaUndone': return renderManaUndone(entry.params)!;
     case 'undoManaFailed': return renderUndoManaFailed(entry.params)!;

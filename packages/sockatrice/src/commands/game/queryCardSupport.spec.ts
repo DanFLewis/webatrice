@@ -44,7 +44,7 @@ describe('queryCardSupport', () => {
     const p = queryCardSupport(5, { cardName: 'Some Card' });
     lastOptions().onSuccess(resp(Response_CardSupport_SupportStatus.PARTIAL, ['api:Tap'], '1 of 2 abilities automated'));
     await expect(p).resolves.toEqual({
-      status: 'partial', reasons: ['api:Tap'], summary: '1 of 2 abilities automated', faceNames: ['Face'], abilities: [],
+      status: 'partial', reasons: ['api:Tap'], summary: '1 of 2 abilities automated', faceNames: ['Face'], abilities: [], altCosts: [],
     });
   });
 
@@ -60,6 +60,20 @@ describe('queryCardSupport', () => {
     expect(toCardSupport(r).abilities).toEqual([
       { index: 1, text: 'Draw a card.', cost: '2 T', isManaAbility: false, isCycling: false, automated: true, reason: '' },
       { index: 3, text: 'Add G.', cost: '', isManaAbility: true, isCycling: false, automated: false, reason: 'mana ability' },
+    ]);
+  });
+
+  it('maps the advertised alternative costs', () => {
+    const r = create(Response_CardSupportSchema, {
+      status: Response_CardSupport_SupportStatus.AUTOMATED,
+      altCosts: [
+        { index: 0, text: 'Pay 1 life and exile a blue card.', cost: 'PayLife<1> ExileFromHand<1/Card.Blue+Other>', automated: true },
+        { index: 1, text: 'Alternative cost: 0', cost: '0', automated: false, reason: 'unreadable' },
+      ],
+    });
+    expect(toCardSupport(r).altCosts).toEqual([
+      { index: 0, text: 'Pay 1 life and exile a blue card.', cost: 'PayLife<1> ExileFromHand<1/Card.Blue+Other>', automated: true, reason: '' },
+      { index: 1, text: 'Alternative cost: 0', cost: '0', automated: false, reason: 'unreadable' },
     ]);
   });
 

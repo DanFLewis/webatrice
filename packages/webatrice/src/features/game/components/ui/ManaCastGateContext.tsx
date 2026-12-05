@@ -21,7 +21,8 @@ import {
   type ManaPool,
   type ManaPoolKey,
 } from './PlayerBoard/manaPayment';
-import { kickerOptionsFromText, kickerParams, NO_KICKER_CHOICE, type KickerChoice, type KickerOptions } from './PlayerBoard/kickerOptions';
+import { useCardSupportQuery } from './GameBoardCell/useCardSupportCommands';
+import { fetchAdvertisedAltCosts, kickerOptionsFromText, kickerParams, withAdvertisedAltCost, NO_KICKER_CHOICE, type KickerChoice, type KickerOptions } from './PlayerBoard/kickerOptions';
 import { seatCardMetaFromLookup, type SeatCardMeta } from './PlayerBoard/useSeatCardMetadata';
 
 const MANA_KEY_BY_WIRE: Readonly<Record<string, ManaPoolKey>> = {
@@ -191,6 +192,7 @@ export function useManaCastGateController({
   const [pending, setPending] = useState<PendingCast | null>(null);
   const [serverPayCost, setServerPayCost] = useState<ServerPayCostOffer | null>(null);
   const metaCacheRef = useRef<Map<string, SeatCardMeta>>(new Map());
+  const queryCardSupport = useCardSupportQuery();
   const inFlightRef = useRef<Set<number>>(new Set());
   const mountedRef = useRef(true);
 
@@ -273,22 +275,50 @@ export function useManaCastGateController({
           }
 
           if (mode === 'auto') {
-            // A spell with kicker, multikicker or buyback is not paid behind the caster's back: the
-            // dialog offers the choice (default: not kicked) and shows the total.
-            const kickerOptions = kickerOptionsFromText(metaCacheRef.current.get(cardName)?.text);
-            if (kickerOptions) {
-              manaCommands.payCost({ cardId: stackCardId, preview: true }, (result) => {
+            // A spell with kicker, multikicker, buyback or an alternative cost the server advertises is not
+            // paid behind the caster's back: the dialog offers the choice (default: not kicked, normal cost).
+            const textOptions = kickerOptionsFromText(metaCacheRef.current.get(cardName)?.text);
+            const payAuto = (kickerOptions: KickerOptions | null) => {
+              if (kickerOptions) {
+                manaCommands.payCost({ cardId: stackCardId, preview: true }, (result) => {
+                  if (!mountedRef.current) {
+                    return;
+                  }
+                  if (result.status === 'plan') {
+                    setServerPayCost({
+                      playerId,
+                      cardId: stackCardId,
+                      cardName,
+                      plan: result.plan,
+                      error: null,
+                      kickerOptions,
+                      kickerChoice: NO_KICKER_CHOICE,
+                      hasX: planHasX(result.plan),
+                      x: null,
+                    });
+                  } else if (result.status === 'unsupported') {
+                    deductResources(playerId, spend, life);
+                  }
+                });
+                return;
+              }
+              manaCommands.payCost({ cardId: stackCardId }, (result) => {
                 if (!mountedRef.current) {
                   return;
                 }
                 if (result.status === 'plan') {
+                  if (result.plan.paid) {
+                    return;
+                  }
+                  // Server did not auto-pay (e.g. cost-modifier static on board, needsChoice, or
+                  // unsupported cost): surface the server's authoritative plan in PayCostDialog.
                   setServerPayCost({
                     playerId,
                     cardId: stackCardId,
                     cardName,
                     plan: result.plan,
                     error: null,
-                    kickerOptions,
+                    kickerOptions: null,
                     kickerChoice: NO_KICKER_CHOICE,
                     hasX: planHasX(result.plan),
                     x: null,
@@ -297,33 +327,16 @@ export function useManaCastGateController({
                   deductResources(playerId, spend, life);
                 }
               });
-              return;
-            }
-            manaCommands.payCost({ cardId: stackCardId }, (result) => {
-              if (!mountedRef.current) {
-                return;
-              }
-              if (result.status === 'plan') {
-                if (result.plan.paid) {
-                  return;
+            };
+            if (!queryCardSupport) {
+              payAuto(textOptions);
+            } else {
+              void fetchAdvertisedAltCosts(queryCardSupport, gameId, cardName).then((altCosts) => {
+                if (mountedRef.current) {
+                  payAuto(withAdvertisedAltCost(textOptions, altCosts));
                 }
-                // Server did not auto-pay (e.g. cost-modifier static on board, needsChoice, or
-                // unsupported cost): surface the server's authoritative plan in PayCostDialog.
-                setServerPayCost({
-                  playerId,
-                  cardId: stackCardId,
-                  cardName,
-                  plan: result.plan,
-                  error: null,
-                  kickerOptions: null,
-                  kickerChoice: NO_KICKER_CHOICE,
-                  hasX: planHasX(result.plan),
-                  x: null,
-                });
-              } else if (result.status === 'unsupported') {
-                deductResources(playerId, spend, life);
-              }
-            });
+              });
+            }
             return;
           }
 
@@ -355,7 +368,7 @@ export function useManaCastGateController({
         },
       });
     },
-    [gameId, manaCommands, store, deductResources],
+    [gameId, manaCommands, store, deductResources, queryCardSupport],
   );
 
   const evaluateWithMeta = useCallback(

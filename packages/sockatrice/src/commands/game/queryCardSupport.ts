@@ -21,6 +21,23 @@ export interface CardSupport {
   faceNames: string[];
   /** The activated abilities of the face asked for (empty for a multi-face card queried without a face). */
   abilities: CardAbility[];
+  /**
+   * The spell's alternative costs (Response_CardSupport.alt_costs): pay one with Command_PayCost `alt_cost`.
+   * Empty for a card without one, a multi-face card queried without a face, or an older server.
+   */
+  altCosts: CardAltCost[];
+}
+
+/** One alternative cost the server lists for a spell. */
+export interface CardAltCost {
+  index: number;
+  /** The script's description, else "Alternative cost: <cost>". */
+  text: string;
+  /** The cost as written in the script (`0`, `PayLife<1> ExileFromHand<1/Card.Blue+Other>`). */
+  cost: string;
+  /** The server can charge it; otherwise `reason` says why and it stays manual. */
+  automated: boolean;
+  reason: string;
 }
 
 /** One activated ability the server lists; `index` is what Command_ActivateAbility takes. */
@@ -61,6 +78,13 @@ export function toCardSupport(resp: Response_CardSupport): CardSupport {
       cost: a.cost ?? '',
       isManaAbility: a.isManaAbility ?? false,
       isCycling: a.isCycling ?? false,
+      automated: a.automated ?? false,
+      reason: a.reason ?? '',
+    })),
+    altCosts: (resp.altCosts ?? []).map((a) => ({
+      index: a.index ?? 0,
+      text: a.text ?? '',
+      cost: a.cost ?? '',
       automated: a.automated ?? false,
       reason: a.reason ?? '',
     })),
