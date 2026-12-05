@@ -389,6 +389,48 @@ function renderCommanderDamageLethal(params: LogParamsByKind['commanderDamageLet
 
 }
 
+function renderLifeLethal(params: LogParamsByKind['lifeLethal']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} is at 0 or less life.`;
+
+}
+
+function renderPoisonLethal(params: LogParamsByKind['poisonLethal']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} has 10 or more poison counters.`;
+
+}
+
+function renderHandSizeExceeded(params: LogParamsByKind['handSizeExceeded']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} ends the turn with ${n(params.count)} cards in hand and discards down to 7.`;
+
+}
+
+function renderCommanderZoneChange(params: LogParamsByKind['commanderZoneChange']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} may return their commander ${c(params.cardName)} from ${zoneLabelReveal(params.zoneName, true)} to the command zone.`;
+
+}
+
+function renderMonarchDraw(params: LogParamsByKind['monarchDraw']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} draws a card for being the monarch.`;
+
+}
+
+function renderBecameMonarch(params: LogParamsByKind['becameMonarch']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} becomes the monarch.`;
+
+}
+
+function renderTookInitiative(params: LogParamsByKind['tookInitiative']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} takes the initiative.`;
+
+}
+
 function renderZoneShuffled(params: LogParamsByKind['zoneShuffled']): LegacyLogText | null {
 
   return L`${p(playerName(params.actor))} shuffles their library.`;
@@ -615,6 +657,13 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'cardUndoneDraw': return renderCardUndoneDraw(entry.params)!;
     case 'undoDrawFailed': return renderUndoDrawFailed(entry.params)!;
     case 'commanderDamageLethal': return renderCommanderDamageLethal(entry.params)!;
+    case 'lifeLethal': return renderLifeLethal(entry.params)!;
+    case 'poisonLethal': return renderPoisonLethal(entry.params)!;
+    case 'handSizeExceeded': return renderHandSizeExceeded(entry.params)!;
+    case 'commanderZoneChange': return renderCommanderZoneChange(entry.params)!;
+    case 'monarchDraw': return renderMonarchDraw(entry.params)!;
+    case 'becameMonarch': return renderBecameMonarch(entry.params)!;
+    case 'tookInitiative': return renderTookInitiative(entry.params)!;
     case 'zoneShuffled': return renderZoneShuffled(entry.params)!;
     case 'cardPeeked': return renderCardPeeked(entry.params)!;
     case 'cardsRevealed': return renderCardsRevealed(entry.params)!;
