@@ -67,6 +67,7 @@ describe('useEnchantressPayoffs', () => {
       } as unknown as PlayerZoneCommands,
       cardCommands: {
         setPT: vi.fn(),
+        setAnnotation: vi.fn(),
         createToken: vi.fn(),
       } as unknown as PlayerCardCommands,
     };
@@ -254,5 +255,95 @@ describe('useEnchantressPayoffs', () => {
     expect(result.current.activePrompt).toMatchObject({ kind: 'resurgent_suspend_cast', exileCardId: '95' });
     act(() => result.current.castSuspendedResurgent('95'));
     expect(cmds.zoneCommands.moveCards).toHaveBeenCalledWith(ZoneName.EXILE, [95], { zone: ZoneName.STACK, index: 'end' });
+  });
+
+  it('auto-marks Tom Bombadil with Hexproof, indestructible at 4+ Saga lore counters and clears it below 4', () => {
+    const cmds = makeCommands();
+    const baseProps: UseEnchantressPayoffsArgs = {
+      isSelf: true,
+      hydrated: true,
+      isActive: true,
+      activePhase: Phase.FirstMain,
+      playerId: 1,
+      battlefieldCards: [
+        { ...makeCard('1', 'Tom Bombadil'), annotation: 'Commander' },
+        makeCard('10', 'The Eldest Reborn', 2),
+        makeCard('11', 'The Bath Song', 1),
+      ],
+      cardMetaByName,
+      ...cmds,
+    };
+
+    const { rerender } = renderHook(
+      (props: UseEnchantressPayoffsArgs) => useEnchantressPayoffs(props),
+      { initialProps: baseProps },
+    );
+
+    // 3 lore total -> not protected yet
+    expect(cmds.cardCommands.setAnnotation).not.toHaveBeenCalled();
+
+    // Reach 4 lore total -> appends "Hexproof, indestructible" without clobbering "Commander"
+    rerender({
+      ...baseProps,
+      battlefieldCards: [
+        { ...makeCard('1', 'Tom Bombadil'), annotation: 'Commander' },
+        makeCard('10', 'The Eldest Reborn', 3),
+        makeCard('11', 'The Bath Song', 1),
+      ],
+    });
+    expect(cmds.cardCommands.setAnnotation).toHaveBeenCalledTimes(1);
+    expect(cmds.cardCommands.setAnnotation).toHaveBeenCalledWith(1, 'Commander; Hexproof, indestructible');
+
+    // Re-render before server echo does not spam setAnnotation
+    rerender({
+      ...baseProps,
+      battlefieldCards: [
+        { ...makeCard('1', 'Tom Bombadil'), annotation: 'Commander' },
+        makeCard('10', 'The Eldest Reborn', 3),
+        makeCard('11', 'The Bath Song', 2),
+      ],
+    });
+    expect(cmds.cardCommands.setAnnotation).toHaveBeenCalledTimes(1);
+
+    // Server echoes annotation, then Saga sacrifices so lore drops to 2 -> strips protection tag
+    rerender({
+      ...baseProps,
+      battlefieldCards: [
+        { ...makeCard('1', 'Tom Bombadil'), annotation: 'Commander; Hexproof, indestructible' },
+        makeCard('11', 'The Bath Song', 2),
+      ],
+    });
+    expect(cmds.cardCommands.setAnnotation).toHaveBeenCalledTimes(2);
+    expect(cmds.cardCommands.setAnnotation).toHaveBeenLastCalledWith(1, 'Commander');
+  });
+
+  it('offers Terra Trance confirmation when tapping Terra, Magical Adept', () => {
+    const cmds = makeCommands();
+    const terra = makeCard('8', 'Terra, Magical Adept');
+    const props: UseEnchantressPayoffsArgs = {
+      isSelf: true,
+      hydrated: true,
+      isActive: true,
+      activePhase: Phase.FirstMain,
+      playerId: 1,
+      battlefieldCards: [terra],
+      cardMetaByName,
+      ...cmds,
+    };
+
+    const { result } = renderHook(() => useEnchantressPayoffs(props));
+
+    act(() => result.current.onTapCards([terra]));
+    act(() => result.current.onTapCards([terra]));
+    expect(result.current.activePrompt).toEqual({ kind: 'terra_trance', sourceCardId: '8' });
+
+    act(() => result.current.confirmTerraTrance('8'));
+    expect(cmds.cardCommands.createToken).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Esper Terra',
+      pt: '6/6',
+      targetCardId: 8,
+      targetMode: 'transform_into',
+    }));
+    expect(result.current.activePrompt).toBeNull();
   });
 });

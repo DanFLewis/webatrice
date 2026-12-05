@@ -298,11 +298,79 @@ const ANY_COLOR_AURAS = new Set([
   'sheltered aerie',
 ]);
 
+/** Auras that trigger to add ADDITIONAL mana when enchanted land is tapped (as opposed to granting a new tap ability). */
+const BONUS_ANY_COLOR_AURAS = new Set([
+  'fertile ground',
+  'glittering frost',
+  'new horizons',
+  'gift of paradise',
+  'trace of abundance',
+  'weirding wood',
+  'verdant haven',
+  'sheltered aerie',
+]);
+
+const BONUS_DOUBLE_ANY_AURAS = new Set([
+  'dawn\'s reflection',
+  'market festival',
+]);
+
 const GREEN_AURAS = new Set([
   'wild growth',
   'overgrowth',
   'wolfwillow haven',
 ]);
+
+const BONUS_GREEN_AURAS = new Set([
+  'wild growth',
+  'overgrowth',
+]);
+
+const KNOWN_PAIN_LANDS = new Set([
+  'adarkar wastes',
+  'battlefield forge',
+  'brushland',
+  'caves of koilos',
+  'karplusan forest',
+  'llanowar wastes',
+  'shivan reef',
+  'sulfurous springs',
+  'underground river',
+  'yavimaya coast',
+]);
+
+export interface TapManaEntry {
+  sourceName: string;
+  production: TapManaProduction;
+  /** True for triggered bonus mana from attached Auras (e.g. Utopia Sprawl). */
+  isBonus?: boolean;
+}
+
+export interface LandTapSideEffect {
+  /** 'any': lose life whenever tapped (City of Brass); 'colored': lose life on colored mana (pain lands, Starting Town). */
+  lifeLossOn?: 'any' | 'colored';
+  lifeLossAmount?: number;
+  /** Chat reminder announced when tapped for mana (e.g. Forbidden Orchard's Spirit token). */
+  chatNote?: string;
+}
+
+function attachedAurasOf(card: LandBoardCard, ctx: LandManaContext): LandBoardCard[] {
+  if (card.id == null) {
+    return [];
+  }
+  return ctx.ownBattlefield.filter((other) => {
+    if (other.faceDown || other.attachTargetCardId == null) {
+      return false;
+    }
+    if (String(other.attachTargetCardId) !== card.id) {
+      return false;
+    }
+    if (ctx.ownPlayerId != null && other.attachTargetPlayerId != null && other.attachTargetPlayerId !== ctx.ownPlayerId) {
+      return false;
+    }
+    return true;
+  });
+}
 
 interface GlobalBoardModifiers {
   bloodMoon: boolean;
@@ -644,6 +712,7 @@ function resolveLandManaInternal(
   meta: SeatCardMeta | undefined,
   ctx: LandManaContext,
   depth: number,
+  excludeBonusAuras = false,
 ): LandManaIndicator | null {
   if (card.faceDown) {
     return null;
@@ -657,20 +726,7 @@ function resolveLandManaInternal(
   const opponentBattlefield = ctx.opponentBattlefield ?? [];
   const globals = detectGlobalModifiers(ownBattlefield, opponentBattlefield);
 
-  const attachedAuras = card.id != null
-    ? ownBattlefield.filter((other) => {
-      if (other.faceDown || other.attachTargetCardId == null) {
-        return false;
-      }
-      if (String(other.attachTargetCardId) !== card.id) {
-        return false;
-      }
-      if (ctx.ownPlayerId != null && other.attachTargetPlayerId != null && other.attachTargetPlayerId !== ctx.ownPlayerId) {
-        return false;
-      }
-      return true;
-    })
-    : [];
+  const attachedAuras = attachedAurasOf(card, ctx);
 
   // Spreading Seas turns the enchanted land into an Island (removes other abilities).
   if (attachedAuras.some((a) => a.name.toLowerCase() === 'spreading seas')) {
@@ -938,6 +994,13 @@ function resolveLandManaInternal(
   }
   for (const aura of attachedAuras) {
     const auraLower = aura.name.toLowerCase();
+    const isBonusAura = auraLower === 'utopia sprawl'
+      || BONUS_ANY_COLOR_AURAS.has(auraLower)
+      || BONUS_DOUBLE_ANY_AURAS.has(auraLower)
+      || BONUS_GREEN_AURAS.has(auraLower);
+    if (excludeBonusAuras && isBonusAura) {
+      continue;
+    }
     if (ANY_COLOR_AURAS.has(auraLower)) {
       for (const c of WUBRG_ORDER) {
         colors.add(c);
@@ -1176,6 +1239,125 @@ export function resolveTapManaProduction(
 }
 
 /**
+ * Resolve triggered bonus mana entries from Auras attached to `card`
+ * (e.g. Utopia Sprawl, Wild Growth, Overgrowth, Fertile Ground).
+ */
+export function resolveAttachedLandBonusMana(
+  card: LandBoardCard,
+  ctx: LandManaContext,
+): TapManaEntry[] {
+  const entries: TapManaEntry[] = [];
+  for (const aura of attachedAurasOf(card, ctx)) {
+    const lower = aura.name.toLowerCase();
+    if (lower === 'utopia sprawl') {
+      const chosen = parseChosenColorAnnotation(aura.annotation);
+      entries.push({
+        sourceName: aura.name,
+        production: { mode: 'choose', options: chosen ? [chosen] : [...WUBRG_ORDER], amount: 1 },
+        isBonus: true,
+      });
+    } else if (lower === 'wild growth') {
+      entries.push({
+        sourceName: aura.name,
+        production: { mode: 'choose', options: ['G'], amount: 1 },
+        isBonus: true,
+      });
+    } else if (lower === 'overgrowth') {
+      entries.push({
+        sourceName: aura.name,
+        production: { mode: 'choose', options: ['G'], amount: 2 },
+        isBonus: true,
+      });
+    } else if (BONUS_ANY_COLOR_AURAS.has(lower)) {
+      entries.push({
+        sourceName: aura.name,
+        production: { mode: 'choose', options: [...WUBRG_ORDER], amount: 1 },
+        isBonus: true,
+      });
+    } else if (BONUS_DOUBLE_ANY_AURAS.has(lower)) {
+      entries.push({
+        sourceName: aura.name,
+        production: { mode: 'choose', options: [...WUBRG_ORDER], amount: 2 },
+        isBonus: true,
+      });
+    }
+  }
+  return entries;
+}
+
+/**
+ * Determine all mana production entries (base permanent + triggered bonus Auras
+ * such as Utopia Sprawl) when tapping a land, mana rock, or mana dork.
+ */
+export function resolveTapManaEntries(
+  card: LandBoardCard,
+  meta: SeatCardMeta | undefined,
+  ctx: LandManaContext,
+): TapManaEntry[] {
+  if (isLandCard(card.name, meta)) {
+    const baseOptions = resolveLandTapOptions(card, meta, ctx, true);
+    if (baseOptions.length === 0) {
+      return [];
+    }
+    let baseProd: TapManaProduction = { mode: 'choose', options: baseOptions, amount: 1 };
+    const face = getActiveFaceMeta(card.name, meta);
+    if (face) {
+      const globals = detectGlobalModifiers(ctx.ownBattlefield, ctx.opponentBattlefield ?? []);
+      const isNonbasic = !/\bBasic\b/i.test(face.typeLine);
+      const unmodified = !globals.bloodMoon && !globals.harbinger && !globals.urborg && !globals.yavimaya && !globals.ownAnyColor;
+      if (unmodified || !isNonbasic) {
+        const effects = extractFreeTapManaEffects(face.text);
+        if (effects.length === 1) {
+          const parsed = parseSimpleAddEffect(effects[0]);
+          if (parsed && parsed.mode === 'all' && parsed.colors.length > 1 && unmodified) {
+            baseProd = { mode: 'all', options: parsed.colors, amount: parsed.amount };
+          } else if (parsed && parsed.amount > 1 && baseOptions.length === 1) {
+            baseProd = { mode: 'choose', options: baseOptions, amount: parsed.amount };
+          }
+        }
+      }
+    }
+    return [
+      { sourceName: card.name, production: baseProd },
+      ...resolveAttachedLandBonusMana(card, ctx),
+    ];
+  }
+
+  const nonLand = resolveNonLandMana(card, meta, ctx)?.tap ?? null;
+  return nonLand ? [{ sourceName: card.name, production: nonLand }] : [];
+}
+
+/**
+ * Detect tap side effects on mana lands (pain lands, City of Brass, Starting Town,
+ * Mana Confluence, Forbidden Orchard).
+ */
+export function resolveLandTapSideEffect(
+  cardName: string,
+  meta: SeatCardMeta | undefined,
+): LandTapSideEffect | null {
+  const lower = cardName.toLowerCase();
+  const face = getActiveFaceMeta(cardName, meta);
+  const text = face?.text ?? '';
+
+  if (lower === 'city of brass' || /becomes tapped,\s*it deals 1 damage to you/i.test(text)) {
+    return { lifeLossOn: 'any', lifeLossAmount: 1 };
+  }
+  if (lower === 'forbidden orchard' || /target opponent creates a 1\/1 colorless spirit/i.test(text)) {
+    return { chatNote: 'Forbidden Orchard: Target opponent creates a 1/1 colorless Spirit creature token.' };
+  }
+  if (
+    lower === 'starting town'
+    || lower === 'mana confluence'
+    || KNOWN_PAIN_LANDS.has(lower)
+    || (/deals 1 damage to you/i.test(text) && /\bAdd\s+\{C\}/i.test(text))
+    || (/pay 1 life:\s*add one mana of any color/i.test(text))
+  ) {
+    return { lifeLossOn: 'colored', lifeLossAmount: 1 };
+  }
+  return null;
+}
+
+/**
  * Determine the selectable mana colors a land can produce when tapped for mana.
  *
  * - Single-element result (e.g. `['G']` or `['C']`) → caller can add mana directly.
@@ -1186,8 +1368,11 @@ export function resolveLandTapOptions(
   card: LandBoardCard,
   meta: SeatCardMeta | undefined,
   ctx: LandManaContext,
+  excludeBonusAuras = false,
 ): ManaColorCode[] {
-  const indicator = resolveLandMana(card, meta, ctx);
+  const indicator = excludeBonusAuras
+    ? resolveLandManaInternal(card, meta, ctx, 0, true)
+    : resolveLandMana(card, meta, ctx);
   if (!indicator) {
     return [];
   }
