@@ -3942,6 +3942,8 @@
     "orderProgress": "Click the cards in order ({placed} of {total} placed)",
     "orderPlaced": "{position}: {name}",
     "orderReset": "Start over",
+    "divideProgress": "Divided {sum} of {total}",
+    "divideInvalid": "Give each at least {min} and divide exactly {total}.",
     "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   },
   "ZoneViewPanel": {
