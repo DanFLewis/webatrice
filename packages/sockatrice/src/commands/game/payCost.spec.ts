@@ -130,4 +130,18 @@ describe('payCost', () => {
     getLastSendOpts().onError(raw.responseCode, raw, CommandFailure.Timeout);
     expect(results).toEqual([{ status: 'refused', failure: CommandFailure.Timeout }]);
   });
+
+  it('sends x and reads x_paid back', () => {
+    const results = payAndCapture({ cardId: 7, preview: true, x: 3 });
+    expect(send.mock.calls[0][2]).toEqual(expect.objectContaining({ cardId: 7, x: 3 }));
+    getLastSendOpts().onSuccess(create(Response_PayCostSchema, { status: Response_PayCost_Status.FORCED, cost: '3 U', xPaid: 3 }));
+    expect(results[0]).toMatchObject({ status: 'plan', plan: { xPaid: 3 } });
+  });
+
+  it('leaves xPaid absent when the server sent none', () => {
+    const results = payAndCapture({ cardId: 7 });
+    getLastSendOpts().onSuccess(create(Response_PayCostSchema, { status: Response_PayCost_Status.FORCED }));
+    expect(results[0]).toMatchObject({ status: 'plan' });
+    expect((results[0] as { plan: object }).plan).not.toHaveProperty('xPaid');
+  });
 });

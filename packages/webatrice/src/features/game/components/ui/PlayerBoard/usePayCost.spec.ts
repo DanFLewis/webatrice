@@ -21,8 +21,16 @@ describe('usePayCost', () => {
     const { payCost, hook } = setup({ status: 'plan', plan: PLAN });
     act(() => hook.result.current.offer(7, 'Swords'));
     expect(payCost).toHaveBeenCalledWith({ cardId: 7, preview: true }, expect.any(Function));
-    expect(hook.result.current.active).toEqual({ cardId: 7, cardName: 'Swords', plan: PLAN, error: null,
-      kickerOptions: null, kickerChoice: { kicks: 0, buyback: false } });
+    expect(hook.result.current.active).toEqual({
+      cardId: 7,
+      cardName: 'Swords',
+      plan: PLAN,
+      error: null,
+      kickerOptions: null,
+      kickerChoice: { kicks: 0, buyback: false },
+      hasX: false,
+      x: null,
+    });
   });
 
   it('confirm sends the payment and closes once the server paid', () => {
@@ -80,5 +88,33 @@ describe('usePayCost', () => {
     act(() => hook.result.current.offer(7, 'Burst Lightning', { kicker: true, multikicker: false, buyback: false }));
     act(() => hook.result.current.confirm(PLAN.spend, 0));
     expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, payment: PLAN.spend }, expect.any(Function));
+  });
+
+  describe('X costs', () => {
+    const X_PLAN: GameCommands.PayCostPlan = {
+      ...PLAN, status: 'unsupported', cost: '', baseCost: 'X U', reasons: ['cost:X'], spend: NONE,
+    };
+    const PRICED: GameCommands.PayCostPlan = { ...PLAN, cost: '2 U', baseCost: 'X U', xPaid: 2, spend: { ...NONE, u: 1, c: 2 } };
+
+    it('flags an X cost, re-previews at the chosen X and sends x with the payment', () => {
+      const { payCost, hook } = setup({ status: 'plan', plan: X_PLAN });
+      act(() => hook.result.current.offer(7, 'Insight'));
+      expect(hook.result.current.active).toMatchObject({ hasX: true, x: null });
+
+      payCost.mockImplementation((_p, onResult) => onResult({ status: 'plan', plan: PRICED }));
+      act(() => hook.result.current.chooseX(2));
+      expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, preview: true, x: 2 }, expect.any(Function));
+      expect(hook.result.current.active).toMatchObject({ hasX: true, x: 2, plan: PRICED });
+
+      act(() => hook.result.current.confirm(PRICED.spend, 0));
+      expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, payment: PRICED.spend, x: 2 }, expect.any(Function));
+    });
+
+    it('does not send x for a cost without X', () => {
+      const { payCost, hook } = setup({ status: 'plan', plan: PLAN });
+      act(() => hook.result.current.offer(7, 'Swords'));
+      act(() => hook.result.current.confirm(PLAN.spend, 0));
+      expect(payCost.mock.lastCall?.[0]).not.toHaveProperty('x');
+    });
   });
 });

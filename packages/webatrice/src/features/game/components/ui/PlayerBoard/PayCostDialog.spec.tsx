@@ -122,4 +122,37 @@ describe('PayCostDialog', () => {
     fireEvent.click(screen.getByLabelText('PayCostDialog.buyback'));
     expect(onKickerChange).toHaveBeenLastCalledWith({ kicks: 1, buyback: true });
   });
+
+  describe('X cost', () => {
+    const xPlan = plan({ status: 'unsupported', cost: '', baseCost: 'X U', reasons: ['cost:X'], spend: NONE });
+
+    it('shows no X input for a cost without X', () => {
+      render(<PayCostDialog cardName="Swords" plan={plan()} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+      expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    });
+
+    it('asks for X, reports the chosen value and holds Pay until X is chosen', () => {
+      const onXChange = vi.fn();
+      const { rerender } = render(
+        <PayCostDialog cardName="Insight" plan={xPlan} hasX x={null} onXChange={onXChange} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+      );
+      expect(screen.getByRole('button', { name: 'PayCostDialog.confirmAnyway' })).toBeDisabled();
+      fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '3' } });
+      expect(onXChange).toHaveBeenCalledWith(3);
+
+      rerender(
+        <PayCostDialog
+          cardName="Insight"
+          plan={plan({ cost: '3 U', baseCost: 'X U', xPaid: 3, spend: { ...NONE, w: 1 } })}
+          hasX
+          x={3}
+          onXChange={onXChange}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId('pay-cost-x-paid')).toHaveTextContent('PayCostDialog.xPaid');
+      expect(screen.getByRole('button', { name: 'PayCostDialog.confirm' })).toBeEnabled();
+    });
+  });
 });
