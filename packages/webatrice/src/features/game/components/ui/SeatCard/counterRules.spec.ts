@@ -12,7 +12,6 @@ import {
   counterSlotShortName,
   counterSpellKindForCard,
   formatCardCounters,
-  goldberryPullableCounterIds,
   hasPlusOneCounter,
   opponentControlsMoreLands,
 } from './counterRules';
@@ -38,12 +37,8 @@ function makeCard(
 }
 
 describe('counterRules', () => {
-  it('registers all 9 battlefield counter-manipulation permanents and both instant spells', () => {
+  it('registers all 8 battlefield counter-manipulation permanents and both instant spells', () => {
     expect(counterAbilitiesForCard('Power Conduit').map((a) => a.id)).toEqual(['power_conduit']);
-    expect(counterAbilitiesForCard('Goldberry, River-Daughter').map((a) => a.id)).toEqual([
-      'goldberry_pull',
-      'goldberry_push',
-    ]);
     expect(counterAbilitiesForCard('Hex Parasite').map((a) => a.id)).toEqual(['hex_parasite']);
     expect(counterAbilitiesForCard('Thrull Parasite').map((a) => a.id)).toEqual([
       'thrull_parasite_remove',
@@ -64,14 +59,12 @@ describe('counterRules', () => {
     expect(counterSpellKindForCard('Cultivate')).toBeNull();
   });
 
-  it('computes Goldberry pullable counter kinds not already on Goldberry', () => {
-    const goldberry = makeCard('1', 'Goldberry, River-Daughter', [{ id: LORE_COUNTER_ID, value: 1 }]);
+  it('formats active counters on a permanent', () => {
     const source = makeCard('2', 'Summon: Bahamut', [
       { id: LORE_COUNTER_ID, value: 2 },
       { id: PLUS_ONE_COUNTER_ID, value: 1 },
       { id: CHARGE_COUNTER_ID, value: 3 },
     ]);
-    expect(goldberryPullableCounterIds(goldberry, source)).toEqual([PLUS_ONE_COUNTER_ID, CHARGE_COUNTER_ID]);
     expect(formatCardCounters(source)).toBe('Lore ×2, +1/+1 ×1, Charge ×3');
   });
 

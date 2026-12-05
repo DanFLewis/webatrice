@@ -142,7 +142,7 @@ describe('useCounterManipulation', () => {
     expect(cmds.zoneCommands.moveCards).toHaveBeenCalledWith(ZoneName.GRAVE, [99], { zone: ZoneName.HAND });
   });
 
-  it('handles Power Conduit, Goldberry pull/push, Hex/Thrull Parasite, O\'aka, Scholar, and Xavier Sal', () => {
+  it('handles Power Conduit, Hex/Thrull Parasite, O\'aka, Scholar, and Xavier Sal', () => {
     const cmds = makeCommands();
     const openZoneView = vi.fn();
     const onSay = vi.fn();
@@ -152,7 +152,6 @@ describe('useCounterManipulation', () => {
       playerId: 1,
       battlefieldCards: [
         makeCard('1', 'Power Conduit'),
-        makeCard('2', 'Goldberry, River-Daughter', [{ id: LORE_COUNTER_ID, value: 1 }]),
         makeCard('3', 'Hex Parasite', [], '1/1'),
         makeCard('4', 'Thrull Parasite', [], '1/1'),
         makeCard('5', 'O\'aka, Traveling Merchant', [], '2/2'),
@@ -183,37 +182,31 @@ describe('useCounterManipulation', () => {
       { cardId: 1, counterId: CHARGE_COUNTER_ID, value: 1 },
     ]);
 
-    // Goldberry push: move lore from Goldberry to Saga, spend {U}, draw 1
-    act(() => result.current.activateCounterAbility(props.battlefieldCards[1], 'goldberry_push'));
-    act(() => result.current.pickGoldberryPush('2', '10', [LORE_COUNTER_ID]));
-    expect(cmds.counterCommands.increment).toHaveBeenCalledWith(2, -1);
-    expect(cmds.zoneCommands.draw).toHaveBeenCalledWith(1);
-
     // Hex Parasite: pay 2 life, remove 2 lore from Saga -> Hex gets +2/+0 -> 3/1
-    act(() => result.current.activateCounterAbility(props.battlefieldCards[2], 'hex_parasite'));
+    act(() => result.current.activateCounterAbility(props.battlefieldCards[1], 'hex_parasite'));
     act(() => result.current.confirmHexParasite('3', '10', LORE_COUNTER_ID, 2, true));
     expect(cmds.counterCommands.increment).toHaveBeenCalledWith(0, -2);
     expect(cmds.cardCommands.setPT).toHaveBeenCalledWith([{ cardId: 3, pt: '3/1' }]);
 
     // O'aka: remove counter -> draw 1
     vi.mocked(cmds.zoneCommands.draw).mockClear();
-    act(() => result.current.activateCounterAbility(props.battlefieldCards[4], 'oaka_draw'));
+    act(() => result.current.activateCounterAbility(props.battlefieldCards[3], 'oaka_draw'));
     act(() => result.current.pickOakaDraw('5', '10', LORE_COUNTER_ID));
     expect(cmds.zoneCommands.draw).toHaveBeenCalledWith(1);
 
     // Scholar search: remove counter -> opens library view
-    act(() => result.current.activateCounterAbility(props.battlefieldCards[5], 'scholar_search'));
+    act(() => result.current.activateCounterAbility(props.battlefieldCards[4], 'scholar_search'));
     act(() => result.current.pickScholarSearch('6', '6', PLUS_ONE_COUNTER_ID));
     expect(openZoneView).toHaveBeenCalledWith({ playerId: 1, zoneName: ZoneName.DECK });
 
     // Xavier Sal Populate: remove counter -> clone Wraith token
-    act(() => result.current.activateCounterAbility(props.battlefieldCards[6], 'xavier_populate'));
+    act(() => result.current.activateCounterAbility(props.battlefieldCards[5], 'xavier_populate'));
     act(() => result.current.pickXavierPopulateSource('7', '10', LORE_COUNTER_ID));
     act(() => result.current.pickXavierPopulateCopy('11'));
     expect(cmds.cardCommands.clone).toHaveBeenCalledWith(expect.objectContaining({ name: 'Wraith', pt: '3/3' }));
 
     // Xavier Sal Proliferate: sacrifice Wraith -> proliferate Saga + Scholar
-    act(() => result.current.activateCounterAbility(props.battlefieldCards[6], 'xavier_proliferate'));
+    act(() => result.current.activateCounterAbility(props.battlefieldCards[5], 'xavier_proliferate'));
     act(() => result.current.pickXavierProliferateSacrifice('7', '11'));
     expect(cmds.zoneCommands.moveCards).toHaveBeenCalledWith(ZoneName.TABLE, [11], { zone: ZoneName.GRAVE });
     expect(result.current.activePrompt).toMatchObject({ kind: 'proliferate' });
@@ -278,14 +271,13 @@ describe('useCounterManipulation', () => {
     expect(cmds.zoneCommands.moveCards).toHaveBeenCalledWith(ZoneName.STACK, [51], { zone: ZoneName.GRAVE });
   });
 
-  it('opens interactive prompts when tapping O\'aka, Power Conduit, Thrull, Scholar, Satsuki, Goldberry, and Xavier Sal', () => {
+  it('opens interactive prompts when tapping O\'aka, Power Conduit, Thrull, Scholar, Satsuki, and Xavier Sal', () => {
     const cmds = makeCommands();
     const oaka = makeCard('20', 'O\'aka, Traveling Merchant');
     const conduit = makeCard('21', 'Power Conduit');
     const thrull = makeCard('22', 'Thrull Parasite');
     const scholar = makeCard('23', 'Scholar of New Horizons');
     const satsuki = makeCard('24', 'Satsuki, the Living Lore');
-    const goldberry = makeCard('25', 'Goldberry, River-Daughter');
     const xavier = makeCard('26', 'Xavier Sal, Infested Captain');
     const hex = makeCard('27', 'Hex Parasite');
     const saga = makeCard('30', 'The Eldest Reborn', [{ id: LORE_COUNTER_ID, value: 1 }]);
@@ -294,7 +286,7 @@ describe('useCounterManipulation', () => {
       isSelf: true,
       hydrated: true,
       playerId: 1,
-      battlefieldCards: [oaka, conduit, thrull, scholar, satsuki, goldberry, xavier, hex, saga],
+      battlefieldCards: [oaka, conduit, thrull, scholar, satsuki, xavier, hex, saga],
       cardMetaByName,
       ...cmds,
     };
@@ -335,13 +327,6 @@ describe('useCounterManipulation', () => {
       { cardId: 30, counterId: LORE_COUNTER_ID, value: 2 },
     ]);
     expect(result.current.activePrompt).toBeNull();
-
-    // Goldberry opens chooser -> selecting Pull transitions directly to goldberry_pull
-    act(() => result.current.onTapCards([goldberry]));
-    expect(result.current.activePrompt).toEqual({ kind: 'goldberry_choose', sourceCardId: '25' });
-    act(() => result.current.chooseTapSubAbility('goldberry_pull', '25'));
-    expect(result.current.activePrompt).toEqual({ kind: 'goldberry_pull', sourceCardId: '25' });
-    act(() => result.current.dismissCounterPrompt());
 
     // Xavier Sal opens chooser -> selecting Proliferate transitions directly to xavier_proliferate_sac
     act(() => result.current.onTapCards([xavier]));
@@ -432,32 +417,28 @@ describe('useCounterManipulation', () => {
 });
 
 describe('useCounterManipulation with automation off', () => {
-  it('opens no Goldberry or Xavier Sal prompt on tap', () => {
-    const goldberry = makeCard('5', 'Goldberry, River-Daughter', [{ id: LORE_COUNTER_ID, value: 1 }]);
+  it('opens no Xavier Sal prompt on tap', () => {
     const xavier = makeCard('6', 'Xavier Sal, Infested Captain', [], '3/3');
     const meta = new Map<string, SeatCardMeta>([
-      ['Goldberry, River-Daughter', { typeLine: 'Legendary Creature — Nymph', pt: '1/3' }],
       ['Xavier Sal, Infested Captain', { typeLine: 'Legendary Creature — Human Fungus Pirate', pt: '3/3' }],
     ]);
-    const noop = vi.fn();
     const props = {
       isSelf: true,
       hydrated: true,
       playerId: 1,
-      battlefieldCards: [goldberry, xavier],
+      battlefieldCards: [xavier],
       cardMetaByName: meta,
     } as unknown as UseCounterManipulationArgs;
     try {
       configureClientRules({ gameId: 9, automateCardEffects: true, query: null });
       const on = renderHook(() => useCounterManipulation(props));
-      act(() => on.result.current.onTapCards([goldberry]));
-      expect(on.result.current.activePrompt).toMatchObject({ kind: 'goldberry_choose' });
+      act(() => on.result.current.onTapCards([xavier]));
+      expect(on.result.current.activePrompt).toMatchObject({ kind: 'xavier_choose' });
 
       configureClientRules({ gameId: 9, automateCardEffects: false, query: null });
       const off = renderHook(() => useCounterManipulation(props));
-      act(() => off.result.current.onTapCards([goldberry, xavier]));
+      act(() => off.result.current.onTapCards([xavier]));
       expect(off.result.current.activePrompt).toBeNull();
-      void noop;
     } finally {
       resetClientRules();
     }
