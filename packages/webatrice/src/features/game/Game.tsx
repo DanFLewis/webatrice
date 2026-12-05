@@ -320,7 +320,9 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                                   </div>
                                                 </div>
 
-                                                {layout.bottomHand && <BoardTray hostRef={setTrayHost} onMouseDown={handleBoardMouseDown} />}
+                                                {layout.bottomHand && (
+                                                  <BoardTray hostRef={setTrayHost} onMouseDown={handleBoardMouseDown} />
+                                                )}
 
                                                 <div className="game__resizer">
                                                   {!dock.collapsed && <SidebarResizer width={sidebarWidth} onResize={setSidebarWidth} />}
