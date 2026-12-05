@@ -44,6 +44,7 @@ export interface PlayerSeatViewModel {
   mirrored: boolean;
   handPlacement: HandPlacement;
   isActive: boolean;
+  activePhase?: number;
   displayName: string;
   username: string;
   avatarUrl: string | null;

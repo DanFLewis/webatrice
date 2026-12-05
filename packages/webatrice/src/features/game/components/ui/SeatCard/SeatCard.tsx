@@ -10,6 +10,8 @@ import { counterLetter } from './cardLabel';
 import { counterColorForId } from './counterColors';
 import { LandManaCircle } from './ManaIndicator';
 import type { LandManaIndicator } from './manaIndicators';
+import { SagaChapterBadge } from './SagaChapterBadge';
+import type { SagaBadgeState } from './sagaRules';
 
 const CARD_INFO_FONT_SIZE = 'var(--card-info-font-size, 0.7rem)';
 
@@ -52,9 +54,11 @@ interface Props {
   imageUri?: string;
   /** Mana production circle rendered in the bottom-left corner of lands on the battlefield. */
   landMana?: LandManaIndicator | null;
+  /** Saga chapter tracker rendered in the bottom-left corner of Sagas on the battlefield. */
+  saga?: SagaBadgeState | null;
 }
 
-function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters, imageUri, landMana }: Props) {
+function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters, imageUri, landMana, saga }: Props) {
   // Cockatrice's rule (card_item.cpp): PT is orange when face-down or
   // when the current PT differs from the printed base; otherwise white.
   // A missing basePT (non-creature with no printed PT) can't be
@@ -197,9 +201,10 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
           </span>
         </div>
       )}
-      {landMana && !faceDown && (
-        <div className="absolute bottom-1 left-1 pointer-events-none">
-          <LandManaCircle indicator={landMana} />
+      {!faceDown && (landMana || saga) && (
+        <div className="absolute bottom-1 left-1 flex items-center gap-1 pointer-events-none">
+          {landMana && <LandManaCircle indicator={landMana} />}
+          {saga && <SagaChapterBadge saga={saga} />}
         </div>
       )}
       {/* Card counters — colored circular badges arranged in up to 3
