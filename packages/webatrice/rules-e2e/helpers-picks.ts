@@ -66,13 +66,13 @@ export async function promptText(player: Player): Promise<string> {
   return (await promptLocator(player).first().textContent()) ?? '';
 }
 
-/** Click a card cell of a PICK_CARDS dialog by name, then press its submit button. */
+/** Click a card cell of a PICK_CARDS dialog by name, then press Confirm. */
 export async function pickCards(player: Player, ...names: Array<string | RegExp>): Promise<void> {
   const dialog = promptLocator(player).first();
   for (const name of names) {
     await dialog.getByRole('button', { name }).first().click();
   }
-  await dialog.getByRole('button', { name: /^submit$/i }).click();
+  await dialog.getByRole('button', { name: /^confirm$/i }).click();
   await expect(dialog).toBeHidden();
 }
 
