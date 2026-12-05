@@ -424,6 +424,10 @@ function renderCardResolved(params: LogParamsByKind['cardResolved']): LegacyLogT
 
 }
 
+function renderTriggerOffered(params: LogParamsByKind['triggerOffered']): LegacyLogText | null {
+  return L`${p(playerName(params.actor))}'s ${c(params.cardName)} triggers. Resolve it to run, or move it off the stack to decline.`;
+}
+
 function renderResolveRefused(params: LogParamsByKind['resolveRefused']): LegacyLogText | null {
 
   return L`${c(params.cardName)} wasn't resolved: ${params.reason}`;
@@ -697,6 +701,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params)!;
     case 'cardResolved': return renderCardResolved(entry.params)!;
     case 'resolveRefused': return renderResolveRefused(entry.params)!;
+    case 'triggerOffered': return renderTriggerOffered(entry.params)!;
     case 'resolveUndone': return renderResolveUndone(entry.params)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;
