@@ -7,6 +7,9 @@
     "pt": "power and toughness {pt}",
     "counter": "{count, plural, one {# counter {letter}} other {# counters {letter}}}",
     "annotation": "note: {text}",
+    "damage": "{count, plural, one {# damage} other {# damage}}",
+    "lethalDamage": "lethal damage",
+    "damageBadge": "Damage: {count}",
     "counterBadge": "Counter {letter}: {count}"
   }
 }

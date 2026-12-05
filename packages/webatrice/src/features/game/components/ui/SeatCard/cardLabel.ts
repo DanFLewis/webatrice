@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 
 import { COUNTER_TYPE_LABELS } from './counterColors';
+import { isLethalDamage } from './damage';
 
 export interface CardLabelState {
   name: string;
@@ -10,6 +11,7 @@ export interface CardLabelState {
   doesntUntap?: boolean;
   attached?: boolean;
   pt?: string;
+  damage?: number;
   counters?: readonly { id: number; value: number }[];
   annotation?: string;
 }
@@ -31,6 +33,12 @@ export function cardLabel(t: TFunction, card: CardLabelState): string {
   }
   if (card.pt) {
     parts.push(t('SeatCard.pt', { pt: card.pt }));
+  }
+  if (card.damage && card.damage > 0) {
+    parts.push(t('SeatCard.damage', { count: card.damage }));
+    if (isLethalDamage(card.damage, card.pt)) {
+      parts.push(t('SeatCard.lethalDamage'));
+    }
   }
   for (const counter of card.counters ?? []) {
     parts.push(t('SeatCard.counter', { count: counter.value, letter: counterLetter(counter.id) }));

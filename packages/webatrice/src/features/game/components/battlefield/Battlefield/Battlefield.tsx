@@ -228,6 +228,7 @@ export default function Battlefield() {
       doesntUntap: c.doesntUntap,
       attached: isAttached(c),
       pt: shownPT(c),
+      damage: c.damage,
       counters: c.counters,
       annotation: c.annotation,
     }),
@@ -502,6 +503,7 @@ export default function Battlefield() {
                     pt={shownPT(c)}
                     basePT={cardMetaByName.get(c.name)?.pt}
                     annotation={c.annotation}
+                    damage={c.damage}
                     counters={c.counters}
                     imageUri={resolveFaceImageUri(c.name)}
                     landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}

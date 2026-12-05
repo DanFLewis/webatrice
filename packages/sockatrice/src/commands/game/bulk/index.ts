@@ -4,6 +4,7 @@ export { bulkFlip } from './bulkFlip';
 export { bulkPeek } from './bulkPeek';
 export { bulkMove } from './bulkMove';
 export { bulkSetPT } from './bulkSetPT';
+export { bulkSetDamage } from './bulkSetDamage';
 export { bulkSetAnnotation } from './bulkSetAnnotation';
 export { bulkIncCardCounter } from './bulkIncCardCounter';
 export { bulkSetCardCounter } from './bulkSetCardCounter';
