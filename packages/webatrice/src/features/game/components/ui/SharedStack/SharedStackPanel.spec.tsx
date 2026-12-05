@@ -118,6 +118,28 @@ describe('SharedStackPanel', () => {
     });
   });
 
+  it('dispatches resolveCard for a server-offered trigger token even when its card name is a creature', async () => {
+    vi.mocked(lookupCard).mockImplementation(async (name: string) =>
+      found(name, 'Creature — Elemental', { power: '2', toughness: '2' }));
+    const triggerOffer = makeCard({
+      id: 77,
+      name: 'Mulldrifter',
+      destroyOnZoneChange: true,
+      annotation: 'Trigger: when this enters. Resolve to run it, or move it away to decline.',
+    });
+    const { game } = renderStack({
+      localPlayerId: 1,
+      automateCardEffects: true,
+      seats: [{ playerId: 1, name: 'Alex', stack: [triggerOffer] }],
+    });
+    await waitFor(() => expect(lookupCard).toHaveBeenCalledWith('Mulldrifter'));
+    await act(async () => {});
+
+    fireEvent.click(screen.getByTestId('stack-resolve'));
+    await waitFor(() => expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 77 }));
+    expect(game.moveCard).not.toHaveBeenCalled();
+  });
+
   it('shows a waiting state when an opponent\'s spell is on top, and lets you select your own lower spell to resolve', async () => {
     vi.mocked(lookupCard).mockImplementation(async (name: string) => found(name, 'Instant'));
     const { game } = renderStack(

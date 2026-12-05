@@ -7,7 +7,7 @@ export interface StackSummaryItem {
   playerId: number;
   cardId: number;
   playerName: string | undefined;
-  card: { name: string; scryfallId: string; annotation?: string };
+  card: { name: string; scryfallId: string; annotation?: string; destroyOnZoneChange?: boolean };
 }
 
 interface StackSeat {
@@ -39,6 +39,7 @@ export function summarizeStack(
           name: card?.name ?? '',
           scryfallId: card?.providerId ?? '',
           annotation: card?.annotation || undefined,
+          ...(card?.destroyOnZoneChange ? { destroyOnZoneChange: true } : {}),
         },
       };
       byKey.set(key, item);

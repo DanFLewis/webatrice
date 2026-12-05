@@ -329,7 +329,8 @@ export default function SharedStackPanel() {
         return;
       }
     }
-    const knownPermanent = Boolean(meta && (meta.tableRow != null || meta.typeLine) && resolveCardTableRow(meta) !== 3);
+    const isTriggerOffer = Boolean(item.card.destroyOnZoneChange && /^Trigger:/i.test(item.card.annotation ?? ''));
+    const knownPermanent = !isTriggerOffer && Boolean(meta && (meta.tableRow != null || meta.typeLine) && resolveCardTableRow(meta) !== 3);
     const judgeTargetId = isJudge && item.playerId !== localPlayerId ? item.playerId : undefined;
     if (automateCardEffects && !knownPermanent && judgeTargetId == null) {
       stackCommands.resolveCard(item.cardId);
@@ -386,8 +387,12 @@ export default function SharedStackPanel() {
   const activeTarget = selectedItem && canActFor(selectedItem.playerId) ? selectedItem : topItem;
   const canResolveTarget = canActInGame && canActFor(activeTarget.playerId);
   const activeMeta = metaByName.get(activeTarget.card.name);
+  const activeIsTriggerOffer = Boolean(
+    activeTarget.card.destroyOnZoneChange && /^Trigger:/i.test(activeTarget.card.annotation ?? ''),
+  );
   const activeIsAutomatedSpell = automateCardEffects
-    && !(activeMeta && (activeMeta.tableRow != null || activeMeta.typeLine) && resolveCardTableRow(activeMeta) !== 3);
+    && (activeIsTriggerOffer
+      || !(activeMeta && (activeMeta.tableRow != null || activeMeta.typeLine) && resolveCardTableRow(activeMeta) !== 3));
   const ownerOf = (item: StackSummaryItem) =>
     item.playerName ?? t('GameLog.player.number', { id: item.playerId });
 
