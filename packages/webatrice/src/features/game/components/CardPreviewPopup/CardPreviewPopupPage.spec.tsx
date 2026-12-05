@@ -16,7 +16,7 @@ vi.mock('./cardPreviewChannel', async (importOriginal) => ({
 
 const ID = '0f1a2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 
-function showCard(card: { name: string; scryfallId?: string }) {
+function showCard(card: { name: string; scryfallId?: string; generated?: boolean }) {
   const { container } = render(<CardPreviewPopupPage />);
   act(() => channel.handler?.({ kind: 'card', card }));
   return container.querySelector('img[src*="scryfall"]')?.getAttribute('src');
@@ -31,6 +31,10 @@ describe('CardPreviewPopupPage image', () => {
   it('shows a name-only card by its exact name', () => {
     expect(showCard({ name: 'Rhino, Warrior Token' }))
       .toBe('https://api.scryfall.com/cards/named?exact=Rhino%2C%20Warrior%20Token&format=image&version=png');
+  });
+
+  it('draws a generated token with no art and no by-name lookup', () => {
+    expect(showCard({ name: 'Treasure Token', generated: true })).toBeUndefined();
   });
 
   it('shows a Flip button for dual-faced cards and renders the flipped face art and text', () => {

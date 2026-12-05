@@ -103,7 +103,8 @@ export default function CardPreviewPopupPage() {
   const face = selectCardFaceForDisplay(detail, card?.name ?? '', flipped);
   const otherFace = canFlip ? otherCardFace(detail, face) : undefined;
   const faceArtUrl = faceImageUrl(face, 'png');
-  const imageUrl = card
+  // A generated token has no printing: no art, never a by-name lookup (same as the sidebar).
+  const imageUrl = card && !card.generated
     ? faceArtUrl
       ?? ((!flipped && card.imageUri)
         ? card.imageUri

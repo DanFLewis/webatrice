@@ -3,13 +3,18 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { CardPreviewProvider, createCardPreviewStore } from '../ui/CardPreviewContext';
 import CardPreviewPane from './CardPreviewPane';
 
+const popup = vi.hoisted(() => ({ lastCard: undefined as unknown }));
+
 vi.mock('../CardPreviewPopup/useCardPreviewPopup', () => ({
-  useCardPreviewPopup: () => ({ isOpen: false, toggle: vi.fn() }),
+  useCardPreviewPopup: (card: unknown) => {
+    popup.lastCard = card;
+    return { isOpen: false, toggle: vi.fn() };
+  },
 }));
 
 const ID = '0f1a2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 
-function hover(card: { name: string; scryfallId?: string }) {
+function hover(card: { name: string; scryfallId?: string; generated?: boolean; pt?: string }) {
   const store = createCardPreviewStore();
   const { container } = render(
     <CardPreviewProvider store={store}>
@@ -33,6 +38,11 @@ describe('CardPreviewPane', () => {
   it('previews the hovered printing by Scryfall id', () => {
     expect(hover({ name: 'Rhino, Warrior Token', scryfallId: ID }))
       .toBe(`https://api.scryfall.com/cards/${ID}?format=image&version=png`);
+  });
+
+  it('sends the popped-out window a generated token as generated, with its P/T', () => {
+    hover({ name: 'Treasure Token', generated: true, pt: '1/1' });
+    expect(popup.lastCard).toMatchObject({ name: 'Treasure Token', generated: true, pt: '1/1' });
   });
 
   it('previews a name-only card by its exact name', () => {

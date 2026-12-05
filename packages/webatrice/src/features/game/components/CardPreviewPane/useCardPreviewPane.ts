@@ -156,7 +156,10 @@ export function useCardPreviewPane() {
   }, [canFlip, detail, navigate]);
 
   const popupPayload = activeCard
-    ? { name: activeCard.name, scryfallId: activeCard.scryfallId, imageUri: !override ? hoveredCard?.imageUri : undefined }
+    ? { name: activeCard.name, scryfallId: activeCard.scryfallId, imageUri: !override ? hoveredCard?.imageUri : undefined,
+      generated: activeCard.generated,
+      pt: !override ? hoveredCard?.pt : undefined,
+      annotation: !override ? hoveredCard?.annotation : undefined }
     : null;
   const { isOpen: isPopupOpen, toggle: togglePopup } = useCardPreviewPopup(
     popupPayload,
