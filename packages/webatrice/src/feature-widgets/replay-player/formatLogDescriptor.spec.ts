@@ -56,6 +56,7 @@ const cases: [LogDescriptor, string][] = [
   [{ kind: 'spellCountered', params: { actor, cardName: 'Bolt', zoneName: '' } }, 'Bolt was countered.'],
   [{ kind: 'enteredTapped', params: { actor, cardName: 'Tapland' } }, 'Tapland entered tapped.'],
   [{ kind: 'manaAdded', params: { actor, cardName: 'Forest', count: 1, reason: 'G' } }, 'Alice tapped Forest for mana: G'],
+  [{ kind: 'cycled', params: { actor, cardName: 'Forest', count: 1 } }, 'Alice cycled Forest and drew a card.'],
   [{ kind: 'manaRefused', params: { actor, cardName: 'Forest', reason: 'already tapped' } },
     'Forest wasn\'t tapped for mana: already tapped'],
   [{ kind: 'manaUndone', params: { actor, cardName: 'Forest' } }, 'Alice undid tapping Forest for mana.'],
