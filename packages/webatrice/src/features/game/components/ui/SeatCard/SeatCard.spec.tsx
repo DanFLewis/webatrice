@@ -41,6 +41,20 @@ describe('SeatCard', () => {
     expect(screen.getByText('3')).toBeInTheDocument();
   });
 
+  it('shows a damage badge beside the P/T and outlines the card only when damage is lethal', () => {
+    const { container, rerender } = render(<Card name="Grizzly Bears" pt="2/3" damage={2} />);
+    expect(screen.getByTestId('damage-badge')).toHaveTextContent('-2');
+    expect(container.querySelector('[data-lethal-damage]')).toBeNull();
+    rerender(<Card name="Grizzly Bears" pt="2/3" damage={3} />);
+    expect(screen.getByTestId('damage-badge')).toHaveTextContent('-3');
+    expect(container.querySelector('[data-lethal-damage="true"]')).not.toBeNull();
+  });
+
+  it('shows no damage badge without damage', () => {
+    render(<Card name="Grizzly Bears" pt="2/3" damage={0} />);
+    expect(screen.queryByTestId('damage-badge')).toBeNull();
+  });
+
   it('draws its name, P/T and annotation in the over-art colours, whatever the theme', () => {
     render(<Card name="Grizzly Bears" pt="2/2" basePT="2/2" annotation="token" />);
     for (const text of ['Grizzly Bears', '2/2', 'token']) {

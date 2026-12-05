@@ -17,6 +17,7 @@ export {
   bulkPeek,
   bulkMove,
   bulkSetPT,
+  bulkSetDamage,
   bulkSetAnnotation,
   bulkIncCardCounter,
   bulkSetCardCounter,

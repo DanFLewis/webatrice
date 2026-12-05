@@ -1053,6 +1053,8 @@
       "annotation": "{actor} sets annotation of {card} to \"{value}\".",
       "clearAnnotation": "{actor} sets annotation of {card} to \"\".",
       "doesntUntap": "{actor} sets {card} to not untap normally.",
+      "damage": "{card} now has {value} damage.",
+      "clearDamage": "Damage on {card} is cleared.",
       "untaps": "{actor} sets {card} to untap normally."
     },
     "cardAttrChangedBulk": {
@@ -1104,6 +1106,12 @@
     },
     "resolveRefused": {
       "message": "{card} wasn't resolved: {reason}"
+    },
+    "lethalDamage": {
+      "message": "{card} has lethal damage."
+    },
+    "loyaltyZero": {
+      "message": "{card} has no loyalty left."
     },
     "resolveUndone": {
       "message": "{actor} undid the resolution of {card}."
@@ -3181,6 +3189,9 @@
     "setPowerToughness": "Set power and toughness...",
     "resetPowerToughness": "Reset power and toughness",
     "setAnnotation": "Set annotation...",
+    "setDamage": "Set damage...",
+    "clearDamage": "Clear damage",
+    "destroy": "Destroy",
     "reduceLifeByPower": "Reduce life by power",
     "selectAll": "Select All",
     "selectRow": "Select Row",
@@ -3551,6 +3562,9 @@
     "pt": "power and toughness {pt}",
     "counter": "{count, plural, one {# counter {letter}} other {# counters {letter}}}",
     "annotation": "note: {text}",
+    "damage": "{count, plural, one {# damage} other {# damage}}",
+    "lethalDamage": "lethal damage",
+    "damageBadge": "Damage: {count}",
     "counterBadge": "Counter {letter}: {count}"
   },
   "SharedStack": {

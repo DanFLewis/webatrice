@@ -239,7 +239,7 @@ export function buildEmptyCard(
   return create(ServerInfo_CardSchema, {
     id, name, x, y, faceDown,
     tapped: false, attacking: false, color: '', pt: '', annotation: '',
-    destroyOnZoneChange: false, doesntUntap: false, counterList: [],
+    destroyOnZoneChange: false, doesntUntap: false, damage: 0, counterList: [],
     attachPlayerId: -1, attachZone: '', attachCardId: -1, providerId,
   });
 }
@@ -259,6 +259,7 @@ export function resetCardState(
     tapped: false,
     attacking: false,
     doesntUntap: false,
+    damage: 0,
     pt: '',
     color: '',
     annotation: keepAnnotations ? card.annotation : '',
@@ -281,6 +282,12 @@ export function clearZoneKnownCards(zone: Enriched.ZoneEntry): void {
   delete zone.topRevealedCard;
 }
 
+// Damage travels as integer text; anything unparseable or negative reads as none (server_card.cpp does the same).
+export function parseDamage(attrValue: string): number {
+  const n = Number.parseInt(attrValue, 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 export function cardAttrFields(attribute: CardAttribute, attrValue: string): Partial<ServerInfo_Card> | undefined {
   switch (attribute) {
     case CardAttribute.AttrTapped:
@@ -297,6 +304,8 @@ export function cardAttrFields(attribute: CardAttribute, attrValue: string): Par
       return { annotation: attrValue };
     case CardAttribute.AttrDoesntUntap:
       return { doesntUntap: attrValue === '1' };
+    case CardAttribute.AttrDamage:
+      return { damage: parseDamage(attrValue) };
     default:
       return undefined;
   }
@@ -333,7 +342,7 @@ export function buildTokenCard(data: Event_CreateToken): ServerInfo_Card {
   return create(ServerInfo_CardSchema, {
     id: cardId, name: cardName, x, y, faceDown,
     tapped: false, attacking: false, color, pt, annotation, destroyOnZoneChange,
-    doesntUntap: false, counterList: [],
+    doesntUntap: false, damage: 0, counterList: [],
     attachPlayerId: -1, attachZone: '', attachCardId: -1, providerId: cardProviderId,
   });
 }

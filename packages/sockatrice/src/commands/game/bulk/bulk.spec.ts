@@ -18,6 +18,7 @@ import { bulkFlip } from './bulkFlip';
 import { bulkPeek } from './bulkPeek';
 import { bulkMove } from './bulkMove';
 import { bulkSetPT } from './bulkSetPT';
+import { bulkSetDamage } from './bulkSetDamage';
 import { bulkSetAnnotation } from './bulkSetAnnotation';
 import { bulkIncCardCounter } from './bulkIncCardCounter';
 import { bulkSetCardCounter } from './bulkSetCardCounter';
@@ -203,6 +204,25 @@ describe('bulkSetPT', () => {
   });
 });
 
+describe('bulkSetDamage', () => {
+  it('sends AttrDamage as integer text to every target', () => {
+    bulkSetDamage(gameId, [
+      { ownerPlayerId: 0, zone: 'table', card: card(1) },
+      { ownerPlayerId: 0, zone: 'table', card: card(2) },
+    ], 3);
+    const entries = sentEntries();
+    expect(entries).toHaveLength(2);
+    expect(entries.every((e) => e.ext === Command_SetCardAttr_ext)).toBe(true);
+    expect(entries.every((e) => (e.value as { attribute: CardAttribute }).attribute === CardAttribute.AttrDamage)).toBe(true);
+    expect(entries.map((e) => (e.value as { attrValue: string }).attrValue)).toEqual(['3', '3']);
+  });
+
+  it('clamps negative damage to 0 (clear)', () => {
+    bulkSetDamage(gameId, [{ ownerPlayerId: 0, zone: 'table', card: card(1) }], -2);
+    expect((sentEntries()[0].value as { attrValue: string }).attrValue).toBe('0');
+  });
+});
+
 describe('bulkSetAnnotation', () => {
   it('sets the same annotation on every target via SetCardAttr(AttrAnnotation)', () => {
     bulkSetAnnotation(gameId, [
@@ -299,6 +319,7 @@ describe('empty selection', () => {
     bulkPeek(gameId, [], 0);
     bulkMove(gameId, [], { targetPlayerId: 0, targetZone: 'grave', x: 0, y: 0 });
     bulkSetPT(gameId, [], '3/3');
+    bulkSetDamage(gameId, [], 3);
     bulkSetAnnotation(gameId, [], 'note');
     bulkIncCardCounter(gameId, [], 5, 1);
     bulkSetCardCounter(gameId, [], 5, 3);

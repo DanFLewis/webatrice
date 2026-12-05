@@ -85,6 +85,7 @@ export function createMockWebClient() {
         bulkPeek: vi.fn(),
         bulkMove: vi.fn(),
         bulkSetPT: vi.fn(),
+        bulkSetDamage: vi.fn(),
         bulkSetAnnotation: vi.fn(),
         bulkIncCardCounter: vi.fn(),
         bulkSetCardCounter: vi.fn(),
