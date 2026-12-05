@@ -105,6 +105,17 @@ describe('createGameDefaults', () => {
     expect(initialCreateGameForm(readCreateGameDefaults(), ctx).commanderRules).toBe(false);
   });
 
+  it('round-trips the Automate card effects toggle and treats a missing value as off', () => {
+    const ctx = { gametypeMap: {}, isRegistered: true };
+    writeCreateGameDefaults(true, { ...defaultCreateGameForm(true), automateCardEffects: true }, {}, null);
+    expect(initialCreateGameForm(readCreateGameDefaults(), ctx).automateCardEffects).toBe(true);
+    writeCreateGameDefaults(true, { ...defaultCreateGameForm(true), automateCardEffects: false }, {}, null);
+    expect(initialCreateGameForm(readCreateGameDefaults(), ctx).automateCardEffects).toBe(false);
+    const { automateCardEffects: _dropped, ...legacy } = defaultCreateGameForm(true);
+    window.localStorage.setItem(CREATE_GAME_DEFAULTS_KEY, JSON.stringify({ remember: true, fields: legacy }));
+    expect(initialCreateGameForm(readCreateGameDefaults(), ctx).automateCardEffects).toBe(false);
+  });
+
   it('defaults saved before the Commander rules toggle take it from the preset they match', () => {
     const { commanderRules: _dropped, ...legacy } = {
       ...defaultCreateGameForm(true),

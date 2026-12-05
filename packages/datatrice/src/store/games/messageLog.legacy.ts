@@ -418,6 +418,18 @@ function renderCommanderZoneChange(params: LogParamsByKind['commanderZoneChange'
   return L`${actor} may return their commander ${c(params.cardName)} from ${zone} to the command zone.`;
 }
 
+function renderCardResolved(params: LogParamsByKind['cardResolved']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} resolved ${c(params.cardName)}.`;
+
+}
+
+function renderResolveRefused(params: LogParamsByKind['resolveRefused']): LegacyLogText | null {
+
+  return L`${c(params.cardName)} wasn't resolved: ${params.reason}`;
+
+}
+
 function renderMonarchDraw(params: LogParamsByKind['monarchDraw']): LegacyLogText | null {
 
   return L`${p(playerName(params.actor))} draws a card for being the monarch.`;
@@ -672,6 +684,8 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'poisonLethal': return renderPoisonLethal(entry.params)!;
     case 'handSizeExceeded': return renderHandSizeExceeded(entry.params)!;
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params)!;
+    case 'cardResolved': return renderCardResolved(entry.params)!;
+    case 'resolveRefused': return renderResolveRefused(entry.params)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params)!;
