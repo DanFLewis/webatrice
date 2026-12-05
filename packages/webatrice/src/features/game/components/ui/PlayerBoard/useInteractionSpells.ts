@@ -130,7 +130,12 @@ export function useInteractionSpells({
   const activateInteractionSpell = useCallback((stackCard: PlayerCardViewModel) => {
     const kind = interactionSpellKindForCard(stackCard.name);
     if (kind) {
-      setPromptQueue((prev) => [...prev, { stackCardId: stackCard.id, cardName: stackCard.name, kind }]);
+      setPromptQueue((prev) => {
+        if (prev.some((p) => p.stackCardId === stackCard.id)) {
+          return prev;
+        }
+        return [...prev, { stackCardId: stackCard.id, cardName: stackCard.name, kind }];
+      });
     }
   }, []);
 
