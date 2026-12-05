@@ -8,11 +8,22 @@ import {
   ServerInfo_Zone_ZoneType,
 } from '@cockatrice/sockatrice/generated';
 import { GamesState } from './game.interfaces';
-import { MAX_GAME_MESSAGES, clearZoneKnownCards, gameSecondsNow, pushEventMessage } from './game.reducer.helpers';
+import {
+  MAX_GAME_MESSAGES,
+  clearZoneKnownCards,
+  gameSecondsNow,
+  invalidateCommanderReturns,
+  pushEventMessage,
+} from './game.reducer.helpers';
 import {
   formatDieRolled,
   formatUndoDrawFailed,
   formatCommanderDamageLethal,
+  formatCommanderZoneChange,
+  formatHandSizeExceeded,
+  formatLifeLethal,
+  formatMonarchDraw,
+  formatPoisonLethal,
   formatZoneDumped,
   formatZoneShuffled,
 } from './messageLog';
@@ -54,6 +65,7 @@ export const chatReducers = {
     if (zone?.type === ServerInfo_Zone_ZoneType.HiddenZone) {
       clearZoneKnownCards(zone);
     }
+    invalidateCommanderReturns(game, playerId, data.zoneName);
     pushEventMessage(game, playerId, formatZoneShuffled(game, playerId), action.payload.timeReceived);
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; playerId: number; data: Event_Shuffle } & EventTime>>),
 
@@ -76,11 +88,12 @@ export const chatReducers = {
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; playerId: number; data: Event_RollDie } & EventTime>>),
 
   gameLogNotice: withEventTime(((state, action) => {
-    const { gameId, playerId, noticeType } = action.payload;
+    const { gameId, playerId, noticeType, details } = action.payload;
     const game = state.games[gameId];
     if (!game) {
       return;
     }
+    const time = action.payload.timeReceived;
     switch (noticeType) {
       case Event_GameLogNotice_NoticeType.UNDO_DRAW_FAILED:
         pushEventMessage(game, playerId, formatUndoDrawFailed(game, playerId), action.payload.timeReceived);
@@ -88,10 +101,53 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.COMMANDER_DAMAGE_LETHAL:
         pushEventMessage(game, playerId, formatCommanderDamageLethal(game, playerId), action.payload.timeReceived);
         break;
+      case Event_GameLogNotice_NoticeType.LIFE_LETHAL:
+        pushEventMessage(game, playerId, formatLifeLethal(game, playerId), time);
+        break;
+      case Event_GameLogNotice_NoticeType.POISON_LETHAL:
+        pushEventMessage(game, playerId, formatPoisonLethal(game, playerId), time);
+        break;
+      case Event_GameLogNotice_NoticeType.HAND_SIZE_EXCEEDED:
+        pushEventMessage(game, playerId, formatHandSizeExceeded(game, playerId, details?.value ?? 0), time);
+        break;
+      case Event_GameLogNotice_NoticeType.MONARCH_DRAW:
+        pushEventMessage(game, playerId, formatMonarchDraw(game, playerId), time);
+        break;
+      case Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE: {
+        if (!details) {
+          break;
+        }
+        pushEventMessage(game, playerId, formatCommanderZoneChange(game, playerId, details.cardName, details.zoneName), time);
+        // Only the owner gets the card's id (hidden zones show it to no one else), so only the
+        // owner's client can offer the return.
+        if (playerId === game.localPlayerId && details.cardId >= 0) {
+          const offers = (game.commanderReturns ?? []).filter((offer) => offer.cardName !== details.cardName);
+          offers.push({
+            zoneName: details.zoneName,
+            cardId: details.cardId,
+            position: details.value,
+            cardName: details.cardName,
+          });
+          game.commanderReturns = offers;
+        }
+        break;
+      }
       default:
         break;
     }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number; playerId: number; noticeType: Event_GameLogNotice_NoticeType;
+    details?: { cardId: number; cardName: string; zoneName: string; value: number };
   } & EventTime>>),
+
+  commanderReturnDismissed: ((state, action) => {
+    const { gameId, zoneName, cardId } = action.payload;
+    const game = state.games[gameId];
+    if (!game?.commanderReturns) {
+      return;
+    }
+    game.commanderReturns = game.commanderReturns.filter(
+      (offer) => offer.zoneName !== zoneName || offer.cardId !== cardId,
+    );
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; zoneName: string; cardId: number }>>,
 };

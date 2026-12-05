@@ -10,6 +10,7 @@ import { useCardPreviewActions } from '../ui/CardPreviewContext';
 import { useGameId } from '../ui/GameIdContext';
 import { useGameReadOnly } from '../ui/GameReadOnlyContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
+import CommanderStatus from './CommanderStatus';
 import { useTurnBar } from './useTurnBar';
 
 export default function TurnBar() {
@@ -39,6 +40,7 @@ export default function TurnBar() {
         )}
       </div>
       <PhaseTrack />
+      <CommanderStatus />
       <div className="ml-auto flex min-w-0 items-center gap-1.5 overflow-hidden" role="group" aria-label={t('TurnBar.stack')}>
         <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-text-muted">
           {t('TurnBar.stack')}

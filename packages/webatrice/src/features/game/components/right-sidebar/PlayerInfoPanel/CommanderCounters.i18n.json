@@ -1,0 +1,12 @@
+{
+  "CommanderCounters": {
+    "label": "Commander counters",
+    "monarch": "Monarch",
+    "initiative": "Initiative",
+    "poison": "Poison",
+    "tax": "Tax ({card})",
+    "damage": "Damage from {source}",
+    "increment": "Add one to {counter}",
+    "decrement": "Remove one from {counter}"
+  }
+}

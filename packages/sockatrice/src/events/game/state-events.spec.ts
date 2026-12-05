@@ -78,12 +78,22 @@ describe('gameLogNotice event', () => {
   it('forwards the notice type with the game and acting player', () => {
     const data = create(Event_GameLogNoticeSchema, { noticeType: Event_GameLogNotice_NoticeType.UNDO_DRAW_FAILED });
     gameLogNotice(data, meta);
-    expect(WebClient.instance.response.game.gameLogNotice).toHaveBeenCalledWith(5, 2, Event_GameLogNotice_NoticeType.UNDO_DRAW_FAILED);
+    expect(WebClient.instance.response.game.gameLogNotice).toHaveBeenCalledWith(
+      5, 2, Event_GameLogNotice_NoticeType.UNDO_DRAW_FAILED, expect.anything());
+  });
+
+  it('forwards the card, zone and value details', () => {
+    const data = create(Event_GameLogNoticeSchema, {
+      noticeType: Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE, cardId: 7, cardName: 'Atraxa', zoneName: 'grave', value: 3,
+    });
+    gameLogNotice(data, meta);
+    expect(WebClient.instance.response.game.gameLogNotice).toHaveBeenCalledWith(5, 2, Event_GameLogNotice_NoticeType.COMMANDER_ZONE_CHANGE,
+      { cardId: 7, cardName: 'Atraxa', zoneName: 'grave', value: 3 });
   });
 
   it('forwards notice types newer than this client unchanged (consumers drop unknown ones)', () => {
     const data = create(Event_GameLogNoticeSchema, { noticeType: 99 as Event_GameLogNotice_NoticeType });
     gameLogNotice(data, meta);
-    expect(WebClient.instance.response.game.gameLogNotice).toHaveBeenCalledWith(5, 2, 99);
+    expect(WebClient.instance.response.game.gameLogNotice).toHaveBeenCalledWith(5, 2, 99, expect.anything());
   });
 });
