@@ -207,6 +207,7 @@ export function projectBattlefieldCard(
     counters: card?.counterList,
     eotBuffs: card?.eotBuffs || undefined,
     copyOf: card?.copyOf || undefined,
+    summoningSick: card?.summoningSick && !card.hasHaste ? true : undefined,
   };
 }
 
