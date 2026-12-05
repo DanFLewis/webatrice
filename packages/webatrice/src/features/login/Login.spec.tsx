@@ -20,6 +20,8 @@ import { LoadingState } from '@app/hooks';
 import { PREFERENCE_DEFAULTS, RouteEnum, type PreferenceKey } from '@app/types';
 import { activationAttempt } from './activationAttempt';
 import { registrationAttempt } from './registrationAttempt';
+import { registrationDisabledHosts } from './registrationConfig';
+import { getHostKey } from '@app/utils';
 import Login from './Login';
 
 const hoisted = vi.hoisted(() => ({
@@ -64,6 +66,7 @@ beforeEach(() => {
   autoLoginGate.hasChecked = false;
   registrationAttempt.close();
   activationAttempt.close();
+  registrationDisabledHosts.clear();
 
   hoisted.getSettings.mockReset();
   hoisted.getKnownHosts.mockReset();
@@ -461,4 +464,30 @@ test('keeps AccountActivationDialog open and submits the token after SessionScop
       password: undefined,
     });
   });
+});
+
+test('hides Sign Up and directs users to the admin when registration is disabled for the selected host', async () => {
+  const host = makeHost({ id: 1, host: 'private.example.com', port: '4748', lastSelected: true });
+  hoisted.useKnownHosts.mockReturnValue(
+    makeKnownHostsHook({
+      status: LoadingState.READY,
+      value: { hosts: [host], selectedHost: host },
+    }),
+  );
+  registrationDisabledHosts.markDisabled(getHostKey(host));
+
+  const { queryByRole, findByText } = renderWithProviders(<Login />, {
+    preloadedState: {
+      ...disconnectedState,
+      server: {
+        ...(disconnectedState.server as any),
+        connectionAttemptMade: true,
+        loginFailureCode: Response_ResponseCode.RespRegistrationRequired,
+      },
+    },
+  });
+  await flushEffects();
+
+  expect(queryByRole('button', { name: /Login\.action\.register/ })).not.toBeInTheDocument();
+  expect(await findByText('Login.status.registrationRequiredClosed')).toBeVisible();
 });
