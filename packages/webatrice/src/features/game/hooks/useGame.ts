@@ -80,6 +80,7 @@ export function useGame({ gameId: boardGameId, readOnly = false }: UseGameOption
     gameId,
     containerRef: gameRef,
     cardRegistry,
+    readOnly,
   });
   const dialogs = useGameDialogs({ gameId, isSpectator });
   const moveCard = useMoveCard(gameId);

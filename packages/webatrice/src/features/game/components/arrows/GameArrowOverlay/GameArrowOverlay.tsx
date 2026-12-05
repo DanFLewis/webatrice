@@ -139,8 +139,8 @@ function GameArrowOverlay({ containerRef, layoutVersion, dragPreview = null }: G
           x2={a.x2}
           y2={a.y2}
           color={applyAlpha(a.color, COMMITTED_ALPHA)}
-          onClick={() => handleArrowClick(a.arrowId)}
-          testId={`arrow-${a.arrowId}`}
+          onClick={a.combat ? undefined : () => handleArrowClick(a.arrowId)}
+          testId={a.combat ? `combat-arrow-${-a.arrowId - 1}` : `arrow-${a.arrowId}`}
           className="game-arrow-overlay__shape"
           drawIn={{ id: `${clipScope}-${a.ownerPlayerId}-${a.arrowId}`, animate: arrowDrawAnimation && arriving.has(arrowKey(a)) }}
         />

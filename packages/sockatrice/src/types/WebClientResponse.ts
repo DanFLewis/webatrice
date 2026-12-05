@@ -14,6 +14,7 @@ import type {
   Response_ReportStats,
   Response_ReportUserInfo,
   Event_GameLogNotice_NoticeType,
+  ServerInfo_Combat,
   Event_PromptClosed_Reason,
   ServerInfo_Prompt,
   Event_RoomSay,
@@ -229,6 +230,8 @@ export interface IGameResponse {
     noticeType: Event_GameLogNotice_NoticeType,
     details?: GameLogNoticeDetails,
   ): void;
+  /** The server's combat tracking changed; undefined or empty means no combat. */
+  combatChanged?(gameId: number, combat: ServerInfo_Combat | undefined): void;
   /** A card resolve is waiting on an answer (full for the responder, options-stripped for everyone else). */
   promptRequest?(gameId: number, prompt: ServerInfo_Prompt): void;
   promptClosed?(gameId: number, promptId: number, reason: Event_PromptClosed_Reason): void;

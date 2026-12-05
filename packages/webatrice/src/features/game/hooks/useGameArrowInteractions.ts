@@ -6,6 +6,7 @@ import { useTargetCommandsFor } from '../components/ui/GameBoardCell/usePlayerTa
 import { makeCardKey, type CardRegistry } from '../utils/CardRegistry/CardRegistryContext';
 import { planArrow, sendArrowPlan, type ArrowSource } from './arrowResolution';
 import { useArrowDrag, type ArrowDragPreview } from './useArrowDrag';
+import { useCombat } from './useCombat';
 import { useGameAccess } from './useGameAccess';
 import { usePendingTarget, type PendingTargetPicker } from './usePendingTarget';
 
@@ -25,23 +26,27 @@ export interface UseGameArrowInteractionsArgs {
   gameId: number | undefined;
   containerRef: RefObject<HTMLDivElement>;
   cardRegistry: CardRegistry;
+  readOnly?: boolean;
 }
 
 export function useGameArrowInteractions({
   gameId,
   containerRef,
   cardRegistry,
+  readOnly,
 }: UseGameArrowInteractionsArgs): GameArrowInteractions {
   const { localPlayerId } = useGameAccess(gameId);
   const targetCommandsFor = useTargetCommandsFor(gameId);
+  const combat = useCombat({ gameId, readOnly });
   const pendingTarget = usePendingTarget(gameId);
   const { pending } = pendingTarget;
 
   const onDrop = useCallback((source: ArrowSource, target: ArrowTarget, color: ColorRGBA) => {
     if (targetCommandsFor) {
-      sendArrowPlan(planArrow(source, target, localPlayerId), targetCommandsFor, color);
+      const plan = planArrow(source, target, localPlayerId, combat.canDeclare);
+      sendArrowPlan(plan, targetCommandsFor, color, (cardId, defenderPlayerId) => combat.declare(cardId, defenderPlayerId));
     }
-  }, [targetCommandsFor, localPlayerId]);
+  }, [targetCommandsFor, localPlayerId, combat]);
   const drag = useArrowDrag({ containerRef, cardRegistry, onDrop });
 
   const { cancel } = pendingTarget;

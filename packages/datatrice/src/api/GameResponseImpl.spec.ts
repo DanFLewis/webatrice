@@ -24,6 +24,7 @@ import {
   Event_SetCounterSchema,
   Event_ShuffleSchema,
   ServerInfo_CardSchema,
+  ServerInfo_CombatSchema,
   ServerInfo_GameSchema,
   ServerInfo_PromptSchema,
   ServerInfo_PlayerPropertiesSchema,
@@ -308,6 +309,13 @@ describe('GameResponseImpl', () => {
     const data = create(Event_ChangeZonePropertiesSchema, { zoneName: 'deck' });
     impl.zonePropertiesChanged(7, 3, data);
     expect(dispatch).toHaveBeenCalledWith(GameActions.zonePropertiesChanged({ gameId: 7, playerId: 3, data }));
+  });
+
+  it('combatChanged dispatches combatChanged', () => {
+    const { impl, dispatch } = setup();
+    const combat = create(ServerInfo_CombatSchema, { attackersConfirmed: true });
+    impl.combatChanged(7, combat);
+    expect(dispatch).toHaveBeenCalledWith(GameActions.combatChanged({ gameId: 7, combat }));
   });
 
   it('promptRequest dispatches serverPromptReceived', () => {

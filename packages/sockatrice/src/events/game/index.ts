@@ -34,6 +34,7 @@ import {
   Event_ChangeZoneProperties_ext,
   Event_ReverseTurn_ext,
   Event_GameLogNotice_ext,
+  Event_CombatChanged_ext,
   Event_PromptRequest_ext,
   Event_PromptClosed_ext,
 } from '../../generated';
@@ -54,6 +55,7 @@ import { flipCard } from './flipCard';
 import { gameClosed } from './gameClosed';
 import { gameHostChanged } from './gameHostChanged';
 import { gameLogNotice } from './gameLogNotice';
+import { combatChanged } from './combatChanged';
 import { promptClosed } from './promptClosed';
 import { promptRequest } from './promptRequest';
 import { gameSay } from './gameSay';
@@ -114,6 +116,7 @@ export const GameEvents: GameExtensionRegistry = [
   makeGameEntry(Event_ChangeZoneProperties_ext, changeZoneProperties),
   makeGameEntry(Event_ReverseTurn_ext, reverseTurn),
   makeGameEntry(Event_GameLogNotice_ext, gameLogNotice),
+  makeGameEntry(Event_CombatChanged_ext, combatChanged),
   makeGameEntry(Event_PromptRequest_ext, promptRequest),
   makeGameEntry(Event_PromptClosed_ext, promptClosed),
 ];
