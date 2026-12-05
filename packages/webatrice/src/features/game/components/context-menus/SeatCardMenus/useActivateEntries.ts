@@ -18,7 +18,7 @@ export interface ActivateTarget {
 
 /** An ability the server can run as an ability token: not a mana ability (those stay on tap for mana). */
 export function activatableAbilities(abilities: readonly CardAbility[]): CardAbility[] {
-  return abilities.filter((a) => !a.isManaAbility && a.automated);
+  return abilities.filter((a) => !a.isManaAbility && !a.isCycling && a.automated);
 }
 
 /**

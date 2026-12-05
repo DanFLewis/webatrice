@@ -30,6 +30,8 @@ export interface CardAbility {
   text: string;
   cost: string;
   isManaAbility: boolean;
+  /** A hand keyword ability (Cycling, TypeCycling): run with `cycle` from the hand, never as a battlefield activation. */
+  isCycling: boolean;
   /** The server can run the whole chain; otherwise `reason` says why not. */
   automated: boolean;
   reason: string;
@@ -58,6 +60,7 @@ export function toCardSupport(resp: Response_CardSupport): CardSupport {
       text: a.text ?? '',
       cost: a.cost ?? '',
       isManaAbility: a.isManaAbility ?? false,
+      isCycling: a.isCycling ?? false,
       automated: a.automated ?? false,
       reason: a.reason ?? '',
     })),
