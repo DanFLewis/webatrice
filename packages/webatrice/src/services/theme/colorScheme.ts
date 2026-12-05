@@ -1,6 +1,15 @@
 import { PREFERENCE_DEFAULTS, ThemeMode, ThemeName } from '@app/types';
 
-import type { ColorScheme } from './palettes';
+import {
+  BROWSER_THEME_STORAGE_KEY,
+  detectBrowserThemeScheme,
+  getBrowserThemeState,
+  startBrowserThemeBridge,
+  subscribeToBrowserTheme,
+  type BrowserThemeSnapshot,
+} from './browserTheme';
+import { deriveBrowserPalette } from './deriveBrowserPalette';
+import { hexToRgbTriplet, PALETTE_TOKENS, type ColorScheme } from './palettes';
 
 export const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 
@@ -42,10 +51,22 @@ export function applyColorScheme(
   scheme: ColorScheme,
   themeName: ThemeName = PREFERENCE_DEFAULTS.themeName,
   root: HTMLElement = document.documentElement,
+  browserSnapshot?: BrowserThemeSnapshot | null,
 ): void {
   root.dataset.theme = scheme;
   root.dataset.scheme = themeName;
   root.style.colorScheme = scheme;
+
+  if (themeName === ThemeName.Browser && browserSnapshot) {
+    const palette = deriveBrowserPalette(browserSnapshot, scheme);
+    for (const token of PALETTE_TOKENS) {
+      root.style.setProperty(`--${token}`, hexToRgbTriplet(palette[token]));
+    }
+  } else {
+    for (const token of PALETTE_TOKENS) {
+      root.style.removeProperty(`--${token}`);
+    }
+  }
 }
 
 function readStorage(key: string): string | null {
@@ -88,19 +109,29 @@ export const bootThemeName = (): ThemeName =>
   readBootThemeName() ?? (readBootThemeMode() ? ThemeName.Midnight : PREFERENCE_DEFAULTS.themeName);
 
 export function bootColorScheme(): void {
-  applyColorScheme(resolveColorScheme(bootThemeMode(), systemColorScheme()), bootThemeName());
+  startBrowserThemeBridge();
+  const themeName = bootThemeName();
+  const browserSnapshot = themeName === ThemeName.Browser ? getBrowserThemeState().snapshot : null;
+  const effectiveSystem = browserSnapshot ? detectBrowserThemeScheme(browserSnapshot) : systemColorScheme();
+  applyColorScheme(resolveColorScheme(bootThemeMode(), effectiveSystem), themeName, document.documentElement, browserSnapshot);
 }
 
 export function followBootColorScheme(): () => void {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === THEME_MODE_STORAGE_KEY || event.key === THEME_NAME_STORAGE_KEY) {
+    if (
+      event.key === THEME_MODE_STORAGE_KEY
+      || event.key === THEME_NAME_STORAGE_KEY
+      || event.key === BROWSER_THEME_STORAGE_KEY
+    ) {
       bootColorScheme();
     }
   };
   window.addEventListener('storage', onStorage);
   const unsubscribeSystem = subscribeToSystemColorScheme(bootColorScheme);
+  const unsubscribeBrowser = subscribeToBrowserTheme(bootColorScheme);
   return () => {
     window.removeEventListener('storage', onStorage);
     unsubscribeSystem();
+    unsubscribeBrowser();
   };
 }

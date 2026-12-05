@@ -5,7 +5,16 @@ import { withMockColorSchemeMedia, type MockColorSchemeMedia } from '../../__tes
 import { makeSettingsHook } from '../../hooks/__mocks__/useSettings';
 import { usePreferences, useSettings } from '../../hooks/useSettings';
 import { LoadingState } from '../../hooks/useSharedStore';
-import { PALETTES, THEME_MODE_STORAGE_KEY, THEME_NAME_STORAGE_KEY } from '@app/services';
+import {
+  BROWSER_THEME_PROTOCOL_VERSION,
+  BROWSER_THEME_UPDATE_TYPE,
+  deriveBrowserPalette,
+  hexToRgbTriplet,
+  PALETTES,
+  resetBrowserThemeForTesting,
+  THEME_MODE_STORAGE_KEY,
+  THEME_NAME_STORAGE_KEY,
+} from '@app/services';
 import { PREFERENCE_DEFAULTS, ThemeMode, ThemeName } from '@app/types';
 import AppThemeProvider from './AppThemeProvider';
 
@@ -35,9 +44,11 @@ describe('AppThemeProvider', () => {
 
   afterEach(() => {
     media.restore();
+    resetBrowserThemeForTesting();
     localStorage.clear();
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.scheme;
+    document.documentElement.removeAttribute('style');
   });
 
   test('applies a fixed palette to the tokens and to MUI', () => {
@@ -138,5 +149,46 @@ describe('AppThemeProvider', () => {
     renderApp();
 
     expect(documentScheme()).toBe(ThemeName.Carbon);
+  });
+
+  test('syncs live Pywalfox / browser theme updates to tokens and MUI, and follows polarity in System mode', () => {
+    media.setPrefersDark(false);
+    preferMode(ThemeMode.System, ThemeName.Browser);
+    const { rerender } = renderApp();
+
+    const snapshot = {
+      colors: {
+        ntpBackground: '#091B34',
+        toolbar: '#123568',
+        accent: '#679AE5',
+        accentSecondary: '#A751E1',
+        text: '#F2F2F3',
+      },
+      colorScheme: 'dark' as const,
+    };
+
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', {
+        source: window,
+        data: {
+          type: BROWSER_THEME_UPDATE_TYPE,
+          version: BROWSER_THEME_PROTOCOL_VERSION,
+          connected: true,
+          theme: snapshot,
+        },
+      }));
+    });
+
+    const derived = deriveBrowserPalette(snapshot, 'dark');
+    expect(documentTheme()).toBe('dark');
+    expect(documentScheme()).toBe(ThemeName.Browser);
+    expect(document.documentElement.style.getPropertyValue('--bg-base')).toBe(hexToRgbTriplet(derived['bg-base']));
+    expect(screen.getByTestId('mui')).toHaveTextContent(`dark ${derived['accent-primary']}`);
+
+    preferMode(ThemeMode.Dark, ThemeName.Carbon);
+    rerender(<AppThemeProvider><MuiMode /></AppThemeProvider>);
+
+    expect(documentScheme()).toBe(ThemeName.Carbon);
+    expect(document.documentElement.style.getPropertyValue('--bg-base')).toBe('');
   });
 });
