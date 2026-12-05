@@ -1,0 +1,102 @@
+import { create } from '@bufbuild/protobuf';
+import {
+  Command_QueryCardSupport_ext,
+  Command_QueryCardSupportSchema,
+  Response_CardSupport_ext,
+  Response_CardSupport_SupportStatus,
+  type Response_CardSupport,
+} from '../../generated';
+import { WebClient } from '../../WebClient';
+
+export type CardSupportStatus = 'automated' | 'partial' | 'manual' | 'no_script';
+
+/** The server's checkSupport verdict for one card (or one face of it). */
+export interface CardSupport {
+  status: CardSupportStatus;
+  /** Stable `category:detail` reasons why something stays manual (`api:Tap`, `trigger:Attacks`). */
+  reasons: string[];
+  /** One display line, e.g. "3 of 4 abilities automated". May be empty. */
+  summary: string;
+  /** Faces the verdict covers; more than one only for a multi-face card queried without a face. */
+  faceNames: string[];
+}
+
+export interface QueryCardSupportArgs {
+  cardName: string;
+  faceName?: string;
+}
+
+const STATUS: Record<Response_CardSupport_SupportStatus, CardSupportStatus> = {
+  [Response_CardSupport_SupportStatus.AUTOMATED]: 'automated',
+  [Response_CardSupport_SupportStatus.PARTIAL]: 'partial',
+  [Response_CardSupport_SupportStatus.MANUAL]: 'manual',
+  [Response_CardSupport_SupportStatus.NO_SCRIPT]: 'no_script',
+};
+
+export function toCardSupport(resp: Response_CardSupport): CardSupport {
+  return {
+    status: STATUS[resp.status] ?? 'no_script',
+    reasons: [...resp.reasons],
+    summary: resp.summary ?? '',
+    faceNames: [...resp.faceNames],
+  };
+}
+
+// Verdicts depend only on the server's public card scripts, never on the board, so one answer per
+// (card, face) holds for the whole session. In-flight queries are shared so a hover storm sends one
+// command per card. Failures are not cached: the next hover asks again.
+const cache = new Map<string, Promise<CardSupport | null>>();
+
+const keyOf = ({ cardName, faceName }: QueryCardSupportArgs) => `${cardName}\u0000${faceName ?? ''}`;
+
+/** Drops every cached verdict. Called when the session ends (disconnect / reconnect). */
+export function clearCardSupportCache(): void {
+  cache.clear();
+}
+
+/** The cached verdict for a card, if a query for it already succeeded or is in flight. */
+export function peekCardSupport(args: QueryCardSupportArgs): Promise<CardSupport | null> | undefined {
+  return cache.get(keyOf(args));
+}
+
+/**
+ * Asks the server how far it automates a card (Command_QueryCardSupport, read-only, answered to the
+ * requester only). Resolves null when the server refuses or the command fails (older servers, no
+ * connection); callers then show nothing and play stays manual as before.
+ */
+export function queryCardSupport(gameId: number, args: QueryCardSupportArgs): Promise<CardSupport | null> {
+  const key = keyOf(args);
+  const cached = cache.get(key);
+  if (cached) {
+    return cached;
+  }
+
+  // onError can fire synchronously (no open socket), before `pending` is cached.
+  let failed = false;
+  const pending: Promise<CardSupport | null> = new Promise((resolve) => {
+    WebClient.instance.protobuf.sendGameCommand(
+      gameId,
+      Command_QueryCardSupport_ext,
+      create(Command_QueryCardSupportSchema, {
+        cardName: args.cardName,
+        ...(args.faceName ? { faceName: args.faceName } : {}),
+      }),
+      {
+        responseExt: Response_CardSupport_ext,
+        onSuccess: (resp) => resolve(toCardSupport(resp)),
+        onError: () => {
+          failed = true;
+          // Only touch `pending` once it exists (async failure after caching).
+          if (cache.has(key) && cache.get(key) === pending) {
+            cache.delete(key);
+          }
+          resolve(null);
+        },
+      },
+    );
+  });
+  if (!failed) {
+    cache.set(key, pending);
+  }
+  return pending;
+}

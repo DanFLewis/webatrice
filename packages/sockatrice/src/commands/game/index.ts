@@ -54,3 +54,4 @@ export { promptResponse } from './promptResponse';
 export { setDesignation } from './setDesignation';
 export { mulligan } from './mulligan';
 export { rollDie } from './rollDie';
+export { queryCardSupport } from './queryCardSupport';

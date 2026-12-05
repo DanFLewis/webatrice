@@ -6,6 +6,8 @@ import { cx } from '@app/utils';
 
 import { CARD_CORNER_RADIUS } from '../ui/SeatCard/cardSize';
 import PreviewCardImage from '../ui/PreviewCardImage/PreviewCardImage';
+import { useGameId } from '../ui/GameIdContext';
+import CardSupportBadge from './CardSupportBadge';
 import { useCardPreviewPane, type PreviewMode } from './useCardPreviewPane';
 
 const MODES: ReadonlyArray<{ mode: PreviewMode; key: string }> = [
@@ -21,6 +23,7 @@ const imageHeight = (mode: PreviewMode) => `min(${IMAGE_VH[mode]}vh, calc(100cqw
 export default function CardPreviewPane() {
   const { t } = useTranslation();
   const pane = useCardPreviewPane();
+  const gameId = useGameId();
   const { mode, activeCard, override, hoveredCard, text, detail } = pane;
   const showImage = mode === 'image' || mode === 'both';
   const showText = mode === 'text' || mode === 'both';
@@ -35,6 +38,13 @@ export default function CardPreviewPane() {
         <h2 className="mr-auto truncate text-[10px] font-semibold uppercase tracking-widest text-text-muted">
           {t('CardPreviewPane.title')}
         </h2>
+        {gameId != null && activeCard?.name && (
+          <CardSupportBadge
+            gameId={gameId}
+            cardName={activeCard.name}
+            faceName={pane.displayedFace?.name && pane.displayedFace.name !== activeCard.name ? pane.displayedFace.name : undefined}
+          />
+        )}
         <IconButton
           size="sm"
           className="h-6 w-6 board-motion"
