@@ -78,4 +78,5 @@ Produced by `prebuild.js` on every `npm start` / `npm run build`. Don't edit the
 ## Further reading
 
 - [.github/instructions/root.instructions.md](.github/instructions/root.instructions.md) — architecture deep dive, conventions, and domain-knowledge invariants for working in this directory (the canonical AI-tool instruction surface for this package)
+- [docs/rules-design-approach.md](docs/rules-design-approach.md) — client companion to [cockatrice-commander `docs/rules-design-approach.md`](https://github.com/DanFLewis/cockatrice-commander/blob/commander-rules/docs/rules-design-approach.md) (rules automation principles, UI conventions, and slice checklist)
 - [Vite docs](https://vite.dev/guide/) · [React docs](https://react.dev/) · [Vitest docs](https://vitest.dev/)
