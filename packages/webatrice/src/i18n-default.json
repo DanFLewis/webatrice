@@ -3035,7 +3035,11 @@
     "hide": "Hide card info",
     "show": "Show card info",
     "flip": "Flip",
-    "flipTo": "Flip to {name}"
+    "flipTo": "Flip to {name}",
+    "supportAutomated": "Automated",
+    "supportPartial": "Partly automated",
+    "supportManual": "Manual",
+    "supportNoScript": "The server has no script for this card; play it by hand."
   },
   "CardPreviewPopup": {
     "title": "Card Preview",
@@ -3631,7 +3635,8 @@
     "hand": "{name}'s hand, {count, plural, one {# card} other {# cards}}",
     "playerMenu": "Player \"{name}\"",
     "cardKeys": "Arrow keys move between cards and select; Shift and an arrow extends the selection, Ctrl and an arrow moves without selecting, and Space marks or unmarks a card. Enter plays or taps, M moves to a zone and position you choose, Shift+F10 opens the card menu, hold Z to zoom. Tab is Next phase; F6 moves on to the next control.",
-    "you": "You"
+    "you": "You",
+    "undoMana": "Undo mana from {card}"
   },
   "SagaBanner": {
     "label": "Saga chapter triggers",
@@ -3682,7 +3687,9 @@
     "damage": "{count, plural, one {# damage} other {# damage}}",
     "lethalDamage": "lethal damage",
     "damageBadge": "Damage: {count}",
-    "counterBadge": "Counter {letter}: {count}"
+    "counterBadge": "Counter {letter}: {count}",
+    "namedCounterBadge": "{type} counter: {count}",
+    "eotBuffsTitle": "Until end of turn: {buffs}"
   },
   "SharedStack": {
     "title": "Stack",

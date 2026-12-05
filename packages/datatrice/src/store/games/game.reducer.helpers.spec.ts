@@ -266,6 +266,15 @@ describe('mergeCardCounter', () => {
     mergeCardCounter(list, 1, 9);
     expect(list.map((c) => c.value)).toEqual([2, 1]);
   });
+
+  it('stores the counter type of a new named counter', () => {
+    expect(mergeCardCounter(list, 4, 1, 'Oil').find((c) => c.id === 4)?.counterType).toBe('Oil');
+  });
+
+  it('keeps a stored counter type when the event leaves it empty', () => {
+    const named = [create(ServerInfo_CardCounterSchema, { id: 4, value: 1, counterType: 'Oil' })];
+    expect(mergeCardCounter(named, 4, 2, '')[0].counterType).toBe('Oil');
+  });
 });
 
 describe('cardAttachFields', () => {

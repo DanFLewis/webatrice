@@ -152,6 +152,7 @@ export function projectBattlefieldCard(
     attachTargetCardId: attachCardId >= 0 ? attachCardId : undefined,
     attachTargetPlayerId: attachCardId >= 0 ? attachPlayerId : undefined,
     counters: card?.counterList,
+    eotBuffs: card?.eotBuffs || undefined,
   };
 }
 

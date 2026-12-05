@@ -1,0 +1,57 @@
+import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
+
+/**
+ * Pill for until-end-of-turn buffs the server tracks for a card, e.g. "+2/+2, Trample".
+ * The summary is shown on the card; the full wording is the hover title.
+ */
+export const EotBuffPill = memo(function EotBuffPill({ buffs }: { buffs: string }) {
+  const { t } = useTranslation();
+  const text = buffs.trim();
+  if (!text) {
+    return null;
+  }
+  return (
+    <span
+      data-eot-buffs={text}
+      title={t('SeatCard.eotBuffsTitle', { buffs: text })}
+      aria-label={t('SeatCard.eotBuffsTitle', { buffs: text })}
+      className="inline-block max-w-full truncate rounded bg-status-warning px-1 py-[1px] font-bold leading-none text-black shadow"
+      style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)' }}
+    >
+      {text}
+    </span>
+  );
+});
+
+/**
+ * Label for a named counter ("shield", "stun", ...) shown instead of an anonymous colour circle.
+ * Positioning is left to the caller via `style`.
+ */
+export const NamedCounterLabel = memo(function NamedCounterLabel({
+  type,
+  value,
+  style,
+}: {
+  type: string;
+  value: number;
+  style?: React.CSSProperties;
+}) {
+  const { t } = useTranslation();
+  const label = t('SeatCard.namedCounterBadge', { type, count: value });
+  return (
+    <div
+      data-counter-type={type}
+      title={label}
+      aria-label={label}
+      className={[
+        'absolute flex max-w-[60%] items-center gap-[2px] rounded bg-over-art-backdrop px-1 py-[1px]',
+        'font-bold leading-none text-over-art-text tabular-nums shadow',
+      ].join(' ')}
+      style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)', ...style }}
+    >
+      <span className="truncate">{type}</span>
+      <span>{value}</span>
+    </div>
+  );
+});
