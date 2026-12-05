@@ -3227,7 +3227,11 @@
     "stackEmpty": "empty",
     "stackItem": "{card} on the stack ({name})",
     "pass": "Pass turn",
-    "passDisabled": "You cannot pass the turn right now"
+    "passDisabled": "You cannot pass the turn right now",
+    "layoutFocus": "Focus",
+    "layoutGrid": "Grid",
+    "switchToGrid": "Switch to grid layout",
+    "switchToFocus": "Switch to focus layout"
   },
   "UndoResolveBanner": {
     "label": "Undo last resolve",
@@ -3478,6 +3482,10 @@
     "country": "Country",
     "accountAge": "Account age",
     "userLevel": "User level"
+  },
+  "GameBoardCell": {
+    "spotlight": "Spotlight {name}",
+    "exitSpotlight": "Exit spotlight on {name}"
   },
   "HandZone": {
     "button": "Hand — {count, plural, one {# card} other {# cards}}",
