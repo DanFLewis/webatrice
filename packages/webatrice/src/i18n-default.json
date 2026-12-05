@@ -2307,6 +2307,24 @@
     },
     "noCards": "No cards yet."
   },
+  "CommanderSlots": {
+    "title": "Commander",
+    "choose": "Choose commander",
+    "addPartner": "Add partner or background",
+    "swap": "Swap",
+    "unmark": "Unmark",
+    "details": "Details",
+    "colorIdentity": "Color identity {colors}",
+    "picker": {
+      "title": "Choose a commander",
+      "search": "Search for a card",
+      "results": "Search results",
+      "fromDeck": "Legendary cards already in the deck",
+      "deckCandidates": "Deck candidates",
+      "cancel": "Cancel",
+      "keepCurrent": "Keep current commander"
+    }
+  },
   "DeckBanner": {
     "label": "Banner Card"
   },

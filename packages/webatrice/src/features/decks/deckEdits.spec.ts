@@ -3,6 +3,7 @@ import type { BracketAssessment } from '@app/types';
 import {
   adjustCardQuantity,
   appendCard,
+  assignCommander,
   findMainboardRow,
   normalizeAddedCardName,
   patchCard,
@@ -197,5 +198,33 @@ describe('adding by name', () => {
     const d = deck([card('Negate', { category: 'sideboard' }), card('Sol Ring')]);
     expect(findMainboardRow(d, 'sol ring')).toBe(1);
     expect(findMainboardRow(d, 'Negate')).toBe(-1);
+  });
+});
+
+describe('assignCommander', () => {
+  const base: HydratedDeck = {
+    name: 'D',
+    meta: { v: 1, updatedAt: 'x' },
+    format: 'commander',
+    cards: [
+      { name: 'Atraxa', quantity: 1, category: 'main', isCommander: true, lookupSource: 'scryfall' },
+      { name: 'Edgar Markov', quantity: 1, category: 'main', lookupSource: 'scryfall' },
+    ],
+  };
+  const fallback = { name: 'Kenrith', quantity: 3, category: 'sideboard' as const, lookupSource: 'scryfall' as const };
+
+  it('promotes an existing main-deck row and unmarks the swapped commander in one edit', () => {
+    const next = assignCommander(base, 'Edgar Markov', fallback, 0);
+    expect(next.cards.map((c) => [c.name, c.isCommander === true])).toEqual([['Atraxa', false], ['Edgar Markov', true]]);
+  });
+
+  it('appends the fallback card as a single main-deck commander when absent', () => {
+    const next = assignCommander(base, 'Kenrith', fallback);
+    expect(next.cards[2]).toMatchObject({ name: 'Kenrith', quantity: 1, category: 'main', isCommander: true });
+    expect(next.cards[0].isCommander).toBe(true);
+  });
+
+  it('leaves the commander marked when swapping a card for itself', () => {
+    expect(assignCommander(base, 'Atraxa', fallback, 0).cards[0].isCommander).toBe(true);
   });
 });
