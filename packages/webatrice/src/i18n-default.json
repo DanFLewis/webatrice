@@ -994,6 +994,7 @@
       "hand": "{actor} moves {card}{from} to their hand.",
       "sideboard": "{actor} moves {card}{from} to sideboard.",
       "stack": "{actor} plays {card}{from}{faceDown}.",
+      "command": "{actor} moves {card}{from} to the command zone.",
       "library": "{actor} puts {card}{from} into their library.",
       "bottom": "{actor} puts {card}{from} onto the bottom of their library.",
       "top": "{actor} puts {card}{from} on top of their library.",
@@ -1069,6 +1070,9 @@
     },
     "monarchDraw": {
       "message": "{actor} draws a card for being the monarch."
+    },
+    "emptyLibraryDraw": {
+      "message": "{actor} attempted to draw from an empty library and loses the game."
     },
     "becameMonarch": {
       "message": "{actor} becomes the monarch."
@@ -1217,6 +1221,11 @@
         "own": "their stack",
         "other": "the stack",
         "bare": "stack"
+      },
+      "command": {
+        "own": "their command zone",
+        "other": "the command zone",
+        "bare": "command zone"
       }
     },
     "coin": {
@@ -1237,6 +1246,7 @@
       "hand": " from their hand",
       "sideboard": " from sideboard",
       "stack": " from the stack",
+      "command": " from the command zone",
       "library": {
         "top": {
           "own": " from the top of their library",
@@ -3001,9 +3011,14 @@
     "label": "Commander status",
     "monarch": "Monarch",
     "initiative": "Initiative",
+    "claimShort": "Claim",
     "claim": {
       "monarch": "Become monarch",
       "initiative": "Take initiative"
+    },
+    "clear": {
+      "monarch": "Clear monarch",
+      "initiative": "Clear initiative"
     },
     "return": "Return {card} to command zone",
     "dismiss": "Leave {card} where it is",
@@ -3149,10 +3164,14 @@
     "monarch": "Monarch",
     "initiative": "Initiative",
     "poison": "Poison",
+    "poisonShort": "Psn",
     "tax": "Tax ({card})",
+    "taxShort": "Tax",
     "damage": "Damage from {source}",
     "increment": "Add one to {counter}",
-    "decrement": "Remove one from {counter}"
+    "decrement": "Remove one from {counter}",
+    "set": "Set {counter} (currently {count})",
+    "hint": "{counter} — click to set, Shift-click ± for 5"
   },
   "PlayerInfoPanel": {
     "life": "{name}'s life",
@@ -3236,7 +3255,12 @@
     "exile": "Exile",
     "pile": "{zone}, {count, plural, one {# card} other {# cards}}",
     "pileWithTop": "{zone}, {count, plural, one {# card} other {# cards}}, top: {top}",
-    "hand": "Hand, {count, plural, one {# card} other {# cards}}"
+    "hand": "Hand, {count, plural, one {# card} other {# cards}}",
+    "commandZone": "Command zone",
+    "commander": "{card}, commander tax {tax}",
+    "castCommander": "Cast (to stack)",
+    "commanderToBattlefield": "Put onto battlefield",
+    "viewCommandZone": "View command zone"
   },
   "CreateTokenDialog": {
     "title": "Create token",
@@ -3427,7 +3451,8 @@
       "hand": "Hand",
       "deck": "Library",
       "sb": "Sideboard",
-      "stack": "Stack"
+      "stack": "Stack",
+      "command": "Command zone"
     },
     "inline": {
       "table": "battlefield",
@@ -3436,7 +3461,8 @@
       "hand": "hand",
       "deck": "library",
       "sb": "sideboard",
-      "stack": "stack"
+      "stack": "stack",
+      "command": "command zone"
     }
   },
   "GamePrompt": {
@@ -4166,7 +4192,8 @@
     "restriction": {
       "buddiesOnly": "Buddies only",
       "registeredOnly": "Registered users",
-      "openDecklists": "Open decklists"
+      "openDecklists": "Open decklists",
+      "commanderRules": "Commander rules"
     },
     "watching": {
       "label": "{count} watching",

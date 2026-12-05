@@ -77,6 +77,7 @@ function zoneLabelReveal(zoneName: string, isOwner: boolean): string {
     case ZoneName.DECK: return isOwner ? 'their library' : 'the library';
     case ZoneName.SIDEBOARD: return isOwner ? 'their sideboard' : 'the sideboard';
     case ZoneName.STACK: return isOwner ? 'their stack' : 'the stack';
+    case 'command': return isOwner ? 'their command zone' : 'the command zone';
     default: return `custom zone '${zoneName}'`;
   }
 }
@@ -119,6 +120,8 @@ function fromContext(
       return { from: ' from sideboard' };
     case ZoneName.STACK:
       return { from: ' from the stack' };
+    case 'command':
+      return { from: ' from the command zone' };
     case ZoneName.DECK: {
       const postCount =
         data.sourceCount;
@@ -219,6 +222,8 @@ function renderCardMoved(params: LogParamsByKind['cardMoved']): LegacyLogText | 
       return L`${p(actor)} moves ${cardSeg}${from} to sideboard.`;
     case ZoneName.STACK:
       return L`${p(actor)} plays ${cardSeg}${from}${faceDown}.`;
+    case 'command':
+      return L`${p(actor)} moves ${cardSeg}${from} to the command zone.`;
     case ZoneName.DECK: {
       const targetCount =
         params.targetCount;
@@ -408,14 +413,20 @@ function renderHandSizeExceeded(params: LogParamsByKind['handSizeExceeded']): Le
 }
 
 function renderCommanderZoneChange(params: LogParamsByKind['commanderZoneChange']): LegacyLogText | null {
-
-  return L`${p(playerName(params.actor))} may return their commander ${c(params.cardName)} from ${zoneLabelReveal(params.zoneName, true)} to the command zone.`;
-
+  const actor = p(playerName(params.actor));
+  const zone = zoneLabelReveal(params.zoneName, true);
+  return L`${actor} may return their commander ${c(params.cardName)} from ${zone} to the command zone.`;
 }
 
 function renderMonarchDraw(params: LogParamsByKind['monarchDraw']): LegacyLogText | null {
 
   return L`${p(playerName(params.actor))} draws a card for being the monarch.`;
+
+}
+
+function renderEmptyLibraryDraw(params: LogParamsByKind['emptyLibraryDraw']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} attempted to draw from an empty library and loses the game.`;
 
 }
 
@@ -662,6 +673,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'handSizeExceeded': return renderHandSizeExceeded(entry.params)!;
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params)!;
+    case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params)!;
     case 'tookInitiative': return renderTookInitiative(entry.params)!;
     case 'zoneShuffled': return renderZoneShuffled(entry.params)!;

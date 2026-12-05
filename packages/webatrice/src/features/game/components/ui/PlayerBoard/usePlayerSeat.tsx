@@ -89,6 +89,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
       zones.library.revealedCards, zones.sideboard.revealedCards, zones.customZones],
   );
   const manaCounters = counters.mana;
+  const commanderCounters = counters.commander ?? [];
   const { alwaysRevealTopCard, alwaysLookAtTopCard, topCard: deckTopCard } = zones.library;
   const lifeCounter = counters.life;
   const lifeControl = useMemo(() => lifeCounter && {
@@ -374,6 +375,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     openLifePrompt,
     openCounterPrompt,
     manaCounters,
+    commanderCounters,
     incrementAllCardCounters: cardOps.incrementAllCounters,
     battlefieldDisplayList,
     lastToken,
@@ -499,6 +501,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardMetaByName,
     cardOps,
     closeSeatCardMenu,
+    commanderCounters,
     counterCommands,
     deck: deckCards,
     deckCount,
@@ -547,6 +550,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     openCardCounterPrompt,
     openCardMenuAt,
     openCountPrompt,
+    openCounterPrompt,
     openCreateTokenDialog,
     openDrawCardsPrompt,
     openLifePrompt,

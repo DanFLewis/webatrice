@@ -4,9 +4,13 @@
     "monarch": "Monarch",
     "initiative": "Initiative",
     "poison": "Poison",
+    "poisonShort": "Psn",
     "tax": "Tax ({card})",
+    "taxShort": "Tax",
     "damage": "Damage from {source}",
     "increment": "Add one to {counter}",
-    "decrement": "Remove one from {counter}"
+    "decrement": "Remove one from {counter}",
+    "set": "Set {counter} (currently {count})",
+    "hint": "{counter} — click to set, Shift-click ± for 5"
   }
 }

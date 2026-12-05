@@ -27,6 +27,19 @@ describe('planSeatMove', () => {
       expect.objectContaining({ startZone: 'command', targetZone: ZoneName.HAND, cardsToMove: { card: [{ cardId: 30 }] } }),
     ]);
     expect(planSeatMove(custom, battlefield(2))[0]).toMatchObject({ startZone: 'command', targetZone: ZoneName.TABLE, targetPlayerId: 2 });
+    expect(planSeatMove(custom, { zone: 'custom', name: 'command' })).toEqual([]);
+  });
+
+  it('moves a card into a custom zone such as the command zone', () => {
+    expect(planSeatMove(source(), { zone: 'custom', name: 'command' })).toEqual([
+      expect.objectContaining({
+        startPlayerId: 1,
+        startZone: ZoneName.HAND,
+        targetPlayerId: 1,
+        targetZone: 'command',
+        cardsToMove: { card: [{ cardId: 30 }] },
+      }),
+    ]);
   });
 
   it('moves a hand card onto a battlefield stack column and lets the move path pick the sub-slot', () => {

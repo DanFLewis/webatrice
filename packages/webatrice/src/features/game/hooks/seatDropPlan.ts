@@ -32,7 +32,8 @@ export type SeatDropTarget =
   | { zone: 'hand'; index: number; order?: readonly string[] }
   | { zone: 'stack'; index: number }
   | { zone: 'library'; position?: number }
-  | { zone: 'graveyard' | 'exile' | 'sideboard' };
+  | { zone: 'graveyard' | 'exile' | 'sideboard' }
+  | { zone: 'custom'; name: string };
 
 export interface SeatDropPoint {
   pointer: Coordinates;
@@ -56,6 +57,7 @@ export const SEAT_DROP_PRIORITY = {
   stack: 40,
   hand: 30,
   library: 20,
+  command: 15,
   graveyard: 10,
   exile: 5,
 } as const;
@@ -193,8 +195,10 @@ export function planSeatMove(source: SeatDragSource, target: SeatDropTarget, opt
     } as MoveCardParams));
   }
 
+  const targetWireZone = target.zone === 'custom' ? target.name : WIRE_ZONE[target.zone];
+  const sourceWireZone = seatZoneName(source.zone);
   const reorderable = target.zone === 'hand' || target.zone === 'battlefield';
-  if (target.zone === source.zone && !reorderable) {
+  if (targetWireZone === sourceWireZone && !reorderable) {
     return [];
   }
 
@@ -226,7 +230,7 @@ export function planSeatMove(source: SeatDragSource, target: SeatDropTarget, opt
   const entersBattlefield = target.zone === 'battlefield' && source.zone !== 'battlefield';
   return [{
     startPlayerId: source.lenderPlayerId ?? owner,
-    startZone: seatZoneName(source.zone),
+    startZone: sourceWireZone,
     cardsToMove: {
       card: cardIds.map((cardId, i) => {
         const pt = entersBattlefield ? source.cards[i].printedPT : undefined;
@@ -234,7 +238,7 @@ export function planSeatMove(source: SeatDragSource, target: SeatDropTarget, opt
       }),
     },
     targetPlayerId: target.zone === 'battlefield' ? target.playerId : owner,
-    targetZone: WIRE_ZONE[target.zone],
+    targetZone: targetWireZone,
     x,
     y: target.zone === 'battlefield' ? target.slot.row : 0,
     isReversed: false,

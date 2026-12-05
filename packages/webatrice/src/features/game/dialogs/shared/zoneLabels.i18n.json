@@ -7,7 +7,8 @@
       "hand": "Hand",
       "deck": "Library",
       "sb": "Sideboard",
-      "stack": "Stack"
+      "stack": "Stack",
+      "command": "Command zone"
     },
     "inline": {
       "table": "battlefield",
@@ -16,7 +17,8 @@
       "hand": "hand",
       "deck": "library",
       "sb": "sideboard",
-      "stack": "stack"
+      "stack": "stack",
+      "command": "command zone"
     }
   }
 }
