@@ -2,6 +2,7 @@ export {
   fetchAllPrintings,
   lookupCard,
   lookupCards,
+  lookupCardsByIds,
   printingKey,
   printingRounds,
   lookupCardsCached,

@@ -14,7 +14,7 @@ import {
 } from '../../battlefield/Battlefield/battlefieldLayout';
 import { useBattlefieldMenuItems } from '../../battlefield/Battlefield/useBattlefieldMenuItems';
 import type { ContextMenuItem } from '../../context-menus/ContextMenu/ContextMenu';
-import { buildRelatedViewItems } from '../../context-menus/CardContextMenu/relatedCardActions';
+import { buildRelatedViewItems, resolveTokenMeta } from '../../context-menus/CardContextMenu/relatedCardActions';
 import { useCardPreviewActions } from '../CardPreviewContext';
 import { isServerAbilityToken, useClientStackResolver } from '../ClientStackResolverContext';
 import { useManaCastGate } from '../ManaCastGateContext';
@@ -225,7 +225,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     buildRelatedViewItems(
       t,
       cardMetaByName.get(cardName)?.related ?? [],
-      (name) => tokenMetaByName.get(name)?.found ?? false,
+      (name, ref) => (ref ? resolveTokenMeta(tokenMetaByName, ref)?.found : tokenMetaByName.get(name)?.found) ?? false,
       (ref) => {
         showCardInfo({ name: ref.name, scryfallId: ref.scryfallId });
         closeSeatCardMenu();
