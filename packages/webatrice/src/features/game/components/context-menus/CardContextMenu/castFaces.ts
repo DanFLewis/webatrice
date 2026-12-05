@@ -28,15 +28,15 @@ export function supportsActiveFace(rulesCapabilities: bigint | undefined): boole
 }
 
 interface FaceMove {
-  startZone: string;
-  targetZone: string;
-  cardsToMove?: { card: readonly { cardId: number; faceDown?: boolean }[] };
+  startZone?: string;
+  targetZone?: string;
+  cardsToMove?: { card?: readonly { cardId?: number; faceDown?: boolean }[] };
 }
 
 /** The card id of a face-up hand card moved to the stack or battlefield, the one move that offers a face choice. */
 export function faceChoiceCardId(params: FaceMove, handZone: string, playZones: readonly string[]): number | undefined {
   const cards = params.cardsToMove?.card ?? [];
-  if (params.startZone !== handZone || !playZones.includes(params.targetZone) || cards.length !== 1 || cards[0].faceDown) {
+  if (params.startZone !== handZone || !params.targetZone || !playZones.includes(params.targetZone) || cards.length !== 1 || cards[0].faceDown) {
     return undefined;
   }
   return cards[0].cardId;
@@ -45,5 +45,5 @@ export function faceChoiceCardId(params: FaceMove, handZone: string, playZones: 
 /** The same move with the chosen face set on its single card. */
 export function withActiveFace<T extends FaceMove>(params: T, face: string): T {
   const [card] = params.cardsToMove?.card ?? [];
-  return { ...params, cardsToMove: { ...params.cardsToMove, card: [{ ...card, activeFace: face }] } };
+  return { ...params, cardsToMove: { ...params.cardsToMove, card: [{ ...card, activeFace: face }] } } as T;
 }
