@@ -47,6 +47,7 @@ import { useSeatShortcutOperations } from './useSeatShortcutOperations';
 import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
 import { useLandTapMana } from './useLandTapMana';
+import { useSagaLifecycle } from './useSagaLifecycle';
 
 const NO_CARD_IDS: readonly number[] = [];
 
@@ -68,8 +69,10 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   } = commands;
   const {
     playerId,
+    hydrated,
     isLocal: isSelf,
     isActive,
+    activePhase,
     mirrored: handOnTop,
     handPlacement,
     flipHandCardBacks,
@@ -164,6 +167,26 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     manaCounters,
     counterCommands,
     landManaContext,
+  });
+  const {
+    activeReadAhead,
+    sagaNotices,
+    chooseReadAheadChapter,
+    dismissReadAhead,
+    dismissSagaNotice,
+    sacrificeSaga,
+    transformSaga,
+  } = useSagaLifecycle({
+    isSelf,
+    hydrated,
+    isActive,
+    activePhase,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
   });
   const { showCardInfo } = useCardPreviewActions();
   const relatedViewItemsFor = (cardName: string): ContextMenuItem[] =>
@@ -527,6 +550,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     attachPending,
     attachPicking,
     activeManaChoice,
+    activeReadAhead,
     battlefieldDisplayList,
     battlefieldMenuItems,
     bottomLibraryItems,
@@ -536,6 +560,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardMetaByName,
     cardOps,
     chooseManaColor,
+    chooseReadAheadChapter,
     closeSeatCardMenu,
     commanderCounters,
     counterCommands,
@@ -544,6 +569,8 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     deckTopCard,
     dismissAllManaChoices,
     dismissManaChoice,
+    dismissReadAhead,
+    dismissSagaNotice,
     displayedDeckCount,
     displayedExileCount,
     displayedGraveyardCount,
@@ -608,6 +635,8 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     resolveFaceImageUri,
     revealHandItems,
     revealTargets,
+    sacrificeSaga,
+    sagaNotices,
     seat,
     seatDrag,
     seatGrid,
@@ -630,6 +659,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     targetCommands,
     tokenMetaByName,
     topLibraryItems,
+    transformSaga,
     zoneCommands,
     zoneViewCardMenu,
     zones,
