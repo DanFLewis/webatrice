@@ -156,3 +156,52 @@ describe('PayCostDialog', () => {
     });
   });
 });
+
+describe('PayCostDialog alternative cost', () => {
+  const opts = { kicker: false, multikicker: false, buyback: false, altCost: true };
+
+  it('offers the alternative cost only when the card has one, unchecked by default', () => {
+    const { rerender } = render(
+      <PayCostDialog cardName="Force" plan={plan()} kickerOptions={null} onKickerChange={vi.fn()} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+    );
+    expect(screen.queryByLabelText('PayCostDialog.altCost')).toBeNull();
+    rerender(
+      <PayCostDialog cardName="Force" plan={plan()} kickerOptions={opts} onKickerChange={vi.fn()} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+    );
+    expect(screen.getByLabelText('PayCostDialog.altCost')).not.toBeChecked();
+    expect(screen.queryByLabelText('PayCostDialog.kick')).toBeNull();
+  });
+
+  it('reports the choice through onKickerChange', () => {
+    const onKickerChange = vi.fn();
+    render(
+      <PayCostDialog
+        cardName="Force"
+        plan={plan()}
+        kickerOptions={opts}
+        kickerChoice={{ kicks: 0, buyback: false }}
+        onKickerChange={onKickerChange}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('PayCostDialog.altCost'));
+    expect(onKickerChange).toHaveBeenLastCalledWith({ kicks: 0, buyback: false, altCost: true });
+  });
+
+  it('shows when the plan is the alternative cost and when the server refused it', () => {
+    render(
+      <PayCostDialog
+        cardName="Force"
+        plan={plan({ altCostPaid: true, cost: '' })}
+        kickerOptions={opts}
+        altCostRefused
+        onKickerChange={vi.fn()}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('pay-cost-alt-paid')).toHaveTextContent('PayCostDialog.altCostPaid');
+    expect(screen.getByTestId('pay-cost-alt-refused')).toBeInTheDocument();
+  });
+});
