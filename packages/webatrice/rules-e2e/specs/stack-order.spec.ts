@@ -1,5 +1,5 @@
 import { expect, test } from '../../e2e/fixtures/test';
-import { battlefieldCard, drawAll, handCards, playFromHand, startGame } from '../helpers';
+import { battlefieldCard, drawAll, handCards, playFromHand, putOnLibraryTop, startGame } from '../helpers';
 import { expectTapped, resolveTop, sharedStackItems } from '../helpers-board';
 
 async function stackNames(player: Parameters<typeof sharedStackItems>[0]): Promise<string[]> {
@@ -8,11 +8,17 @@ async function stackNames(player: Parameters<typeof sharedStackItems>[0]): Promi
 
 test("both players' spells share one stack and resolve top first", async ({ newContext }) => {
   const { host, guest } = await startGame(() => newContext(), true, {
-    deck: { host: [['Quick Study', 2], ['Forest', 3]], guest: [['Test Cantrip', 2], ['Mountain', 3]] },
+    deck: { host: [['Quick Study', 1], ['Forest', 5]], guest: [['Test Cantrip', 1], ['Mountain', 5]] },
   });
-  await Promise.all([drawAll(host, 3), drawAll(guest, 3)]);
-  const hostHand = await handCards(host).count();
-  const guestHand = await handCards(guest).count();
+  // The whole deck is the hand; put cards back on the library so the draws have something to take.
+  await Promise.all([drawAll(host), drawAll(guest)]);
+  await putOnLibraryTop(host, 'Forest');
+  await putOnLibraryTop(host, 'Forest');
+  await putOnLibraryTop(guest, 'Mountain');
+  await expect(handCards(host)).toHaveCount(4);
+  await expect(handCards(guest)).toHaveCount(5);
+  const hostHand = 4;
+  const guestHand = 5;
 
   await playFromHand(host, 'Quick Study');
   await expect(sharedStackItems(guest)).toHaveCount(1);
