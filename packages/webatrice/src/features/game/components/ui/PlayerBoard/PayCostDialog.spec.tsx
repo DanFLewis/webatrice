@@ -95,4 +95,31 @@ describe('PayCostDialog', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it('shows no kick controls unless the card offers them', () => {
+    render(<PayCostDialog cardName="Swords" plan={plan()} onKickerChange={vi.fn()} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.queryByLabelText('PayCostDialog.kick')).toBeNull();
+    expect(screen.queryByText('PayCostDialog.buyback')).toBeNull();
+  });
+
+  it('toggles kicker and buyback and steps multikicker through onKickerChange', () => {
+    const onKickerChange = vi.fn();
+    render(
+      <PayCostDialog
+        cardName="Rite"
+        plan={plan()}
+        kickerOptions={{ kicker: true, multikicker: true, buyback: true }}
+        kickerChoice={{ kicks: 1, buyback: false }}
+        onKickerChange={onKickerChange}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('PayCostDialog.kick'));
+    expect(onKickerChange).toHaveBeenLastCalledWith({ kicks: 0, buyback: false });
+    fireEvent.click(screen.getByLabelText('PayCostDialog.moreKicks'));
+    expect(onKickerChange).toHaveBeenLastCalledWith({ kicks: 2, buyback: false });
+    fireEvent.click(screen.getByLabelText('PayCostDialog.buyback'));
+    expect(onKickerChange).toHaveBeenLastCalledWith({ kicks: 1, buyback: true });
+  });
 });

@@ -21,7 +21,8 @@ describe('usePayCost', () => {
     const { payCost, hook } = setup({ status: 'plan', plan: PLAN });
     act(() => hook.result.current.offer(7, 'Swords'));
     expect(payCost).toHaveBeenCalledWith({ cardId: 7, preview: true }, expect.any(Function));
-    expect(hook.result.current.active).toEqual({ cardId: 7, cardName: 'Swords', plan: PLAN, error: null });
+    expect(hook.result.current.active).toEqual({ cardId: 7, cardName: 'Swords', plan: PLAN, error: null,
+      kickerOptions: null, kickerChoice: { kicks: 0, buyback: false } });
   });
 
   it('confirm sends the payment and closes once the server paid', () => {
@@ -58,5 +59,26 @@ describe('usePayCost', () => {
     const hook = renderHook(() => usePayCost(undefined));
     act(() => hook.result.current.offer(7, 'Swords'));
     expect(hook.result.current.active).toBeNull();
+  });
+
+  it('re-previews with the kicker choice and confirm sends kicks and buyback', () => {
+    const { payCost, hook } = setup({ status: 'plan', plan: PLAN });
+    const opts = { kicker: false, multikicker: true, buyback: true };
+    act(() => hook.result.current.offer(7, 'Everflowing Chalice', opts));
+    act(() => hook.result.current.chooseKicker({ kicks: 2, buyback: true }));
+    expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, preview: true, kicks: 2, buyback: true }, expect.any(Function));
+    expect(hook.result.current.active?.kickerChoice).toEqual({ kicks: 2, buyback: true });
+    act(() => hook.result.current.confirm(PLAN.spend, 0));
+    expect(payCost).toHaveBeenLastCalledWith(
+      { cardId: 7, payment: PLAN.spend, kicks: 2, buyback: true },
+      expect.any(Function),
+    );
+  });
+
+  it('sends neither kicks nor buyback by default', () => {
+    const { payCost, hook } = setup({ status: 'plan', plan: PLAN });
+    act(() => hook.result.current.offer(7, 'Burst Lightning', { kicker: true, multikicker: false, buyback: false }));
+    act(() => hook.result.current.confirm(PLAN.spend, 0));
+    expect(payCost).toHaveBeenLastCalledWith({ cardId: 7, payment: PLAN.spend }, expect.any(Function));
   });
 });

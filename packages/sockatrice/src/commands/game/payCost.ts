@@ -58,6 +58,10 @@ export interface PayCostPlan {
   sources: PayCostSource[];
   needsTap: boolean;
   adjustments: PayCostAdjustment[];
+  /** Kicks charged in `cost` (0 when none or the server did not say). */
+  kicksPaid?: number;
+  /** The Buyback cost is in `cost`. */
+  buybackPaid?: boolean;
 }
 
 /**
@@ -81,6 +85,10 @@ export interface PayCostParams {
   life?: number;
   /** Permanents to tap for mana before paying. */
   sources?: { cardId: number; abilityIndex?: number; choice?: string[] }[];
+  /** Times the spell is kicked (Kicker: 0 or 1; Multikicker: any). Absent: not kicked. */
+  kicks?: number;
+  /** Pay the Buyback cost too. */
+  buyback?: boolean;
 }
 
 function amounts(pool: { w?: number; u?: number; b?: number; r?: number; g?: number; c?: number } | undefined): ManaAmounts {
@@ -127,6 +135,8 @@ export function toPayCostPlan(resp: Response_PayCost): PayCostPlan {
       cardName: a.cardName ?? '',
       raise: a.raise ?? false,
     })),
+    kicksPaid: resp.kicksPaid ?? 0,
+    buybackPaid: resp.buybackPaid ?? false,
   };
 }
 
