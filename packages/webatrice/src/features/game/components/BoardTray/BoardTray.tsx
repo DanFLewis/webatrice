@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 export const TRAY_CARD_HEIGHT_VAR = '--tray-card-height';
 export const TRAY_CARD_WIDTH_VAR = '--tray-card-width';
-export const TRAY_CHROME_PX = 46;
+export const TRAY_CHROME_PX = 62;
 
 export function trayCardSize(trayHeight: number): { height: number; width: number } {
   const height = Math.max(0, trayHeight - TRAY_CHROME_PX);
