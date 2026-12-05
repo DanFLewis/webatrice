@@ -27,7 +27,7 @@ describe('kickerParams', () => {
 
 describe('alternative cost', () => {
   it('reads "rather than pay" and "without paying" forms, not reminder text', () => {
-    expect(kickerOptionsFromText("You may pay {1}{U} rather than pay this spell's mana cost.\nCounter target spell.")).toEqual({
+    expect(kickerOptionsFromText('You may pay {1}{U} rather than pay this spell\'s mana cost.\nCounter target spell.')).toEqual({
       kicker: false, multikicker: false, buyback: false, altCost: true,
     });
     expect(kickerOptionsFromText('If you control a commander, you may cast this spell without paying its mana cost.')?.altCost).toBe(true);

@@ -5,7 +5,10 @@ export interface KickerOptions {
   /** Multikicker: pay any number of times. */
   multikicker: boolean;
   buyback: boolean;
-  /** The card can be cast for an alternative cost (server: Command_PayCost `alt_cost`); the server refuses when its condition does not hold. */
+  /**
+   * The card can be cast for an alternative cost (server: Command_PayCost `alt_cost`); the server
+   * refuses when its condition does not hold.
+   */
   altCost?: boolean;
 }
 

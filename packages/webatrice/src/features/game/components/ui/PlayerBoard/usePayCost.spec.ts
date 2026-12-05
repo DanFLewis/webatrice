@@ -123,7 +123,9 @@ describe('usePayCost alternative cost', () => {
   const opts = { kicker: false, multikicker: false, buyback: false, altCost: true };
 
   it('hides the alternative cost when the server probe is refused', () => {
-    const payCost = vi.fn<PayCostCommands['payCost']>((p, onResult) => onResult(p.altCost ? { status: 'refused' } : { status: 'plan', plan: PLAN }));
+    const payCost = vi.fn<PayCostCommands['payCost']>(
+      (p, onResult) => onResult(p.altCost ? { status: 'refused' } : { status: 'plan', plan: PLAN }),
+    );
     const hook = renderHook(() => usePayCost({ payCost }));
     act(() => hook.result.current.offer(7, 'Not Alt', opts));
     expect(hook.result.current.active?.kickerOptions).toBeNull();
