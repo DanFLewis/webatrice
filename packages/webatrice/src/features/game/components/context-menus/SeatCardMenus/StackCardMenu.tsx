@@ -4,6 +4,7 @@ import { usePreference } from '@app/hooks';
 import { useAppSelector } from '@app/store';
 import { useTranslation } from 'react-i18next';
 
+import { isRemovableStackItem } from '../../ui/SharedStack/SharedStackPanel';
 import { isServerAbilityToken } from '../../ui/ClientStackResolverContext';
 import { useGameId } from '../../ui/GameIdContext';
 import { useManaCommands } from '../../ui/GameBoardCell/useManaCommands';
@@ -86,6 +87,9 @@ export default function StackCardMenu() {
         const targetIds = targets
           .map((sc) => Number(sc.id))
           .filter((n) => Number.isFinite(n));
+        // An ability on the stack is not a card: no copy (Clone), no related-card/token items, no name-keyed resolvers.
+        const abilityToken = isServerAbilityToken(card);
+        const removable = card != null && (abilityToken || isRemovableStackItem(card));
         if (!isSelf) {
           // Opponent stack — Draw arrow / Clone / Select All only.
           const opponentItems: ContextMenuItem[] = [
@@ -104,7 +108,7 @@ export default function StackCardMenu() {
               },
             },
             { divider: true },
-            {
+            ...(abilityToken ? [] : [{
               label: t('CardMenu.clone'),
               ...menuShortcut('game.cloneCard'),
               onClick: () => {
@@ -125,7 +129,7 @@ export default function StackCardMenu() {
                 }
                 close();
               },
-            },
+            } as ContextMenuItem]),
             { divider: true },
             {
               label: t('CardMenu.selectAll'),
@@ -138,13 +142,13 @@ export default function StackCardMenu() {
                 close();
               },
             },
-            ...(card ? relatedViewItemsFor(card.name) : []),
+            ...(card && !abilityToken ? relatedViewItemsFor(card.name) : []),
             // Related "Token: …" items — same as the battlefield
             // menu. Fires as the LOCAL player so the token lands on
             // OUR side even when right-clicking an opponent's stack
             // card, matching Cockatrice's cross-player Clone rule.
             ...(() => {
-              if (!card) {
+              if (!card || abilityToken) {
                 return [];
               }
               const tokens = [
@@ -186,7 +190,6 @@ export default function StackCardMenu() {
           zoneCommands.moveCards(ZoneName.STACK, targetIds, { reversed: false, ...to });
         };
         // An ability token carries its card's name but is never a spell: no name-keyed resolver applies.
-        const abilityToken = isServerAbilityToken(card);
         const rampSpec = card && !abilityToken ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
         const counterSpellKind = card && !abilityToken ? counterSpellKindForCard(card.name) : null;
         const interactionKind = card && !abilityToken ? interactionSpellKindForCard(card.name) : null;
@@ -254,6 +257,16 @@ export default function StackCardMenu() {
                 close();
               },
             } as ContextMenuItem]
+            : []),
+          ...(removable
+            ? [{
+              label: t('CardMenu.removeFromStack'),
+              onClick: () => {
+                // The server destroys an ability/trigger token that leaves the stack.
+                moveFromStack({ zone: ZoneName.GRAVE });
+                close();
+              },
+            } as ContextMenuItem, { divider: true } as ContextMenuItem]
             : []),
           // An ability is never a card on the battlefield: no Play, Play face down or Clone for it.
           ...(abilityToken ? [] : [{
@@ -390,12 +403,12 @@ export default function StackCardMenu() {
               close();
             },
           },
-          ...(card ? relatedViewItemsFor(card.name) : []),
+          ...(card && !abilityToken ? relatedViewItemsFor(card.name) : []),
           // Related "Token: …" items — same block as the battlefield
           // menu. Divider prefix when non-empty, otherwise omitted so
           // there's no dangling separator at the bottom of the menu.
           ...(() => {
-            if (!card) {
+            if (!card || abilityToken) {
               return [];
             }
             const tokens = [
