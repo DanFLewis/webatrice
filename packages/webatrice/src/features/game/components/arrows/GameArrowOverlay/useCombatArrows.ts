@@ -5,6 +5,7 @@ import { makeCardKey, makePlayerKey, type CardRegistry } from '../../../utils/Ca
 import type { ResolvedArrow } from './useGameArrowOverlay';
 
 const ATTACK_COLOR = rgbaToCss(ArrowColor.RED);
+const BLOCK_COLOR = rgbaToCss(ArrowColor.BLUE);
 // Keeps the head tip off the life circle rim, like the player-target arrows.
 const HEAD_CLEARANCE_PX = 7;
 
@@ -28,9 +29,28 @@ function playerEl(playerId: number, registry: CardRegistry): HTMLElement | null 
     );
 }
 
+/** Owner/id pairs of every combat arrow, attack and block, for the overlay's arrival tracking. */
+export function combatArrowRefs(combat: ServerInfo_Combat | undefined): { ownerPlayerId: number; arrowId: number }[] {
+  const out: { ownerPlayerId: number; arrowId: number }[] = [];
+  for (const attack of combat?.attack ?? []) {
+    out.push({ ownerPlayerId: attack.attackerPlayerId, arrowId: combatArrowId(attack.attackerCardId) });
+    for (const blocker of attack.blocker) {
+      out.push({ ownerPlayerId: blocker.playerId, arrowId: combatArrowId(blocker.cardId) });
+    }
+  }
+  return out;
+}
+
+function center(el: HTMLElement, containerRect: DOMRect): { x: number; y: number } {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2 - containerRect.left, y: r.top + r.height / 2 - containerRect.top };
+}
+
 /**
  * One solid red arrow per declared attack, from the attacker to the attacked seat or permanent.
- * Derived from the combat snapshot, so the arrows survive phase changes and reconnects. Attacks
+ * plus one blue arrow per blocker, from the blocker to the attacker it blocks, badged with its
+ * place in the declaration order when an attacker has more than one blocker.
+ * Derived from the combat snapshot, so the arrows survive phase changes and reconnects. Arrows
  * whose endpoints are not on screen are skipped.
  */
 export function resolveCombatArrows(
@@ -45,6 +65,25 @@ export function resolveCombatArrows(
     const targetEl = isPlayerTarget
       ? playerEl(attack.defenderPlayerId, registry)
       : cardEl(attack.defenderPlayerId, attack.defenderCardId, registry);
+    if (sourceEl) {
+      attack.blocker.forEach((blocker, index) => {
+        const blockerEl = cardEl(blocker.playerId, blocker.cardId, registry);
+        if (!blockerEl) {
+          return;
+        }
+        const from = center(blockerEl, containerRect);
+        const to = center(sourceEl, containerRect);
+        out.push({
+          arrowId: combatArrowId(blocker.cardId),
+          ownerPlayerId: blocker.playerId,
+          x1: from.x, y1: from.y, x2: to.x, y2: to.y,
+          color: BLOCK_COLOR,
+          combat: true,
+          testId: `combat-block-arrow-${blocker.playerId}-${blocker.cardId}`,
+          ...(attack.blocker.length > 1 ? { badge: String(index + 1) } : {}),
+        });
+      });
+    }
     if (!sourceEl || !targetEl) {
       continue;
     }
@@ -70,6 +109,7 @@ export function resolveCombatArrows(
       x1, y1, x2, y2,
       color: ATTACK_COLOR,
       combat: true,
+      testId: `combat-arrow-${attack.attackerCardId}`,
     });
   }
   return out;

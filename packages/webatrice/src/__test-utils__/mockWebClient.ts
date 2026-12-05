@@ -78,6 +78,7 @@ export function createMockWebClient() {
         resolveCard: vi.fn(),
         undoResolve: vi.fn(),
         declareAttacker: vi.fn(),
+        declareBlocker: vi.fn(),
         confirmCombat: vi.fn(),
         promptResponse: vi.fn(),
         setDesignation: vi.fn(),

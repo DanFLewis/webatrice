@@ -110,3 +110,31 @@ describe('attack plans', () => {
     expect(commandsFor).not.toHaveBeenCalled();
   });
 });
+
+describe('block plans', () => {
+  const attacker = card(2, ZoneName.TABLE, 20);
+  const blockable = (playerId: number, cardId: number) => playerId === 2 && cardId === 20;
+
+  it('an own battlefield card dropped on an attacker aimed at the local player declares a block', () => {
+    expect(planArrow(TABLE_CARD, attacker, 1, false, blockable))
+      .toEqual({ kind: 'block', cardId: 10, attackerPlayerId: 2, attackerCardId: 20 });
+  });
+
+  it.each([
+    ['blocks cannot be declared', TABLE_CARD, attacker, undefined],
+    ['the target is not a blockable attacker', TABLE_CARD, card(2, ZoneName.TABLE, 21), blockable],
+    ['the target is a seat', TABLE_CARD, player(2), blockable],
+    ['the source is a hand card', HAND_CARD, attacker, blockable],
+    ['the source belongs to another player', { ...TABLE_CARD, playerId: 3 }, attacker, blockable],
+  ])('stays an ordinary arrow when %s', (_, source, target, canBlock) => {
+    expect(planArrow(source, target, 1, false, canBlock).kind).not.toBe('block');
+  });
+
+  it('sendArrowPlan hands a block to the block callback', () => {
+    const declareBlock = vi.fn();
+    const commandsFor = vi.fn();
+    sendArrowPlan(planArrow(TABLE_CARD, attacker, 1, false, blockable), commandsFor, ArrowColor.RED, undefined, declareBlock);
+    expect(declareBlock).toHaveBeenCalledWith(10, 2, 20);
+    expect(commandsFor).not.toHaveBeenCalled();
+  });
+});

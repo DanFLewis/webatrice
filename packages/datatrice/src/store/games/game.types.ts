@@ -48,6 +48,8 @@ export const Types = {
   GAME_SAY: a.gameSay.type,
   GAME_LOG_NOTICE: a.gameLogNotice.type,
   COMBAT_CHANGED: a.combatChanged.type,
+  COMBAT_REFUSED: a.combatRefused.type,
+  COMBAT_REFUSAL_DISMISSED: a.combatRefusalDismissed.type,
   SERVER_PROMPT_RECEIVED: a.serverPromptReceived.type,
   SERVER_PROMPT_CLOSED: a.serverPromptClosed.type,
   COMMANDER_RETURN_DISMISSED: a.commanderReturnDismissed.type,

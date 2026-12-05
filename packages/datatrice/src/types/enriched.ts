@@ -75,6 +75,9 @@ export interface GameEntry {
   lastResolve?: LastResolvedSpell;
   // Automated card effects: the server's combat tracking (declared attackers, confirmations). Absent when there is no combat.
   combat?: ServerInfo_Combat;
+  // Automated card effects: the server's last COMBAT_REFUSED notice for the local player's own
+  // combat command. Cleared by the next combat change or when dismissed.
+  combatRefusal?: CombatRefusal;
   // Automated card effects: the server prompt a card resolve is waiting on (full for the responder,
   // options-stripped for everyone else). Absent when nothing is pending.
   serverPrompt?: ServerPromptState;
@@ -118,6 +121,12 @@ export interface LastResolvedSpell {
   playerId: number;
   /** Present when the spell resolved partially; describes unautomated parts to finish by hand. */
   partialWarning?: string;
+}
+
+export interface CombatRefusal {
+  /** The creature the refused command was about; empty for confirmations and face-down cards. */
+  cardName: string;
+  reason: string;
 }
 
 export interface CommanderReturnOffer {
