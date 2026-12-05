@@ -50,6 +50,7 @@ import commanderCountersText from '../features/game/components/right-sidebar/Pla
 import commanderStatusText from '../features/game/components/TurnBar/CommanderStatus.i18n.json';
 import undoResolveBannerText from '../features/game/components/TurnBar/UndoResolveBanner.i18n.json';
 import reconnectBannerText from '../features/game/components/TurnBar/ReconnectBanner.i18n.json';
+import sharedStackText from '../features/game/components/ui/SharedStack/SharedStackPanel.i18n.json';
 import moveTopUntilText from '../features/game/dialogs/MoveTopUntilDialog/MoveTopUntilDialog.i18n.json';
 import handZoneText from '../features/game/components/ui/HandZone/HandZone.i18n.json';
 import playerBoardLabels from '../features/game/components/ui/PlayerBoard/PlayerBoard.i18n.json';
@@ -138,6 +139,7 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...playerInfoLabels,
         ...commanderCountersText,
         ...commanderStatusText,
+        ...sharedStackText,
         ...playerBoardLabels,
         ...seatCardLabels,
         ...zoneStackLabels,

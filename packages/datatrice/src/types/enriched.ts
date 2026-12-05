@@ -71,6 +71,13 @@ export interface GameEntry {
   commanderReturns?: CommanderReturnOffer[];
   // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
   lastResolve?: LastResolvedSpell;
+  // Cross-player arrival order for cards currently on any player's stack (bottom to top).
+  stackOrder?: StackOrderRef[];
+}
+
+export interface StackOrderRef {
+  playerId: number;
+  cardId: number;
 }
 
 export interface LastResolvedSpell {

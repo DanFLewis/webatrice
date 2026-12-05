@@ -23,7 +23,45 @@ export function seatGrid({
   horizontalHand,
   handOnTop,
   inlineHand,
-}: { horizontalHand: boolean; handOnTop: boolean; inlineHand: boolean }): SeatGrid {
+  hasStackColumn = true,
+}: { horizontalHand: boolean; handOnTop: boolean; inlineHand: boolean; hasStackColumn?: boolean }): SeatGrid {
+  if (!hasStackColumn) {
+    if (!inlineHand) {
+      return {
+        template: {
+          gridTemplateColumns: `${INFO_COLUMN} 1fr`,
+          gridTemplateRows: '1fr',
+        },
+        info: { gridColumn: 1, gridRow: 1 },
+        hand: {},
+        stack: {},
+        battlefield: { gridColumn: 2, gridRow: 1 },
+      };
+    }
+    if (!horizontalHand) {
+      return {
+        template: {
+          gridTemplateColumns: `${INFO_COLUMN} ${VERTICAL_HAND_COLUMN} 1fr`,
+          gridTemplateRows: '1fr',
+        },
+        info: { gridColumn: 1, gridRow: 1 },
+        hand: { gridColumn: 2, gridRow: 1 },
+        stack: {},
+        battlefield: { gridColumn: 3, gridRow: 1 },
+      };
+    }
+    const playRow = handOnTop ? 2 : 1;
+    return {
+      template: {
+        gridTemplateColumns: `${INFO_COLUMN} 1fr`,
+        gridTemplateRows: handOnTop ? `${HAND_ROW} 1fr` : `1fr ${HAND_ROW}`,
+      },
+      info: { gridColumn: 1, gridRow: '1 / -1' },
+      hand: { gridColumn: 2, gridRow: handOnTop ? 1 : 2 },
+      stack: {},
+      battlefield: { gridColumn: 2, gridRow: playRow },
+    };
+  }
   if (!inlineHand) {
     return {
       template: {

@@ -12,6 +12,7 @@ const EMPTY_ARRAY: ServerInfo_Card[] = [];
 const EMPTY_MESSAGES: Enriched.GameMessage[] = [];
 const EMPTY_OBJECT = {} as Record<string, never>;
 const EMPTY_COMMANDER_RETURNS: Enriched.CommanderReturnOffer[] = [];
+const EMPTY_STACK_ORDER: readonly Enriched.StackOrderRef[] = [];
 const EMPTY_PINGS: { [playerId: number]: number } = {};
 const EMPTY_ATTACHMENTS: ReadonlyMap<number, AttachedChild[]> = new Map();
 const EMPTY_PLAYERS: Enriched.PlayerEntry[] = [];
@@ -244,6 +245,9 @@ export const Selectors = {
 
   getLastResolve: ({ games }: State, gameId: number): Enriched.LastResolvedSpell | undefined =>
     games.games[gameId]?.lastResolve,
+
+  getStackOrder: ({ games }: State, gameId: number): readonly Enriched.StackOrderRef[] =>
+    games.games[gameId]?.stackOrder ?? EMPTY_STACK_ORDER,
 
   getActiveGameIds: createSelector(
     [({ games }: State) => games.games],
