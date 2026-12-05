@@ -20,7 +20,7 @@ export interface RowJoinContext {
   alreadyJoined: boolean;
 }
 
-export type RestrictionKey = 'buddiesOnly' | 'registeredOnly' | 'openDecklists';
+export type RestrictionKey = 'buddiesOnly' | 'registeredOnly' | 'openDecklists' | 'commanderRules';
 
 export type AgeLabel = { unit: 'new' } | { unit: 'minutes'; count: number } | { unit: 'hours'; count: number };
 
@@ -90,6 +90,9 @@ export function restrictionKeys(info: ServerInfo_Game): RestrictionKey[] {
   }
   if (info.shareDecklistsOnLoad) {
     keys.push('openDecklists');
+  }
+  if (info.commanderRules) {
+    keys.push('commanderRules');
   }
   return keys;
 }

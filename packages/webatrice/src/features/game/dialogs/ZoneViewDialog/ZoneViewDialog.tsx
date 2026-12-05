@@ -107,6 +107,9 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
         }
         break;
       default:
+        if (seatZone && typeof seatZone === 'object' && seatZone.kind === 'custom') {
+          return { zone: 'custom', name: seatZone.name };
+        }
         return null;
     }
     let slot = 0;

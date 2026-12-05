@@ -112,7 +112,7 @@ describe('seat zone views', () => {
     });
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Custom Zones', 'View custom zone \'command\'');
-    const card = viewCard(zoneView('command'), OPT.id);
+    const card = viewCard(zoneView('Command zone'), OPT.id);
     act(() => card.focus());
     fireEvent.keyDown(card, { key: 'm', code: 'KeyM' });
     const dialog = screen.getByRole('dialog', { name: 'Move Opt' });
@@ -138,7 +138,7 @@ describe('seat zone views', () => {
     expect(lookupCard).toHaveBeenCalledWith('Custom instant');
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Custom Zones', 'View custom zone \'command\'');
-    openContextMenu(viewCard(zoneView('command'), 80));
+    openContextMenu(viewCard(zoneView('Command zone'), 80));
     chooseMenuPath('Play');
     expect(vi.mocked(game.moveCard).mock.calls[0]?.[1]).toMatchObject({ startZone: 'command', targetZone: ZoneName.STACK });
     await act(async () => {});
@@ -160,7 +160,7 @@ describe('seat zone views', () => {
       } else {
         expect(game.dumpZone).not.toHaveBeenCalled();
       }
-      const view = zoneView('command');
+      const view = zoneView('Command zone');
       const id = type === ServerInfo_Zone_ZoneType.HiddenZone ? 0 : OPT.id;
       openContextMenu(viewCard(view, id));
       chooseMenuPath('Reveal to...', 'P2');

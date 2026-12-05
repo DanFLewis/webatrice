@@ -1,3 +1,4 @@
+import { ServerInfo_Zone_ZoneType } from '@cockatrice/sockatrice/generated';
 import type { ActionId, MenuShortcut } from '@app/feature-widgets/shortcuts';
 import { useMessageMacros } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +10,7 @@ import { useGameDialogActions } from '../../ui/GameDialogActionsContext';
 import { useGameDialogsContext } from '../../ui/GameDialogsContext';
 import type {
   BattlefieldCardViewModel,
+  CommanderCounterViewModel,
   PlayerCardCommands,
   PlayerCounterCommands,
   PlayerCounterViewModel,
@@ -22,7 +24,7 @@ type SeatPrompts = ReturnType<typeof useSeatPrompts>;
 
 export interface UseBattlefieldMenuItemsArgs {
   seatId: number;
-  customZones: readonly { name: string }[];
+  customZones: readonly { name: string; type?: number }[];
   onSay: ((message: string) => void) | undefined;
   handMenuItems: ContextMenuItem[];
   libraryMenuItems: ContextMenuItem[];
@@ -34,6 +36,7 @@ export interface UseBattlefieldMenuItemsArgs {
   openLifePrompt: () => void;
   openCounterPrompt: SeatPrompts['openCounterPrompt'];
   manaCounters: PlayerCounterViewModel['mana'];
+  commanderCounters?: readonly CommanderCounterViewModel[];
   incrementAllCardCounters: () => void;
   battlefieldDisplayList: readonly BattlefieldCardViewModel[];
   lastToken: SeatPrompts['lastToken'];
@@ -57,6 +60,7 @@ export function useBattlefieldMenuItems({
   openLifePrompt,
   openCounterPrompt,
   manaCounters,
+  commanderCounters = [],
   incrementAllCardCounters,
   battlefieldDisplayList,
   lastToken,
@@ -83,17 +87,17 @@ export function useBattlefieldMenuItems({
   // The +1 / -1 rows show the counter's add / remove shortcut.
   const buildDeltaItems = (
     apply: (delta: number) => void,
-    hints: { inc: MenuShortcut; dec: MenuShortcut },
+    hints?: { inc: MenuShortcut; dec: MenuShortcut },
   ): ContextMenuItem[] => {
     const items: ContextMenuItem[] = [];
     // +10 down to +1
     for (let i = 10; i >= 1; i--) {
-      items.push({ label: `+${i}`, onClick: () => apply(i), ...(i === 1 ? hints.inc : null) });
+      items.push({ label: `+${i}`, onClick: () => apply(i), ...(i === 1 ? hints?.inc : null) });
     }
     items.push({ divider: true });
     // -1 down to -10
     for (let i = 1; i <= 10; i++) {
-      items.push({ label: `-${i}`, onClick: () => apply(-i), ...(i === 1 ? hints.dec : null) });
+      items.push({ label: `-${i}`, onClick: () => apply(-i), ...(i === 1 ? hints?.dec : null) });
     }
     return items;
   };
@@ -159,9 +163,28 @@ export function useBattlefieldMenuItems({
       ],
     };
   });
+  const commanderCounterSubmenus: ContextMenuItem[] = commanderCounters.map((counter) => {
+    const label = counter.kind === 'poison'
+      ? t('CommanderCounters.poison')
+      : counter.kind === 'tax'
+        ? t('CommanderCounters.tax', { card: counter.target ?? '' })
+        : t('CommanderCounters.damage', { source: counter.target ?? '' });
+    return {
+      label,
+      submenu: [
+        {
+          label: t('PlayerMenu.setCounter'),
+          onClick: () => openCounterPrompt({ counterId: counter.id, label, currentValue: counter.count }),
+        },
+        { divider: true },
+        ...buildDeltaItems((d) => counterCommands.increment(counter.id, d)),
+      ],
+    };
+  });
   const countersMenuItems: ContextMenuItem[] = [
     { label: t('GameLog.counter.life'), submenu: lifeCounterItems },
     ...manaCounterSubmenus,
+    ...(commanderCounterSubmenus.length > 0 ? [{ divider: true } as ContextMenuItem, ...commanderCounterSubmenus] : []),
   ];
 
   // Rest of the battlefield menu — pile submenus are placeholders
@@ -306,9 +329,13 @@ export function useBattlefieldMenuItems({
   // the same opponent grave/exile item arrays the pile-level menus
   // already attach so "View graveyard" opens the same LibrarySearch
   // dialog either way.
+  const publicCustomZones = customZones.filter(
+    (z) => z.type === undefined || z.type === ServerInfo_Zone_ZoneType.PublicZone,
+  );
   const opponentBattlefieldMenuItems: ContextMenuItem[] = [
     { label: t('ZoneLabel.title.grave'), submenu: graveMenuItemsOpponent },
     { label: t('ZoneLabel.title.rfg'), submenu: exileMenuItemsOpponent },
+    ...buildCustomZonesMenu(t, publicCustomZones, (zoneName) => openZoneView({ playerId: seatId, zoneName })),
     tallyMenu,
   ];
 

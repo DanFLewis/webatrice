@@ -46,6 +46,8 @@ import { createMockWebClient } from './mockWebClient';
 import zoneViewTitles from '../features/game/dialogs/ZoneViewDialog/useZoneViewDialog.i18n.json';
 import incomingRevealTitles from '../features/game/dialogs/IncomingRevealDialog/IncomingRevealDialog.i18n.json';
 import playerInfoLabels from '../features/game/components/right-sidebar/PlayerInfoPanel/PlayerInfoPanel.i18n.json';
+import commanderCountersText from '../features/game/components/right-sidebar/PlayerInfoPanel/CommanderCounters.i18n.json';
+import commanderStatusText from '../features/game/components/TurnBar/CommanderStatus.i18n.json';
 import moveTopUntilText from '../features/game/dialogs/MoveTopUntilDialog/MoveTopUntilDialog.i18n.json';
 import handZoneText from '../features/game/components/ui/HandZone/HandZone.i18n.json';
 import playerBoardLabels from '../features/game/components/ui/PlayerBoard/PlayerBoard.i18n.json';
@@ -132,6 +134,8 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...zoneViewTitles,
         ...incomingRevealTitles,
         ...playerInfoLabels,
+        ...commanderCountersText,
+        ...commanderStatusText,
         ...playerBoardLabels,
         ...seatCardLabels,
         ...zoneStackLabels,

@@ -43,6 +43,8 @@ function renderCardMoved(params: LogParamsByKind['cardMoved'], context: LogConte
       return line('GameLog.cardMoved.sideboard', { actor: p(actor), card: cardSeg, from });
     case ZoneName.STACK:
       return line('GameLog.cardMoved.stack', { actor: p(actor), card: cardSeg, from, faceDown });
+    case 'command':
+      return line('GameLog.cardMoved.command', { actor: p(actor), card: cardSeg, from });
     case ZoneName.DECK: {
       const targetCount =
         params.targetCount;
@@ -243,6 +245,11 @@ function renderCommanderZoneChange(
 function renderMonarchDraw(params: LogParamsByKind['monarchDraw'], context: LogContext): FormattedLog | null {
   const { playerName, line } = context;
   return line('GameLog.monarchDraw.message', { actor: p(playerName(params.actor)) });
+}
+
+function renderEmptyLibraryDraw(params: LogParamsByKind['emptyLibraryDraw'], context: LogContext): FormattedLog | null {
+  const { playerName, line } = context;
+  return line('GameLog.emptyLibraryDraw.message', { actor: p(playerName(params.actor)) });
 }
 
 function renderBecameMonarch(params: LogParamsByKind['becameMonarch'], context: LogContext): FormattedLog | null {
@@ -520,6 +527,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'handSizeExceeded': return renderHandSizeExceeded(entry.params, context)!;
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params, context)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params, context)!;
+    case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params, context)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params, context)!;
     case 'tookInitiative': return renderTookInitiative(entry.params, context)!;
     case 'zoneShuffled': return renderZoneShuffled(entry.params, context)!;

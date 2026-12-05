@@ -166,10 +166,15 @@ export function renderSeatCell(
   playerId: number = spec.localPlayerId,
   {
     rewindCount,
+    mutateState,
     ...options
-  }: Omit<Parameters<typeof renderWithProviders>[1], 'preloadedState' | 'webClient'> & { rewindCount?: () => number } = {},
+  }: Omit<Parameters<typeof renderWithProviders>[1], 'preloadedState' | 'webClient'> & {
+    rewindCount?: () => number;
+    mutateState?: (state: ReturnType<typeof buildSeatGameState>) => void;
+  } = {},
 ) {
   const preloadedState = buildSeatGameState(spec);
+  mutateState?.(preloadedState);
   const webClient = createMockWebClient();
   const isLocal = playerId === spec.localPlayerId;
   const canAct = isLocal || !!spec.judge;

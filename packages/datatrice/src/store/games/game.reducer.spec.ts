@@ -2585,6 +2585,7 @@ describe('2K: Log-only actions', () => {
     [Event_GameLogNotice_NoticeType.LIFE_LETHAL, / is at 0 or less life\.$/],
     [Event_GameLogNotice_NoticeType.POISON_LETHAL, / has 10 or more poison counters\.$/],
     [Event_GameLogNotice_NoticeType.MONARCH_DRAW, / draws a card for being the monarch\.$/],
+    [Event_GameLogNotice_NoticeType.EMPTY_LIBRARY_DRAW, / attempted to draw from an empty library and loses the game\.$/],
   ])('GAME_LOG_NOTICE %s → appends its line for the player', (noticeType, pattern) => {
     const result = gamesReducer(makeState(), Actions.gameLogNotice({ gameId: 1, playerId: 1, noticeType }));
     const msgs = result.games[1].messages;
@@ -2627,7 +2628,7 @@ describe('2K: Log-only actions', () => {
       expect(result.games[1].commanderReturns).toEqual([{ zoneName: 'grave', cardId: 7, position: 0, cardName: 'Atraxa' }]);
     });
 
-    it("logs another player's commander but offers nothing", () => {
+    it('logs another player\'s commander but offers nothing', () => {
       const result = gamesReducer(twoPlayers(), zoneChange(2, 'grave', 3));
       expect(result.games[1].messages).toHaveLength(1);
       expect(result.games[1].commanderReturns).toBeUndefined();
@@ -2661,6 +2662,33 @@ describe('2K: Log-only actions', () => {
     it('dismissing drops just that offer', () => {
       let state = gamesReducer(twoPlayers(), zoneChange(1, 'grave', 7));
       state = gamesReducer(state, Actions.commanderReturnDismissed({ gameId: 1, zoneName: 'grave', cardId: 7 }));
+      expect(state.games[1].commanderReturns).toEqual([]);
+    });
+
+    it('gamePlayersReplaced clears pending return offers (restart/resync)', () => {
+      let state = gamesReducer(twoPlayers(), zoneChange(1, 'grave', 7));
+      state = gamesReducer(state, Actions.gamePlayersReplaced({ gameId: 1, players: state.games[1].players }));
+      expect(state.games[1].commanderReturns).toBeUndefined();
+    });
+
+    it('local player conceding clears pending return offers', () => {
+      let state = gamesReducer(twoPlayers(), zoneChange(1, 'grave', 7));
+      state = gamesReducer(state, Actions.playerPropertiesUpdated({
+        gameId: 1, playerId: 1, properties: makePlayerProperties({ playerId: 1, conceded: true }),
+      }));
+      expect(state.games[1].commanderReturns).toBeUndefined();
+    });
+
+    it('reordering an open library view drops a library return offer', () => {
+      let state = twoPlayers();
+      state.games[1].players[1].zones.deck.revealedCards = [
+        makeCard({ id: 0, name: 'Forest' }),
+        makeCard({ id: 1, name: 'Atraxa' }),
+      ];
+      state = gamesReducer(state, zoneChange(1, 'deck', 2, 1));
+      state = gamesReducer(state, Actions.zoneViewCardReordered({
+        gameId: 1, playerId: 1, zoneName: 'deck', fromPosition: 0, toPosition: 1,
+      }));
       expect(state.games[1].commanderReturns).toEqual([]);
     });
   });
