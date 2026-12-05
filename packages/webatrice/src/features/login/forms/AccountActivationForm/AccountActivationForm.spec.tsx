@@ -1,11 +1,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithProviders, disconnectedState } from '../../../../__test-utils__';
+import { activationAttempt } from '../../activationAttempt';
 import AccountActivationForm from './AccountActivationForm';
 import { server } from '@cockatrice/datatrice';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
 describe('AccountActivationForm', () => {
+  beforeEach(() => {
+    activationAttempt.close();
+  });
   test('renders the token field and the activate button', () => {
     renderWithProviders(<AccountActivationForm onSubmit={vi.fn()} />, {
       preloadedState: disconnectedState,
@@ -90,5 +94,21 @@ describe('AccountActivationForm', () => {
       expect(screen.queryByText('AccountActivationForm.error.failed')).toBeNull();
     });
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps the failure message visible across a remount caused by disconnect', () => {
+    const first = renderWithProviders(<AccountActivationForm onSubmit={vi.fn()} />, {
+      preloadedState: disconnectedState,
+    });
+    act(() => {
+      first.store.dispatch({ type: server.Types.ACCOUNT_ACTIVATION_FAILED, payload: {} });
+    });
+    expect(screen.getByText('AccountActivationForm.error.failed')).toBeTruthy();
+
+    first.unmount();
+    renderWithProviders(<AccountActivationForm onSubmit={vi.fn()} />, {
+      preloadedState: disconnectedState,
+    });
+    expect(screen.getByText('AccountActivationForm.error.failed')).toBeTruthy();
   });
 });
