@@ -6,6 +6,11 @@ import type { TFunction } from 'i18next';
 import { COMMAND_ZONE } from '../../ui/GameBoardCell/useCommanderCommands';
 import type { BattlefieldCardOps } from '../../ui/PlayerBoard/useBattlefieldCardOps';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
+import {
+  describeLandSearchTarget,
+  resolveFetchlandSpec,
+  resolveLandUtilityKind,
+} from '../../ui/SeatCard/landSearchRules';
 import { counterAbilitiesForCard, type CounterAbilityId } from '../../ui/SeatCard/counterRules';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
@@ -39,6 +44,7 @@ export default function BattlefieldCardMenu() {
     closeSeatCardMenu,
     counterManipulation,
     isSelf,
+    landSearch,
     relatedViewItemsFor,
     seat,
     menuShortcut,
@@ -80,16 +86,48 @@ export default function BattlefieldCardMenu() {
     )
     : [];
   const relatedViewItems = card ? relatedViewItemsFor(card.name) : [];
-  const abilityItems: ContextMenuItem[] = isSelf && card && !card.faceDown
-    ? counterAbilitiesForCard(card.name).map((ability) => ({
-      label: counterAbilityLabel(t, ability.id),
-      disabled: ability.requiresUntapped && card.tapped,
-      onClick: () => {
-        counterManipulation.activateCounterAbility(card, ability.id);
-        closeSeatCardMenu();
-      },
-    }))
-    : [];
+  const abilityItems: ContextMenuItem[] = [];
+  if (isSelf && card && !card.faceDown) {
+    const fetchSpec = resolveFetchlandSpec(card.name, cardMetaByName.get(card.name));
+    if (fetchSpec) {
+      abilityItems.push({
+        label: t('LandSearchBanner.menuCrackFetch', { target: describeLandSearchTarget(fetchSpec) }),
+        onClick: () => {
+          landSearch.crackFetchland(card);
+          closeSeatCardMenu();
+        },
+      });
+    }
+    const utility = resolveLandUtilityKind(card.name);
+    if (utility === 'plaza_of_heroes') {
+      abilityItems.push({
+        label: t('LandSearchBanner.menuPlazaProtect'),
+        disabled: card.tapped,
+        onClick: () => {
+          landSearch.activateLandUtility(card, 'plaza_of_heroes');
+          closeSeatCardMenu();
+        },
+      });
+    } else if (utility === 'path_of_ancestry') {
+      abilityItems.push({
+        label: t('LandSearchBanner.menuPathScry'),
+        onClick: () => {
+          landSearch.activateLandUtility(card, 'path_of_ancestry');
+          closeSeatCardMenu();
+        },
+      });
+    }
+    for (const ability of counterAbilitiesForCard(card.name)) {
+      abilityItems.push({
+        label: counterAbilityLabel(t, ability.id),
+        disabled: ability.requiresUntapped && card.tapped,
+        onClick: () => {
+          counterManipulation.activateCounterAbility(card, ability.id);
+          closeSeatCardMenu();
+        },
+      });
+    }
+  }
 
   const items = isSelf
     ? buildCardContextMenu({
