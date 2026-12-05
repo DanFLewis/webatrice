@@ -1,0 +1,8 @@
+Name:Test Adaptive
+ManaCost:3
+Types:Artifact Creature Construct
+PT:2/2
+K:ETBReplacement:Other:ChooseCT
+SVar:ChooseCT:DB$ ChooseType | Type$ Creature | ValidTypes$ Elf,Bear
+S:Mode$ Continuous | Affected$ Creature.ChosenType+Other+YouCtrl | AddPower$ 1 | AddToughness$ 1
+Oracle:As Test Adaptive enters, choose a creature type.

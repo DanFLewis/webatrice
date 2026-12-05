@@ -1,0 +1,6 @@
+Name:Test Hue
+ManaCost:2
+Types:Artifact
+K:ETBReplacement:Other:ChooseColor
+SVar:ChooseColor:DB$ ChooseColor | Defined$ You | Exclude$ black
+Oracle:As Test Hue enters, choose a color.

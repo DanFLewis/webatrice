@@ -1,0 +1,5 @@
+Name:Test Split
+ManaCost:2 R
+Types:Instant
+A:SP$ DealDamage | ValidTgts$ Any | TargetMin$ 1 | TargetMax$ 2 | NumDmg$ 2 | DividedAsYouChoose$ 2
+Oracle:Deal 2 damage divided as you choose among up to two targets.

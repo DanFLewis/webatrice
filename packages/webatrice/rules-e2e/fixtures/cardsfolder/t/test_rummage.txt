@@ -1,0 +1,6 @@
+Name:Test Rummage
+ManaCost:1 R
+Types:Sorcery
+A:SP$ Discard | Defined$ You | NumCards$ 1 | Mode$ TgtChoose | SubAbility$ DBDraw
+SVar:DBDraw:DB$ Draw | NumCards$ 1
+Oracle:Discard a card, then draw a card.
