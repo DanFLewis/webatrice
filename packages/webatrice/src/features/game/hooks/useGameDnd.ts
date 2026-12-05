@@ -18,6 +18,7 @@ import {
   type SeatDragSource,
   type SeatDropTarget,
 } from './seatDropPlan';
+import { isStaleLibraryPick, refreshLibraryView } from './libraryViewGuard';
 import { seatDropPointOf } from '../components/ui/SeatDragContext';
 import {
   castableFaceNames,
@@ -201,6 +202,19 @@ export function useGameDnd({
   const moveSeatCards = useCallback(
     (source: SeatDragSource, target: SeatDropTarget, anchor?: { x: number; y: number }) => {
       if (moveCard && gameId) {
+        // A library view addresses cards by position: if what the player grabbed is no longer there,
+        // refuse the drop and show the library as it is now.
+        if (source.zone === 'library' && source.lenderPlayerId == null) {
+          const state = store.getState();
+          const zone = games.Selectors.getZone(state, gameId, source.seatPlayerId, ZoneName.DECK);
+          if (isStaleLibraryPick(zone, source.cards)) {
+            if (source.seatPlayerId === games.Selectors.getLocalPlayerId(state, gameId)) {
+              refreshLibraryView(webClient.request.game.dumpZone, gameId, source.seatPlayerId, zone);
+            }
+            clearSelection?.();
+            return;
+          }
+        }
         const plan = planSeatMove(source, target, { judge: isJudge, playToStack });
         const single = anchor && source.zone === 'hand' && plan.length === 1 ? plan[0] : undefined;
         if (single) {
@@ -217,7 +231,7 @@ export function useGameDnd({
       }
       clearSelection?.();
     },
-    [gameId, moveCard, clearSelection, isJudge, playToStack, offerFaces, sendMove],
+    [gameId, moveCard, clearSelection, isJudge, playToStack, offerFaces, sendMove, store, webClient],
   );
 
   const handleSeatDragEnd = useCallback(

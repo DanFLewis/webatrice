@@ -54,7 +54,6 @@
   ],
   "SeatCard/counterRules.ts": [
     "clockspinning",
-    "goldberry, river-daughter",
     "hex parasite",
     "o'aka, traveling merchant",
     "power conduit",
@@ -110,7 +109,6 @@
   ],
   "PlayerBoard/useCounterManipulation.ts": [
     "clockspinning",
-    "goldberry, river-daughter",
     "satsuki, the living lore",
     "scholar of new horizons",
     "sigurd, jarl of ravensthorpe",

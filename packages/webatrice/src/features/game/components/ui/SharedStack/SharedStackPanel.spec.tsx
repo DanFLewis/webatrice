@@ -168,6 +168,28 @@ describe('SharedStackPanel', () => {
     expect(game.moveCard).not.toHaveBeenCalled();
   });
 
+  it('resolves an activated ability token on the server, never plays it as its creature source (webatrice #120)', async () => {
+    vi.mocked(lookupCard).mockImplementation(async (name: string) =>
+      found(name, 'Legendary Creature — Elder Sphinx', { power: '5', toughness: '4' }));
+    const ability = makeCard({
+      id: 78,
+      name: 'Test Elder',
+      destroyOnZoneChange: true,
+      annotation: 'Ability: Create a token. Resolve to run it, or move it away to decline.',
+    });
+    const { game } = renderStack({
+      localPlayerId: 1,
+      automateCardEffects: true,
+      seats: [{ playerId: 1, name: 'Alex', stack: [ability] }],
+    });
+    await waitFor(() => expect(lookupCard).toHaveBeenCalledWith('Test Elder'));
+    await act(async () => {});
+
+    fireEvent.click(screen.getByTestId('stack-resolve'));
+    await waitFor(() => expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 78 }));
+    expect(game.moveCard).not.toHaveBeenCalled();
+  });
+
   it('declines a trigger offer with the Decline button and does not let it be dragged (#119)', async () => {
     vi.mocked(lookupCard).mockImplementation(async (name: string) =>
       found(name, 'Creature — Elemental', { power: '2', toughness: '2' }));
@@ -193,6 +215,29 @@ describe('SharedStackPanel', () => {
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
       startZone: ZoneName.STACK,
       cardsToMove: { card: [{ cardId: 78 }] },
+      targetZone: ZoneName.GRAVE,
+    });
+  });
+
+  it('shows Decline for an ability token without a Trigger: annotation, with automation off', async () => {
+    const ability = makeCard({
+      id: 91,
+      name: 'Llanowar Elves',
+      abilityToken: true,
+      abilitySourceId: 4,
+      annotation: 'Ability: Llanowar Elves',
+    });
+    const { game } = renderStack({
+      localPlayerId: 1,
+      automateCardEffects: false,
+      seats: [{ playerId: 1, name: 'Alex', stack: [ability] }],
+    });
+    await act(async () => {});
+
+    fireEvent.click(screen.getByTestId('stack-decline'));
+    expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
+      startZone: ZoneName.STACK,
+      cardsToMove: { card: [{ cardId: 91 }] },
       targetZone: ZoneName.GRAVE,
     });
   });

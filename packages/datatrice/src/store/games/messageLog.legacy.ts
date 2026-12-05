@@ -434,6 +434,10 @@ function renderTriggerOffered(params: LogParamsByKind['triggerOffered']): Legacy
   return L`${p(playerName(params.actor))}'s ${c(params.cardName)} triggers. Resolve it to run, or move it off the stack to decline.`;
 }
 
+function renderAbilityActivated(params: LogParamsByKind['abilityActivated']): LegacyLogText | null {
+  return L`${p(playerName(params.actor))} activates an ability of ${c(params.cardName)}.`;
+}
+
 function renderCardPartiallyResolved(params: LogParamsByKind['cardPartiallyResolved']): LegacyLogText | null {
   return L`${p(playerName(params.actor))} partially resolved ${c(params.cardName)} (${params.reason}).`;
 }
@@ -494,6 +498,10 @@ function renderSpellCountered(params: LogParamsByKind['spellCountered']): Legacy
 
 function renderEnteredTapped(params: LogParamsByKind['enteredTapped']): LegacyLogText | null {
   return L`${c(params.cardName)} entered tapped.`;
+}
+
+function renderEnteredAttacking(params: LogParamsByKind['enteredAttacking']): LegacyLogText | null {
+  return L`${c(params.cardName)} enters attacking ${params.defender}.`;
 }
 
 function renderManaAdded(params: LogParamsByKind['manaAdded']): LegacyLogText | null {
@@ -807,6 +815,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'cardPartiallyResolved': return renderCardPartiallyResolved(entry.params)!;
     case 'resolveRefused': return renderResolveRefused(entry.params)!;
     case 'triggerOffered': return renderTriggerOffered(entry.params)!;
+    case 'abilityActivated': return renderAbilityActivated(entry.params)!;
     case 'resolveUndone': return renderResolveUndone(entry.params)!;
     case 'lethalDamage': return renderLethalDamage(entry.params)!;
     case 'loyaltyZero': return renderLoyaltyZero(entry.params)!;
@@ -818,6 +827,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'controlChanged': return renderControlChanged(entry.params)!;
     case 'spellCountered': return renderSpellCountered(entry.params)!;
     case 'enteredTapped': return renderEnteredTapped(entry.params)!;
+    case 'enteredAttacking': return renderEnteredAttacking(entry.params)!;
     case 'manaAdded': return renderManaAdded(entry.params)!;
     case 'cycled': return renderCycled(entry.params)!;
     case 'manaRefused': return renderManaRefused(entry.params)!;

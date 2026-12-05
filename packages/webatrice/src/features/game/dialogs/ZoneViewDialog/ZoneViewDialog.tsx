@@ -86,7 +86,7 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
     disabled: readOnly || !isLocal || seatZone == null,
   });
   const onCardPointerDown = !readOnly && isLocal && seatZone != null
-    ? (e: React.PointerEvent<HTMLElement>, card: { id: string }) => startDrag(e, [card])
+    ? (e: React.PointerEvent<HTMLElement>, card: { id: string; name?: string }) => startDrag(e, [{ id: card.id, name: card.name }])
     : undefined;
 
   const activeDrag = useActiveSeatDrag();

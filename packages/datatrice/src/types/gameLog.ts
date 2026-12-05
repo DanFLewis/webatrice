@@ -53,6 +53,8 @@ export interface LogParamsByKind {
   cardPartiallyResolved: CardParams & { reason: string };
   resolveRefused: CardParams & { reason: string };
   triggerOffered: CardParams;
+  /** `cardName` is the source permanent's name; the ability itself sits on the stack as an ability token. */
+  abilityActivated: CardParams;
   resolveUndone: CardParams;
   lethalDamage: CardParams;
   loyaltyZero: CardParams;
@@ -63,6 +65,7 @@ export interface LogParamsByKind {
   controlChanged: CardParams & { controller: LogPlayer; reason: string };
   spellCountered: CardParams & { zoneName: string };
   enteredTapped: CardParams;
+  enteredAttacking: CardParams & { defender: string };
   manaAdded: CardParams & { count: number; reason: string };
   cycled: CardParams & { count: number };
   manaRefused: CardParams & { reason: string };

@@ -17,6 +17,8 @@
     "copyOfChip": "Copy of {name}",
     "copyOfTitle": "Copy of {name}",
     "summoningSickBadge": "zz",
-    "summoningSickTitle": "Summoning sick: cannot attack or use tap abilities yet"
+    "summoningSickTitle": "Summoning sick: cannot attack or use tap abilities yet",
+    "abilityChip": "Ability: {name}",
+    "abilityTitle": "An ability of {name}, not a card"
   }
 }
