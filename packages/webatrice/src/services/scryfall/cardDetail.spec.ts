@@ -1,4 +1,13 @@
-import { detailTargetKey, fetchScryfallDetail, selectCardFace, type ScryfallDetail } from './cardDetail';
+import {
+  detailTargetKey,
+  faceImageUrl,
+  fetchScryfallDetail,
+  isFlippableDetail,
+  otherCardFace,
+  selectCardFace,
+  selectCardFaceForDisplay,
+  type ScryfallDetail,
+} from './cardDetail';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -88,5 +97,43 @@ describe('detailTargetKey', () => {
   it('keys a target by id, else by name', () => {
     expect(detailTargetKey({ name: 'X', scryfallId: 'id' })).toBe('id');
     expect(detailTargetKey({ name: 'X' })).toBe('name:X');
+  });
+});
+
+describe('dual-faced card helpers', () => {
+  const dfc: ScryfallDetail = {
+    id: 'dfc',
+    name: 'Delver of Secrets // Insectile Aberration',
+    layout: 'transform',
+    card_faces: [
+      { name: 'Delver of Secrets', image_uris: { normal: 'front-normal', png: 'front-png' } },
+      { name: 'Insectile Aberration', image_uris: { normal: 'back-normal', large: 'back-large' } },
+    ],
+  };
+
+  it('detects flippable details from layout or per-face images, excluding single-image split/adventure cards', () => {
+    expect(isFlippableDetail(dfc)).toBe(true);
+    expect(isFlippableDetail({
+      card_faces: [{ image_uris: { normal: 'a' } }, { image_uris: { normal: 'b' } }],
+    })).toBe(true);
+    expect(isFlippableDetail({ layout: 'split', card_faces: [{ name: 'Fire' }, { name: 'Ice' }] })).toBe(false);
+    expect(isFlippableDetail({ layout: 'normal' })).toBe(false);
+    expect(isFlippableDetail(null)).toBe(false);
+  });
+
+  it('selects the active face and toggles to the opposite face when flipped', () => {
+    expect(selectCardFaceForDisplay(dfc, 'Delver of Secrets', false)?.name).toBe('Delver of Secrets');
+    expect(selectCardFaceForDisplay(dfc, 'Delver of Secrets', true)?.name).toBe('Insectile Aberration');
+    expect(selectCardFaceForDisplay(dfc, 'Insectile Aberration', false)?.name).toBe('Insectile Aberration');
+    expect(selectCardFaceForDisplay(dfc, 'Insectile Aberration', true)?.name).toBe('Delver of Secrets');
+    expect(otherCardFace(dfc, dfc.card_faces![0])?.name).toBe('Insectile Aberration');
+    expect(otherCardFace(dfc, dfc.card_faces![1])?.name).toBe('Delver of Secrets');
+  });
+
+  it('picks the preferred face image size with fallbacks', () => {
+    expect(faceImageUrl(dfc.card_faces![0], 'png')).toBe('front-png');
+    expect(faceImageUrl(dfc.card_faces![1], 'png')).toBe('back-large');
+    expect(faceImageUrl(dfc.card_faces![1], 'normal')).toBe('back-normal');
+    expect(faceImageUrl(undefined)).toBeUndefined();
   });
 });

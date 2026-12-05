@@ -500,6 +500,53 @@ describe('GameBoardCell — card commands', () => {
       targetMode: Command_CreateToken_TargetMode.TRANSFORM_INTO,
     });
   });
+
+  it('create token honors explicit zone and targetZone when transforming a card from hand', async () => {
+    vi.spyOn(CardDTO, 'get').mockImplementation(((name: string) =>
+      Promise.resolve(
+        name === 'Malakir Mire' ? { tablerow: { value: '0' } } : { tablerow: { value: '3' } },
+      )) as unknown as typeof CardDTO.get);
+    const { commands, game } = renderCell();
+    const base = { color: '', pt: '', annotation: '', destroyOnZoneChange: false, faceDown: false };
+
+    await act(async () => {
+      await commands().card.createToken({
+        ...base,
+        name: 'Malakir Mire',
+        providerId: 'sf-malakir',
+        targetZone: ZoneName.HAND,
+        targetCardId: 22,
+        targetMode: 'transform_into',
+      });
+      await commands().card.createToken({
+        ...base,
+        name: 'Revel in Silence',
+        providerId: 'sf-revel',
+        targetZone: ZoneName.HAND,
+        targetCardId: 23,
+        targetMode: 'transform_into',
+      });
+    });
+
+    const calls = vi.mocked(game.createToken).mock.calls.map(([, p]) => p);
+    expect(calls[0]).toMatchObject({
+      zone: ZoneName.TABLE,
+      cardName: 'Malakir Mire',
+      cardProviderId: 'sf-malakir',
+      y: 2,
+      targetZone: ZoneName.HAND,
+      targetCardId: 22,
+      targetMode: Command_CreateToken_TargetMode.TRANSFORM_INTO,
+    });
+    expect(calls[1]).toMatchObject({
+      zone: ZoneName.STACK,
+      cardName: 'Revel in Silence',
+      cardProviderId: 'sf-revel',
+      targetZone: ZoneName.HAND,
+      targetCardId: 23,
+      targetMode: Command_CreateToken_TargetMode.TRANSFORM_INTO,
+    });
+  });
 });
 
 describe('GameBoardCell — player counters', () => {

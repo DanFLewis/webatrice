@@ -111,6 +111,7 @@ export interface HandOrZoneCardMenuDeps {
   startArrow: (source: { sourceCardId: number; sourceCardName: string; sourceZone: string }) => void;
   relatedViewItems: (cardName: string) => ContextMenuItem[];
   tokenItems: (cardName: string) => ContextMenuItem[];
+  playFlipsideItem?: (card: { id: number; name: string; scryfallId: string }) => ContextMenuItem | undefined;
   close: () => void;
 }
 
@@ -143,7 +144,8 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
     .map((id) => zoneCards.find((c) => c.id === id))
     .filter((c): c is PlayerCardViewModel => c != null && Number.isFinite(Number(c.id)));
   const targetIds = targets.map((c) => Number(c.id));
-  const cardName = zoneCards.find((c) => c.id === menu.cardId)?.name ?? zoneView?.cardName ?? '';
+  const clickedCard = zoneCards.find((c) => c.id === menu.cardId);
+  const cardName = clickedCard?.name ?? zoneView?.cardName ?? '';
   const cardIdNum = Number(menu.cardId);
   const numeric = Number.isFinite(cardIdNum);
 
@@ -151,6 +153,12 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
     fn();
     deps.close();
   };
+  const rawFlipside = !zoneView && numeric && deps.playFlipsideItem
+    ? deps.playFlipsideItem({ id: cardIdNum, name: cardName, scryfallId: clickedCard?.scryfallId ?? '' })
+    : undefined;
+  const playFlipsideItem = rawFlipside && 'label' in rawFlipside && rawFlipside.onClick
+    ? { ...rawFlipside, onClick: run(rawFlipside.onClick) }
+    : rawFlipside;
   const moveTargets = (to: SeatMoveDestination) => {
     if (deps.moveCards) {
       moveSelectedCards(deps.moveCards, zone, targets, to, deps.cardMeta);
@@ -172,6 +180,7 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
     revealTargets: deps.revealTargets,
     onPlay: play(false),
     onPlayFaceDown: play(true),
+    playFlipsideItem,
     onReveal: (targetPlayerId) => run(() => {
       if (targetIds.length > 0) {
         deps.revealCards?.(zone, targetPlayerId, targetIds);

@@ -18,7 +18,14 @@ import { DeckShareLinkRedirect } from './features/decks/components/DeckShareLink
 import { LobbyDeckStateProvider } from './features/game/components/lobby/LobbyDeckStateProvider';
 import PrivateMessageNotifier from './features/player/PrivateMessageNotifier';
 import ReportNotifier from './features/reports/ReportNotifier';
-import { AppAlerts, CommandFailureNotices, FeatureDetection, MissingFeaturesNotice, ServerNotices } from '@app/features/shell';
+import {
+  AppAlerts,
+  AppUpdateNotice,
+  CommandFailureNotices,
+  FeatureDetection,
+  MissingFeaturesNotice,
+  ServerNotices,
+} from '@app/features/shell';
 import { usePlaymatSync } from './features/game/hooks/usePlaymatSync';
 import { useDeckSummaryInvalidation } from './features/decks/hooks/useDeckSummaryInvalidation';
 import { SessionScope } from './SessionScope';
@@ -61,6 +68,7 @@ function AppShell() {
             <FeatureDetection />
             <CommandFailureNotices />
             <ServerNotices />
+            <AppUpdateNotice />
             <MissingFeaturesNotice />
             <SessionScope>
               {/* Global listener for incoming private-chat messages —

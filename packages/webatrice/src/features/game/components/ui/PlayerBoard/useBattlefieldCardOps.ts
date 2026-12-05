@@ -53,6 +53,7 @@ export interface UseBattlefieldCardOpsArgs {
   setLastToken: SeatPrompts['setLastToken'];
   startAttach: (sourceCardIds: readonly number[], anchorName: string) => void;
   startArrow: (sourceCardId: number, sourceCardName: string) => void;
+  onTapCards?: (cards: readonly BattlefieldCardViewModel[]) => void;
 }
 
 export interface BattlefieldCardOps {
@@ -101,6 +102,7 @@ export function useBattlefieldCardOps({
   setLastToken,
   startAttach,
   startArrow,
+  onTapCards,
 }: UseBattlefieldCardOpsArgs): BattlefieldCardActions {
   const { openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openMoveXFromTopPrompt, openTokenCountPrompt } = prompts;
   const annotateTokens = usePreference('annotateTokens');
@@ -141,9 +143,13 @@ export function useBattlefieldCardOps({
       return {
         toggleTapped: () => {
           for (const tapped of [false, true]) {
-            const ids = cardIdsOf(targetCards.filter((c) => Boolean(c.tapped) === tapped));
+            const group = targetCards.filter((c) => Boolean(c.tapped) === tapped);
+            const ids = cardIdsOf(group);
             if (ids.length > 0) {
               cardCommands.setTapped(ids, !tapped);
+              if (!tapped) {
+                onTapCards?.(group.filter((c) => Number.isFinite(Number(c.id))));
+              }
             }
           }
         },
@@ -224,6 +230,6 @@ export function useBattlefieldCardOps({
   }, [
     cards, selection, setSelection, cardMetaByName, tokenMetaByName, deckCount, lifeControl, cardCommands, counterCommands,
     targetCommands, zoneCommands, openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openMoveXFromTopPrompt,
-    openTokenCountPrompt, setLastToken, startAttach, startArrow, annotateTokens,
+    openTokenCountPrompt, setLastToken, startAttach, startArrow, annotateTokens, onTapCards,
   ]);
 }

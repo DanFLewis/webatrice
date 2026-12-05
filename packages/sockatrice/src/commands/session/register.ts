@@ -75,15 +75,31 @@ export function register(options: ConnectTarget & RegisterParams, password?: str
       [Response_ResponseCode.RespEmailRequiredToRegister]: () => onRegistrationError(
         () => WebClient.instance.response.session.registrationRequiresEmail()
       ),
-      [Response_ResponseCode.RespEmailBlackListed]: () => onRegistrationError(
-        () => WebClient.instance.response.session.registrationEmailError('This email provider has been blocked')
-      ),
-      [Response_ResponseCode.RespTooManyRequests]: () => onRegistrationError(
-        () => WebClient.instance.response.session.registrationEmailError('Max accounts reached for this email')
-      ),
+      [Response_ResponseCode.RespEmailBlackListed]: (raw) => {
+        const reason = getExtension(raw, Response_Register_ext).deniedReasonStr?.trim();
+        onRegistrationError(
+          () => WebClient.instance.response.session.registrationEmailError(reason || 'This email provider has been blocked')
+        );
+      },
+      [Response_ResponseCode.RespTooManyRequests]: (raw) => {
+        const reason = getExtension(raw, Response_Register_ext).deniedReasonStr?.trim();
+        onRegistrationError(() => {
+          if (reason && !/email/i.test(reason)) {
+            WebClient.instance.response.session.registrationFailed(reason);
+          } else {
+            WebClient.instance.response.session.registrationEmailError(reason || 'Max accounts reached for this email');
+          }
+        });
+      },
       [Response_ResponseCode.RespRegistrationDisabled]: () => onRegistrationError(
         () => WebClient.instance.response.session.registrationFailed('Registration is currently disabled')
       ),
+      [Response_ResponseCode.RespClientUpdateRequired]: (raw) => {
+        const reason = getExtension(raw, Response_Register_ext).deniedReasonStr?.trim();
+        onRegistrationError(
+          () => WebClient.instance.response.session.registrationFailed(reason || 'Client update required to register on this server')
+        );
+      },
       [Response_ResponseCode.RespUserIsBanned]: (raw) => {
         const register = getExtension(raw, Response_Register_ext);
         onRegistrationError(

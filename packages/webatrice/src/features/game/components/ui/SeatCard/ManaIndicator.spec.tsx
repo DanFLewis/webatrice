@@ -41,5 +41,9 @@ describe('ManaIndicator components', () => {
 
     const { container: land } = render(<HandManaBar landMana={{ colors: ['B', 'R'] }} />);
     expect(land.querySelector('[data-land-mana="BR"]')).toBeInTheDocument();
+
+    const { container: sol } = render(<LandManaCircle indicator={{ colors: ['C'], amount: 2 }} />);
+    expect(sol.querySelector('[data-mana-amount="2"]')).toBeInTheDocument();
+    expect(sol.querySelector('[data-mana-amount-badge]')?.textContent).toBe('2');
   });
 });

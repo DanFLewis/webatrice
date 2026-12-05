@@ -1096,6 +1096,9 @@
     "cardResolved": {
       "message": "{actor} resolved {card}"
     },
+    "triggerOffered": {
+      "message": "{actor}'s {card} triggers. Resolve it to run, or move it off the stack to decline."
+    },
     "resolveRefused": {
       "message": "{card} wasn't resolved: {reason}"
     },
@@ -2559,7 +2562,9 @@
     "removed": "removed from deck",
     "decrease": "Decrease quantity",
     "increase": "Increase quantity",
-    "removeFromDeck": "Remove from deck"
+    "removeFromDeck": "Remove from deck",
+    "flip": "Flip card",
+    "flipTo": "Flip to {name}"
   },
   "CreateDeckDialog": {
     "title": "Create a deck",
@@ -2957,7 +2962,9 @@
     "modeDescription": "Description",
     "modeBoth": "Both",
     "hide": "Hide card info",
-    "show": "Show card info"
+    "show": "Show card info",
+    "flip": "Flip",
+    "flipTo": "Flip to {name}"
   },
   "CardPreviewPopup": {
     "title": "Card Preview",
@@ -3069,6 +3076,38 @@
       "initiative": "You take the initiative (for example, after dealing combat damage to its holder)"
     }
   },
+  "GameNoticeHost": {
+    "resolveRefused": "{card} wasn't resolved: {reason}",
+    "resolveRefusedGeneric": "Spell wasn't resolved: {reason}",
+    "undoResolveFailed": "Couldn't undo {card}: {reason}",
+    "undoResolveFailedGeneric": "Couldn't undo last resolve: {reason}",
+    "undoDrawFailed": "Couldn't undo your last draw.",
+    "monarchDraw": "{actor} drew a card for being the monarch.",
+    "resolveUndone": "{actor} undid the resolution of {card}."
+  },
+  "HandSizeBanner": {
+    "label": "Hand size reminder",
+    "discard": "End step: discard {discardCount, plural, one {1 card} other {# cards}} ({count}/7 in hand)",
+    "dismiss": "Dismiss hand size reminder"
+  },
+  "LethalAlertBanner": {
+    "label": "Lethal game state alerts",
+    "concede": "Concede",
+    "dismissSelf": "Keep playing",
+    "dismiss": "Dismiss alert",
+    "self": {
+      "life": "You dropped to 0 life.",
+      "poison": "You reached 10 poison counters.",
+      "commanderDamage": "You took 21 or more commander damage.",
+      "emptyLibrary": "You drew from an empty library."
+    },
+    "other": {
+      "life": "{name} dropped to 0 life.",
+      "poison": "{name} reached 10 poison counters.",
+      "commanderDamage": "{name} took 21 or more commander damage.",
+      "emptyLibrary": "{name} drew from an empty library."
+    }
+  },
   "ReconnectBanner": {
     "reconnecting": "Connection lost — reconnecting to resume game…"
   },
@@ -3124,6 +3163,7 @@
     "resolve": "Resolve",
     "play": "Play",
     "playFaceDown": "Play Face Down",
+    "playFlipside": "Play \"{name}\"",
     "revealTo": "Reveal to...",
     "allPlayers": "All players",
     "hide": "Hide",
@@ -3233,6 +3273,13 @@
     "commander": "Commander: {name}",
     "disconnected": "Disconnected",
     "disconnectedHint": "Player disconnected — their seat and game state are held until they reconnect.",
+    "lethal": "Lethal",
+    "lethalHint": {
+      "life": "Player dropped to 0 life.",
+      "poison": "Player reached 10 or more poison counters.",
+      "commanderDamage": "Player took 21 or more commander damage from a single commander.",
+      "emptyLibrary": "Player attempted to draw from an empty library."
+    },
     "mana": {
       "W": "White",
       "U": "Blue",
@@ -3284,6 +3331,15 @@
     "attach": "Choose a battlefield card to attach {name} to, and press Enter on it. Escape cancels.",
     "thisCard": "this card"
   },
+  "ManaChoiceDialog": {
+    "title": "Add mana from {card}",
+    "titleMany": "Add {amount} mana from {card}",
+    "choose": "Choose a mana color to add to your pool",
+    "chooseMany": "Choose a color to add {amount} mana to your pool",
+    "remaining": "{count} remaining",
+    "skip": "Skip",
+    "skipAll": "Skip all"
+  },
   "PlayerBoard": {
     "seat": "{name}'s seat",
     "battlefield": "{name}'s battlefield, {count, plural, one {# card} other {# cards}}",
@@ -3292,6 +3348,16 @@
     "playerMenu": "Player \"{name}\"",
     "cardKeys": "Arrow keys move between cards and select; Shift and an arrow extends the selection, Ctrl and an arrow moves without selecting, and Space marks or unmarks a card. Enter plays or taps, M moves to a zone and position you choose, Shift+F10 opens the card menu, hold Z to zoom. Tab is Next phase; F6 moves on to the next control.",
     "you": "You"
+  },
+  "SagaBanner": {
+    "label": "Saga chapter triggers",
+    "readAheadTitle": "Read ahead: {card}",
+    "readAheadPrompt": "Choose starting chapter",
+    "chapterHeading": "{card} — Chapter {roman}",
+    "sacrifice": "Sacrifice",
+    "transform": "Transform → {name}",
+    "triggers": "Triggers: {names}",
+    "dismiss": "Dismiss {card}"
   },
   "SeatCard": {
     "faceDown": "Face-down card {id}",
@@ -3302,6 +3368,15 @@
     "counter": "{count, plural, one {# counter {letter}} other {# counters {letter}}}",
     "annotation": "note: {text}",
     "counterBadge": "Counter {letter}: {count}"
+  },
+  "SharedStack": {
+    "title": "Stack",
+    "label": "Shared stack ({count})",
+    "dropHint": "Drop on stack",
+    "top": "Top",
+    "resolve": "Resolve",
+    "resolveTitle": "Resolve {card}",
+    "waitingOn": "Waiting on {name}"
   },
   "ZoneStack": {
     "library": "Library",
@@ -3717,6 +3792,9 @@
   "RegisterForm": {
     "label": {
       "register": "Register"
+    },
+    "validation": {
+      "invalidEmail": "Enter a valid email address"
     },
     "toast": {
       "registerSuccess": "Registration Successful!"
@@ -5086,6 +5164,10 @@
     "battlefieldFlash": {
       "label": "Battlefield flash on damage"
     }
+  },
+  "AppUpdateNotice": {
+    "message": "A new version of Webatrice is available.",
+    "reload": "Reload"
   },
   "BrowserFeature": {
     "syntax": "Modern JavaScript, used by the whole client",

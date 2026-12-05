@@ -2,16 +2,23 @@ import { z } from 'zod';
 import type { TFunction } from 'i18next';
 import type { HostDTO } from '@app/services';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const buildRegisterFormSchema = (t: TFunction, emailRequired: boolean) => {
   const required = t('Common.validation.required');
   const minPasswordChars = t('Common.validation.minChars', { count: 8 });
+  const invalidEmail = t('RegisterForm.validation.invalidEmail');
 
-  let schema = z
+  const emailField = emailRequired
+    ? z.string().trim().min(1, required).regex(EMAIL_PATTERN, invalidEmail)
+    : z.string().trim().refine((v) => v === '' || EMAIL_PATTERN.test(v), invalidEmail).optional();
+
+  return z
     .object({
       userName: z.string().trim().min(1, required),
       password: z.string().min(1, required).min(8, minPasswordChars),
       passwordConfirm: z.string().min(1, required),
-      email: emailRequired ? z.string().trim().min(1, required) : z.string().trim().optional(),
+      email: emailField,
       emailConfirm: emailRequired
         ? z.string().trim().min(1, required)
         : z.string().trim().optional(),
@@ -24,16 +31,18 @@ export const buildRegisterFormSchema = (t: TFunction, emailRequired: boolean) =>
     .refine((data) => data.password === data.passwordConfirm, {
       path: ['passwordConfirm'],
       message: t('Common.validation.passwordsMustMatch'),
-    });
-
-  if (emailRequired) {
-    schema = schema.refine((data) => data.email === data.emailConfirm, {
+    })
+    .refine((data) => {
+      const email = data.email ?? '';
+      const confirm = data.emailConfirm ?? '';
+      if (!emailRequired && !email && !confirm) {
+        return true;
+      }
+      return email === confirm;
+    }, {
       path: ['emailConfirm'],
       message: t('Common.validation.emailsMustMatch'),
     });
-  }
-
-  return schema;
 };
 
 export type RegisterFormValues = z.infer<ReturnType<typeof buildRegisterFormSchema>>;
