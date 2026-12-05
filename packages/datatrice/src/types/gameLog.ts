@@ -51,6 +51,7 @@ export interface LogParamsByKind {
   emptyLibraryDraw: ActorParams;
   cardResolved: CardParams;
   resolveRefused: CardParams & { reason: string };
+  triggerOffered: CardParams;
   resolveUndone: CardParams;
   undoResolveFailed: CardParams & { reason: string };
   becameMonarch: ActorParams;
