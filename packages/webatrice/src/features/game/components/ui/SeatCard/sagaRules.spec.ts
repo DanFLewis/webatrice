@@ -27,8 +27,7 @@ describe('sagaRules', () => {
       typeLine: 'Enchantment — Saga // Enchantment Creature — Dragon Spirit',
       layout: 'transform',
       faces: [
-        { name: 'The Kami War', typeLine: 'Enchantment — Saga', text: 'I — Exile target nonland permanent.
-III — Exile this Saga, then return it transformed.' },
+        { name: 'The Kami War', typeLine: 'Enchantment — Saga', text: 'I — Exile target nonland permanent.\nIII — Exile this Saga, then return it transformed.' },
         { name: 'O-Kagachi Made Manifest', typeLine: 'Enchantment Creature — Dragon Spirit' },
       ],
     };

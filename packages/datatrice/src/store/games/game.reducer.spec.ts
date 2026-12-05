@@ -2681,7 +2681,7 @@ describe('2K: Log-only actions', () => {
       expect(state.games[1].sagaSacrifices).toEqual([{ cardId: 9, cardName: 'The Bath Song', chapters: 3 }]);
     });
 
-    it('logs another player's Saga but offers nothing', () => {
+    it('logs a different player Saga but offers nothing', () => {
       const result = gamesReducer(twoPlayers(), sagaNotice(2, 4));
       expect(result.games[1].messages).toHaveLength(1);
       expect(result.games[1].sagaSacrifices).toBeUndefined();
