@@ -1,0 +1,71 @@
+name: Sign Firefox Extension
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish signed .xpi to a GitHub Release"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    name: Lint and sign Firefox extension (unlisted)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+
+      - name: Setup Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e  # v6.4.0
+        with:
+          node-version: 24
+
+      - name: Read extension version
+        id: meta
+        run: echo "version=$(node -p "require('./extensions/firefox-browser-theme/manifest.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Lint extension for AMO
+        run: npx --yes web-ext lint --source-dir extensions/firefox-browser-theme --ignore-files build.sh README.md "dist/**"
+
+      - name: Sign extension via Mozilla AMO (unlisted)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "Set AMO_JWT_ISSUER and AMO_JWT_SECRET in repository secrets (from https://addons.mozilla.org/developers/addon/api/key/)." >&2
+            exit 1
+          fi
+          npx --yes web-ext sign \
+            --channel=unlisted \
+            --source-dir extensions/firefox-browser-theme \
+            --artifacts-dir extensions/firefox-browser-theme/dist \
+            --ignore-files build.sh README.md "dist/**" \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET"
+
+      - name: Upload signed XPI artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: webatrice-browser-theme-sync-v${{ steps.meta.outputs.version }}
+          path: extensions/firefox-browser-theme/dist/*.xpi
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="firefox-browser-theme-v${{ steps.meta.outputs.version }}"
+          XPI_FILE="$(ls extensions/firefox-browser-theme/dist/*.xpi | head -n 1)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$XPI_FILE" --clobber
+          else
+            gh release create "$TAG" "$XPI_FILE" \
+              --title "Webatrice Browser Theme Sync v${{ steps.meta.outputs.version }}" \
+              --notes "Mozilla-signed Firefox extension for syncing Pywalfox / browser themes into Webatrice. Click the .xpi asset below in Firefox to install permanently."
+          fi
