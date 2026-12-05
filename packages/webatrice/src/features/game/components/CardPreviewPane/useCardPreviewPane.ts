@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { ScryfallImageSize } from '@cockatrice/datatrice';
-import { detailTargetKey, fetchScryfallDetail, getScryfallUrlByIdOrExactName, type ScryfallDetail } from '@app/services';
+import {
+  detailTargetKey,
+  faceImageUrl,
+  fetchScryfallDetail,
+  getScryfallUrlByIdOrExactName,
+  isFlippableDetail,
+  otherCardFace,
+  selectCardFaceForDisplay,
+  type ScryfallDetail,
+} from '@app/services';
 
 import { useCardInfoRequest, useCardPreview, type PreviewCard } from '../ui/CardPreviewContext';
 import { useCardPreviewPopup } from '../CardPreviewPopup/useCardPreviewPopup';
@@ -52,10 +61,12 @@ export interface PreviewText {
   loyalty: string | undefined;
 }
 
-export function previewTextOf(detail: ScryfallDetail | null, activeName: string | undefined): PreviewText {
-  const face =
-    detail?.card_faces?.find((f) => f.name?.toLowerCase() === activeName?.toLowerCase())
-    ?? detail?.card_faces?.[0];
+export function previewTextOf(
+  detail: ScryfallDetail | null,
+  activeName: string | undefined,
+  flipped = false,
+): PreviewText {
+  const face = selectCardFaceForDisplay(detail, activeName ?? '', flipped);
   const power = face?.power ?? detail?.power;
   const toughness = face?.toughness ?? detail?.toughness;
   return {
@@ -121,7 +132,28 @@ export function useCardPreviewPane() {
 
   const [detail, setDetail] = useState<ScryfallDetail | null>(null);
   const [detailFetchState, setDetailFetchState] = useState<DetailFetchState>('idle');
+  const [flipped, setFlipped] = useState(false);
   const activeKey = activeCard ? detailTargetKey(activeCard) : null;
+
+  useEffect(() => {
+    setFlipped(false);
+  }, [activeKey, activeCard?.name]);
+
+  const flip = useCallback(() => {
+    setFlipped((was) => !was);
+  }, []);
+
+  const canFlip = isFlippableDetail(detail);
+  const displayedFace = selectCardFaceForDisplay(detail, activeCard?.name ?? '', flipped);
+  const otherFace = canFlip ? otherCardFace(detail, displayedFace) : undefined;
+
+  const navigateOrFlip = useCallback((next: NamedCard & { kind?: string }) => {
+    if (next.kind === 'face' && canFlip && detail?.card_faces?.some((f) => f.name?.toLowerCase() === next.name.toLowerCase())) {
+      setFlipped((was) => !was);
+      return;
+    }
+    navigate({ name: next.name, scryfallId: next.scryfallId });
+  }, [canFlip, detail, navigate]);
 
   const popupPayload = activeCard
     ? { name: activeCard.name, scryfallId: activeCard.scryfallId, imageUri: !override ? hoveredCard?.imageUri : undefined }
@@ -131,14 +163,15 @@ export function useCardPreviewPane() {
     mode,
     detail,
     detailFetchState,
-    navigate,
+    navigateOrFlip,
     previousInStack?.name,
     back,
+    flipped,
+    flip,
   );
 
   useEffect(() => {
-    const needsDetail = !hidden && (mode === 'text' || mode === 'both');
-    if (!needsDetail || !activeCard) {
+    if (hidden || !activeCard) {
       setDetail(null);
       setDetailFetchState('idle');
       return;
@@ -159,12 +192,14 @@ export function useCardPreviewPane() {
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the card identity (`activeKey`) changes
-  }, [mode, activeKey, hidden]);
+  }, [activeKey, hidden]);
 
+  const faceArtUrl = faceImageUrl(displayedFace, 'png');
   const imageUrl = activeCard
-    ? (!override && hoveredCard?.imageUri)
-      ? hoveredCard.imageUri
-      : getScryfallUrlByIdOrExactName(activeCard, ScryfallImageSize.Png)
+    ? faceArtUrl
+      ?? ((!override && !flipped && hoveredCard?.imageUri)
+        ? hoveredCard.imageUri
+        : getScryfallUrlByIdOrExactName(activeCard, ScryfallImageSize.Png))
     : null;
 
   return {
@@ -176,13 +211,18 @@ export function useCardPreviewPane() {
     override,
     hoveredCard,
     previousInStack,
-    navigate,
+    navigate: navigateOrFlip,
     back,
     detail,
     detailFetchState,
+    flipped,
+    canFlip,
+    flip,
+    displayedFace,
+    otherFace,
     isPopupOpen,
     togglePopup,
     imageUrl,
-    text: previewTextOf(detail, activeCard?.name),
+    text: previewTextOf(detail, activeCard?.name, flipped),
   };
 }

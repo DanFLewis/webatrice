@@ -153,11 +153,20 @@ export function useSeatCardMetadata({
    * image loads.
    */
   const resolveFaceImageUri = (cardName: string): string | undefined => {
-    const meta = cardMetaByName.get(cardName);
-    if (!meta?.faces || meta.faces.length < 2) {
-      return undefined;
+    const direct = cardMetaByName.get(cardName);
+    if (direct?.faces && direct.faces.length >= 2) {
+      return direct.faces.find((f) => f.name === cardName)?.imageUri;
     }
-    return meta.faces.find((f) => f.name === cardName)?.imageUri;
+    for (const meta of cardMetaByName.values()) {
+      if (!meta.faces || meta.faces.length < 2) {
+        continue;
+      }
+      const match = meta.faces.find((f) => f.name === cardName);
+      if (match?.imageUri) {
+        return match.imageUri;
+      }
+    }
+    return undefined;
   };
   useEffect(() => {
     if (!isSelf || deckCards.length === 0) {

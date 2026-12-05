@@ -138,4 +138,18 @@ describe('buildHandOrZoneCardMenu', () => {
       '  Spark',
     ]);
   });
+
+  it('places playFlipsideItem right after Play Face Down in hand and hides it in zone views or read-only mode', () => {
+    const flipItem: CardMenuItem = { label: 'Play "Malakir Mire"', onClick: vi.fn() };
+    const handRows = tree(buildHandOrZoneCardMenu(makeArgs({ playFlipsideItem: flipItem })));
+    expect(handRows.slice(0, 3)).toEqual([
+      'Play [<game.playCard>]',
+      'Play Face Down [<game.playCardFaceDown>]',
+      'Play "Malakir Mire"',
+    ]);
+    expect(tree(buildHandOrZoneCardMenu(makeArgs({ source: 'zoneView', playFlipsideItem: flipItem }))))
+      .not.toContain('Play "Malakir Mire"');
+    expect(tree(buildHandOrZoneCardMenu(makeArgs({ canModify: false, playFlipsideItem: flipItem }))))
+      .not.toContain('Play "Malakir Mire"');
+  });
 });

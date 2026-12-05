@@ -1,9 +1,9 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Archive, ArrowLeft, Crown, Layers, Loader2, Minus, PackageOpen, Plus, Trash2, X } from 'lucide-react';
+import { Archive, ArrowLeft, Crown, Layers, Loader2, Minus, PackageOpen, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 
 import { CardRelatedLinks, ManaSymbols, relatedCardKey, SymbolText } from '@app/components';
-import { selectCardFace } from '@app/services';
+import { otherCardFace, selectCardFaceForDisplay } from '@app/services';
 import type { DeckCategory } from '@app/types';
 
 import { canAddBrowsedCard, describeCardDetail, resolveDetailRow } from '../cardDetail';
@@ -46,7 +46,7 @@ export function CardDetailDialog({
   onAdd,
 }: CardDetailDialogProps) {
   const { t } = useTranslation();
-  const { detail, detailLoading, browsed, pending, browse, back } = useCardDetail(snapshot);
+  const { detail, detailLoading, browsed, pending, flipped, canFlip, flip, browse, back } = useCardDetail(snapshot);
   const titleId = useId();
 
   if (!snapshot) {
@@ -59,7 +59,8 @@ export function CardDetailDialog({
   const browsedNotInDeck = !!browsed && !liveCard;
 
   const activeCardName = browsed?.name ?? snapshot.name;
-  const face = selectCardFace(detail, activeCardName);
+  const face = selectCardFaceForDisplay(detail, activeCardName, flipped);
+  const otherFace = canFlip ? otherCardFace(detail, face) : undefined;
   const view = describeCardDetail({
     detail,
     face,
@@ -88,11 +89,11 @@ export function CardDetailDialog({
         </button>
 
         <div data-dialog-content className="grid gap-6" style={{ gridTemplateColumns: '300px 1fr' }}>
-          <div>
+          <div className="flex flex-col gap-2">
             {view.imageUrl ? (
               <img
                 src={view.imageUrl}
-                alt={activeCardName}
+                alt={view.name}
                 className="w-full rounded-lg shadow-glow"
                 draggable={false}
               />
@@ -109,6 +110,13 @@ export function CardDetailDialog({
               >
                 {t('CardDetailDialog.noImage')}
               </div>
+            )}
+            {canFlip && (
+              <ActionButton
+                icon={<RefreshCw size={14} />}
+                label={otherFace?.name ? t('CardDetailDialog.flipTo', { name: otherFace.name }) : t('CardDetailDialog.flip')}
+                onClick={flip}
+              />
             )}
           </div>
 

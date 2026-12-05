@@ -35,6 +35,7 @@
     "resolve": "Resolve",
     "play": "Play",
     "playFaceDown": "Play Face Down",
+    "playFlipside": "Play \"{name}\"",
     "revealTo": "Reveal to...",
     "allPlayers": "All players",
     "hide": "Hide",

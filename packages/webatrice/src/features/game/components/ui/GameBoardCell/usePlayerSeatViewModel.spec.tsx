@@ -110,6 +110,7 @@ describe('usePlayerSeatViewModel', () => {
       mirrored: false,
       handPlacement: 'inline',
       isActive: false,
+      activePhase: 0,
       displayName: 'P1',
       username: 'P1',
       avatarUrl: null,

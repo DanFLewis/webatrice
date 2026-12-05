@@ -1,10 +1,15 @@
 export {
   detailTargetKey,
+  faceImageUrl,
   fetchScryfallDetail,
+  isFlippableDetail,
+  otherCardFace,
   selectCardFace,
+  selectCardFaceForDisplay,
   type DetailTarget,
   type ScryfallDetail,
   type ScryfallDetailFace,
+  type ScryfallImageUris,
 } from './cardDetail';
 export { cleanScryfallName } from './client';
 export {

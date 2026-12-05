@@ -22,6 +22,7 @@ export interface BuildHandOrZoneCardMenuArgs {
   revealTargets: readonly { playerId: number; name: string }[];
   onPlay: () => void;
   onPlayFaceDown: () => void;
+  playFlipsideItem?: ContextMenuItem;
   onReveal: (targetPlayerId: number) => void;
   onClone: () => void;
   onMove: (target: HandCardMoveTarget) => void;
@@ -60,6 +61,7 @@ export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): Cont
   return [
     { label: args.t('CardMenu.play'), ...hints('game.playCard'), onClick: args.onPlay },
     { label: args.t('CardMenu.playFaceDown'), ...hints('game.playCardFaceDown'), onClick: args.onPlayFaceDown },
+    ...(inHand && args.playFlipsideItem ? [args.playFlipsideItem] : []),
     {
       label: args.t('CardMenu.revealTo'),
       submenu: [
