@@ -1,0 +1,5 @@
+Name:Test Dig
+ManaCost:G
+Types:Sorcery
+A:SP$ Dig | DigNum$ 4 | ChangeNum$ 1 | ChangeValid$ Card.Land
+Oracle:Look at the top four cards of your library. You may put a land card from among them into your hand. Put the rest on the bottom.

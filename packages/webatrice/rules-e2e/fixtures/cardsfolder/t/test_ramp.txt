@@ -1,0 +1,5 @@
+Name:Test Ramp
+ManaCost:1 G
+Types:Sorcery
+A:SP$ ChangeZone | Origin$ Library | Destination$ Hand | ChangeType$ Land.Basic | ChangeNum$ 1
+Oracle:Search your library for a basic land card, put it into your hand, then shuffle.
