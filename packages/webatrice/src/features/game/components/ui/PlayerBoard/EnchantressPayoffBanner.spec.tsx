@@ -12,7 +12,6 @@ describe('EnchantressPayoffBanner', () => {
   ]);
 
   const baseHandlers = {
-    onResolveEnchantmentETB: vi.fn(),
     onResolveSagaFinalPayoffs: vi.fn(),
     onExecuteTomCascade: vi.fn(),
     onResolveNarciSacrifice: vi.fn(),

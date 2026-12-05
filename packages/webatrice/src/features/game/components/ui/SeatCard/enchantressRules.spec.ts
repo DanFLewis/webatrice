@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { BattlefieldCardViewModel } from '../PlayerBoard/playerBoard.types';
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
 import {
-  computeEnchantmentETBPayoffs,
   eligibleDanceOfTheManseCards,
   eligibleForestTargets,
   eligibleReplenishCards,
@@ -69,23 +68,6 @@ describe('enchantressRules', () => {
       meta,
     );
     expect(hit).toEqual({ index: 2, card: { id: '2', name: 'The Bath Song', scryfallId: '' } });
-  });
-
-  it('computes bundled Enchantment ETB payoffs accurately', () => {
-    const entered = makeCard('10', 'The Bath Song');
-    const board = [
-      makeCard('1', 'Eidolon of Blossoms'),
-      makeCard('2', 'Entity Tracker'),
-      makeCard('3', 'Setessan Champion'),
-      makeCard('4', 'Historian\'s Boon'),
-      entered,
-    ];
-    expect(computeEnchantmentETBPayoffs(entered, board)).toEqual({
-      drawCount: 3,
-      setessanChampionIds: ['3'],
-      historiansBoonCount: 1,
-      sourceNames: ['Eidolon of Blossoms', 'Entity Tracker', 'Setessan Champion', 'Historian\'s Boon'],
-    });
   });
 
   it('filters Replenish, Dance of the Manse (MV <= X, non-Aura), and Eivor milled cards', () => {
