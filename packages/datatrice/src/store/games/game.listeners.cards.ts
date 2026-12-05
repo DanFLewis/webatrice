@@ -107,7 +107,8 @@ export function registerCardsListeners(mw: ListenerMiddlewareInstance<unknown>):
       const destroyedName = zone.byId[cardId]?.name;
       api.dispatch(Actions.cardRemovedFromZone({ gameId, playerId, zoneName, cardId }));
 
-      const message = formatCardDestroyed(game, playerId, destroyedName);
+      // An ability token only stands for an ability that left the stack; nothing was destroyed.
+      const message = data.abilityToken ? null : formatCardDestroyed(game, playerId, destroyedName);
       if (message) {
         api.dispatch(Actions.gameMessageAppended({ gameId, playerId, message }));
       }

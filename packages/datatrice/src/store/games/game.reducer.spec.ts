@@ -1286,6 +1286,18 @@ describe('2D: Card mutations', () => {
     expect(result.games[1].players[1].zones['hand'].cardCount).toBe(0);
   });
 
+  it('CARD_DESTROYED of an ability token removes it without logging a destroy line (#129)', () => {
+    const { state } = stateWithCardInZone('hand');
+    const logged = dispatchThroughStore(state, Actions.cardDestroyed({
+      gameId: 1, playerId: 1, data: { zoneName: 'hand', cardId: 5 },
+    }));
+    const skipped = dispatchThroughStore(state, Actions.cardDestroyed({
+      gameId: 1, playerId: 1, data: { zoneName: 'hand', cardId: 5, abilityToken: true },
+    }));
+    expect(cardsIn(skipped, 1, 1, 'hand')).toHaveLength(0);
+    expect(logged.games[1].messages.length).toBeGreaterThan(skipped.games[1].messages.length);
+  });
+
   it('CARD_ATTACHED → sets attachPlayerId, attachZone, attachCardId on matched card', () => {
     const { state } = stateWithCardInZone('table');
     const result = dispatchThroughStore(state, Actions.cardAttached({
