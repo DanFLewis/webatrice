@@ -6,6 +6,8 @@ export interface PreviewCard {
   imageUri?: string;
   pt?: string;
   annotation?: string;
+  /** A token with no matching printing: show its name, P/T and annotation, never a by-name lookup. */
+  generated?: boolean;
 }
 
 export interface PreviewAnchor {
