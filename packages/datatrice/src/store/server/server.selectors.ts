@@ -56,6 +56,22 @@ export const Selectors = {
     (state): boolean => state === WebsocketTypes.StatusEnum.LOGGED_IN
   ),
 
+  getIsReconnecting: createSelector(
+    [({ server }: State) => server.status.state],
+    (state): boolean => state === WebsocketTypes.StatusEnum.RECONNECTING
+  ),
+
+  /** True when an authenticated session is mid-reconnect (keeping active routes/games mounted). */
+  getIsReconnectingSession: createSelector(
+    [({ server }: State) => server.status.state, ({ server }: State) => server.user],
+    (state, user): boolean => user != null && (
+      state === WebsocketTypes.StatusEnum.RECONNECTING
+      || state === WebsocketTypes.StatusEnum.CONNECTING
+      || state === WebsocketTypes.StatusEnum.CONNECTED
+      || state === WebsocketTypes.StatusEnum.LOGGING_IN
+    ),
+  ),
+
   getIsUserModerator: createSelector(
     [({ server }: State) => server.user],
     (user): boolean => {

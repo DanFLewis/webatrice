@@ -27,6 +27,8 @@ vi.mock('../../utils', () => ({
 
 vi.mock('../../utils/connectionState', () => ({
   consumePendingOptions: vi.fn().mockReturnValue(null),
+  getReconnectLoginOptions: vi.fn().mockReturnValue(null),
+  clearReconnectOptions: vi.fn(),
 }));
 
 import {
@@ -54,7 +56,7 @@ import { create } from '@bufbuild/protobuf';
 
 import { WebClient } from '../../WebClient';
 import * as SessionCmds from '../../commands/session';
-import { consumePendingOptions } from '../../utils/connectionState';
+import { consumePendingOptions, getReconnectLoginOptions } from '../../utils/connectionState';
 import { passwordHashAvailable, passwordSaltSupported } from '../../utils';
 import { WebSocketConnectReason } from '../../types/ConnectOptions';
 import { StatusEnum } from '../../types/StatusEnum';
@@ -362,6 +364,7 @@ describe('serverIdentification', () => {
 
   beforeEach(() => {
     (consumePendingOptions as Mock).mockReturnValue(null);
+    (getReconnectLoginOptions as Mock).mockReturnValue(null);
     (passwordSaltSupported as Mock).mockReturnValue(false);
     (passwordHashAvailable as Mock).mockReturnValue(true);
   });
@@ -373,11 +376,20 @@ describe('serverIdentification', () => {
     expect(WebClient.instance.response.session.updateInfo).not.toHaveBeenCalled();
   });
 
-  it('disconnects with a user-facing message when pending options are missing (reconnect path)', () => {
+  it('disconnects with a user-facing message when pending and reconnect options are missing', () => {
     serverIdentification(makeInfo());
     expect(SessionCmds.updateStatus).toHaveBeenCalledWith(StatusEnum.DISCONNECTED, 'Connection lost — please log in again');
     expect(SessionCmds.disconnect).toHaveBeenCalled();
     expect(WebClient.instance.response.session.updateInfo).not.toHaveBeenCalled();
+  });
+
+  it('re-authenticates automatically on reconnect using retained login options', () => {
+    const opts = makeLoginOptions();
+    (getReconnectLoginOptions as Mock).mockReturnValue(opts);
+    serverIdentification(makeInfo());
+    expect(SessionCmds.updateStatus).toHaveBeenCalledWith(StatusEnum.LOGGING_IN, 'Logging In...');
+    expect(SessionCmds.login).toHaveBeenCalledWith(expect.objectContaining({ userName: 'alice' }), 'pw');
+    expect(SessionCmds.disconnect).not.toHaveBeenCalled();
   });
 
   it('LOGIN → calls login without salt when server does not support it', () => {
