@@ -39,6 +39,7 @@ import {
   formatSpellCountered,
   formatEnteredTapped,
   formatManaAdded,
+  formatCycled,
   formatManaRefused,
   formatManaUndone,
   formatUndoManaFailed,
@@ -210,6 +211,9 @@ export const chatReducers = {
         pushEventMessage(
           game, playerId,
           formatManaAdded(game, playerId, details?.cardName ?? '', details?.value ?? 0, details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.CYCLED:
+        pushEventMessage(game, playerId, formatCycled(game, playerId, details?.cardName ?? '', details?.value ?? 0), time);
         break;
       case Event_GameLogNotice_NoticeType.MANA_REFUSED:
         pushEventMessage(

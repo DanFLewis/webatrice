@@ -157,10 +157,7 @@ function PlayerBoard(props: PlayerSeatProps) {
         )}
 
         <SagaOffersBanner
-          readAhead={saga.readAhead}
           transforms={saga.transforms}
-          onChooseChapter={saga.chooseChapter}
-          onDismissReadAhead={saga.dismissReadAhead}
           onTransform={saga.transform}
         />
 

@@ -327,6 +327,14 @@ function renderManaAdded(params: LogParamsByKind['manaAdded'], context: LogConte
   });
 }
 
+function renderCycled(params: LogParamsByKind['cycled'], context: LogContext): FormattedLog | null {
+  const { playerName, line, c } = context;
+  const key = params.count === 1 ? 'drewOne' : params.count > 1 ? 'drewMany' : 'message';
+  return line(`GameLog.cycled.${key}`, {
+    actor: p(playerName(params.actor)), card: c(params.cardName), count: String(params.count),
+  });
+}
+
 function renderManaRefused(params: LogParamsByKind['manaRefused'], context: LogContext): FormattedLog | null {
   const { line, c } = context;
   return line('GameLog.manaRefused.message', { card: c(params.cardName), reason: params.reason });
@@ -663,6 +671,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'spellCountered': return renderSpellCountered(entry.params, context)!;
     case 'enteredTapped': return renderEnteredTapped(entry.params, context)!;
     case 'manaAdded': return renderManaAdded(entry.params, context)!;
+    case 'cycled': return renderCycled(entry.params, context)!;
     case 'manaRefused': return renderManaRefused(entry.params, context)!;
     case 'manaUndone': return renderManaUndone(entry.params, context)!;
     case 'undoManaFailed': return renderUndoManaFailed(entry.params, context)!;
