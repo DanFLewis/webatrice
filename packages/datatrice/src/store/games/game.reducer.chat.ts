@@ -40,6 +40,7 @@ import {
   formatControlChanged,
   formatSpellCountered,
   formatEnteredTapped,
+  formatEnteredAttacking,
   formatManaAdded,
   formatCycled,
   formatManaRefused,
@@ -217,6 +218,16 @@ export const chatReducers = {
         pushEventMessage(
           game, playerId, formatSpellCountered(game, playerId, details?.cardName ?? '', details?.zoneName ?? ''), time);
         break;
+      case Event_GameLogNotice_NoticeType.ENTERED_ATTACKING: {
+        pushEventMessage(
+          game, playerId, formatEnteredAttacking(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
+        // The server also sets the attacking attribute; marking here too keeps the board right whatever the order.
+        const token = details && details.cardId >= 0 ? game.players[playerId]?.zones['table']?.byId[details.cardId] : undefined;
+        if (token) {
+          token.attacking = true;
+        }
+        break;
+      }
       case Event_GameLogNotice_NoticeType.ENTERED_TAPPED:
         pushEventMessage(game, playerId, formatEnteredTapped(game, playerId, details?.cardName ?? ''), time);
         break;

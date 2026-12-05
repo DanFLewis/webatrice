@@ -65,6 +65,7 @@ export interface LogParamsByKind {
   controlChanged: CardParams & { controller: LogPlayer; reason: string };
   spellCountered: CardParams & { zoneName: string };
   enteredTapped: CardParams;
+  enteredAttacking: CardParams & { defender: string };
   manaAdded: CardParams & { count: number; reason: string };
   cycled: CardParams & { count: number };
   manaRefused: CardParams & { reason: string };
