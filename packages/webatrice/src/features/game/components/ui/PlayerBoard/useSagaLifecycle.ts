@@ -32,6 +32,7 @@ import {
   type SagaGraveyardFilter,
   type SagaTokenSpec,
 } from '../SeatCard/sagaEffects';
+import { specForSagaLandSearch, type LandSearchSpec } from '../SeatCard/landSearchRules';
 import type {
   BattlefieldCardViewModel,
   ManaSymbol,
@@ -143,6 +144,7 @@ export interface UseSagaLifecycleArgs {
   zoneCommands: PlayerZoneCommands;
   cardCommands: PlayerCardCommands;
   openZoneView?: (view: { playerId: number; zoneName: string; numberCards?: number }) => void;
+  onStartLandSearch?: (spec: LandSearchSpec) => void;
   startArrow?: (sourceCardId: number, sourceCardName: string) => void;
   onSay?: (message: string) => void;
 }
@@ -167,6 +169,7 @@ export function useSagaLifecycle({
   zoneCommands,
   cardCommands,
   openZoneView,
+  onStartLandSearch,
   startArrow,
   onSay,
 }: UseSagaLifecycleArgs) {
@@ -597,14 +600,22 @@ export function useSagaLifecycle({
             notes.push('Viewing top card');
             break;
 
-          case 'search_library':
-            openZoneView?.({ playerId, zoneName: ZoneName.DECK });
-            onSay?.(
-              `${notice.cardName}: Searching library for a ${action.subtype}`
-              + `${action.tapped ? ' (enters tapped)' : ''}, then shuffling.`,
-            );
+          case 'search_library': {
+            const landSpec = onStartLandSearch
+              ? specForSagaLandSearch(notice.cardName, action.subtype, action.toZone, Boolean(action.tapped))
+              : null;
+            if (landSpec && onStartLandSearch) {
+              onStartLandSearch(landSpec);
+            } else {
+              openZoneView?.({ playerId, zoneName: ZoneName.DECK });
+              onSay?.(
+                `${notice.cardName}: Searching library for a ${action.subtype}`
+                + `${action.tapped ? ' (enters tapped)' : ''}, then shuffling.`,
+              );
+            }
             notes.push(`Search for ${action.subtype}${action.tapped ? ' (tapped)' : ''}`);
             break;
+          }
 
           case 'create_token':
             if (action.token.countMode === 'opponents_power4') {
@@ -882,6 +893,7 @@ export function useSagaLifecycle({
       cardCommands,
       counterCommands,
       openZoneView,
+      onStartLandSearch,
       startArrow,
       onSay,
       addManaToPool,
