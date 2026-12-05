@@ -8,10 +8,27 @@ import { clientRuleFor } from './clientCardRules';
 export const PLUS_ONE_COUNTER_ID = 1;
 /** Card counter slot C (id 2) stores Charge counters (e.g. Power Conduit). */
 export const CHARGE_COUNTER_ID = 2;
+/** Server canonical named counter id for +1/+1 counters (Server_Card::CANONICAL_COUNTERS). */
+export const CANONICAL_PLUS_ONE_COUNTER_ID = 100;
+
+const CANONICAL_COUNTER_LABELS: Readonly<Record<number, string>> = {
+  100: '+1/+1',
+  101: '-1/-1',
+  102: 'Loyalty',
+  103: 'Lore',
+  104: 'Defense',
+  105: 'Charge',
+  106: 'Shield',
+  107: 'Stun',
+  108: 'Oil',
+  109: 'Time',
+  110: 'Finality',
+};
 
 export interface CardCounterEntry {
   id: number;
   value: number;
+  counterType?: string;
 }
 
 export type CounterAbilityId =
@@ -111,7 +128,37 @@ export function counterValueOf(card: Pick<BattlefieldCardViewModel, 'counters'>,
   return card.counters?.find((c) => c.id === counterId)?.value ?? 0;
 }
 
-export function counterSlotShortName(counterId: number): string {
+export function isPlusOneCounter(counter: Pick<CardCounterEntry, 'id' | 'counterType'>): boolean {
+  if (counter.counterType) {
+    return counter.counterType.trim().toLowerCase() === '+1/+1';
+  }
+  return counter.id === PLUS_ONE_COUNTER_ID || counter.id === CANONICAL_PLUS_ONE_COUNTER_ID;
+}
+
+export function hasPlusOneCounter(card: Pick<BattlefieldCardViewModel, 'counters'>): boolean {
+  return activeCountersOf(card).some(isPlusOneCounter);
+}
+
+function formatNamedCounterType(counterType: string): string {
+  const trimmed = counterType.trim();
+  if (!trimmed) {
+    return '';
+  }
+  if (/^[+-]/.test(trimmed)) {
+    return trimmed;
+  }
+  return trimmed[0].toUpperCase() + trimmed.slice(1);
+}
+
+export function counterSlotShortName(counterId: number, counterType?: string): string {
+  const named = counterType ? formatNamedCounterType(counterType) : '';
+  if (named) {
+    return named;
+  }
+  const canonical = CANONICAL_COUNTER_LABELS[counterId];
+  if (canonical) {
+    return canonical;
+  }
   switch (counterId) {
     case LORE_COUNTER_ID:
       return 'Lore';
@@ -126,8 +173,50 @@ export function counterSlotShortName(counterId: number): string {
 
 export function formatCardCounters(card: Pick<BattlefieldCardViewModel, 'counters'>): string {
   return activeCountersOf(card)
-    .map((c) => `${counterSlotShortName(c.id)} ×${c.value}`)
+    .map((c) => `${counterSlotShortName(c.id, c.counterType)} ×${c.value}`)
     .join(', ');
+}
+
+const BASIC_LAND_TYPE_NAMES = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'wastes']);
+
+function isFaceUpLand(
+  card: { name: string; faceDown?: boolean },
+  meta: SeatCardMeta | undefined,
+): boolean {
+  if (card.faceDown) {
+    return false;
+  }
+  const tl = activeTypeLine(card.name, meta);
+  return tl ? /\bLand\b/i.test(tl) : BASIC_LAND_TYPE_NAMES.has(card.name.toLowerCase());
+}
+
+/**
+ * True when any single opponent controls strictly more lands than you.
+ */
+export function opponentControlsMoreLands(
+  ownCards: readonly Pick<BattlefieldCardViewModel, 'name' | 'faceDown'>[],
+  opponentCards: readonly { name: string; ownerPlayerId?: number; faceDown?: boolean }[],
+  cardMetaByName: ReadonlyMap<string, SeatCardMeta>,
+): boolean {
+  let ownLands = 0;
+  for (const c of ownCards) {
+    if (isFaceUpLand(c, cardMetaByName.get(c.name))) {
+      ownLands += 1;
+    }
+  }
+  const byOpponent = new Map<number, number>();
+  for (const c of opponentCards) {
+    if (!isFaceUpLand(c, cardMetaByName.get(c.name))) {
+      continue;
+    }
+    const owner = c.ownerPlayerId ?? -1;
+    const count = (byOpponent.get(owner) ?? 0) + 1;
+    if (count > ownLands) {
+      return true;
+    }
+    byOpponent.set(owner, count);
+  }
+  return false;
 }
 
 function activeTypeLine(cardName: string, meta: SeatCardMeta | undefined): string {

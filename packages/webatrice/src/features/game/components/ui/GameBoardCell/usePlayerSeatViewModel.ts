@@ -100,6 +100,7 @@ function opponentBattlefieldCardsOf(
       if (card?.name) {
         cards.push({
           name: card.name,
+          ownerPlayerId,
           annotation: card.annotation || undefined,
           faceDown: card.faceDown || undefined,
         });
