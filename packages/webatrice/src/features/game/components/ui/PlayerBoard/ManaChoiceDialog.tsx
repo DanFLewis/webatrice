@@ -120,7 +120,7 @@ export default function ManaChoiceDialog({
                 onClick={() => onChoose(color)}
                 className={
                   'flex flex-col items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-base '
-                  + 'px-3 py-2.5 min-w-[66px] transition-colors hover:border-accent hover:bg-bg-elevated '
+                  + 'px-3 py-2.5 min-w-[66px] board-motion transition-colors hover:border-accent hover:bg-bg-elevated '
                   + GAME_FOCUS_RING
                 }
               >
