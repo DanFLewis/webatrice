@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { cx } from '@app/utils';
 
 import { GAME_FOCUS_RING } from '../focusRing';
+import { PickerCardChip } from './PickerCardChip';
 import type { PlayerCardViewModel } from './playerBoard.types';
 import type { InteractionSpellPrompt } from './useInteractionSpells';
 
@@ -89,16 +90,17 @@ export default function InteractionSpellBanner({
                   {t('InteractionBanner.resolveToGrave')}
                 </button>
                 {otherOwnStack.map((sc) => (
-                  <button
+                  <PickerCardChip
                     key={sc.id}
-                    type="button"
-                    className={CHIP}
+                    card={sc}
+                    showLandMana={false}
+                    label={
+                      prompt.kind === 'an_offer_you_cant_refuse'
+                        ? t('InteractionBanner.counterOwnOffer', { card: sc.name })
+                        : t('InteractionBanner.counterOwnSwan', { card: sc.name })
+                    }
                     onClick={() => onCounterOwn(prompt, sc.id)}
-                  >
-                    {prompt.kind === 'an_offer_you_cant_refuse'
-                      ? t('InteractionBanner.counterOwnOffer', { card: sc.name })
-                      : t('InteractionBanner.counterOwnSwan', { card: sc.name })}
-                  </button>
+                  />
                 ))}
               </div>
             </>
