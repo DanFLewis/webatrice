@@ -12,6 +12,7 @@ const EMPTY_ARRAY: ServerInfo_Card[] = [];
 const EMPTY_MESSAGES: Enriched.GameMessage[] = [];
 const EMPTY_OBJECT = {} as Record<string, never>;
 const EMPTY_COMMANDER_RETURNS: Enriched.CommanderReturnOffer[] = [];
+const EMPTY_SAGA_SACRIFICES: Enriched.SagaSacrificeOffer[] = [];
 const EMPTY_STACK_ORDER: readonly Enriched.StackOrderRef[] = [];
 const EMPTY_LETHAL_ALERTS: readonly Enriched.LethalAlert[] = [];
 const EMPTY_PINGS: { [playerId: number]: number } = {};
@@ -130,6 +131,10 @@ export const Selectors = {
   /** The local player's commanders that may return to the command zone right now. */
   getCommanderReturns: ({ games }: State, gameId: number): Enriched.CommanderReturnOffer[] =>
     games.games[gameId]?.commanderReturns ?? EMPTY_COMMANDER_RETURNS,
+
+  /** The local player's Sagas the server says are finished and may be sacrificed now. */
+  getSagaSacrifices: ({ games }: State, gameId: number): Enriched.SagaSacrificeOffer[] =>
+    games.games[gameId]?.sagaSacrifices ?? EMPTY_SAGA_SACRIFICES,
 
   /** The pending "someone revealed their zone to us" notification, or null.
    *  Set by the cardsRevealed listener when Event_RevealCards arrives with

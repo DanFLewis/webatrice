@@ -1,5 +1,4 @@
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
-import { clientRuleFor } from './clientCardRules';
 
 /** Cockatrice card counter slot A (id 0) is the standard default counter used for Saga lore counters. */
 export const LORE_COUNTER_ID = 0;
@@ -25,18 +24,9 @@ export interface SagaChapterEntry {
   text: string;
 }
 
-export interface SagaTransformTarget {
-  name: string;
-  pt: string;
-  color: string;
-  text?: string;
-}
-
 export interface SagaInfo {
   finalChapter: number;
   chapters: readonly SagaChapterEntry[];
-  hasReadAhead: boolean;
-  transformTarget?: SagaTransformTarget;
 }
 
 export interface SagaBadgeState {
@@ -62,20 +52,17 @@ function activeFaceOf(cardName: string, meta: SeatCardMeta | undefined) {
       return {
         typeLine: matched.typeLine ?? meta.typeLine,
         text: matched.text ?? meta.text ?? '',
-        faceIndex: meta.faces.indexOf(matched),
       };
     }
     const front = meta.faces[0];
     return {
       typeLine: front.typeLine ?? meta.typeLine,
       text: front.text ?? meta.text ?? '',
-      faceIndex: 0,
     };
   }
   return {
     typeLine: meta.typeLine,
     text: meta.text ?? '',
-    faceIndex: -1,
   };
 }
 
@@ -117,14 +104,10 @@ export function parseSagaChapters(text: string): SagaChapterEntry[] {
     }));
 }
 
-/**
- * Resolve full Saga metadata for a card on the battlefield, including `Barbara Wright`
- * granting Read ahead and transform targets for double-faced Sagas (e.g. `The Kami War`).
- */
+/** Resolve a Saga's chapter list and final chapter from its oracle text. */
 export function resolveSagaInfo(
   card: Pick<SagaBoardCardLike, 'name' | 'faceDown'>,
   meta: SeatCardMeta | undefined,
-  ownBattlefield: readonly Pick<SagaBoardCardLike, 'name' | 'faceDown'>[] = [],
 ): SagaInfo | null {
   if (card.faceDown) {
     return null;
@@ -137,32 +120,9 @@ export function resolveSagaInfo(
   const chapters = parseSagaChapters(face.text);
   const finalChapter = chapters.length > 0 ? chapters[chapters.length - 1].chapter : 3;
 
-  const hasBarbaraWright = ownBattlefield.some(
-    (c) => !c.faceDown
-      && !!clientRuleFor(c.name, 'barbara_wright_read_ahead', c.name.toLowerCase() === 'barbara wright' || undefined),
-  );
-  const hasReadAhead = hasBarbaraWright || /\bread ahead\b/i.test(face.text);
-
-  let transformTarget: SagaTransformTarget | undefined;
-  if (meta?.layout === 'transform' && meta.faces && meta.faces.length >= 2) {
-    const otherIndex = face.faceIndex === 1 ? 0 : 1;
-    const other = meta.faces[otherIndex];
-    if (other && other.name) {
-      const pt = other.power != null && other.toughness != null ? `${other.power}/${other.toughness}` : '';
-      const color = other.colors && other.colors.length > 0
-        ? other.colors.length > 1
-          ? 'm'
-          : other.colors[0].toLowerCase()
-        : '';
-      transformTarget = { name: other.name, pt, color, text: other.text };
-    }
-  }
-
   return {
     finalChapter,
     chapters,
-    hasReadAhead,
-    ...(transformTarget ? { transformTarget } : {}),
   };
 }
 
@@ -178,22 +138,4 @@ export function resolveSagaBadge(
     currentLore: loreCounterValue(card),
     finalChapter: info.finalChapter,
   };
-}
-
-const FINAL_CHAPTER_WATCHERS = [
-  'Tom Bombadil',
-  'Narci, Fable Singer',
-  'Historian\'s Boon',
-] as const;
-
-/**
- * Return the names of Saga final-chapter payoff permanents currently face-up on the player's battlefield.
- */
-export function sagaFinalChapterWatchers(
-  ownBattlefield: readonly Pick<SagaBoardCardLike, 'name' | 'faceDown'>[],
-): string[] {
-  const present = new Set(
-    ownBattlefield.filter((c) => !c.faceDown).map((c) => c.name.toLowerCase()),
-  );
-  return FINAL_CHAPTER_WATCHERS.filter((name) => present.has(name.toLowerCase()));
 }

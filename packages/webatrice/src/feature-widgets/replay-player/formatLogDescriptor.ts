@@ -279,6 +279,10 @@ function renderLethalDamage(params: LogParamsByKind['lethalDamage'], context: Lo
   return context.line('GameLog.lethalDamage.message', { card: context.c(params.cardName) });
 }
 
+function renderSagaSacrifice(params: LogParamsByKind['sagaSacrifice'], context: LogContext): FormattedLog | null {
+  return context.line('GameLog.sagaSacrifice.message', { card: context.c(params.cardName), chapters: params.chapters });
+}
+
 function renderLoyaltyZero(params: LogParamsByKind['loyaltyZero'], context: LogContext): FormattedLog | null {
   return context.line('GameLog.loyaltyZero.message', { card: context.c(params.cardName) });
 }
@@ -651,6 +655,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'resolveUndone': return renderResolveUndone(entry.params, context)!;
     case 'lethalDamage': return renderLethalDamage(entry.params, context)!;
     case 'loyaltyZero': return renderLoyaltyZero(entry.params, context)!;
+    case 'sagaSacrifice': return renderSagaSacrifice(entry.params, context)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params, context)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params, context)!;
     case 'triggerFloodCapped': return renderTriggerFloodCapped(entry.params, context)!;

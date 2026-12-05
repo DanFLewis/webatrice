@@ -298,7 +298,7 @@ export function useEnchantressPayoffs({
         continue;
       }
       const meta = cardMetaByName.get(c.name);
-      const info = resolveSagaInfo(c, meta, currentOwn);
+      const info = resolveSagaInfo(c, meta);
       if (info && lore >= info.finalChapter && prevLore < info.finalChapter && (hasTom || hasNarci || hasBoon)) {
         additions.push({
           kind: 'saga_final_payoffs',

@@ -20,7 +20,6 @@ import StackColumn from '../StackColumn/StackColumn';
 import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
-import SagaBanner from './SagaBanner';
 import LandSearchBanner from './LandSearchBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
 import InteractionSpellBanner from './InteractionSpellBanner';
@@ -55,7 +54,6 @@ function PlayerBoard(props: PlayerSeatProps) {
     onPointerDownBox,
     pendingManaChoiceCount,
     playerId,
-    saga,
     seatDrag,
     seatGrid,
     seatPending,
@@ -155,31 +153,6 @@ function PlayerBoard(props: PlayerSeatProps) {
             onDismissAll={dismissAllManaChoices}
           />
         )}
-
-        <SagaBanner
-          readAhead={saga.activeReadAhead}
-          notices={saga.sagaNotices}
-          handCards={saga.sagaHandCards}
-          graveyardCards={saga.sagaGraveyardCards}
-          ownBattlefieldCards={saga.sagaOwnBattlefieldCards}
-          cardMetaByName={cardMetaByName}
-          onChooseReadAhead={saga.chooseReadAheadChapter}
-          onDismissReadAhead={saga.dismissReadAhead}
-          onResolveChapter={saga.resolveSagaChapter}
-          onPickHandCard={saga.pickHandCard}
-          onPickGraveyardCard={saga.pickGraveyardCard}
-          onShuffleGraveyardSelection={saga.shuffleGraveyardSelection}
-          onPickBattlefieldCards={saga.pickBattlefieldCards}
-          onPickCopyLore={saga.pickCopyLore}
-          onPickNumberValue={saga.pickNumberValue}
-          onSubmitCardName={saga.submitCardName}
-          onConfirmMedomaiDraw={saga.confirmMedomaiDraw}
-          onConfirmAkroanDeaths={saga.confirmAkroanDeaths}
-          onSkipInteraction={saga.skipInteraction}
-          onSacrifice={saga.sacrificeSaga}
-          onTransform={saga.transformSaga}
-          onDismissNotice={saga.dismissSagaNotice}
-        />
 
         <LandSearchBanner
           prompt={landSearch.activePrompt}
