@@ -8,6 +8,8 @@ import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './ca
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { counterLetter } from './cardLabel';
 import { counterColorForId } from './counterColors';
+import { LandManaCircle } from './ManaIndicator';
+import type { LandManaIndicator } from './manaIndicators';
 
 const CARD_INFO_FONT_SIZE = 'var(--card-info-font-size, 0.7rem)';
 
@@ -48,9 +50,11 @@ interface Props {
    *  URL sourced from `card_faces[N].image_uris`). Falls back to
    *  the default composition when undefined. */
   imageUri?: string;
+  /** Mana production circle rendered in the bottom-left corner of lands on the battlefield. */
+  landMana?: LandManaIndicator | null;
 }
 
-function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters, imageUri }: Props) {
+function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters, imageUri, landMana }: Props) {
   // Cockatrice's rule (card_item.cpp): PT is orange when face-down or
   // when the current PT differs from the printed base; otherwise white.
   // A missing basePT (non-creature with no printed PT) can't be
@@ -191,6 +195,11 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
           >
             {pt}
           </span>
+        </div>
+      )}
+      {landMana && !faceDown && (
+        <div className="absolute bottom-1 left-1 pointer-events-none">
+          <LandManaCircle indicator={landMana} />
         </div>
       )}
       {/* Card counters — colored circular badges arranged in up to 3
