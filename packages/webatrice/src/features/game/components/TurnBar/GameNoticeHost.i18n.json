@@ -5,6 +5,11 @@
     "undoResolveFailed": "Couldn't undo {card}: {reason}",
     "undoResolveFailedGeneric": "Couldn't undo last resolve: {reason}",
     "undoDrawFailed": "Couldn't undo your last draw.",
+    "manaRefused": "{card} wasn't tapped for mana: {reason}",
+    "manaRefusedGeneric": "Couldn't tap for mana: {reason}",
+    "undoManaFailed": "Couldn't undo mana from {card}: {reason}",
+    "undoManaFailedGeneric": "Couldn't undo last mana: {reason}",
+    "triggerFloodCapped": "{count} more triggers were not offered; resolve them by hand.",
     "monarchDraw": "{actor} drew a card for being the monarch.",
     "resolveUndone": "{actor} undid the resolution of {card}."
   }
