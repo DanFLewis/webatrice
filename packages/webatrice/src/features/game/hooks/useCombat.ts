@@ -34,8 +34,13 @@ export interface CombatApi {
   canDeclare: boolean;
   /** The local player is attacked (directly or through a permanent they control). */
   isDefending: boolean;
-  /** The local player may declare blockers right now (declare blockers step, attackers confirmed, blocks not yet confirmed). */
+  /** The local player may declare blockers right now (declare blockers step, attackers confirmed, their own blocks not yet confirmed). */
   canBlock: boolean;
+  /** The local player has locked their own blocks. Each defending player confirms separately. */
+  blocksConfirmedByMe: boolean;
+  /** How many defending players there are, and how many of them have locked their blocks. */
+  defenderCount: number;
+  blocksConfirmedCount: number;
   combat: ServerInfo_Combat | undefined;
   opponents: CombatOpponent[];
   /** Attacks the local player may block, in declaration order. */
@@ -95,11 +100,19 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
     && activePlayerId === localPlayerId
     && !combat?.attackersConfirmed;
   const isDefending = enabled && (combat?.attack.some((a) => a.defenderPlayerId === localPlayerId) ?? false);
+  // blockersConfirmed means every defender has confirmed, so it covers the local player too.
+  const blocksConfirmedByMe = isDefending
+    && (!!combat?.blockersConfirmed
+      || (localPlayerId != null && (combat?.blockersConfirmedPlayerId.includes(localPlayerId) ?? false)));
   const canBlock = isDefending
     && phase === Phase.DeclareBlockers
     && !!combat?.attackersConfirmed
-    && !combat?.blockersConfirmed
+    && !blocksConfirmedByMe
     && !combat?.damageStep;
+  const defenderCount = new Set(combat?.attack.map((a) => a.defenderPlayerId) ?? []).size;
+  const blocksConfirmedCount = combat?.blockersConfirmed
+    ? defenderCount
+    : (combat?.blockersConfirmedPlayerId.length ?? 0);
 
   const canDealDamage = enabled
     && phase === Phase.CombatDamage
@@ -134,6 +147,9 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
     canDeclare,
     isDefending,
     canBlock,
+    blocksConfirmedByMe,
+    defenderCount,
+    blocksConfirmedCount,
     combat,
     opponents,
     blockableAttacks,
@@ -172,7 +188,8 @@ export function useCombat(options: UseCombatOptions = {}): CombatApi {
       dispatch(games.Actions.combatRefusalDismissed({ gameId }));
     },
   }), [
-    enabled, canDeclare, isDefending, canBlock, combat, opponents, blockableAttacks, localPlayerId, commands,
+    enabled, canDeclare, isDefending, canBlock, blocksConfirmedByMe, defenderCount, blocksConfirmedCount,
+    combat, opponents, blockableAttacks, localPlayerId, commands,
     refusal, canForce, gameId, dispatch, canDealDamage,
   ]);
 }

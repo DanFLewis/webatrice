@@ -113,6 +113,35 @@ describe('CombatBar', () => {
       expect(game.confirmCombat).toHaveBeenCalledWith(1, { step: Command_ConfirmCombat_Step.BLOCKERS, unconfirm: true, force: false });
     });
 
+    describe('with two defenders', () => {
+      const TWO_DEFENDERS = {
+        attackersConfirmed: true,
+        attack: [
+          { attackerPlayerId: 2, attackerCardId: 3, defenderPlayerId: 1, defenderCardId: -1 },
+          { attackerPlayerId: 2, attackerCardId: 4, defenderPlayerId: 3, defenderCardId: -1 },
+        ],
+      };
+      const twoDefenders = (blockersConfirmedPlayerId: number[]) =>
+        renderBar({ activePlayerId: 2, phase: Phase.DeclareBlockers, combat: { ...TWO_DEFENDERS, blockersConfirmedPlayerId } });
+
+      it('the local defender confirms even after the other defender has', () => {
+        const { game } = twoDefenders([3]);
+        expect(screen.getByTestId('combat-blocks-progress')).toHaveTextContent('1 of 2 defenders confirmed');
+        expect(screen.getByTestId('combat-confirm-blocks')).toHaveTextContent('Confirm blocks');
+        fireEvent.click(screen.getByTestId('combat-confirm-blocks'));
+        expect(game.confirmCombat).toHaveBeenCalledWith(1, { step: Command_ConfirmCombat_Step.BLOCKERS, unconfirm: false, force: false });
+      });
+
+      it('the local defender can undo their own confirmation while the other is still deciding', () => {
+        const { game } = twoDefenders([1]);
+        expect(screen.getByTestId('combat-blocks-progress')).toHaveTextContent('1 of 2 defenders confirmed');
+        expect(screen.queryByText('Blocks confirmed')).not.toBeInTheDocument();
+        expect(screen.getByTestId('combat-confirm-blocks')).toHaveTextContent('Undo confirm');
+        fireEvent.click(screen.getByTestId('combat-confirm-blocks'));
+        expect(game.confirmCombat).toHaveBeenCalledWith(1, { step: Command_ConfirmCombat_Step.BLOCKERS, unconfirm: true, force: false });
+      });
+    });
+
     it('a player who is not attacked gets no confirm blocks button', () => {
       renderBar({ activePlayerId: 2, phase: Phase.DeclareBlockers, combat: {
         attackersConfirmed: true,
