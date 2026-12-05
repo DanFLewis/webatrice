@@ -54,6 +54,10 @@ describe('enchantressRules', () => {
     const board = [makeCard('1', 'The Eldest Reborn', 2), makeCard('2', 'The Bath Song', 1)];
     expect(isTomBombadilProtected(board, meta)).toBe(false);
     expect(isTomBombadilProtected([makeCard('1', 'The Eldest Reborn', 3), makeCard('2', 'The Bath Song', 1)], meta)).toBe(true);
+    expect(isTomBombadilProtected([
+      makeCard('1', 'The Eldest Reborn', 2),
+      { ...makeCard('2', 'Esper Terra', 2), annotation: 'Legendary Enchantment Creature — Saga Wizard. Flying.' },
+    ], meta)).toBe(true);
 
     const hit = findFirstLibrarySaga(
       [

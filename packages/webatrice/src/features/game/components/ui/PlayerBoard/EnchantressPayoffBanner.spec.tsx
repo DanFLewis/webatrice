@@ -21,6 +21,7 @@ describe('EnchantressPayoffBanner', () => {
     onConfirmEivorPick: vi.fn(),
     onStartTerraMill: vi.fn(),
     onConfirmTerraPick: vi.fn(),
+    onConfirmTerraTrance: vi.fn(),
     onConfirmReplenish: vi.fn(),
     onCastSuspendedResurgent: vi.fn(),
     onConfirmDanceOfTheManse: vi.fn(),
@@ -102,5 +103,24 @@ describe('EnchantressPayoffBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: /Temple Garden/ }));
     fireEvent.click(screen.getByRole('button', { name: 'PlayerInfoPanel.mana.U' }));
     expect(onConfirmUtopiaSprawl).toHaveBeenCalledWith('11', '12', 'U');
+  });
+
+  it('confirms Terra Trance transformation from the tap banner', () => {
+    const onConfirmTerraTrance = vi.fn();
+    render(
+      <EnchantressPayoffBanner
+        {...baseHandlers}
+        onConfirmTerraTrance={onConfirmTerraTrance}
+        prompt={{ kind: 'terra_trance', sourceCardId: '8' }}
+        suspendedResurgent={null}
+        tomProtected={false}
+        graveyardCards={[]}
+        revealedLibraryCards={[]}
+        cardMetaByName={meta}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'EnchantressBanner.confirmTerraTrance' }));
+    expect(onConfirmTerraTrance).toHaveBeenCalledWith('8');
   });
 });

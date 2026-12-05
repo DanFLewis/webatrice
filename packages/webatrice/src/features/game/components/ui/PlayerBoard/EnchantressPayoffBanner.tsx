@@ -38,6 +38,7 @@ export interface EnchantressPayoffBannerProps {
   onStartTerraMill: () => void;
   onConfirmTerraPick: (enchantmentId: string | null) => void;
   onConfirmUtopiaSprawl?: (sourceCardId: string, forestCardId: string | null, color: WubrgColor) => void;
+  onConfirmTerraTrance: (sourceCardId: string) => void;
   onConfirmReplenish: (stackCardId: string, selectedGraveIds: readonly string[], spellName: string) => void;
   onCastSuspendedResurgent: (exileCardId: string) => void;
   onConfirmDanceOfTheManse: (stackCardId: string, x: number, selectedGraveIds: readonly string[]) => void;
@@ -572,6 +573,24 @@ export default function EnchantressPayoffBanner(props: EnchantressPayoffBannerPr
                 cardMetaByName={cardMetaByName}
                 onConfirm={props.onConfirmUtopiaSprawl}
               />
+            )}
+
+            {prompt.kind === 'terra_trance' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-text-primary">
+                  {t('EnchantressBanner.terraTranceTitle')}
+                </span>
+                <button
+                  type="button"
+                  className={PRIMARY_BTN}
+                  onClick={() => props.onConfirmTerraTrance(prompt.sourceCardId)}
+                >
+                  {t('EnchantressBanner.confirmTerraTrance')}
+                </button>
+                <button type="button" className={CHIP} onClick={props.onDismiss}>
+                  {t('EnchantressBanner.skip')}
+                </button>
+              </div>
             )}
 
             {prompt.kind === 'replenish' && (

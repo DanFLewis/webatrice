@@ -41,6 +41,8 @@
     "utopiaPickForest": "Forest:",
     "utopiaNoForests": "No Forests on battlefield (will still set color).",
     "utopiaPickColor": "Color:",
+    "terraTranceTitle": "Terra, Magical Adept — Trance (4RG, Tap): Transform into Esper Terra?",
+    "confirmTerraTrance": "Transform into Esper Terra",
     "noMatches": "No matching cards.",
     "replenishTitle": "{spell} — Return enchantments from graveyard",
     "returnSelected": "Return {count} to battlefield",

@@ -8,6 +8,7 @@ import {
   Event_GameLogNotice_NoticeType,
   Event_GameLogNoticeSchema,
   Event_GameStateChangedSchema,
+  Event_CombatChangedSchema,
   Event_PromptClosed_Reason,
   Event_PromptClosedSchema,
   Event_PromptRequestSchema,
@@ -17,6 +18,7 @@ import {
 } from '../../generated';
 import { WebClient } from '../../WebClient';
 import { gameLogNotice } from './gameLogNotice';
+import { combatChanged } from './combatChanged';
 import { gameStateChanged } from './gameStateChanged';
 import { promptClosed } from './promptClosed';
 import { promptRequest } from './promptRequest';
@@ -110,6 +112,14 @@ describe('gameLogNotice event', () => {
     const data = create(Event_GameLogNoticeSchema, { noticeType: 99 as Event_GameLogNotice_NoticeType });
     gameLogNotice(data, meta);
     expect(WebClient.instance.response.game.gameLogNotice).toHaveBeenCalledWith(5, 2, 99, expect.anything());
+  });
+});
+
+describe('combatChanged event', () => {
+  it('forwards the combat snapshot with the game id', () => {
+    const data = create(Event_CombatChangedSchema, { combat: { attackersConfirmed: true } });
+    combatChanged(data, meta);
+    expect(WebClient.instance.response.game.combatChanged).toHaveBeenCalledWith(5, data.combat);
   });
 });
 

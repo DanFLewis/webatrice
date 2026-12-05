@@ -4,6 +4,7 @@ import { GamesState } from './game.interfaces';
 import { arrowReducers } from './game.reducer.arrow';
 import { cardReducers } from './game.reducer.card';
 import { chatReducers } from './game.reducer.chat';
+import { combatReducers } from './game.reducer.combat';
 import { counterReducers } from './game.reducer.counter';
 import { lifecycleReducers, retainReplayGames } from './game.reducer.lifecycle';
 import { playerReducers } from './game.reducer.player';
@@ -27,6 +28,7 @@ export const gamesSlice = createSlice({
     ...counterReducers,
     ...arrowReducers,
     ...chatReducers,
+    ...combatReducers,
     ...promptReducers,
   },
   extraReducers: (builder) => {
