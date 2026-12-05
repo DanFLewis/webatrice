@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { useWebClient } from '@cockatrice/datatrice/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import type { Response_ValidTargets } from '@cockatrice/sockatrice/generated';
 
+import { useValidTargetsCommands } from '../components/ui/GameBoardCell/useValidTargetsCommands';
 import { makeCardKey, makePlayerKey, parseCardKey } from '../utils/CardRegistry/CardRegistryContext';
 import { arrowCardAt } from './useArrowDrag';
 import { useGameAccess } from './useGameAccess';
@@ -61,11 +61,10 @@ function useHoveredStackKey(): string | null {
  * nothing stays highlighted. Advisory only: nothing here restricts what the player may target.
  */
 export function useValidTargets(gameId: number | undefined, aimingKey: string | null): ValidTargets | null {
-  const webClient = useWebClient();
+  const queryValidTargets = useValidTargetsCommands();
   const { localPlayerId } = useGameAccess(gameId);
   const hoveredStackKey = useHoveredStackKey();
   const [result, setResult] = useState<ValidTargets | null>(null);
-  const requestId = useRef(0);
 
   const source = useMemo(
     () => queryableSource(aimingKey, localPlayerId) ?? queryableSource(hoveredStackKey, localPlayerId),
@@ -75,31 +74,31 @@ export function useValidTargets(gameId: number | undefined, aimingKey: string | 
   const sourceZone = source?.zone;
 
   useEffect(() => {
-    const id = ++requestId.current;
     if (gameId == null || sourceCardId == null || sourceZone == null) {
       setResult(null);
       return undefined;
     }
-    webClient.request.game.queryValidTargets(
+    let active = true;
+    queryValidTargets(
       gameId,
       { cardId: sourceCardId, zone: sourceZone },
       (resp) => {
-        if (id === requestId.current) {
+        if (active) {
           setResult(validTargetsFromResponse(resp));
         }
       },
       () => {
-        if (id === requestId.current) {
+        if (active) {
           setResult(null);
         }
       },
     );
     return () => {
       // Invalidate the in-flight answer once the source changes or the aim ends.
-      requestId.current++;
+      active = false;
       setResult(null);
     };
-  }, [webClient, gameId, sourceCardId, sourceZone]);
+  }, [queryValidTargets, gameId, sourceCardId, sourceZone]);
 
   return result;
 }
