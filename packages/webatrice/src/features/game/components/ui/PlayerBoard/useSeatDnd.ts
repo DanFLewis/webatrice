@@ -20,6 +20,7 @@ export interface UseSeatDndArgs {
   selection: SeatSelection | null;
   setSelection: SeatSelectionApi['setSelection'];
   resolveAttachPress: (card: HandCard) => boolean;
+  arrowPicking?: boolean;
   printedPT: (cardName: string) => string | undefined;
   isLand?: (cardName: string) => boolean | undefined;
   stackDisplayList: readonly PlayerCardViewModel[];
@@ -42,6 +43,7 @@ export function useSeatDnd({
   selection,
   setSelection,
   resolveAttachPress,
+  arrowPicking = false,
   printedPT,
   isLand,
   stackDisplayList,
@@ -182,6 +184,9 @@ export function useSeatDnd({
     zone: Selection['zone'],
     zoneCards: readonly HandCard[],
   ) => {
+    if (arrowPicking) {
+      return;
+    }
     const start = seatDragSources[zone];
     if (!start) {
       return;

@@ -79,7 +79,8 @@ function SharedStackCard({
   const activeSeatDrag = useActiveSeatDrag();
   const { setHoveredCard, showCardInfo } = useCardPreviewActions();
   const { openSeatCardMenu } = useGameDialogsContext();
-  const { pickArrowAt } = usePendingTargetContext();
+  const { pending, pickArrowAt } = usePendingTargetContext();
+  const pickingTarget = pending != null;
 
   const dragOptions = useMemo(
     () => ({ seatPlayerId: item.playerId, zone: 'stack' as const, canMoveFor: canActFor, disabled: !canAct }),
@@ -117,7 +118,7 @@ function SharedStackCard({
       onMouseLeave={() => setHoveredCard(null)}
       onFocus={() => setHoveredCard(previewCard)}
       onPointerDown={(e) => {
-        if (!canAct) {
+        if (!canAct || pickingTarget) {
           return;
         }
         const dragCard = {
@@ -144,8 +145,14 @@ function SharedStackCard({
         onSelect(item.key);
         showCardInfo(previewCard);
       }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && pickArrowAt(e.currentTarget)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
       onDoubleClick={() => {
-        if (canAct) {
+        if (canAct && !pickingTarget) {
           onResolve(item);
         }
       }}
@@ -172,8 +179,8 @@ function SharedStackCard({
         height: ITEM_H,
         marginTop: index === 0 ? 0 : -OVERLAP_PX,
         borderRadius: CARD_CORNER_RADIUS,
-        cursor: canAct ? 'grab' : 'pointer',
-        touchAction: canAct ? 'none' : undefined,
+        cursor: pickingTarget ? 'crosshair' : canAct ? 'grab' : 'pointer',
+        touchAction: canAct && !pickingTarget ? 'none' : undefined,
         boxShadow: isSelected
           ? SELECTED_RING
           : isTop
@@ -249,6 +256,14 @@ export default function SharedStackPanel() {
 
   const items = useMemo(() => summarizeStack(seated ?? [], stackOrder), [seated, stackOrder]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const topKey = items.length > 0 ? items[items.length - 1].key : null;
+  const prevTopKeyRef = useRef<string | null>(topKey);
+  useEffect(() => {
+    if (prevTopKeyRef.current !== topKey) {
+      prevTopKeyRef.current = topKey;
+      setSelectedKey(null);
+    }
+  }, [topKey]);
   const [metaByName, setMetaByName] = useState<Map<string, SeatCardMeta>>(() => new Map());
   const [panelPos, setPanelPos] = useState<{ x: number; y: number } | null>(null);
   const [draggingPanel, setDraggingPanel] = useState(false);
@@ -555,7 +570,11 @@ export default function SharedStackPanel() {
               {activeIsAutomatedSpell
                 ? <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-              <span className="truncate">{t('SharedStack.resolve')}</span>
+              <span className="truncate">
+                {items.length > 1
+                  ? t('SharedStack.resolveTitle', { card: activeTarget.card.name })
+                  : t('SharedStack.resolve')}
+              </span>
             </button>
           ) : (
             <div
