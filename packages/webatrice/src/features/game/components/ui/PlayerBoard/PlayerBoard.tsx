@@ -34,14 +34,11 @@ function PlayerBoard(props: PlayerSeatProps) {
   const {
     DRAW_ANIMATION_MS,
     activeManaChoice,
-    activeReadAhead,
     boxRef,
+    cardMetaByName,
     chooseManaColor,
-    chooseReadAheadChapter,
     dismissAllManaChoices,
     dismissManaChoice,
-    dismissReadAhead,
-    dismissSagaNotice,
     flights,
     handPlacement,
     isActive,
@@ -50,12 +47,10 @@ function PlayerBoard(props: PlayerSeatProps) {
     onPointerDownBox,
     pendingManaChoiceCount,
     playerId,
-    sacrificeSaga,
-    sagaNotices,
+    saga,
     seatDrag,
     seatGrid,
     seatPending,
-    transformSaga,
   } = controller;
 
   return (
@@ -154,13 +149,28 @@ function PlayerBoard(props: PlayerSeatProps) {
         )}
 
         <SagaBanner
-          readAhead={activeReadAhead}
-          notices={sagaNotices}
-          onChooseReadAhead={chooseReadAheadChapter}
-          onDismissReadAhead={dismissReadAhead}
-          onSacrifice={sacrificeSaga}
-          onTransform={transformSaga}
-          onDismissNotice={dismissSagaNotice}
+          readAhead={saga.activeReadAhead}
+          notices={saga.sagaNotices}
+          handCards={saga.sagaHandCards}
+          graveyardCards={saga.sagaGraveyardCards}
+          ownBattlefieldCards={saga.sagaOwnBattlefieldCards}
+          cardMetaByName={cardMetaByName}
+          onChooseReadAhead={saga.chooseReadAheadChapter}
+          onDismissReadAhead={saga.dismissReadAhead}
+          onResolveChapter={saga.resolveSagaChapter}
+          onPickHandCard={saga.pickHandCard}
+          onPickGraveyardCard={saga.pickGraveyardCard}
+          onShuffleGraveyardSelection={saga.shuffleGraveyardSelection}
+          onPickBattlefieldCards={saga.pickBattlefieldCards}
+          onPickCopyLore={saga.pickCopyLore}
+          onPickNumberValue={saga.pickNumberValue}
+          onSubmitCardName={saga.submitCardName}
+          onConfirmMedomaiDraw={saga.confirmMedomaiDraw}
+          onConfirmAkroanDeaths={saga.confirmAkroanDeaths}
+          onSkipInteraction={saga.skipInteraction}
+          onSacrifice={saga.sacrificeSaga}
+          onTransform={saga.transformSaga}
+          onDismissNotice={saga.dismissSagaNotice}
         />
 
         {/* Drag ghost — a floating copy of the dragged card(s) tracking the
