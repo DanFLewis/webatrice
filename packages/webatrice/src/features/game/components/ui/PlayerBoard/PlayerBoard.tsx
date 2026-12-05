@@ -21,6 +21,7 @@ import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
 import SagaBanner from './SagaBanner';
+import LandSearchBanner from './LandSearchBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
@@ -44,6 +45,7 @@ function PlayerBoard(props: PlayerSeatProps) {
     flights,
     handPlacement,
     isActive,
+    landSearch,
     marquee,
     name,
     onPointerDownBox,
@@ -173,6 +175,19 @@ function PlayerBoard(props: PlayerSeatProps) {
           onSacrifice={saga.sacrificeSaga}
           onTransform={saga.transformSaga}
           onDismissNotice={saga.dismissSagaNotice}
+        />
+
+        <LandSearchBanner
+          prompt={landSearch.activePrompt}
+          ownCards={landSearch.ownCards}
+          revealedLibraryCards={landSearch.revealedLibraryCards}
+          cardMetaByName={cardMetaByName}
+          onCrackFetchland={landSearch.crackFetchland}
+          onStartRamp={landSearch.startRampFromStack}
+          onConfirmSearch={landSearch.confirmLandSearch}
+          onFailToFind={landSearch.failToFind}
+          onConfirmPlazaProtect={landSearch.confirmPlazaProtect}
+          onDismiss={landSearch.dismissPrompt}
         />
 
         <CounterManipulationBanner
