@@ -17,6 +17,7 @@ import type { ContextMenuItem } from '../../context-menus/ContextMenu/ContextMen
 import { buildRelatedViewItems } from '../../context-menus/CardContextMenu/relatedCardActions';
 import { useCardPreviewActions } from '../CardPreviewContext';
 import { isServerAbilityToken, useClientStackResolver } from '../ClientStackResolverContext';
+import { useManaCastGate } from '../ManaCastGateContext';
 import {
   STACK_MIN_CARD_VISIBLE_PX,
   VERTICAL_PILE_X_SPACE_PX,
@@ -162,6 +163,12 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     resolveFaceImageUri,
     describeCard,
   } = useSeatCardMetadata({ isSelf, deckCards, battlefieldCards: zones.battlefield.cards, otherVisibleCards });
+  const manaCastGate = useManaCastGate();
+  useEffect(() => {
+    if (isSelf && manaCastGate) {
+      manaCastGate.registerCardMeta(cardMetaByName);
+    }
+  }, [isSelf, manaCastGate, cardMetaByName]);
   const commanderColorIdentity = useMemo(
     () => deriveCommanderColorIdentity(deckCards, zones.customZones, cardMetaByName),
     [deckCards, zones.customZones, cardMetaByName],
