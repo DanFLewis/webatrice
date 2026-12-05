@@ -6,14 +6,17 @@ import { cx } from '@app/utils';
 
 import {
   eligibleDanceOfTheManseCards,
+  eligibleForestTargets,
   eligibleReplenishCards,
   findFirstLibrarySaga,
   partitionEivorMilledCards,
 } from '../SeatCard/enchantressRules';
+import { ManaPipCircle } from '../SeatCard/ManaIndicator';
+import { WUBRG_ORDER, type WubrgColor } from '../SeatCard/manaIndicators';
 import { isEnchantmentCard, manaValueOf } from '../SeatCard/sagaEffects';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { PickerCardChip } from './PickerCardChip';
-import type { PlayerCardViewModel } from './playerBoard.types';
+import type { BattlefieldCardViewModel, PlayerCardViewModel } from './playerBoard.types';
 import type { EnchantressPrompt } from './useEnchantressPayoffs';
 import type { SeatCardMeta } from './useSeatCardMetadata';
 
@@ -21,6 +24,7 @@ export interface EnchantressPayoffBannerProps {
   prompt: EnchantressPrompt | null;
   suspendedResurgent: { cardId: string; timeCounters: number } | null;
   tomProtected: boolean;
+  ownCards?: readonly BattlefieldCardViewModel[];
   graveyardCards: readonly PlayerCardViewModel[];
   revealedLibraryCards: readonly PlayerCardViewModel[];
   cardMetaByName: ReadonlyMap<string, SeatCardMeta>;
@@ -33,6 +37,7 @@ export interface EnchantressPayoffBannerProps {
   onConfirmEivorPick: (sagaId: string | null, landId: string | null) => void;
   onStartTerraMill: () => void;
   onConfirmTerraPick: (enchantmentId: string | null) => void;
+  onConfirmUtopiaSprawl?: (sourceCardId: string, forestCardId: string | null, color: WubrgColor) => void;
   onConfirmTerraTrance: (sourceCardId: string) => void;
   onConfirmReplenish: (stackCardId: string, selectedGraveIds: readonly string[], spellName: string) => void;
   onCastSuspendedResurgent: (exileCardId: string) => void;
@@ -266,9 +271,88 @@ function EivorPickBody({
   );
 }
 
+const EMPTY_OWN_CARDS: readonly BattlefieldCardViewModel[] = [];
+
+function UtopiaSprawlBody({
+  sourceCardId,
+  ownCards,
+  cardMetaByName,
+  onConfirm,
+}: {
+  sourceCardId: string;
+  ownCards: readonly BattlefieldCardViewModel[];
+  cardMetaByName: ReadonlyMap<string, SeatCardMeta>;
+  onConfirm: (sourceCardId: string, forestCardId: string | null, color: WubrgColor) => void;
+}) {
+  const { t } = useTranslation();
+  const sprawl = ownCards.find((c) => c.id === sourceCardId);
+  const forests = eligibleForestTargets(ownCards, cardMetaByName);
+  const attachedId = sprawl?.attachTargetCardId != null ? String(sprawl.attachTargetCardId) : null;
+  const initialForestId = (attachedId && forests.some((f) => f.id === attachedId) ? attachedId : forests[0]?.id) ?? null;
+  const [forestId, setForestId] = useState<string | null>(initialForestId);
+
+  const colorLabel = (color: WubrgColor) => {
+    switch (color) {
+      case 'W': return t('PlayerInfoPanel.mana.W');
+      case 'U': return t('PlayerInfoPanel.mana.U');
+      case 'B': return t('PlayerInfoPanel.mana.B');
+      case 'R': return t('PlayerInfoPanel.mana.R');
+      case 'G': return t('PlayerInfoPanel.mana.G');
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="text-xs font-bold text-text-primary">{t('EnchantressBanner.utopiaSprawlTitle')}</div>
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="text-[11px] font-semibold text-text-muted">{t('EnchantressBanner.utopiaPickForest')}</span>
+        {forests.length === 0 ? (
+          <span className="text-[11px] text-text-muted">{t('EnchantressBanner.utopiaNoForests')}</span>
+        ) : (
+          forests.map((f) => (
+            <PickerCardChip
+              key={`f-${f.id}`}
+              card={f}
+              cardMetaByName={cardMetaByName}
+              active={forestId === f.id}
+              onClick={() => setForestId(f.id)}
+            />
+          ))
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-semibold text-text-muted">{t('EnchantressBanner.utopiaPickColor')}</span>
+        {WUBRG_ORDER.map((color) => {
+          const label = colorLabel(color);
+          return (
+            <button
+              key={color}
+              type="button"
+              aria-label={label}
+              className={cx(CHIP, 'inline-flex items-center gap-1')}
+              onClick={() => onConfirm(sourceCardId, forestId, color)}
+            >
+              <ManaPipCircle pip={{ kind: 'color', color }} size={14} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function EnchantressPayoffBanner(props: EnchantressPayoffBannerProps) {
   const { t } = useTranslation();
-  const { prompt, suspendedResurgent, tomProtected, graveyardCards, revealedLibraryCards, cardMetaByName } = props;
+  const {
+    prompt,
+    suspendedResurgent,
+    tomProtected,
+    ownCards = EMPTY_OWN_CARDS,
+    graveyardCards,
+    revealedLibraryCards,
+    cardMetaByName,
+  } = props;
 
   if (!prompt && !suspendedResurgent) {
     return null;
@@ -480,6 +564,16 @@ export default function EnchantressPayoffBanner(props: EnchantressPayoffBannerPr
                 </div>
               );
             })()}
+
+            {prompt.kind === 'utopia_sprawl_setup' && props.onConfirmUtopiaSprawl && (
+              <UtopiaSprawlBody
+                key={prompt.sourceCardId}
+                sourceCardId={prompt.sourceCardId}
+                ownCards={ownCards}
+                cardMetaByName={cardMetaByName}
+                onConfirm={props.onConfirmUtopiaSprawl}
+              />
+            )}
 
             {prompt.kind === 'terra_trance' && (
               <div className="flex flex-wrap items-center gap-2">

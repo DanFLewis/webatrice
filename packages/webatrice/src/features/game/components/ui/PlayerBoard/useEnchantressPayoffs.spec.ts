@@ -9,6 +9,7 @@ import type {
   BattlefieldCardViewModel,
   PlayerCardCommands,
   PlayerCounterCommands,
+  PlayerTargetCommands,
   PlayerZoneCommands,
 } from './playerBoard.types';
 import { useEnchantressPayoffs, type UseEnchantressPayoffsArgs } from './useEnchantressPayoffs';
@@ -70,6 +71,10 @@ describe('useEnchantressPayoffs', () => {
         setAnnotation: vi.fn(),
         createToken: vi.fn(),
       } as unknown as PlayerCardCommands,
+      targetCommands: {
+        attach: vi.fn(),
+        unattach: vi.fn(),
+      } as unknown as PlayerTargetCommands,
     };
   }
 
@@ -255,6 +260,44 @@ describe('useEnchantressPayoffs', () => {
     expect(result.current.activePrompt).toMatchObject({ kind: 'resurgent_suspend_cast', exileCardId: '95' });
     act(() => result.current.castSuspendedResurgent('95'));
     expect(cmds.zoneCommands.moveCards).toHaveBeenCalledWith(ZoneName.EXILE, [95], { zone: ZoneName.STACK, index: 'end' });
+  });
+
+  it('prompts Utopia Sprawl Forest attachment and color choice on ETB', () => {
+    const cmds = makeCommands();
+    const onSay = vi.fn();
+    const forest = makeCard('10', 'Forest');
+    const sprawl = makeCard('11', 'Utopia Sprawl');
+    const extendedMeta = new Map(cardMetaByName);
+    extendedMeta.set('Utopia Sprawl', { typeLine: 'Enchantment — Aura', cmc: 1 });
+
+    const baseProps: UseEnchantressPayoffsArgs = {
+      isSelf: true,
+      hydrated: true,
+      isActive: true,
+      activePhase: Phase.FirstMain,
+      playerId: 1,
+      battlefieldCards: [forest],
+      cardMetaByName: extendedMeta,
+      ...cmds,
+      onSay,
+    };
+
+    const { result, rerender } = renderHook(
+      (props: UseEnchantressPayoffsArgs) => useEnchantressPayoffs(props),
+      { initialProps: baseProps },
+    );
+
+    rerender({
+      ...baseProps,
+      battlefieldCards: [forest, sprawl],
+    });
+    expect(result.current.activePrompt).toEqual({ kind: 'utopia_sprawl_setup', sourceCardId: '11' });
+
+    act(() => result.current.confirmUtopiaSprawl('11', '10', 'U'));
+    expect(cmds.targetCommands.attach).toHaveBeenCalledWith(11, { playerId: 1, cardId: 10 });
+    expect(cmds.cardCommands.setAnnotation).toHaveBeenCalledWith(11, 'Blue');
+    expect(onSay).toHaveBeenCalledWith('Utopia Sprawl: Enchanted Forest — chosen color: Blue.');
+    expect(result.current.activePrompt).toBeNull();
   });
 
   it('auto-marks Tom Bombadil with Hexproof, indestructible at 4+ Saga lore counters and clears it below 4', () => {
