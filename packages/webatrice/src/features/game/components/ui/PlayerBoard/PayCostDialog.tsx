@@ -56,6 +56,8 @@ export interface PayCostDialogProps {
   kickerOptions?: KickerOptions | null;
   kickerChoice?: KickerChoice;
   onKickerChange?: (choice: KickerChoice) => void;
+  /** The server refused the alternative cost (its condition does not hold): say so. */
+  altCostRefused?: boolean;
   /** The cost has X: show an X input. Confirm waits until an X is chosen. */
   hasX?: boolean;
   /** The X chosen so far (null: none yet). */
@@ -78,6 +80,7 @@ export default function PayCostDialog({
   kickerOptions,
   kickerChoice,
   onKickerChange,
+  altCostRefused = false,
   hasX = false,
   x = null,
   onXChange,
@@ -114,7 +117,9 @@ export default function PayCostDialog({
   };
 
   const choice: KickerChoice = kickerChoice ?? { kicks: 0, buyback: false };
-  const showKicker = !!kickerOptions && !!onKickerChange && !error;
+  const showKicker = !!kickerOptions && !!onKickerChange && !error
+    && (kickerOptions.kicker || kickerOptions.multikicker || kickerOptions.buyback);
+  const showAltCost = !!kickerOptions?.altCost && !!onKickerChange && !error;
   const setKicks = (kicks: number) => onKickerChange?.({ ...choice, kicks: Math.max(0, kicks) });
 
   const title = t('PayCostDialog.title', { card: cardName });
@@ -151,6 +156,9 @@ export default function PayCostDialog({
             {shown && (
               <>
                 {t('PayCostDialog.cost')}: <span data-testid="pay-cost-cost">{shown.cost}</span>
+                {shown.altCostPaid && (
+                  <span data-testid="pay-cost-alt-paid">{` (${t('PayCostDialog.altCostPaid')})`}</span>
+                )}
                 {shown.commanderTax > 0 && ` (${t('PayCostDialog.commanderTax', { amount: shown.commanderTax })})`}
               </>
             )}
@@ -160,6 +168,22 @@ export default function PayCostDialog({
         <p role="status" className="mt-3 text-xs text-text-secondary">
           {formatStatus(t, statusKey, shown?.shortfall ?? 0)}
         </p>
+
+        {showAltCost && (
+          <label className="mt-3 flex items-center gap-2 text-xs text-text-secondary">
+            <input
+              type="checkbox"
+              checked={choice.altCost ?? false}
+              onChange={(e) => onKickerChange?.({ ...choice, altCost: e.target.checked })}
+            />
+            {t('PayCostDialog.altCost')}
+          </label>
+        )}
+        {showAltCost && altCostRefused && (
+          <p role="status" data-testid="pay-cost-alt-refused" className="mt-1 text-xs text-text-muted">
+            {t('PayCostDialog.altCostRefused')}
+          </p>
+        )}
 
         {showKicker && kickerOptions && (
           <div className="mt-3 flex flex-col gap-1.5 text-xs text-text-secondary">

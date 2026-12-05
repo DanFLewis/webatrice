@@ -20,6 +20,8 @@ export interface PayCostOffer {
   hasX: boolean;
   /** The X the caster chose; null until they choose one. */
   x: number | null;
+  /** The server refused the alternative cost (its condition does not hold); the choice was put back to the normal cost. */
+  altCostRefused?: boolean;
 }
 
 /** Does this plan's cost contain X, or did the server say it cannot price one? */
@@ -74,9 +76,21 @@ export function usePayCost(commands: PayCostCommands | undefined) {
         return;
       }
       commands.payCost({ cardId, preview: true }, (result) => {
-        setActive(
-          answer(cardId, cardName, { kickerOptions, kickerChoice: NO_KICKER_CHOICE, hasX: false, x: null }, result),
+        const open = (opts: KickerOptions | null) => setActive(
+          answer(cardId, cardName, { kickerOptions: opts, kickerChoice: NO_KICKER_CHOICE, hasX: false, x: null }, result),
         );
+        if (!kickerOptions?.altCost) {
+          open(kickerOptions);
+          return;
+        }
+        // The rules text only suggests an alternative cost; the server decides. Offer it only when a preview with
+        // it comes back as the alternative cost (no such static, or its condition not met, is refused).
+        commands.payCost({ cardId, preview: true, altCost: true }, (probe) => {
+          const ok = probe.status === 'plan' && probe.plan.altCostPaid === true;
+          const { altCost: _drop, ...rest } = kickerOptions;
+          const left = rest.kicker || rest.multikicker || rest.buyback ? rest : null;
+          open(ok ? kickerOptions : left);
+        });
       });
     },
     [commands, answer],
@@ -108,7 +122,13 @@ export function usePayCost(commands: PayCostCommands | undefined) {
         if (result.status === 'plan') {
           setActive((prev) => (
             prev && prev.cardId === cardId
-              ? { ...prev, plan: result.plan, error: null, hasX: prev.hasX || planHasX(result.plan) }
+              ? { ...prev, plan: result.plan, error: null, altCostRefused: false, hasX: prev.hasX || planHasX(result.plan) }
+              : prev
+          ));
+        } else if (choice.altCost) {
+          setActive((prev) => (
+            prev && prev.cardId === cardId
+              ? { ...prev, kickerChoice: { ...prev.kickerChoice, altCost: false }, altCostRefused: true }
               : prev
           ));
         }

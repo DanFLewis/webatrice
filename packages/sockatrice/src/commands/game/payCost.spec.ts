@@ -46,6 +46,16 @@ describe('payCost', () => {
     expect(send.mock.calls[0][2]).toEqual(expect.objectContaining({ kicks: 2, buyback: true }));
   });
 
+  it('sends alt_cost when chosen and reads alt_cost_paid', () => {
+    payCost(gameId, { cardId: 7, altCost: true }, () => {});
+    expect(send.mock.calls[0][2]).toEqual(expect.objectContaining({ altCost: true }));
+    const results: PayCostResult[] = [];
+    payCost(gameId, { cardId: 7, preview: true, altCost: true }, (r) => results.push(r));
+    const resp = create(Response_PayCostSchema, { altCostPaid: true, cost: '' });
+    getLastSendOpts().onSuccess(resp);
+    expect(results[0]).toEqual({ status: 'plan', plan: expect.objectContaining({ altCostPaid: true }) });
+  });
+
   it('sends preview, payment, life and sources', () => {
     payCost(gameId, {
       cardId: 7,
