@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useGameId } from '../../ui/GameIdContext';
 import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
+import { counterSpellKindForCard } from '../../ui/SeatCard/counterRules';
 import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/relatedCardActions';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 
@@ -16,6 +17,7 @@ export default function StackCardMenu() {
     cardCommands,
     cardMetaByName,
     closeSeatCardMenu,
+    counterManipulation,
     isSelf,
     relatedViewItemsFor,
     selection,
@@ -154,7 +156,19 @@ export default function StackCardMenu() {
           }
           zoneCommands.moveCards(ZoneName.STACK, targetIds, { reversed: false, ...to });
         };
+        const counterSpellKind = card ? counterSpellKindForCard(card.name) : null;
         const items: ContextMenuItem[] = [
+          ...(counterSpellKind && card
+            ? [{
+              label: counterSpellKind === 'clockspinning'
+                ? t('CounterBanner.resolveClockspinning')
+                : t('CounterBanner.resolveRipples'),
+              onClick: () => {
+                counterManipulation.activateCounterSpell(card);
+                close();
+              },
+            } as ContextMenuItem, { divider: true } as ContextMenuItem]
+            : []),
           ...(automateCardEffects && gameId != null && numeric
             ? [{
               label: t('CardMenu.resolve'),
