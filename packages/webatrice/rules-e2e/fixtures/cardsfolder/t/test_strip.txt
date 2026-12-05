@@ -1,0 +1,5 @@
+Name:Test Strip
+ManaCost:U
+Types:Sorcery
+A:SP$ RemoveCounter | ValidTgts$ Creature | CounterType$ Any | CounterNum$ 1
+Oracle:Remove a counter from target creature.

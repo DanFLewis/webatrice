@@ -1,0 +1,6 @@
+Name:Test Favor
+ManaCost:W
+Types:Sorcery
+A:SP$ ChoosePlayer | Defined$ You | Choices$ Player | SubAbility$ DBGive
+SVar:DBGive:DB$ GainLife | Defined$ ChosenPlayer | LifeAmount$ 5
+Oracle:Choose a player. They gain 5 life.

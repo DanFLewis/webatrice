@@ -1,0 +1,6 @@
+Name:Test Insight
+ManaCost:X U
+Types:Sorcery
+A:SP$ Draw | NumCards$ X
+SVar:X:Count$xPaid
+Oracle:Draw X cards.

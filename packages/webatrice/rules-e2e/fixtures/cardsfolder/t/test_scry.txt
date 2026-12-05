@@ -1,0 +1,5 @@
+Name:Test Scry
+ManaCost:U
+Types:Sorcery
+A:SP$ Scry | ScryNum$ 2
+Oracle:Scry 2.
