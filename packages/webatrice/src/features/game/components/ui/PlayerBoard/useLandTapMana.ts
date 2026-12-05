@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import {
-  resolveLandTapOptions,
+  resolveTapManaProduction,
   type LandManaContext,
   type ManaColorCode,
 } from '../SeatCard/manaIndicators';
@@ -14,6 +14,7 @@ export interface ManaChoiceRequest {
   cardId: string;
   cardName: string;
   options: readonly ManaColorCode[];
+  amount: number;
 }
 
 export interface UseLandTapManaArgs {
@@ -42,14 +43,24 @@ export function useLandTapMana({
 
       for (const card of tappedCards) {
         const meta = landManaContext.cardMetaByName.get(card.name);
-        const options = resolveLandTapOptions(card, meta, landManaContext)
-          .filter((color) => manaCounters[color] != null);
+        const prod = resolveTapManaProduction(card, meta, landManaContext);
+        if (!prod || prod.amount <= 0) {
+          continue;
+        }
+        const options = prod.options.filter((color) => manaCounters[color] != null);
+        if (options.length === 0) {
+          continue;
+        }
 
-        if (options.length === 1) {
+        if (prod.mode === 'all') {
+          for (const color of options) {
+            immediate.set(color, (immediate.get(color) ?? 0) + prod.amount);
+          }
+        } else if (options.length === 1) {
           const only = options[0];
-          immediate.set(only, (immediate.get(only) ?? 0) + 1);
-        } else if (options.length > 1) {
-          choices.push({ cardId: card.id, cardName: card.name, options });
+          immediate.set(only, (immediate.get(only) ?? 0) + prod.amount);
+        } else {
+          choices.push({ cardId: card.id, cardName: card.name, options, amount: prod.amount });
         }
       }
 
@@ -67,15 +78,17 @@ export function useLandTapMana({
     [isSelf, manaCounters, counterCommands, landManaContext],
   );
 
+  const activeChoice = queue[0] ?? null;
+
   const chooseManaColor = useCallback(
     (color: ManaColorCode) => {
       const counter = manaCounters?.[color];
-      if (counter) {
-        counterCommands.increment(counter.id, 1);
+      if (activeChoice && counter) {
+        counterCommands.increment(counter.id, activeChoice.amount);
       }
       setQueue((prev) => prev.slice(1));
     },
-    [manaCounters, counterCommands],
+    [activeChoice, manaCounters, counterCommands],
   );
 
   const dismissManaChoice = useCallback(() => {
@@ -88,7 +101,7 @@ export function useLandTapMana({
 
   return {
     onTapCards,
-    activeManaChoice: queue[0] ?? null,
+    activeManaChoice: activeChoice,
     pendingManaChoiceCount: queue.length,
     chooseManaColor,
     dismissManaChoice,

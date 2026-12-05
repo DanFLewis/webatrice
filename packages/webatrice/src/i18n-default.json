@@ -1071,6 +1071,9 @@
     "cardResolved": {
       "message": "{actor} resolved {card}"
     },
+    "triggerOffered": {
+      "message": "{actor}'s {card} triggers. Resolve it to run, or move it off the stack to decline."
+    },
     "resolveRefused": {
       "message": "{card} wasn't resolved: {reason}"
     },
@@ -3257,7 +3260,9 @@
   },
   "ManaChoiceDialog": {
     "title": "Add mana from {card}",
+    "titleMany": "Add {amount} mana from {card}",
     "choose": "Choose a mana color to add to your pool",
+    "chooseMany": "Choose a color to add {amount} mana to your pool",
     "remaining": "{count} remaining",
     "skip": "Skip",
     "skipAll": "Skip all"

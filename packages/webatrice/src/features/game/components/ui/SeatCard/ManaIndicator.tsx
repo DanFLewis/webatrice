@@ -263,12 +263,14 @@ export const LandManaCircle = memo(function LandManaCircle({
   }
 
   const isColorlessOnly = colors.length === 1 && colors[0] === 'C';
+  const showAmount = indicator.amount != null && indicator.amount > 1;
 
-  return (
+  const svg = (
     <svg
       viewBox="0 0 20 20"
       aria-hidden
       data-land-mana={colors.join('')}
+      data-mana-amount={showAmount ? indicator.amount : undefined}
       className={className}
       style={{
         width: cssSize,
@@ -281,6 +283,24 @@ export const LandManaCircle = memo(function LandManaCircle({
       {isColorlessOnly && <ColorlessDiamond />}
       <circle cx="10" cy="10" r="8.8" fill="none" stroke={RIM_STROKE} strokeWidth="1.5" />
     </svg>
+  );
+
+  if (!showAmount) {
+    return svg;
+  }
+
+  return (
+    <span className="relative inline-flex items-center">
+      {svg}
+      <span
+        aria-hidden
+        data-mana-amount-badge
+        className="ml-0.5 rounded bg-over-art-backdrop px-1 py-0.5 font-bold leading-none text-over-art-text tabular-nums"
+        style={{ fontSize: 'calc(var(--card-width, 72px) * 0.14)' }}
+      >
+        {indicator.amount}
+      </span>
+    </span>
   );
 });
 

@@ -247,6 +247,11 @@ function renderCardResolved(params: LogParamsByKind['cardResolved'], context: Lo
   return line('GameLog.cardResolved.message', { actor: p(playerName(params.actor)), card: c(params.cardName) });
 }
 
+function renderTriggerOffered(params: LogParamsByKind['triggerOffered'], context: LogContext): FormattedLog | null {
+  const { playerName, line, c } = context;
+  return line('GameLog.triggerOffered.message', { actor: p(playerName(params.actor)), card: c(params.cardName) });
+}
+
 function renderResolveRefused(params: LogParamsByKind['resolveRefused'], context: LogContext): FormattedLog | null {
   const { line, c } = context;
   return line('GameLog.resolveRefused.message', { card: c(params.cardName), reason: params.reason });
@@ -551,6 +556,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'commanderZoneChange': return renderCommanderZoneChange(entry.params, context)!;
     case 'cardResolved': return renderCardResolved(entry.params, context)!;
     case 'resolveRefused': return renderResolveRefused(entry.params, context)!;
+    case 'triggerOffered': return renderTriggerOffered(entry.params, context)!;
     case 'resolveUndone': return renderResolveUndone(entry.params, context)!;
     case 'undoResolveFailed': return renderUndoResolveFailed(entry.params, context)!;
     case 'monarchDraw': return renderMonarchDraw(entry.params, context)!;

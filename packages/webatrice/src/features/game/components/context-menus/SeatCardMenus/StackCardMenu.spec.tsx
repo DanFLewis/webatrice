@@ -37,6 +37,18 @@ describe('StackCardMenu', () => {
     expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 50 });
   });
 
+  it('offers Resolve on a trigger-offer token on the owner stack', () => {
+    const spec: SeatGameSpec = {
+      localPlayerId: 1,
+      automateCardEffects: true,
+      seats: [{ playerId: 1, stack: [makeCard({ id: 60, name: 'Soulherder', destroyOnZoneChange: true })] }],
+    };
+    const { game } = renderMenu(1, 60, spec);
+    expect(menuLabels(openMenus()[0])[0]).toBe('Resolve');
+    chooseMenuPath('Resolve');
+    expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 60 });
+  });
+
   it('hides Resolve when the game does not automate card effects', () => {
     renderMenu(1, 50);
     expect(menuLabels(openMenus()[0])).not.toContain('Resolve');
