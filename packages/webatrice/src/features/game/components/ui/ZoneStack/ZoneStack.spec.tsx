@@ -78,6 +78,25 @@ describe('ZoneStack', () => {
     expect(menuLabels(openContextMenu(pileEl('Exile')))).toEqual(['View exile (disabled)']);
   });
 
+  it('opens an opponent\'s graveyard on left-click only when it has cards', () => {
+    const openZoneView = vi.fn();
+    const first = renderSeatCell(SPEC, 2, { gameDialogs: { openZoneView } });
+    fireEvent.click(pileEl('Graveyard'));
+    expect(openZoneView).not.toHaveBeenCalled();
+    first.unmount();
+
+    renderSeatCell(
+      {
+        ...SPEC,
+        seats: [SPEC.seats[0], { ...SPEC.seats[1], grave: [makeCard({ id: 55, name: 'Opt' })] }],
+      },
+      2,
+      { gameDialogs: { openZoneView } },
+    );
+    fireEvent.click(pileEl('Graveyard'));
+    expect(openZoneView).toHaveBeenCalledWith({ playerId: 2, zoneName: 'grave' });
+  });
+
   it('makes each pile a menu button named by its zone, count and top card', () => {
     renderSeatCell(SPEC);
     expect(screen.getByRole('button', { name: 'Graveyard, 2 cards, top: Opt' })).toBe(pileEl('Graveyard'));
