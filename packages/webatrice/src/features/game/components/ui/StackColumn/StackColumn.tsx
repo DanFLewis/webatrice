@@ -150,6 +150,7 @@ export default function StackColumn() {
                   // — usually "Owner: <name>" — so the caster stays
                   // visible while the spell sits on the stack.
                   annotation={c.annotation}
+                  originalOwnerName={c.originalOwnerName}
                 />
               </div>
             );

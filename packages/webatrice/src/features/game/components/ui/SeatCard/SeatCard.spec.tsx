@@ -62,6 +62,11 @@ describe('SeatCard', () => {
     }
   });
 
+  it('renders an explicit owner badge independent of annotation', () => {
+    render(<Card name="Grizzly Bears" originalOwnerName="Alice" />);
+    expect(screen.getByTestId('card-owner-badge')).toHaveTextContent('SeatCard.ownerBadge');
+  });
+
   it('names each counter in its tooltip, where the badge shows its type only as a colour', () => {
     const { container } = render(<Card name="Grizzly Bears" counters={[{ id: 0, value: 2 }, { id: 3, value: 1 }]} />);
     expect(container.querySelector('.seat-card')?.getAttribute('title')?.split('\n')).toHaveLength(3);

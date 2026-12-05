@@ -2,23 +2,37 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import type { Enriched } from '@cockatrice/datatrice';
 import type { ServerInfo_Card } from '@cockatrice/sockatrice/generated';
 
+import { stripDuplicateOwnerAnnotation } from '../ui/GameBoardCell/usePlayerSeatViewModel';
+
 export interface StackSummaryItem {
   key: string;
   playerId: number;
   cardId: number;
   playerName: string | undefined;
+  /** Original owner's display name when the spell on the stack is owned by another player. */
+  originalOwnerName?: string;
   card: { name: string; scryfallId: string; annotation?: string; destroyOnZoneChange?: boolean };
 }
 
 interface StackSeat {
   properties: { playerId: number; userInfo?: { name?: string } };
-  zones: Record<string, { order: number[]; byId: Record<number, ServerInfo_Card> } | undefined>;
+  zones: Record<string, {
+    order: number[];
+    byId: Record<number, ServerInfo_Card>;
+    cardOwners?: Record<number, number>;
+  } | undefined>;
 }
 
 export function summarizeStack(
   seats: readonly StackSeat[],
   stackOrder?: readonly Enriched.StackOrderRef[],
 ): StackSummaryItem[] {
+  const seatNames = new Map<number, string>();
+  for (const seat of seats) {
+    if (seat.properties.userInfo?.name) {
+      seatNames.set(seat.properties.playerId, seat.properties.userInfo.name);
+    }
+  }
   const byKey = new Map<string, StackSummaryItem>();
   const seatItems: StackSummaryItem[] = [];
   for (const seat of seats) {
@@ -30,15 +44,20 @@ export function summarizeStack(
     for (const id of stack.order) {
       const card = stack.byId[id];
       const key = `${playerId}:${id}`;
+      const ownerId = stack.cardOwners?.[id];
+      const originalOwnerName = ownerId != null && ownerId !== playerId
+        ? (seatNames.get(ownerId) ?? `Player ${ownerId}`)
+        : undefined;
       const item: StackSummaryItem = {
         key,
         playerId,
         cardId: id,
         playerName: seat.properties.userInfo?.name,
+        ...(originalOwnerName ? { originalOwnerName } : {}),
         card: {
           name: card?.name ?? '',
           scryfallId: card?.providerId ?? '',
-          annotation: card?.annotation || undefined,
+          annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
           ...(card?.destroyOnZoneChange ? { destroyOnZoneChange: true } : {}),
         },
       };
