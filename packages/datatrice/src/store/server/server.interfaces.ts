@@ -141,6 +141,8 @@ export interface ServerStateInfo {
   name: string | null;
   version: string | null;
   supportsPasswordHash?: boolean;
+  // Undefined until reported, and for servers that predate the capability field.
+  supportsCardEffectAutomation?: boolean;
 }
 
 export interface ServerStateLogs {

@@ -103,6 +103,8 @@ export interface HandSizeAlert {
 export interface LastResolvedSpell {
   cardName: string;
   playerId: number;
+  /** Present when the spell resolved partially; describes unautomated parts to finish by hand. */
+  partialWarning?: string;
 }
 
 export interface CommanderReturnOffer {

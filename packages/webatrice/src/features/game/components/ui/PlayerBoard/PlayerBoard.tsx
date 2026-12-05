@@ -21,8 +21,10 @@ import type { PlayerCardViewModel } from './playerBoard.types';
 import PendingTargetArrows from './PendingTargetArrows';
 import ManaChoiceDialog from './ManaChoiceDialog';
 import SagaBanner from './SagaBanner';
+import LandSearchBanner from './LandSearchBanner';
 import CounterManipulationBanner from './CounterManipulationBanner';
 import InteractionSpellBanner from './InteractionSpellBanner';
+import EnchantressPayoffBanner from './EnchantressPayoffBanner';
 import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards from './SeatDragGhostCards';
 import { usePlayerSeat, type PlayerSeatProps } from './usePlayerSeat';
@@ -42,10 +44,12 @@ function PlayerBoard(props: PlayerSeatProps) {
     counterManipulation,
     dismissAllManaChoices,
     dismissManaChoice,
+    enchantressPayoffs,
     flights,
     handPlacement,
     interactionSpells,
     isActive,
+    landSearch,
     marquee,
     name,
     onPointerDownBox,
@@ -177,6 +181,19 @@ function PlayerBoard(props: PlayerSeatProps) {
           onDismissNotice={saga.dismissSagaNotice}
         />
 
+        <LandSearchBanner
+          prompt={landSearch.activePrompt}
+          ownCards={landSearch.ownCards}
+          revealedLibraryCards={landSearch.revealedLibraryCards}
+          cardMetaByName={cardMetaByName}
+          onCrackFetchland={landSearch.crackFetchland}
+          onStartRamp={landSearch.startRampFromStack}
+          onConfirmSearch={landSearch.confirmLandSearch}
+          onFailToFind={landSearch.failToFind}
+          onConfirmPlazaProtect={landSearch.confirmPlazaProtect}
+          onDismiss={landSearch.dismissPrompt}
+        />
+
         <CounterManipulationBanner
           prompt={counterManipulation.activePrompt}
           ownCards={counterManipulation.ownCards}
@@ -211,6 +228,28 @@ function PlayerBoard(props: PlayerSeatProps) {
           onResolveOpponent={interactionSpells.resolveOpponentCounterspell}
           onCounterOwn={interactionSpells.counterOwnSpell}
           onDismiss={interactionSpells.dismissPrompt}
+        />
+
+        <EnchantressPayoffBanner
+          prompt={enchantressPayoffs.activePrompt}
+          suspendedResurgent={enchantressPayoffs.suspendedResurgent}
+          tomProtected={enchantressPayoffs.tomProtected}
+          graveyardCards={enchantressPayoffs.graveyardCards}
+          revealedLibraryCards={enchantressPayoffs.revealedLibraryCards}
+          cardMetaByName={cardMetaByName}
+          onResolveEnchantmentETB={enchantressPayoffs.resolveEnchantmentETB}
+          onResolveSagaFinalPayoffs={enchantressPayoffs.resolveSagaFinalPayoffs}
+          onExecuteTomCascade={enchantressPayoffs.executeTomCascade}
+          onResolveNarciSacrifice={enchantressPayoffs.resolveNarciSacrifice}
+          onCreateSmotheringTreasures={enchantressPayoffs.createSmotheringTreasures}
+          onStartEivorMill={enchantressPayoffs.startEivorMill}
+          onConfirmEivorPick={enchantressPayoffs.confirmEivorPick}
+          onStartTerraMill={enchantressPayoffs.startTerraMill}
+          onConfirmTerraPick={enchantressPayoffs.confirmTerraPick}
+          onConfirmReplenish={enchantressPayoffs.confirmReplenish}
+          onCastSuspendedResurgent={enchantressPayoffs.castSuspendedResurgent}
+          onConfirmDanceOfTheManse={enchantressPayoffs.confirmDanceOfTheManse}
+          onDismiss={enchantressPayoffs.dismissPrompt}
         />
 
         {/* Drag ghost — a floating copy of the dragged card(s) tracking the

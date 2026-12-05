@@ -50,8 +50,10 @@ import { seatGrid as buildSeatGrid } from './seatGrid';
 import { deriveCommanderColorIdentity, type LandManaContext } from '../SeatCard/manaIndicators';
 import { useLandTapMana } from './useLandTapMana';
 import { useSagaLifecycle } from './useSagaLifecycle';
+import { useLandSearch } from './useLandSearch';
 import { useCounterManipulation } from './useCounterManipulation';
 import { useInteractionSpells } from './useInteractionSpells';
+import { useEnchantressPayoffs } from './useEnchantressPayoffs';
 
 const NO_CARD_IDS: readonly number[] = [];
 
@@ -317,6 +319,21 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     startStackArrow,
     onSay,
   });
+  const landSearch = useLandSearch({
+    isSelf,
+    hydrated,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    stackCards: zones.stack.cards,
+    revealedLibraryCards: zones.library.revealedCards,
+    lifeCounter,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
+    openZoneView,
+    onSay,
+  });
   const saga = useSagaLifecycle({
     isSelf,
     hydrated,
@@ -335,6 +352,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     zoneCommands,
     cardCommands,
     openZoneView,
+    onStartLandSearch: landSearch.startLandSearch,
     startArrow: startTableArrow,
     onSay,
   });
@@ -353,6 +371,25 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardCommands,
     openZoneView,
     startArrow: startTableArrow,
+    onSay,
+  });
+  const enchantressPayoffs = useEnchantressPayoffs({
+    isSelf,
+    hydrated,
+    isActive,
+    activePhase,
+    playerId,
+    battlefieldCards: zones.battlefield.cards,
+    stackCards: zones.stack.cards,
+    graveyardCards: zones.graveyard.cards,
+    exileCards: zones.exile.cards,
+    revealedLibraryCards: zones.library.revealedCards,
+    deckCount,
+    lifeCounter,
+    cardMetaByName,
+    counterCommands,
+    zoneCommands,
+    cardCommands,
     onSay,
   });
   const battlefieldTarget = (card: { id: string; ownerPlayerId?: number }): ArrowTarget => {
@@ -619,6 +656,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     displayedExileCount,
     displayedGraveyardCount,
     draw,
+    enchantressPayoffs,
     exileDisplayList,
     exileMenuItemsOpponent,
     exileMenuItemsSelf,
@@ -646,6 +684,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     isDragging,
     isSelf,
     landManaContext,
+    landSearch,
     libraryMenuItems,
     libraryZoneRef,
     life,

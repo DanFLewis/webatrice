@@ -45,6 +45,14 @@ describe('CommandFailureNotices', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('explains a create-game refusal as missing card scripts', () => {
+    const { store } = setup();
+    act(() => {
+      store.dispatch(rooms.Actions.createGameFailed({ roomId: 1, responseCode: Response_ResponseCode.RespFunctionNotAllowed }));
+    });
+    expect(screen.getByText('CommandFailureNotices.createGame.notAllowed')).toBeInTheDocument();
+  });
+
   it('explains a create-game timeout with the transport reason', () => {
     const { store } = setup();
     act(() => {

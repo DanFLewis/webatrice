@@ -7,8 +7,10 @@ import { useTranslation } from 'react-i18next';
 import { useGameId } from '../../ui/GameIdContext';
 import type { SeatMoveDestination } from '../../ui/PlayerBoard/playerBoard.types';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
+import { describeLandSearchTarget, resolveLandRampSpellSpec } from '../../ui/SeatCard/landSearchRules';
 import { counterSpellKindForCard } from '../../ui/SeatCard/counterRules';
 import { interactionSpellKindForCard } from '../../ui/SeatCard/interactionSpells';
+import { reanimationSpellKindForCard } from '../../ui/SeatCard/enchantressRules';
 import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/relatedCardActions';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
 
@@ -20,7 +22,9 @@ export default function StackCardMenu() {
     closeSeatCardMenu,
     counterManipulation,
     interactionSpells,
+    enchantressPayoffs,
     isSelf,
+    landSearch,
     relatedViewItemsFor,
     selection,
     startAttach,
@@ -158,9 +162,20 @@ export default function StackCardMenu() {
           }
           zoneCommands.moveCards(ZoneName.STACK, targetIds, { reversed: false, ...to });
         };
+        const rampSpec = card ? resolveLandRampSpellSpec(card.name, cardMetaByName.get(card.name)) : null;
         const counterSpellKind = card ? counterSpellKindForCard(card.name) : null;
         const interactionKind = card ? interactionSpellKindForCard(card.name) : null;
+        const reanimSpellKind = card ? reanimationSpellKindForCard(card.name) : null;
         const items: ContextMenuItem[] = [
+          ...(rampSpec && card
+            ? [{
+              label: t('LandSearchBanner.menuSearchRamp', { target: describeLandSearchTarget(rampSpec) }),
+              onClick: () => {
+                landSearch.startRampFromStack(card);
+                close();
+              },
+            } as ContextMenuItem, { divider: true } as ContextMenuItem]
+            : []),
           ...(counterSpellKind && card
             ? [{
               label: counterSpellKind === 'clockspinning'
@@ -181,6 +196,17 @@ export default function StackCardMenu() {
                   : t('InteractionBanner.menuResolveSwan'),
               onClick: () => {
                 interactionSpells.activateInteractionSpell(card);
+                close();
+              },
+            } as ContextMenuItem, { divider: true } as ContextMenuItem]
+            : []),
+          ...(reanimSpellKind && card
+            ? [{
+              label: reanimSpellKind === 'dance_of_the_manse'
+                ? t('EnchantressBanner.menuResolveDance')
+                : t('EnchantressBanner.menuResolveReplenish', { spell: card.name }),
+              onClick: () => {
+                enchantressPayoffs.activateReanimationSpell(card);
                 close();
               },
             } as ContextMenuItem, { divider: true } as ContextMenuItem]

@@ -1099,6 +1099,9 @@
     "triggerOffered": {
       "message": "{actor}'s {card} triggers. Resolve it to run, or move it off the stack to decline."
     },
+    "cardPartiallyResolved": {
+      "message": "{actor} partially resolved {card} — {reason}"
+    },
     "resolveRefused": {
       "message": "{card} wasn't resolved: {reason}"
     },
@@ -3148,6 +3151,8 @@
     "label": "Undo last resolve",
     "undo": "Undo resolve: {card}",
     "undoGeneric": "Undo last resolve",
+    "partialWarning": "Partially resolved {card} — {warning}",
+    "partialWarningGeneric": "Partially resolved — {warning}",
     "dismiss": "Dismiss undo resolve"
   },
   "CardMenu": {
@@ -3409,6 +3414,55 @@
     "titleRipplesPhaseOut": "Ripples of Potential — Choose proliferated permanents to phase out",
     "confirmPhaseOut": "Phase out ({count})"
   },
+  "EnchantressBanner": {
+    "label": "Enchantress and Saga payoffs",
+    "dismiss": "Dismiss",
+    "skip": "Skip",
+    "menuTomCascade": "Tom Bombadil: Cascade into next Saga",
+    "menuSmotheringTithe": "Smothering Tithe: Create Treasure token(s)",
+    "menuEivorCombat": "Eivor: Combat damage → Mill & play Saga/Land",
+    "menuTerraTrance": "Terra: Trance — Transform into Esper Terra (4RG, Tap)",
+    "menuResolveReplenish": "Resolve {spell} (return enchantments)…",
+    "menuResolveDance": "Resolve Dance of the Manse…",
+    "etbTitle": "Enchantment entered: {card}",
+    "etbSummary": "Triggers: {sources}",
+    "resolveAll": "Resolve All",
+    "finalPayoffsTitle": "Final chapter resolved: {saga}",
+    "finalNarci": "Narci: Gain {mv} / opponents lose {mv}",
+    "finalBoon": "Historian's Boon: 4/4 Angel",
+    "finalTom": "Tom Bombadil: Cascade into Saga",
+    "tomCascadeTitle": "Tom Bombadil — Cascade into Saga",
+    "tomProtectedBadge": "4+ Lore: Hexproof & Indestructible",
+    "tomLoading": "Scanning library for next Saga…",
+    "tomFound": "Found {saga} (card #{pos} from top)",
+    "tomPutIntoPlay": "Put {saga} onto battlefield",
+    "tomNoneFound": "No Saga cards left in library.",
+    "shuffleOnly": "Shuffle library",
+    "narciSacTitle": "Narci, Fable Singer — {card} sacrificed",
+    "drawOne": "Draw 1",
+    "titheTitle": "Smothering Tithe — Create Treasure token(s)",
+    "createCount": "+{count} Treasure",
+    "eivorDamageTitle": "Eivor, Wolf-Kissed — Combat damage dealt",
+    "millCount": "Mill {count}",
+    "eivorPickTitle": "Eivor — Put up to 1 milled Saga and/or 1 Land onto battlefield",
+    "pickSaga": "Saga:",
+    "pickLand": "Land:",
+    "confirmEivor": "Put selected onto battlefield",
+    "terraEtbTitle": "Terra, Magical Adept — ETB trigger",
+    "millFive": "Mill 5",
+    "terraPickTitle": "Terra — Put up to 1 milled enchantment into your hand",
+    "noMatches": "No matching cards.",
+    "replenishTitle": "{spell} — Return enchantments from graveyard",
+    "returnSelected": "Return {count} to battlefield",
+    "suspendCastTitle": "Resurgent Belief — Last time counter removed!",
+    "castNow": "Cast from Exile",
+    "suspendPill": "Suspended: Resurgent Belief ({count} time counter(s))",
+    "danceTitle": "Dance of the Manse — Choose X and up to X targets",
+    "danceXLabel": "X = {x}",
+    "danceAnimateBadge": "4/4 Creatures!",
+    "selectUpToX": "Select up to {x}",
+    "confirmDance": "Return {count} (X={x})"
+  },
   "InteractionBanner": {
     "label": "Interaction spell resolution",
     "dismiss": "Dismiss",
@@ -3423,6 +3477,30 @@
     "resolveToGrave": "Resolve (to Graveyard)",
     "counterOwnOffer": "Counter own {card} (+2 Treasures)",
     "counterOwnSwan": "Counter own {card} (+2/2 Bird)"
+  },
+  "LandSearchBanner": {
+    "label": "Land search",
+    "dismiss": "Dismiss",
+    "menuCrackFetch": "Crack & Search ({target})",
+    "menuSearchRamp": "Search Library ({target})…",
+    "menuPlazaProtect": "Plaza of Heroes: Exile for hexproof & indestructible (3, Tap)",
+    "menuPathScry": "Path of Ancestry: Scry 1",
+    "confirmFetchTitle": "Crack {card}?",
+    "confirmFetchWithLife": "Pay {life} life, sacrifice, and search for {target}.",
+    "confirmFetchFree": "Sacrifice and search for {target}.",
+    "crackAndSearch": "Crack & Search",
+    "confirmRampTitle": "Resolve {card} — Search for {target}",
+    "searchLibrary": "Search Library",
+    "searchTitle": "{source} — Choose {target}",
+    "loadingLibrary": "Loading library…",
+    "noMatchingLands": "No matching lands found in library.",
+    "pickBattlefieldTapped": "To battlefield (tapped):",
+    "pickHand": "To hand:",
+    "confirmSplit": "Confirm & Shuffle",
+    "failToFind": "Fail to find (shuffle)",
+    "entersTappedTag": "(tapped)",
+    "plazaTitle": "Plaza of Heroes — Exile to protect a legendary creature until EOT",
+    "noLegendaryCreatures": "No legendary creatures on your battlefield."
   },
   "ManaChoiceDialog": {
     "title": "Add mana from {card}",
@@ -4645,6 +4723,9 @@
       "joinAsJudge": "Join as judge",
       "remember": "Remember as my default"
     },
+    "hint": {
+      "automateCardEffectsUnavailable": "This server has no card scripts configured, so card effects stay manual."
+    },
     "placeholder": {
       "password": "Anyone who can see the game can join"
     },
@@ -5309,7 +5390,8 @@
   "CommandFailureNotices": {
     "createGame": {
       "title": "Could not create game",
-      "serverError": "Server error."
+      "serverError": "Server error.",
+      "notAllowed": "The server refused this game. If it has automated card effects turned on, this server has no card scripts configured, so create it with card effects off."
     },
     "deckUpload": {
       "title": "Could not save deck",
