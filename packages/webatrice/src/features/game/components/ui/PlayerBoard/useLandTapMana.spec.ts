@@ -93,6 +93,7 @@ describe('useLandTapMana', () => {
       cardId: '10',
       cardName: 'Hallowed Fountain',
       options: ['W', 'U'],
+      amount: 1,
     });
 
     act(() => result.current.chooseManaColor('U'));
@@ -118,6 +119,72 @@ describe('useLandTapMana', () => {
     });
 
     expect(counterCommands.increment).not.toHaveBeenCalled();
+    expect(result.current.activeManaChoice).toBeNull();
+  });
+
+  it('adds multi-mana for Sol Ring, all colors for Bloom Tender, and X chosen mana for Sanctum Weaver', () => {
+    const solRing: SeatCardMeta = { typeLine: 'Artifact', manaCost: '{1}', text: '{T}: Add {C}{C}.' };
+    const bloom: SeatCardMeta = {
+      typeLine: 'Creature — Elf Druid',
+      manaCost: '{1}{G}',
+      colors: ['G'],
+      text: '{T}: For each color among permanents you control, add one mana of that color.',
+    };
+    const weaver: SeatCardMeta = {
+      typeLine: 'Enchantment Creature — Dryad',
+      manaCost: '{1}{G}',
+      colors: ['G'],
+      text: '{T}: Add X mana of any one color, where X is the number of enchantments you control.',
+    };
+    const saga: SeatCardMeta = {
+      typeLine: 'Enchantment — Saga',
+      manaCost: '{2}{W}{U}',
+      colors: ['W', 'U'],
+    };
+    const meta = new Map<string, SeatCardMeta>([
+      ['Sol Ring', solRing],
+      ['Bloom Tender', bloom],
+      ['Sanctum Weaver', weaver],
+      ['Test Saga', saga],
+    ]);
+    const ownBattlefield = [
+      makeCard('1', 'Sol Ring'),
+      makeCard('2', 'Bloom Tender'),
+      makeCard('3', 'Sanctum Weaver'),
+      makeCard('4', 'Test Saga'),
+    ];
+    const counterCommands = makeCounterCommands();
+    const { result } = renderHook(() => useLandTapMana({
+      isSelf: true,
+      manaCounters: MANA_COUNTERS,
+      counterCommands,
+      landManaContext: { cardMetaByName: meta, ownBattlefield },
+    }));
+
+    act(() => {
+      result.current.onTapCards([
+        makeCard('1', 'Sol Ring'),
+        makeCard('2', 'Bloom Tender'),
+        makeCard('3', 'Sanctum Weaver'),
+      ]);
+    });
+
+    // Sol Ring (+2 C) and Bloom Tender (+1 W, +1 U, +1 G) apply immediately
+    expect(counterCommands.increment).toHaveBeenCalledWith(6, 2);
+    expect(counterCommands.increment).toHaveBeenCalledWith(1, 1);
+    expect(counterCommands.increment).toHaveBeenCalledWith(2, 1);
+    expect(counterCommands.increment).toHaveBeenCalledWith(5, 1);
+
+    // Sanctum Weaver prompts with amount=2 (Sanctum Weaver + Test Saga)
+    expect(result.current.activeManaChoice).toEqual({
+      cardId: '3',
+      cardName: 'Sanctum Weaver',
+      options: ['W', 'U', 'B', 'R', 'G'],
+      amount: 2,
+    });
+
+    act(() => result.current.chooseManaColor('R'));
+    expect(counterCommands.increment).toHaveBeenCalledWith(4, 2);
     expect(result.current.activeManaChoice).toBeNull();
   });
 });

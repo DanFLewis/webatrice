@@ -10,7 +10,7 @@ describe('ManaChoiceDialog', () => {
 
     render(
       <ManaChoiceDialog
-        choice={{ cardId: '10', cardName: 'Hallowed Fountain', options: ['W', 'U'] }}
+        choice={{ cardId: '10', cardName: 'Hallowed Fountain', options: ['W', 'U'], amount: 1 }}
         remainingCount={2}
         onChoose={onChoose}
         onDismiss={onDismiss}
