@@ -33,6 +33,7 @@ const testTheme = createTheme({
 
 import { rootReducerMap, type RootState } from '../store';
 import { ToastProvider } from '../components/Toast/ToastContext';
+import { ReportIssueProvider } from '../dialogs/ReportIssueDialog/ReportIssueContext';
 import { CardVisualStateProvider, type CanActFor } from '../features/game/components/ui/CardVisualStateContext';
 import { GameDialogActionsProvider, type GameDialogActions } from '../features/game/components/ui/GameDialogActionsContext';
 import { GameIdProvider, useGameId } from '../features/game/components/ui/GameIdContext';
@@ -54,6 +55,7 @@ import sharedStackText from '../features/game/components/ui/SharedStack/SharedSt
 import lethalAlertBannerText from '../features/game/components/TurnBar/LethalAlertBanner.i18n.json';
 import handSizeBannerText from '../features/game/components/TurnBar/HandSizeBanner.i18n.json';
 import gameNoticeHostText from '../features/game/components/TurnBar/GameNoticeHost.i18n.json';
+import reportIssueDialogText from '../dialogs/ReportIssueDialog/ReportIssueDialog.i18n.json';
 import moveTopUntilText from '../features/game/dialogs/MoveTopUntilDialog/MoveTopUntilDialog.i18n.json';
 import handZoneText from '../features/game/components/ui/HandZone/HandZone.i18n.json';
 import playerBoardLabels from '../features/game/components/ui/PlayerBoard/PlayerBoard.i18n.json';
@@ -182,6 +184,7 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...lethalAlertBannerText,
         ...handSizeBannerText,
         ...gameNoticeHostText,
+        ...reportIssueDialogText,
       },
     },
   },
@@ -270,32 +273,34 @@ export function renderWithProviders(
             <ThemeProvider theme={testTheme}>
               <ToastProvider>
                 <MemoryRouter initialEntries={[route]}>
-                  <DndContext
-                    accessibility={{
-                      screenReaderInstructions: { draggable: '' },
-                    }}
-                  >
-                    <GameIdProvider value={gameId}>
-                      <GamePendingTarget>
-                        <CardVisualStateProvider
-                          arrowSourceKey={visualState.arrowSourceKey}
-                          arrowTargetKey={visualState.arrowTargetKey}
-                          selectedCardKeys={visualState.selectedCardKeys}
-                          canActFor={visualState.canActFor}
-                        >
-                          <GameDialogActionsProvider value={dialogActions}>
-                            <CardPreviewProvider store={previewStore}>
-                              <GameDialogsProvider value={dialogs}>
-                                <LobbyDeckStateProvider>
-                                  {children}
-                                </LobbyDeckStateProvider>
-                              </GameDialogsProvider>
-                            </CardPreviewProvider>
-                          </GameDialogActionsProvider>
-                        </CardVisualStateProvider>
-                      </GamePendingTarget>
-                    </GameIdProvider>
-                  </DndContext>
+                  <ReportIssueProvider>
+                    <DndContext
+                      accessibility={{
+                        screenReaderInstructions: { draggable: '' },
+                      }}
+                    >
+                      <GameIdProvider value={gameId}>
+                        <GamePendingTarget>
+                          <CardVisualStateProvider
+                            arrowSourceKey={visualState.arrowSourceKey}
+                            arrowTargetKey={visualState.arrowTargetKey}
+                            selectedCardKeys={visualState.selectedCardKeys}
+                            canActFor={visualState.canActFor}
+                          >
+                            <GameDialogActionsProvider value={dialogActions}>
+                              <CardPreviewProvider store={previewStore}>
+                                <GameDialogsProvider value={dialogs}>
+                                  <LobbyDeckStateProvider>
+                                    {children}
+                                  </LobbyDeckStateProvider>
+                                </GameDialogsProvider>
+                              </CardPreviewProvider>
+                            </GameDialogActionsProvider>
+                          </CardVisualStateProvider>
+                        </GamePendingTarget>
+                      </GameIdProvider>
+                    </DndContext>
+                  </ReportIssueProvider>
                 </MemoryRouter>
               </ToastProvider>
             </ThemeProvider>

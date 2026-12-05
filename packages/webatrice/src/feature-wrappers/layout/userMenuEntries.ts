@@ -1,4 +1,4 @@
-import { Download, Flag, Keyboard, ScrollText, UserCircle2, type LucideIcon } from 'lucide-react';
+import { Bug, Download, Flag, Keyboard, ScrollText, UserCircle2, type LucideIcon } from 'lucide-react';
 
 import { ServerCapability } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Level } from '@cockatrice/sockatrice/generated';
@@ -13,6 +13,7 @@ export { isModerator, isAdmin, isDeveloper, canReadLogs } from '@app/hooks';
 export enum UserMenuDialog {
   CardImport = 'cardImport',
   DebugLog = 'debugLog',
+  ReportIssue = 'reportIssue',
 }
 
 export type UserMenuSection = 'account' | 'tools';
@@ -47,6 +48,7 @@ export const USER_MENU_ENTRIES: readonly UserMenuEntry[] = [
   { label: 'UserMenu.myReports', section: 'account', icon: Flag, route: RouteEnum.MY_REPORTS, requires: REPORTS },
   { label: 'UserMenu.importCards', section: 'tools', icon: Download, dialog: UserMenuDialog.CardImport },
   { label: 'UserMenu.debugLog', section: 'tools', icon: ScrollText, dialog: UserMenuDialog.DebugLog },
+  { label: 'UserMenu.reportIssue', section: 'tools', icon: Bug, dialog: UserMenuDialog.ReportIssue },
 ];
 
 export const visibleUserMenuEntries = (userLevel: number, supports: CapabilityCheck = () => true): UserMenuEntry[] =>
