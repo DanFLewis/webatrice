@@ -1,0 +1,7 @@
+{
+  "DefenderChips": {
+    "label": "Attack with a click",
+    "chip": "Attack {name}",
+    "chipHint": "Click your creatures to attack {name}, or select creatures first. Escape to stop."
+  }
+}
