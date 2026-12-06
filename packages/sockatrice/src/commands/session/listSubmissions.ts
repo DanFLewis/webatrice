@@ -15,7 +15,7 @@ export type SubmissionKind = 'deck' | 'issue' | 'gap';
 export type SubmissionStatus = 'pending' | 'handled';
 export type SubmissionStatusFilter = SubmissionStatus | 'any';
 
-export const SUBMISSIONS_MAX_LIMIT = 500;
+export const SUBMISSIONS_MAX_LIMIT = 50;
 
 export interface ListSubmissionsArgs {
   limit?: number;

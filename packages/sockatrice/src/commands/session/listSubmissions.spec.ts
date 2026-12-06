@@ -35,8 +35,8 @@ describe('listSubmissions', () => {
     });
   });
 
-  it('clamps the limit to the server maximum', () => {
-    expect(buildListSubmissions({ limit: 9999 }).limit).toBe(500);
+  it('clamps the limit to the server maximum (50)', () => {
+    expect(buildListSubmissions({ limit: 9999 }).limit).toBe(50);
     expect(buildListSubmissions({ limit: 0 }).limit).toBe(1);
   });
 
