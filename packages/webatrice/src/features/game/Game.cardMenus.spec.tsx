@@ -165,6 +165,19 @@ describe('seat card menu trees', () => {
       Select Row  ⟨Ctrl+Shift+X⟩
       ---
       Card counters  ▶
+        Add counter type  ▶
+          Add +1/+1 counter
+          Add -1/-1 counter
+          Add loyalty counter
+          Add defense counter
+          Add lore counter
+          Add charge counter
+          Add shield counter
+          Add stun counter
+          Add time counter
+          Add finality counter
+          Add oil counter
+        ---
         ●var(--card-counter-0, #FF6969) Add counter (A)  ⟨Alt+.⟩
         ●var(--card-counter-0, #FF6969) Set counters (A)...  ⟨Alt+/⟩
         ---
@@ -236,6 +249,19 @@ describe('seat card menu trees', () => {
       Select Row  ⟨Ctrl+Shift+X⟩
       ---
       Card counters  ▶
+        Add counter type  ▶
+          Add +1/+1 counter
+          Add -1/-1 counter
+          Add loyalty counter
+          Add defense counter
+          Add lore counter
+          Add charge counter
+          Add shield counter
+          Add stun counter
+          Add time counter
+          Add finality counter
+          Add oil counter
+        ---
         ●var(--card-counter-0, #FF6969) Add counter (A)  ⟨Alt+.⟩
         ●var(--card-counter-0, #FF6969) Set counters (A)...  ⟨Alt+/⟩
         ---
