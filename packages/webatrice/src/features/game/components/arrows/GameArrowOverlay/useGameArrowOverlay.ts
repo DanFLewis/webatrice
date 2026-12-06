@@ -50,6 +50,8 @@ function findPlayerEl(playerId: number): HTMLElement | null {
 
 export interface ResolvedArrow {
   arrowId: number;
+  /** makeCardKey of the arrow's source card (not set for combat arrows). */
+  startKey?: string;
   ownerPlayerId: number;
   x1: number;
   y1: number;
@@ -239,6 +241,7 @@ export function useGameArrowOverlay({
           : { x: tcx, y: tcy };
         out.push({
           arrowId: a.id,
+          startKey: makeCardKey(a.startPlayerId, a.startZone, a.startCardId),
           ownerPlayerId: player.properties.playerId,
           x1,
           y1,

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, ReactNode } from 'react';
 
 // Per-card visual state shared across the board without prop-drilling. These are
 // the values every card renderer compares its own makeCardKey() against to derive
@@ -16,6 +16,11 @@ export interface CardVisualState {
 export type CanActFor = (playerId: number) => boolean;
 
 const CardVisualStateContext = createContext<CardVisualState | null>(null);
+
+// The shared-stack card under the pointer, as a makeCardKey() of its stack slot. Its own pair of contexts so a
+// hover change re-renders only the arrow overlay and the stack, not every card painter.
+const HoveredStackCardContext = createContext<string | null>(null);
+const SetHoveredStackCardContext = createContext<(key: string | null) => void>(() => undefined);
 const CardActabilityContext = createContext<CanActFor | null>(null);
 
 export interface CardVisualStateProviderProps extends CardVisualState {
@@ -41,13 +46,27 @@ export function CardVisualStateProvider({
     () => ({ arrowSourceKey, arrowTargetKey, selectedCardKeys }),
     [arrowSourceKey, arrowTargetKey, selectedCardKeys],
   );
+  const [hoveredStackCardKey, setHoveredStackCardKey] = useState<string | null>(null);
   return (
     <CardActabilityContext.Provider value={canActFor}>
       <CardVisualStateContext.Provider value={visual}>
-        {children}
+        <SetHoveredStackCardContext.Provider value={setHoveredStackCardKey}>
+          <HoveredStackCardContext.Provider value={hoveredStackCardKey}>
+            {children}
+          </HoveredStackCardContext.Provider>
+        </SetHoveredStackCardContext.Provider>
       </CardVisualStateContext.Provider>
     </CardActabilityContext.Provider>
   );
+}
+
+/** The stack card being hovered (makeCardKey of its stack slot), or null. Outgoing arrows of that card are emphasised. */
+export function useHoveredStackCardKey(): string | null {
+  return useContext(HoveredStackCardContext);
+}
+
+export function useSetHoveredStackCardKey(): (key: string | null) => void {
+  return useContext(SetHoveredStackCardContext);
 }
 
 export function useCardVisualState(): CardVisualState {

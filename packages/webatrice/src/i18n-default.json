@@ -3029,6 +3029,11 @@
     },
     "deckSelectFailed": "The server did not accept this deck."
   },
+  "ActionRail": {
+    "label": "Game actions",
+    "answering": "Answer the prompt",
+    "answeringCard": "Answer the prompt for {card}"
+  },
   "BoardTray": {
     "label": "Hand tray",
     "yourHand": "Your hand",
@@ -3864,7 +3869,12 @@
     "resolveTitle": "Resolve {card}",
     "decline": "Decline",
     "declineTitle": "Decline {card}",
-    "waitingOn": "Waiting on {name}"
+    "waitingOn": "Waiting on {name}",
+    "castToStack": "Cast → Stack",
+    "trigger": "Trigger",
+    "targetChip": "→ {name}",
+    "targetChipLabel": "Targets {name}",
+    "declineCard": "Decline {card}"
   },
   "StackTriggerList": {
     "label": "Simultaneous triggers ({count})",

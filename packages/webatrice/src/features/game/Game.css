@@ -156,3 +156,8 @@
     min-height: 40px;
   }
 }
+
+/* Docked action rail: no height at all while neither slot has an item. */
+.action-rail:not(:has(.action-rail__slot > *)) {
+  display: none;
+}

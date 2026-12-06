@@ -19,9 +19,10 @@ import { shownFaceName } from '../../context-menus/CardContextMenu/castFaces';
 import Card from '../../ui/SeatCard/SeatCard';
 import { resolveBattlefieldMana } from '../../ui/SeatCard/manaIndicators';
 import { resolveSagaBadge } from '../../ui/SeatCard/sagaRules';
-import { SEAT_DROP_PRIORITY } from '../../../hooks/seatDropPlan';
+import { SEAT_DROP_PRIORITY, seatDragOwner } from '../../../hooks/seatDropPlan';
+import { dragCastsToStack } from '../../ui/SharedStack/castToStack';
 import { useHorizontalWheelScroll } from '../../../hooks/useHorizontalWheelScroll';
-import { SeatDropPreview, useSeatDropZone } from '../../ui/SeatDragContext';
+import { SeatDropPreview, useActiveSeatDrag, useSeatDropZone } from '../../ui/SeatDragContext';
 import { usePublishBattlefieldGeometry } from '../../ui/BattlefieldGeometryContext';
 import { useValueFlash } from '../../ui/ValueFlash/useValueFlash';
 import ZoneBackground from '../../ui/ZoneBackground/ZoneBackground';
@@ -179,6 +180,11 @@ export default function Battlefield() {
   const justRewound = useJustRewound();
   const tapAnimation = useAnimationPreference('tapAnimation') && !justRewound;
   const freeform = usePreference('battlefieldFreeform');
+  const playToStack = usePreference('playToStack');
+  const activeSeatDrag = useActiveSeatDrag();
+  // A known non-land hand drag over its owner's own battlefield casts to the stack: no landing slot, a Cast badge.
+  const castsToStack = activeSeatDrag != null && seatDragOwner(activeSeatDrag) === seatId
+    && dragCastsToStack(activeSeatDrag, playToStack);
   const damageFlash = useValueFlash(lifeControl?.value, useAnimationPreference('battlefieldFlash'), { only: 'loss' });
 
   const {
@@ -376,7 +382,19 @@ export default function Battlefield() {
         >
           {!freeform && (
             <SeatDropPreview dropId={`seat-${seatId}-battlefield`}>
-              {(target) => (
+              {(target) => castsToStack ? (
+                target?.zone === 'battlefield' && (
+                  <div
+                    data-testid="cast-to-stack-badge"
+                    className={
+                      'pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-full bg-accent '
+                      + 'px-3 py-1 text-[12px] font-semibold text-bg-base shadow-lg'
+                    }
+                  >
+                    {t('SharedStack.castToStack')}
+                  </div>
+                )
+              ) : (
                 <BattlefieldSlotOverlay
                   cellWidths={cellWidths}
                   colsByRow={colsByRow}
