@@ -1,9 +1,11 @@
-import { Compass, Crown } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronDown, Compass, Crown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { games } from '@cockatrice/datatrice';
 import { Command_SetDesignation_Designation } from '@cockatrice/sockatrice/generated';
 import { useAppSelector } from '@app/store';
+import { type MenuAnchor } from '@app/components';
 import { cx } from '@app/utils';
 
 import { useLocalIdentity } from '../../hooks/useLocalIdentity';
@@ -11,6 +13,7 @@ import { useGameId } from '../ui/GameIdContext';
 import { useGameReadOnly } from '../ui/GameReadOnlyContext';
 import { useCommanderCommands } from '../ui/GameBoardCell/useCommanderCommands';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
+import { ContextMenuPopup, type ContextMenuItem } from '../context-menus/ContextMenu/ContextMenu';
 
 const chipClass = cx(
   'flex h-7 shrink-0 items-center gap-1 rounded-ui-sm border border-border-subtle bg-bg-elevated px-1.5',
@@ -21,15 +24,11 @@ const actionClass = cx(
   'text-[11.5px] font-medium text-text-primary hover:border-accent board-motion transition-colors',
   GAME_FOCUS_RING,
 );
-const clearChipButtonClass = cx(
-  'ml-0.5 flex h-4 w-4 items-center justify-center rounded-ui-sm text-text-muted',
-  'hover:bg-bg-sunken hover:text-text-primary',
-  GAME_FOCUS_RING,
-);
 
 /**
  * Commander-rules status in the turn bar: compact icon chips showing who holds the monarch and
- * the initiative, with one-click claim or clear actions. Return-to-command-zone offers render in
+ * the initiative. Claim and clear actions share one Designations menu so the bar stays narrow as
+ * more designations are added (#146). Return-to-command-zone offers render in
  * CommanderReturnBanner over the board so they don't crowd the phase track.
  */
 export default function CommanderStatus() {
@@ -38,6 +37,8 @@ export default function CommanderStatus() {
   const readOnly = useGameReadOnly();
   const { localPlayerId, isSpectator } = useLocalIdentity();
   const commands = useCommanderCommands(localPlayerId);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
   const commanderRules = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.commanderRules ?? false : false,
   );
@@ -72,7 +73,6 @@ export default function CommanderStatus() {
       designation: Command_SetDesignation_Designation.MONARCH,
       name: t('CommanderStatus.monarch'),
       claimLabel: t('CommanderStatus.claim.monarch'),
-      claimTitle: t('CommanderStatus.claimTitle.monarch'),
       clearLabel: t('CommanderStatus.clear.monarch'),
     },
     {
@@ -82,10 +82,16 @@ export default function CommanderStatus() {
       designation: Command_SetDesignation_Designation.INITIATIVE,
       name: t('CommanderStatus.initiative'),
       claimLabel: t('CommanderStatus.claim.initiative'),
-      claimTitle: t('CommanderStatus.claimTitle.initiative'),
       clearLabel: t('CommanderStatus.clear.initiative'),
     },
   ];
+
+  const menuItems: ContextMenuItem[] = canAct
+    ? designations.flatMap(({ holder, designation, claimLabel, clearLabel }) => [
+      ...(holder !== localPlayerId ? [{ label: claimLabel, onClick: () => commands.claim(designation) }] : []),
+      ...(holder != null ? [{ label: clearLabel, onClick: () => commands.clear(designation) }] : []),
+    ])
+    : [];
 
   return (
     <div
@@ -93,47 +99,43 @@ export default function CommanderStatus() {
       role="group"
       aria-label={t('CommanderStatus.label')}
     >
-      {designations.map(({ key, Icon, holder, designation, name, claimLabel, claimTitle, clearLabel }) => (
-        <span key={key} className="flex shrink-0 items-center gap-1">
-          {holder != null && (
-            <span
-              className={chipClass}
-              title={`${name}: ${nameOf(holder)}`}
-              data-testid={`commander-status-${key}`}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-              <span className="sr-only">{`${name} `}</span>
-              <span className="max-w-[76px] truncate font-medium">{nameOf(holder)}</span>
-              {canAct && (
-                <button
-                  type="button"
-                  className={clearChipButtonClass}
-                  aria-label={clearLabel}
-                  title={clearLabel}
-                  data-testid={`commander-status-clear-${key}`}
-                  onClick={() => commands.clear(designation)}
-                >
-                  ×
-                </button>
-              )}
-            </span>
-          )}
-          {canAct && holder !== localPlayerId && (
-            <button
-              type="button"
-              className={actionClass}
-              onClick={() => commands.claim(designation)}
-              aria-label={claimLabel}
-              title={claimTitle}
-              data-testid={`commander-status-claim-${key}`}
-            >
-              {holder == null && <Icon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />}
-              <span>{holder != null ? t('CommanderStatus.claimShort') : name}</span>
-            </button>
-          )}
+      {designations.map(({ key, Icon, holder, name }) => holder != null && (
+        <span
+          key={key}
+          className={chipClass}
+          title={`${name}: ${nameOf(holder)}`}
+          data-testid={`commander-status-${key}`}
+        >
+          <Icon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <span className="sr-only">{`${name} `}</span>
+          <span className="max-w-[76px] truncate font-medium">{nameOf(holder)}</span>
         </span>
       ))}
+      {menuItems.length > 0 && (
+        <button
+          ref={menuButtonRef}
+          type="button"
+          className={actionClass}
+          aria-haspopup="menu"
+          aria-expanded={menuAnchor != null}
+          aria-label={t('CommanderStatus.menu')}
+          title={t('CommanderStatus.menu')}
+          data-testid="commander-status-menu"
+          onClick={(event) => setMenuAnchor({ rect: event.currentTarget.getBoundingClientRect(), placement: 'below' })}
+        >
+          <Crown className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <ChevronDown className="h-3 w-3 shrink-0 text-text-muted" aria-hidden="true" />
+        </button>
+      )}
+      {menuAnchor != null && (
+        <ContextMenuPopup
+          items={menuItems}
+          anchor={menuAnchor}
+          label={t('CommanderStatus.menu')}
+          onClose={() => setMenuAnchor(null)}
+          triggerRef={menuButtonRef}
+        />
+      )}
     </div>
   );
 }
-

@@ -55,27 +55,37 @@ describe('CommanderStatus', () => {
     const { game } = renderStatus();
     expect(screen.getByTestId('commander-status-monarch')).toHaveTextContent('Bob');
     expect(screen.queryByTestId('commander-status-initiative')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('commander-status-claim-monarch'));
+    fireEvent.click(screen.getByTestId('commander-status-menu'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Become monarch' }));
     expect(game.setDesignation).toHaveBeenCalledWith(1, {
       designation: Command_SetDesignation_Designation.MONARCH, playerId: 1,
     });
-    fireEvent.click(screen.getByTestId('commander-status-clear-monarch'));
+    fireEvent.click(screen.getByTestId('commander-status-menu'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear monarch' }));
     expect(game.setDesignation).toHaveBeenCalledWith(1, {
       designation: Command_SetDesignation_Designation.MONARCH, playerId: -1,
     });
   });
 
+  it('collapses claim and clear for every designation into one menu', () => {
+    renderStatus();
+    fireEvent.click(screen.getByTestId('commander-status-menu'));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Become monarch',
+      'Clear monarch',
+      'Take initiative',
+    ]);
+  });
+
   it('hides claim, clear and return controls before game start or after local concede', () => {
     const { unmount } = renderStatus({ started: false });
     expect(screen.getByTestId('commander-status-monarch')).toBeInTheDocument();
-    expect(screen.queryByTestId('commander-status-claim-monarch')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('commander-status-clear-monarch')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('commander-status-menu')).not.toBeInTheDocument();
     expect(screen.queryByTestId('commander-return')).not.toBeInTheDocument();
     unmount();
 
     renderStatus({ localConceded: true });
-    expect(screen.queryByTestId('commander-status-claim-monarch')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('commander-status-clear-monarch')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('commander-status-menu')).not.toBeInTheDocument();
     expect(screen.queryByTestId('commander-return')).not.toBeInTheDocument();
   });
 
