@@ -47,7 +47,7 @@ export function resolveCardTableRow(meta: CardPlacementMeta | undefined): number
   // its front face, so a non-land front face keeps its own row: a sorcery goes to the stack, not the battlefield.
   if (meta?.tableRow === 0 && typeLine.includes('//')) {
     const front = typeLine.split('//')[0];
-    if (!/land/i.test(front)) {
+    if (!/\bland\b/i.test(front)) {
       return tableRowFromTypeLine(front);
     }
   }
