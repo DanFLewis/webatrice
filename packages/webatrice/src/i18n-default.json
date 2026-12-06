@@ -3300,6 +3300,11 @@
       "refused": "Not dealt automatically: {reason}"
     }
   },
+  "DefenderChips": {
+    "label": "Attack with a click",
+    "chip": "Attack {name}",
+    "chipHint": "Click your creatures to attack {name}, or select creatures first. Escape to stop."
+  },
   "CardMenu": {
     "tapUntap": "Tap / Untap",
     "skipUntapping": "Skip untapping",
