@@ -6,7 +6,25 @@ import { useWebClient } from '@cockatrice/datatrice/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
 import { useAppDispatch, type RootState } from '@app/store';
-import { useManaCastGate, type ManaCastGate, type MoveCommitCallbacks } from '../ManaCastGateContext';
+import { tableRowToGridY } from '../../battlefield/Battlefield/cardPlacement';
+import { withActiveFace } from '../../context-menus/CardContextMenu/castFaces';
+import { useManaCastGate, type FacePlay, type ManaCastGate, type MoveCommitCallbacks } from '../ManaCastGateContext';
+
+/**
+ * The move with its single card played as @p play's face. A land face is the turn's land play: it goes onto the
+ * battlefield (land row) even when the move was aimed at the stack.
+ */
+export function moveAsFace(params: MoveCardParams, play: FacePlay | undefined): MoveCardParams {
+  const cards = params.cardsToMove?.card ?? [];
+  if (!play || cards.length !== 1) {
+    return params;
+  }
+  const moved = withActiveFace(params, play.activeFace);
+  if (play.asLand && params.targetZone !== ZoneName.TABLE) {
+    return { ...moved, targetZone: ZoneName.TABLE, x: 0, y: tableRowToGridY(0) };
+  }
+  return moved;
+}
 
 export function resolveBattlefieldDropX(params: MoveCardParams, targetBattlefield: ZoneEntry): number {
   const x = params.x ?? 0;
@@ -205,7 +223,7 @@ export function useMoveCard(
 
     return (baseParams: MoveCardParams) => {
       if (manaCastGate) {
-        manaCastGate.gateMove(baseParams, (callbacks) => commitMove(baseParams, callbacks));
+        manaCastGate.gateMove(baseParams, (callbacks, play) => commitMove(moveAsFace(baseParams, play), callbacks));
       } else {
         commitMove(baseParams);
       }
