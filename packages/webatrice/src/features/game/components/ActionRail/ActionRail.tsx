@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { cx } from '@app/utils';
 
 import { usePromptCountdown, useServerPrompt } from '../../dialogs/ServerPromptDialog/useServerPrompt';
+import { useCombat } from '../../hooks/useCombat';
 import CombatBar, { useCombatBarVisible } from '../combat/CombatBar';
 import CommanderReturnBanner from '../TurnBar/CommanderReturnBanner';
 import HandSizeBanner from '../TurnBar/HandSizeBanner';
@@ -50,6 +51,9 @@ export default function ActionRail() {
   const readOnly = useGameReadOnly();
   const { prompt, canAnswer, commands } = useServerPrompt();
   const combatVisible = useCombatBarVisible();
+  const { canBlock, blockableAttacks } = useCombat();
+  // A defender who can block keeps the block panel even while a prompt shows: blocks are timed to the step.
+  const blockPanelDue = canBlock && blockableAttacks.length > 0;
   const railRef = useRef<HTMLDivElement>(null);
 
   // Publish the rail's height on the board so floating panels (the shared stack) stop above it.
@@ -77,7 +81,10 @@ export default function ActionRail() {
   }, [gameId, hasPrompt, canAnswer]);
   let primary = null;
   if (hasPrompt) {
-    primary = canAnswer && !readOnly ? <PromptResponderChip /> : <ServerPromptBanner inline />;
+    const promptItem = canAnswer && !readOnly ? <PromptResponderChip /> : <ServerPromptBanner inline />;
+    primary = blockPanelDue && combatVisible && !readOnly
+      ? <>{promptItem}<CombatBar inline /></>
+      : promptItem;
   } else if (combatVisible && !readOnly) {
     primary = <CombatBar inline />;
   }
