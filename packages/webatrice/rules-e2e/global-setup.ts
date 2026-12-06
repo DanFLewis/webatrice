@@ -4,6 +4,9 @@
 //                  (default C:/Users/Dan/projects/cockatrice-e2e-server/build/servatrice/servatrice.exe)
 // QT_BIN           Qt runtime directory put on PATH (default C:/Qt/6.10.3/msvc2022_64/bin)
 // FORGE_CARDSFOLDER  Forge card scripts (default: fixtures/cardsfolder next to this file)
+// RULES_E2E_REAL_CARDS=1  real-card mode: use the Forge checkout's cardsfolder (default
+//                  C:/Users/Dan/projects/forge-cards/forge-gui/res/cardsfolder) instead of the tiny fixtures
+// The server build must carry a fresh VERIFY_STAMP (see stamp.ts); a stale one stops the run here.
 //
 // The generated servatrice.ini has no database, authentication "none", one
 // auto-joined room and a websocket on localhost:RULES_E2E_WS_PORT.
@@ -16,9 +19,11 @@ import { delimiter, join, resolve } from 'node:path';
 import WebSocket from 'ws';
 
 import { TCP_PORT, WS_PORT } from './ports';
+import { assertFreshStamp } from './stamp';
 
 const DEFAULT_EXE = 'C:/Users/Dan/projects/cockatrice-e2e-server/build/servatrice/servatrice.exe';
 const DEFAULT_QT_BIN = 'C:/Qt/6.10.3/msvc2022_64/bin';
+const REAL_CARDSFOLDER = 'C:/Users/Dan/projects/forge-cards/forge-gui/res/cardsfolder';
 const READINESS_TIMEOUT_MS = 60_000;
 
 function iniFor(cardsFolder: string, logFile: string): string {
@@ -100,7 +105,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       `servatrice.exe not found at ${exe}. Build it (see rules-e2e/README.md) or set SERVATRICE_EXE.`,
     );
   }
-  const cardsFolder = resolve(process.env.FORGE_CARDSFOLDER ?? join(__dirname, 'fixtures', 'cardsfolder'));
+  assertFreshStamp({ exe, repoRoot: resolve(__dirname, '..', '..', '..') });
+  const cardsFolder = resolve(
+    process.env.FORGE_CARDSFOLDER ??
+      (process.env.RULES_E2E_REAL_CARDS === '1' ? REAL_CARDSFOLDER : join(__dirname, 'fixtures', 'cardsfolder')),
+  );
   const dir = mkdtempSync(join(tmpdir(), 'rules-e2e-'));
   mkdirSync(dir, { recursive: true });
   const iniPath = join(dir, 'servatrice.ini');

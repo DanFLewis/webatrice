@@ -156,7 +156,8 @@ export default defineConfig({
     // node-side resolver handles them directly — no `deps.inline`
     // workaround needed.
     setupFiles: ['./src/setupTests.ts'],
-    include: ['src/**/*.spec.{ts,tsx}', 'e2e/global-setup.spec.ts', 'scripts/**/*.spec.mjs'],
+    include: ['src/**/*.spec.{ts,tsx}', 'e2e/global-setup.spec.ts',
+      'rules-e2e/stamp.spec.ts', 'scripts/**/*.spec.mjs'],
     exclude: ['node_modules', 'build', 'integration', 'coverage'],
     isolate: true,
     pool: 'vmForks',
