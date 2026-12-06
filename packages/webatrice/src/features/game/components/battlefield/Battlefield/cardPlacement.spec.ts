@@ -90,7 +90,7 @@ describe('cardPlacement', () => {
 
   it('plays a spell // land modal card as its front face, even when the importer filed it under lands', () => {
     expect(resolveCardTableRow({ tableRow: 0, typeLine: 'Sorcery // Land' })).toBe(3);
-    expect(resolveCardTableRow({ tableRow: 0, typeLine: 'Creature — Elf // Land' })).toBe(2);
+    expect(resolveCardTableRow({ tableRow: 0, typeLine: 'Creature â€” Elf // Land' })).toBe(2);
     expect(placementForCard({ tableRow: 0, typeLine: 'Sorcery // Land' })).toEqual({ zone: 'stack' });
     expect(resolveCardTableRow({ tableRow: 0, typeLine: 'Land // Land' })).toBe(0);
     expect(resolveCardTableRow({ tableRow: 0, typeLine: 'Land' })).toBe(0);
