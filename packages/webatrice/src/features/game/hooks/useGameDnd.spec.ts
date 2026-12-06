@@ -188,6 +188,34 @@ describe('useGameDnd', () => {
       expect(clearSelection).toHaveBeenCalledTimes(1);
     });
 
+    describe('a click on a battlefield card (#189)', () => {
+      const bf = () => seatZone('bf', 50, {
+        resolve: () => ({ zone: 'battlefield', playerId: 2, slot: { row: 0, col: 1 }, grid: { rows: 3, cols: 8 }, free: { x: 400, y: 300 } }),
+      });
+      const dropWith = (delta: { x: number; y: number }, source: object) => ({
+        ...seatDrop(source, bf()),
+        delta,
+      }) as unknown as DragEndEvent;
+
+      it('leaves the card where it was and reports the press as a click when it barely moved', () => {
+        const { result, moveCard } = setupSeat();
+        const onRelease = vi.fn();
+        result.current.handleDragEnd(dropWith({ x: 5, y: 3 }, seatSource({ onRelease })));
+        expect(moveCard).not.toHaveBeenCalled();
+        expect(onRelease).toHaveBeenCalledTimes(1);
+      });
+
+      it('moves the card, at the grab offset, once it moved past the click slop', () => {
+        const { result, moveCard } = setupSeat();
+        const onRelease = vi.fn();
+        result.current.handleDragEnd(dropWith({ x: 40, y: 3 }, seatSource({ onRelease })));
+        expect(onRelease).not.toHaveBeenCalled();
+        expect(moveCard).toHaveBeenCalledWith(
+          expect.objectContaining({ cardsToMove: { card: [{ cardId: 20, freeX: 400, freeY: 300 }] } }),
+        );
+      });
+    });
+
     it('sends a judge’s move of another seat’s cards through Command_Judge, but not a lent-zone move', () => {
       const { result, moveCard } = setupSeat({ judgeTarget: (owner) => (owner === 1 ? undefined : owner) });
       const webClient = mockUseWebClient.mock.results.at(-1)!.value as ReturnType<typeof makeWebClient>;
