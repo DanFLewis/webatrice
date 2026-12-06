@@ -32,5 +32,7 @@ const missing = NAMES.filter((n) => !blocks.has(n));
 if (missing.length) {
   throw new Error(`not in ${src}: ${missing.join(', ')}`);
 }
-writeFileSync(out, `<?xml version="1.0" encoding="UTF-8"?>\n<cockatrice_carddatabase version="4">\n    <cards>\n${NAMES.map((n) => blocks.get(n)).join('')}    </cards>\n</cockatrice_carddatabase>\n`);
+const body = NAMES.map((n) => blocks.get(n)).join('');
+const head = '<?xml version="1.0" encoding="UTF-8"?>\n<cockatrice_carddatabase version="4">\n    <cards>\n';
+writeFileSync(out, `${head}${body}    </cards>\n</cockatrice_carddatabase>\n`);
 console.log(`wrote ${NAMES.length} cards to ${out}`);
