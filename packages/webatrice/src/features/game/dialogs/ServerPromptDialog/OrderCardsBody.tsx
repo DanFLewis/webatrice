@@ -4,6 +4,7 @@ import type { ServerInfo_Prompt } from '@cockatrice/sockatrice/generated';
 
 import { ZoneCardCell } from '../shared/ZoneCardCell';
 import { usePromptSelection } from './promptSelection';
+import PromptActions from './PromptActions';
 import { PROMPT_BUTTON, PROMPT_PRIMARY_BUTTON } from './promptStyles';
 
 /**
@@ -57,14 +58,14 @@ export default function OrderCardsBody({ prompt, onAnswer }: {
           {selected.map((index) => <li key={index}>{nameOf(index)}</li>)}
         </ol>
       )}
-      <div className="flex justify-end gap-2">
+      <PromptActions>
         <button type="button" className={PROMPT_BUTTON} disabled={selected.length === 0} onClick={() => selected.forEach((i) => toggle(i))}>
           {t('ServerPromptDialog.orderReset')}
         </button>
         <button type="button" className={PROMPT_PRIMARY_BUTTON} disabled={!valid} onClick={() => onAnswer([...selected])}>
           {t('ServerPromptDialog.submit')}
         </button>
-      </div>
+      </PromptActions>
     </div>
   );
 }

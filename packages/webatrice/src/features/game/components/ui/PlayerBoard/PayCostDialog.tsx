@@ -139,7 +139,7 @@ export default function PayCostDialog({
         role="dialog"
         aria-label={title}
         className={cx(
-          'pointer-events-auto w-full max-w-sm rounded-xl border border-accent/80',
+          'pointer-events-auto flex max-h-[calc(100vh-6rem)] w-full flex-col max-w-sm rounded-xl border border-accent/80',
           'bg-bg-surface/95 p-3.5 text-text-primary shadow-glow backdrop-blur-sm',
         )}
         onMouseDown={(e) => e.stopPropagation()}
@@ -165,151 +165,154 @@ export default function PayCostDialog({
           </p>
         </div>
 
-        <p role="status" className="mt-3 text-xs text-text-secondary">
-          {formatStatus(t, statusKey, shown?.shortfall ?? 0)}
-        </p>
-
-        {showAltCost && (
-          <label className="mt-3 flex items-center gap-2 text-xs text-text-secondary">
-            <input
-              type="checkbox"
-              checked={choice.altCost ?? false}
-              onChange={(e) => onKickerChange?.({ ...choice, altCost: e.target.checked })}
-            />
-            {t('PayCostDialog.altCost')}
-          </label>
-        )}
-        {showAltCost && kickerOptions?.altCostLabel && (
-          <p data-testid="pay-cost-alt-label" className="mt-1 text-xs text-text-muted">{kickerOptions.altCostLabel}</p>
-        )}
-        {showAltCost && altCostRefused && (
-          <p role="status" data-testid="pay-cost-alt-refused" className="mt-1 text-xs text-text-muted">
-            {t('PayCostDialog.altCostRefused')}
+        <div className="min-h-0 flex-1 overflow-y-auto" data-testid="prompt-dialog-scroll">
+          <p role="status" className="mt-3 text-xs text-text-secondary">
+            {formatStatus(t, statusKey, shown?.shortfall ?? 0)}
           </p>
-        )}
 
-        {showKicker && kickerOptions && (
-          <div className="mt-3 flex flex-col gap-1.5 text-xs text-text-secondary">
-            {kickerOptions.kicker && (
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={choice.kicks > 0}
-                  onChange={(e) => setKicks(e.target.checked ? 1 : 0)}
-                />
-                {t('PayCostDialog.kick')}
-              </label>
-            )}
-            {kickerOptions.multikicker && (
-              <div className="flex items-center gap-2">
-                <span>{t('PayCostDialog.multikick')}</span>
-                <button
-                  type="button"
-                  aria-label={t('PayCostDialog.fewerKicks')}
-                  disabled={choice.kicks <= 0}
-                  onClick={() => setKicks(choice.kicks - 1)}
-                  className={`rounded px-1 ${GAME_FOCUS_RING} disabled:opacity-40`}
-                >
+          {showAltCost && (
+            <label className="mt-3 flex items-center gap-2 text-xs text-text-secondary">
+              <input
+                type="checkbox"
+                checked={choice.altCost ?? false}
+                onChange={(e) => onKickerChange?.({ ...choice, altCost: e.target.checked })}
+              />
+              {t('PayCostDialog.altCost')}
+            </label>
+          )}
+          {showAltCost && kickerOptions?.altCostLabel && (
+            <p data-testid="pay-cost-alt-label" className="mt-1 text-xs text-text-muted">{kickerOptions.altCostLabel}</p>
+          )}
+          {showAltCost && altCostRefused && (
+            <p role="status" data-testid="pay-cost-alt-refused" className="mt-1 text-xs text-text-muted">
+              {t('PayCostDialog.altCostRefused')}
+            </p>
+          )}
+
+          {showKicker && kickerOptions && (
+            <div className="mt-3 flex flex-col gap-1.5 text-xs text-text-secondary">
+              {kickerOptions.kicker && (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={choice.kicks > 0}
+                    onChange={(e) => setKicks(e.target.checked ? 1 : 0)}
+                  />
+                  {t('PayCostDialog.kick')}
+                </label>
+              )}
+              {kickerOptions.multikicker && (
+                <div className="flex items-center gap-2">
+                  <span>{t('PayCostDialog.multikick')}</span>
+                  <button
+                    type="button"
+                    aria-label={t('PayCostDialog.fewerKicks')}
+                    disabled={choice.kicks <= 0}
+                    onClick={() => setKicks(choice.kicks - 1)}
+                    className={`rounded px-1 ${GAME_FOCUS_RING} disabled:opacity-40`}
+                  >
                   -
-                </button>
-                <span aria-label={t('PayCostDialog.kickCount')} className="min-w-[1ch] font-semibold tabular-nums">
-                  {choice.kicks}
-                </span>
-                <button
-                  type="button"
-                  aria-label={t('PayCostDialog.moreKicks')}
-                  onClick={() => setKicks(choice.kicks + 1)}
-                  className={`rounded px-1 ${GAME_FOCUS_RING}`}
-                >
-                  +
-                </button>
-              </div>
-            )}
-            {kickerOptions.buyback && (
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={choice.buyback}
-                  onChange={(e) => onKickerChange?.({ ...choice, buyback: e.target.checked })}
-                />
-                {t('PayCostDialog.buyback')}
-              </label>
-            )}
-          </div>
-        )}
-
-        {shown && (
-          <div className="mt-3 flex flex-col gap-2">
-            {hasX && (
-              <label className="flex items-center gap-2 text-xs text-text-secondary">
-                {t('PayCostDialog.x')}
-                <input
-                  type="number"
-                  min={0}
-                  max={99}
-                  step={1}
-                  value={x ?? ''}
-                  onChange={(e) => {
-                    const n = Math.floor(Number(e.target.value));
-                    if (e.target.value !== '' && Number.isFinite(n)) {
-                      onXChange?.(Math.max(0, Math.min(99, n)));
-                    }
-                  }}
-                  className={`w-16 rounded border border-border-subtle bg-bg-elevated px-1.5 py-0.5 text-text-primary ${GAME_FOCUS_RING}`}
-                />
-                {shown.xPaid !== undefined && (
-                  <span data-testid="pay-cost-x-paid">{t('PayCostDialog.xPaid', { amount: shown.xPaid })}</span>
-                )}
-              </label>
-            )}
-            <div className="grid grid-cols-6 gap-1.5 text-center text-[11px] text-text-muted">
-              {MANA_KEYS.map((key) => (
-                <div key={key} className="flex flex-col items-center gap-1">
-                  <ManaPipCircle pip={toPip(key)} size={24} />
-                  <span aria-label={`${t('PayCostDialog.pool')} ${key.toUpperCase()}`} className="tabular-nums">
-                    {shown.pool[key]}
+                  </button>
+                  <span aria-label={t('PayCostDialog.kickCount')} className="min-w-[1ch] font-semibold tabular-nums">
+                    {choice.kicks}
                   </span>
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      type="button"
-                      aria-label={t('PayCostDialog.decrease', { color: key.toUpperCase() })}
-                      disabled={spend[key] <= 0}
-                      onClick={() => adjust(key, -1)}
-                      className={`rounded px-1 ${GAME_FOCUS_RING} disabled:opacity-40`}
-                    >
-                      -
-                    </button>
-                    <span
-                      aria-label={`${t('PayCostDialog.spend')} ${key.toUpperCase()}`}
-                      className="min-w-[1ch] font-semibold text-text-primary tabular-nums"
-                    >
-                      {spend[key]}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t('PayCostDialog.increase', { color: key.toUpperCase() })}
-                      disabled={spend[key] >= shown.pool[key]}
-                      onClick={() => adjust(key, 1)}
-                      className={`rounded px-1 ${GAME_FOCUS_RING} disabled:opacity-40`}
-                    >
-                      +
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    aria-label={t('PayCostDialog.moreKicks')}
+                    onClick={() => setKicks(choice.kicks + 1)}
+                    className={`rounded px-1 ${GAME_FOCUS_RING}`}
+                  >
+                  +
+                  </button>
                 </div>
-              ))}
+              )}
+              {kickerOptions.buyback && (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={choice.buyback}
+                    onChange={(e) => onKickerChange?.({ ...choice, buyback: e.target.checked })}
+                  />
+                  {t('PayCostDialog.buyback')}
+                </label>
+              )}
             </div>
-            {shown.life > 0 && (
-              <p className="text-xs text-text-secondary">{t('PayCostDialog.life', { amount: shown.life })}</p>
-            )}
-            {shown.issues.length > 0 && (
-              <ul className="list-disc pl-4 text-xs text-text-muted">
-                {shown.issues.map((issue) => <li key={issue}>{issue}</li>)}
-              </ul>
-            )}
-          </div>
-        )}
+          )}
 
-        <div className="mt-4 flex justify-end gap-2">
+          {shown && (
+            <div className="mt-3 flex flex-col gap-2">
+              {hasX && (
+                <label className="flex items-center gap-2 text-xs text-text-secondary">
+                  {t('PayCostDialog.x')}
+                  <input
+                    type="number"
+                    min={0}
+                    max={99}
+                    step={1}
+                    value={x ?? ''}
+                    onChange={(e) => {
+                      const n = Math.floor(Number(e.target.value));
+                      if (e.target.value !== '' && Number.isFinite(n)) {
+                        onXChange?.(Math.max(0, Math.min(99, n)));
+                      }
+                    }}
+                    className={`w-16 rounded border border-border-subtle bg-bg-elevated px-1.5 py-0.5 text-text-primary ${GAME_FOCUS_RING}`}
+                  />
+                  {shown.xPaid !== undefined && (
+                    <span data-testid="pay-cost-x-paid">{t('PayCostDialog.xPaid', { amount: shown.xPaid })}</span>
+                  )}
+                </label>
+              )}
+              <div className="grid grid-cols-6 gap-1.5 text-center text-[11px] text-text-muted">
+                {MANA_KEYS.map((key) => (
+                  <div key={key} className="flex flex-col items-center gap-1">
+                    <ManaPipCircle pip={toPip(key)} size={24} />
+                    <span aria-label={`${t('PayCostDialog.pool')} ${key.toUpperCase()}`} className="tabular-nums">
+                      {shown.pool[key]}
+                    </span>
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        aria-label={t('PayCostDialog.decrease', { color: key.toUpperCase() })}
+                        disabled={spend[key] <= 0}
+                        onClick={() => adjust(key, -1)}
+                        className={`rounded px-1 ${GAME_FOCUS_RING} disabled:opacity-40`}
+                      >
+                      -
+                      </button>
+                      <span
+                        aria-label={`${t('PayCostDialog.spend')} ${key.toUpperCase()}`}
+                        className="min-w-[1ch] font-semibold text-text-primary tabular-nums"
+                      >
+                        {spend[key]}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={t('PayCostDialog.increase', { color: key.toUpperCase() })}
+                        disabled={spend[key] >= shown.pool[key]}
+                        onClick={() => adjust(key, 1)}
+                        className={`rounded px-1 ${GAME_FOCUS_RING} disabled:opacity-40`}
+                      >
+                      +
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {shown.life > 0 && (
+                <p className="text-xs text-text-secondary">{t('PayCostDialog.life', { amount: shown.life })}</p>
+              )}
+              {shown.issues.length > 0 && (
+                <ul className="list-disc pl-4 text-xs text-text-muted">
+                  {shown.issues.map((issue) => <li key={issue}>{issue}</li>)}
+                </ul>
+              )}
+            </div>
+          )}
+
+        </div>
+
+        <div className="shrink-0 mt-4 flex justify-end gap-2">
           <button type="button" onClick={onCancel} className={buttonClass}>
             {t('PayCostDialog.cancel')}
           </button>

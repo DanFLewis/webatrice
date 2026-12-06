@@ -123,7 +123,7 @@ export default function ManaChoiceDialog({
         role="dialog"
         aria-label={title}
         className={cx(
-          'pointer-events-auto w-full max-w-sm rounded-xl border border-accent/80',
+          'pointer-events-auto flex max-h-[calc(100vh-6rem)] w-full flex-col max-w-sm rounded-xl border border-accent/80',
           'bg-bg-surface/95 p-3.5 text-text-primary shadow-glow backdrop-blur-sm',
         )}
         onMouseDown={(e) => e.stopPropagation()}
@@ -146,49 +146,52 @@ export default function ManaChoiceDialog({
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-stretch justify-center gap-2.5">
-          {choice.options.map((color, idx) => {
-            const label = manaColorLabel(t, color);
-            const detail = choice.optionDetails?.find((d) => d.color === color);
-            const effects = optionSecondaryEffects(t, color, detail, choice.sideEffect);
-            return (
-              <button
-                key={color}
-                ref={idx === 0 ? firstBtnRef : undefined}
-                type="button"
-                aria-label={label}
-                title={effects.length > 0 ? `${label} — ${effects.join(', ')}` : undefined}
-                onClick={() => onChoose(color)}
-                className={
-                  'flex flex-col items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-base '
+        <div className="min-h-0 flex-1 overflow-y-auto" data-testid="prompt-dialog-scroll">
+          <div className="mt-4 flex flex-wrap items-stretch justify-center gap-2.5">
+            {choice.options.map((color, idx) => {
+              const label = manaColorLabel(t, color);
+              const detail = choice.optionDetails?.find((d) => d.color === color);
+              const effects = optionSecondaryEffects(t, color, detail, choice.sideEffect);
+              return (
+                <button
+                  key={color}
+                  ref={idx === 0 ? firstBtnRef : undefined}
+                  type="button"
+                  aria-label={label}
+                  title={effects.length > 0 ? `${label} — ${effects.join(', ')}` : undefined}
+                  onClick={() => onChoose(color)}
+                  className={
+                    'flex flex-col items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-base '
                   + 'px-3 py-2.5 min-w-[66px] max-w-[112px] board-motion transition-colors '
                   + 'hover:border-accent hover:bg-bg-elevated '
                   + GAME_FOCUS_RING
-                }
-              >
-                <ManaPipCircle pip={toPip(color)} size={30} />
-                <span className="text-xs font-semibold text-text-primary">{label}</span>
-                <kbd className="rounded bg-bg-sunken px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
-                  {color}
-                </kbd>
-                {effects.length > 0 && (
-                  <span
-                    className={
-                      'mt-0.5 flex flex-col items-center gap-0.5 text-center '
+                  }
+                >
+                  <ManaPipCircle pip={toPip(color)} size={30} />
+                  <span className="text-xs font-semibold text-text-primary">{label}</span>
+                  <kbd className="rounded bg-bg-sunken px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+                    {color}
+                  </kbd>
+                  {effects.length > 0 && (
+                    <span
+                      className={
+                        'mt-0.5 flex flex-col items-center gap-0.5 text-center '
                       + 'text-[10px] font-medium leading-tight text-status-warning'
-                    }
-                  >
-                    {effects.map((effect) => (
-                      <span key={effect}>{effect}</span>
-                    ))}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                      }
+                    >
+                      {effects.map((effect) => (
+                        <span key={effect}>{effect}</span>
+                      ))}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
         </div>
 
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="shrink-0 mt-4 flex justify-end gap-2">
           {remainingCount > 1 && (
             <button
               type="button"

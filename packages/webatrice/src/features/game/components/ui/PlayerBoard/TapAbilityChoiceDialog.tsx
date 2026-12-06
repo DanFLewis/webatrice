@@ -65,7 +65,7 @@ export default function TapAbilityChoiceDialog({
         role="dialog"
         aria-label={title}
         className={cx(
-          'pointer-events-auto w-full max-w-md rounded-xl border border-accent/80',
+          'pointer-events-auto flex max-h-[calc(100vh-6rem)] w-full flex-col max-w-md rounded-xl border border-accent/80',
           'bg-bg-surface/95 p-3.5 text-text-primary shadow-glow backdrop-blur-sm',
         )}
         onMouseDown={(e) => e.stopPropagation()}
@@ -88,44 +88,47 @@ export default function TapAbilityChoiceDialog({
           )}
         </div>
 
-        <div className="mt-3 flex flex-col gap-2">
-          {choice.abilities.map((ability, idx) => {
-            const costLabel = formatAbilityCost(ability.cost);
-            const description = ability.text || costLabel || String(ability.index);
-            return (
-              <button
-                key={ability.index}
-                ref={idx === 0 ? firstBtnRef : undefined}
-                type="button"
-                onClick={() => onChoose(ability.index)}
-                className={
-                  'flex items-start gap-2.5 rounded-lg border border-border-subtle bg-bg-base '
+        <div className="min-h-0 flex-1 overflow-y-auto" data-testid="prompt-dialog-scroll">
+          <div className="mt-3 flex flex-col gap-2">
+            {choice.abilities.map((ability, idx) => {
+              const costLabel = formatAbilityCost(ability.cost);
+              const description = ability.text || costLabel || String(ability.index);
+              return (
+                <button
+                  key={ability.index}
+                  ref={idx === 0 ? firstBtnRef : undefined}
+                  type="button"
+                  onClick={() => onChoose(ability.index)}
+                  className={
+                    'flex items-start gap-2.5 rounded-lg border border-border-subtle bg-bg-base '
                   + 'px-3 py-2 text-left board-motion transition-colors hover:border-accent hover:bg-bg-elevated '
                   + GAME_FOCUS_RING
-                }
-              >
-                <kbd className="mt-0.5 shrink-0 rounded bg-bg-sunken px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
-                  {idx + 1}
-                </kbd>
-                <div className="min-w-0 flex-1">
-                  {costLabel && (
-                    <span
-                      className={
-                        'mr-1.5 inline-block rounded bg-bg-elevated px-1.5 py-0.5 '
+                  }
+                >
+                  <kbd className="mt-0.5 shrink-0 rounded bg-bg-sunken px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+                    {idx + 1}
+                  </kbd>
+                  <div className="min-w-0 flex-1">
+                    {costLabel && (
+                      <span
+                        className={
+                          'mr-1.5 inline-block rounded bg-bg-elevated px-1.5 py-0.5 '
                         + 'font-mono text-[11px] font-semibold text-accent'
-                      }
-                    >
-                      {costLabel}
-                    </span>
-                  )}
-                  <span className="text-xs leading-snug text-text-primary">{description}</span>
-                </div>
-              </button>
-            );
-          })}
+                        }
+                      >
+                        {costLabel}
+                      </span>
+                    )}
+                    <span className="text-xs leading-snug text-text-primary">{description}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
         </div>
 
-        <div className="mt-3 flex justify-end gap-2">
+        <div className="shrink-0 mt-3 flex justify-end gap-2">
           {remainingCount > 1 && (
             <button
               type="button"
