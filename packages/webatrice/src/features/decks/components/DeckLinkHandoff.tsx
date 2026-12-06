@@ -67,7 +67,8 @@ export function DeckLinkHandoff({ onFetched }: DeckLinkHandoffProps = {}) {
               type="button"
               onClick={() => void fetchDeck()}
               disabled={busy}
-              className="mb-2 inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-60"
+              className="mb-2 inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 font-semibold text-on-accent
+                hover:bg-accent-hover disabled:opacity-60"
             >
               {busy ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
               {t('DeckLink.import', { provider })}

@@ -46,8 +46,8 @@ describe('fetchExternalDeck', () => {
   it('treats an unknown command as unavailable', async () => {
     expect(toFetchFailure(Response_ResponseCode.RespInvalidCommand)).toEqual({ kind: 'unavailable' });
     expect(toFetchFailure(Response_ResponseCode.RespFunctionNotAllowed)).toEqual({ kind: 'unavailable' });
-    expect(toFetchFailure(Response_ResponseCode.RespTooManyRequests)).toEqual({ kind: 'rate-limited', retryAfterSeconds: 0 });
-    expect(toFetchFailure(Response_ResponseCode.RespInternalError)).toEqual({ kind: 'failed', message: '' });
+    expect(toFetchFailure(Response_ResponseCode.RespTooManyRequests)).toEqual({ kind: 'unavailable' });
+    expect(toFetchFailure(Response_ResponseCode.RespInternalError)).toEqual({ kind: 'unavailable' });
     const p = fetchExternalDeck('u');
     lastOptions().onError(Response_ResponseCode.RespInvalidCommand);
     await expect(p).resolves.toEqual({ kind: 'unavailable' });

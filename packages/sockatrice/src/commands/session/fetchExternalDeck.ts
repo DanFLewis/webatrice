@@ -5,7 +5,6 @@ import {
   Command_FetchExternalDeckSchema,
   Response_FetchExternalDeck_ext,
   Response_FetchExternalDeck_Status,
-  Response_ResponseCode,
   type Response_FetchExternalDeck,
 } from '../../generated';
 
@@ -61,16 +60,9 @@ export function toFetchResult(resp: Response_FetchExternalDeck): FetchExternalDe
   }
 }
 
-export function toFetchFailure(responseCode: number): FetchExternalDeckResult {
-  switch (responseCode) {
-    case Response_ResponseCode.RespFunctionNotAllowed:
-    case Response_ResponseCode.RespInvalidCommand:
-      return { kind: 'unavailable' };
-    case Response_ResponseCode.RespTooManyRequests:
-      return { kind: 'rate-limited', retryAfterSeconds: 0 };
-    default:
-      return { kind: 'failed', message: '' };
-  }
+/** The server answers every real outcome with RespOk and a `status`; any other code (old server, guest) means "use paste". */
+export function toFetchFailure(_responseCode: number): FetchExternalDeckResult {
+  return { kind: 'unavailable' };
 }
 
 /** Sends Command_FetchExternalDeck. Always resolves; never rejects. */

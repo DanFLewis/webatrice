@@ -94,7 +94,10 @@ function RefreshForm({ onClose, deck, onApply }: Omit<RefreshFromSourceDialogPro
   return (
     <DeckDialogFrame onClose={onClose} titleId={titleId}>
       <div
-        className="relative w-full max-w-xl rounded-xl bg-bg-surface border border-border-subtle shadow-glow p-6 max-h-[calc(100vh-2rem)] flex flex-col"
+        className={[
+          "relative w-full max-w-xl rounded-xl bg-bg-surface border border-border-subtle shadow-glow p-6",
+          "max-h-[calc(100vh-2rem)] flex flex-col",
+        ].join(" ")}
       >
         <button
           type="button"
@@ -138,7 +141,11 @@ function RefreshForm({ onClose, deck, onApply }: Omit<RefreshFromSourceDialogPro
             {phase.kind === 'diff' && !diffIsEmpty(phase.diff) ? t('Common.action.cancel') : t('Common.action.close')}
           </button>
           {phase.kind === 'diff' && !diffIsEmpty(phase.diff) && (
-            <button type="button" onClick={apply} className={`${BUTTON} bg-accent hover:bg-accent-hover text-on-accent font-semibold`}>
+            <button
+              type="button"
+              onClick={apply}
+              className={`${BUTTON} bg-accent hover:bg-accent-hover text-on-accent font-semibold`}
+            >
               {t('RefreshFromSource.apply')}
             </button>
           )}
