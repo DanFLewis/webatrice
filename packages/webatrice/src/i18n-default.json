@@ -3262,6 +3262,21 @@
     "partialWarningGeneric": "Partially resolved — {warning}",
     "dismiss": "Dismiss undo resolve"
   },
+  "AttackSummary": {
+    "label": "Attack summary",
+    "noAttacks": "No attackers declared",
+    "defenderPlayer": "{name} ({life} life)",
+    "defenderPlayerNoLife": "{name}",
+    "defenderWalker": "{walker} ({player})",
+    "faceDown": "Face-down creature",
+    "grouped": "{name} ×{count}",
+    "damage": "{power, plural, other {# damage}}",
+    "damageUnknown": "{power, plural, other {#+ damage}} (some power unknown)",
+    "commanderDamage": "{amount, plural, other {# commander damage}} so far",
+    "clear": "Clear",
+    "skip": "Skip combat",
+    "attack": "Attack"
+  },
   "CombatBar": {
     "label": "Combat",
     "attackers": "{count, plural, one {# attacker} other {# attackers}}",
