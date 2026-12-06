@@ -116,7 +116,7 @@ describe('ReportIssueDialog entry points', () => {
       { preloadedState, gameId: 1, route: '/game/1' },
     );
 
-    fireEvent.click(screen.getByTestId('gamedock-report-issue'));
+    fireEvent.click(screen.getByTestId('gamedock-report-bug'));
     const dialog = screen.getByRole('dialog', { name: 'Report an issue' });
     expect(dialog).toBeInTheDocument();
 

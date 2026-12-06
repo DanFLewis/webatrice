@@ -12,6 +12,16 @@ export function canSubmitBugReport(userLevel: number | null | undefined): boolea
   return ((userLevel ?? 0) & Level.IsRegistered) !== 0;
 }
 
+export type BugReportTarget = 'server' | 'github';
+
+/**
+ * Where a "Report a bug" entry goes. Signed-in users on a server that takes reports file through the server;
+ * guests, and servers that said they cannot take reports (NOT_CONFIGURED or an unknown command), get the GitHub flow.
+ */
+export function bugReportTarget(userLevel: number | null | undefined, serverCannotTake: boolean): BugReportTarget {
+  return canSubmitBugReport(userLevel) && !serverCannotTake ? 'server' : 'github';
+}
+
 export type BugReportProblem = 'no-title' | 'no-description' | 'title-too-long' | 'description-too-long';
 
 export function bugReportProblems(title: string, description: string): BugReportProblem[] {

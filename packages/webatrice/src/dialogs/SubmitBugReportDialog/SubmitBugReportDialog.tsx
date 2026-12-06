@@ -28,6 +28,10 @@ export interface SubmitBugReportDialogProps {
   onClose: () => void;
   /** The game being played; falls back to the game route when omitted. */
   gameId?: number | null;
+  /** Card the report is about; names it at the top of the description. */
+  cardName?: string;
+  /** The server cannot take reports (not configured, or it does not know the command): hand over to the GitHub flow. */
+  onUnsupported?: (gameId: number | null) => void;
 }
 
 const PROBLEM_KEYS: Record<BugReportProblem, string> = {
@@ -55,7 +59,7 @@ export default function SubmitBugReportDialog(props: SubmitBugReportDialogProps)
   return props.isOpen ? <OpenSubmitBugReportDialog {...props} /> : null;
 }
 
-function OpenSubmitBugReportDialog({ onClose, gameId }: SubmitBugReportDialogProps) {
+function OpenSubmitBugReportDialog({ onClose, gameId, cardName, onUnsupported }: SubmitBugReportDialogProps) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const version = useVersion();
@@ -73,7 +77,9 @@ function OpenSubmitBugReportDialog({ onClose, gameId }: SubmitBugReportDialogPro
   }, [gameId, pathname]);
 
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(cardName ? `${t('SubmitBugReportDialog.cardPrefill', { name: cardName })}
+
+` : '');
   const [includeGame, setIncludeGame] = useState(true);
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<BugReportUi | null>(null);
@@ -104,7 +110,12 @@ function OpenSubmitBugReportDialog({ onClose, gameId }: SubmitBugReportDialogPro
       clientVersion: attachments.clientVersion,
     });
     setSending(false);
-    setOutcome(bugReportUi(result));
+    const ui = bugReportUi(result);
+    if (ui.kind === 'github' && onUnsupported) {
+      onUnsupported(currentGameId);
+      return;
+    }
+    setOutcome(ui);
   };
 
   const openGitHub = () => {
