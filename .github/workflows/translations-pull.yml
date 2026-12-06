@@ -2,13 +2,6 @@ name: Update Translations
 
 on:
   workflow_dispatch:
-  schedule:
-    # runs in the middle of each month starting a quarter (UTC) = two weeks after new strings are built
-    - cron: '0 0 15 1,4,7,10 *'
-  pull_request:
-    paths:
-      - '.tx/**'
-      - '.github/workflows/translations-pull.yml'
 
 permissions:
   contents: write
