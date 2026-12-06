@@ -6,7 +6,9 @@ import { counterColorForId } from '../../ui/SeatCard/counterColors';
 import {
   ADDABLE_COUNTER_TYPES,
   CANONICAL_COUNTER_IDS,
+  COUNTER_LABEL_KEYS,
   counterDefinition,
+  normalizeCounterType,
 } from '../../ui/SeatCard/counterRegistry';
 import type { ContextMenuItem, MenuShortcutFor } from '../ContextMenu/ContextMenu';
 
@@ -116,8 +118,9 @@ export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMen
   // Registry types by name with their glyph. The add command still addresses the counter by its canonical id.
   const typeItems: ContextMenuItem[] = ADDABLE_COUNTER_TYPES.map((type) => {
     const definition = counterDefinition(type);
+    const typeKey = COUNTER_LABEL_KEYS[normalizeCounterType(type) as keyof typeof COUNTER_LABEL_KEYS];
     return {
-      label: args.t('CardMenu.addCounterOfType', { type: definition ? args.t(definition.labelKey) : type }),
+      label: args.t('CardMenu.addCounterOfType', { type: definition ? args.t(typeKey) : type }),
       counterType: type,
       onClick: () => args.onAddCardCounter(CANONICAL_COUNTER_IDS[type]),
     };

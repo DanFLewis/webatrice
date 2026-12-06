@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { counterDefinition } from './counterRegistry';
+import { COUNTER_LABEL_KEYS, counterDefinition, normalizeCounterType } from './counterRegistry';
 
 // Printed shapes: loyalty is a pointed-bottom hexagon, defense a shield.
 const SHAPE: Readonly<Record<string, string>> = {
@@ -14,7 +14,7 @@ export const CornerCounter = memo(function CornerCounter({ type, value }: { type
   const { t } = useTranslation();
   const definition = counterDefinition(type);
   const kind = type.trim().toLowerCase();
-  const name = definition ? t(definition.labelKey) : type;
+  const name = definition ? t(COUNTER_LABEL_KEYS[normalizeCounterType(type) as keyof typeof COUNTER_LABEL_KEYS]) : type;
   const label = t('SeatCard.counterTokenLabel', { count: value, type: name });
   return (
     <div
