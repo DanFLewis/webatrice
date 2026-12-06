@@ -379,6 +379,73 @@ describe('useLandTapMana', () => {
       expect(result.current.lastServerMana).toBeNull();
     });
 
+    describe('production the client cannot model', () => {
+      const eachColor: SeatCardMeta = {
+        typeLine: 'Land',
+        text: '{T}: Add one mana of each color among permanents you control.',
+      };
+      const meta = new Map<string, SeatCardMeta>([...cardMetaByName, ['Odd Land', eachColor]]);
+
+      function setupOdd() {
+        const server = makeServer();
+        const counterCommands = makeCounterCommands();
+        const { result } = renderHook(() => useLandTapMana({
+          isSelf: true,
+          manaCounters: MANA_COUNTERS,
+          counterCommands,
+          landManaContext: { cardMetaByName: meta, ownBattlefield: [] },
+          serverMana: server,
+        }));
+        return { server, counterCommands, result };
+      }
+
+      it('sends the tap to the server and shows no wheel when the server says done', () => {
+        const { server, counterCommands, result } = setupOdd();
+        act(() => {
+          result.current.onTapCards([makeCard('30', 'Odd Land')]);
+        });
+        expect(server.tapForMana).toHaveBeenCalledWith(30, -1, undefined, expect.any(Function));
+        answer(server, 0, { status: 'done', amount: 2, restrictionNotTracked: false });
+        expect(result.current.activeManaChoice).toBeNull();
+        expect(counterCommands.increment).not.toHaveBeenCalled();
+      });
+
+      it('offers only the options the server sends', () => {
+        const { server, result } = setupOdd();
+        act(() => {
+          result.current.onTapCards([makeCard('30', 'Odd Land')]);
+        });
+        answer(server, 0, { status: 'needsChoice', abilityIndex: 0, options: ['W', 'G'], amount: 1 });
+        expect(result.current.activeManaChoice?.options).toEqual(['W', 'G']);
+      });
+
+      it('guesses no wheel when the server asks for a choice with no options', () => {
+        const { server, result } = setupOdd();
+        act(() => {
+          result.current.onTapCards([makeCard('30', 'Odd Land')]);
+        });
+        answer(server, 0, { status: 'needsChoice', abilityIndex: 0, options: [], amount: 1 });
+        expect(result.current.activeManaChoice).toBeNull();
+        expect(server.tapByHand).toHaveBeenCalledWith([30]);
+      });
+
+      it('leaves manual games as they were', () => {
+        const counterCommands = makeCounterCommands();
+        const { result } = renderHook(() => useLandTapMana({
+          isSelf: true,
+          manaCounters: MANA_COUNTERS,
+          counterCommands,
+          landManaContext: { cardMetaByName: meta, ownBattlefield: [] },
+          serverMana: null,
+        }));
+        let claimed: readonly string[] = ['x'];
+        act(() => {
+          claimed = result.current.onTapCards([makeCard('30', 'Odd Land')]);
+        });
+        expect(claimed).toEqual([]);
+      });
+    });
+
     it('does nothing else on any other refusal (the notice explains it)', () => {
       const server = makeServer();
       const { result, counterCommands } = setupServer(server);

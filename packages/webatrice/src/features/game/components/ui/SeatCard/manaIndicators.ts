@@ -1345,6 +1345,28 @@ export function resolveTapManaEntries(
 }
 
 /**
+ * True when the permanent has a plain `{T}: Add ...` ability whose output the client cannot work out
+ * from its own board (it depends on game state the server tracks, such as "each color among ..."), or
+ * that the client's tables do not model at all. The client then sends the tap to the server and trusts
+ * the answer instead of guessing a colour wheel.
+ */
+export function hasUnmodelledTapMana(
+  card: LandBoardCard,
+  meta: SeatCardMeta | undefined,
+  ctx: LandManaContext,
+): boolean {
+  const face = getActiveFaceMeta(card.name, meta);
+  const effects = extractFreeTapManaEffects(face?.text);
+  if (effects.length === 0) {
+    return false;
+  }
+  if (effects.some((effect) => /\beach colou?r among\b/i.test(effect))) {
+    return true;
+  }
+  return !resolveTapManaEntries(card, meta, ctx).some((e) => !e.isBonus && e.production.amount > 0);
+}
+
+/**
  * Detect tap side effects on mana lands (pain lands, City of Brass, Starting Town,
  * Mana Confluence, Forbidden Orchard).
  */
