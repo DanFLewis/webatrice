@@ -1726,7 +1726,7 @@
       "tab": "Replays"
     },
     "replayTab": "Replay",
-    "reportIssue": "Report an issue",
+    "reportIssue": "Report a bug",
     "tab": {
       "lobby": "Lobby",
       "room": "Room {id}",

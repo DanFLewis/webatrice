@@ -81,3 +81,29 @@ describe('single Report a bug entry', () => {
     expect(client.request.session.submitIssueReport).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('card report entry', () => {
+  function CardEntry() {
+    const { openBugReport } = useReportIssue();
+    return <button type="button" onClick={() => openBugReport({ gameId: 4, cardName: 'Sol Ring', defaultKind: 'card-effects' })}>card entry</button>;
+  }
+
+  it('prefills the server dialog with the card name and the game id', () => {
+    const client = createMockWebClient();
+    renderWithProviders(<CardEntry />, { preloadedState: stateFor(REGISTERED), webClient: client as unknown as WebClient });
+    fireEvent.click(screen.getByRole('button', { name: 'card entry' }));
+    expect(screen.getByLabelText('What happened', { exact: false })).toHaveValue('Card: Sol Ring\n\n');
+    expect(screen.getByText('Game 4', { exact: false })).toBeInTheDocument();
+  });
+
+  it('keeps the card for the GitHub flow when the server cannot take reports', async () => {
+    const client = createMockWebClient();
+    vi.mocked(client.request.session.submitIssueReport).mockResolvedValue({ kind: 'not-configured' });
+    renderWithProviders(<CardEntry />, { preloadedState: stateFor(REGISTERED), webClient: client as unknown as WebClient });
+    fireEvent.click(screen.getByRole('button', { name: 'card entry' }));
+    fireEvent.change(screen.getByLabelText('Title', { exact: false }), { target: { value: 'Wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: /Send report/ }));
+    expect(await screen.findByRole('dialog', { name: 'Report an issue' })).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/Sol Ring/).length).toBeGreaterThan(0);
+  });
+});

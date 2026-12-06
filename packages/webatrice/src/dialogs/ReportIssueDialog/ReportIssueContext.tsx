@@ -19,7 +19,7 @@ export interface OpenReportIssueParams {
 export interface ReportIssueActions {
   openReportIssue: (params?: OpenReportIssueParams) => void;
   /** The single "Report a bug" entry: the server form when it can take reports, else the GitHub flow. */
-  openBugReport: (params?: { gameId?: number | null }) => void;
+  openBugReport: (params?: OpenReportIssueParams) => void;
 }
 
 const NOOP_ACTIONS: ReportIssueActions = {
@@ -36,7 +36,7 @@ export function useReportIssue(): ReportIssueActions {
 export function ReportIssueProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const [request, setRequest] = useState<OpenReportIssueParams | null>(null);
-  const [serverReport, setServerReport] = useState<{ gameId: number | null } | null>(null);
+  const [serverReport, setServerReport] = useState<OpenReportIssueParams | null>(null);
   const [refusedBy, setRefusedBy] = useState<string | null>(null);
   const userLevel = useAppSelector(server.Selectors.getUser)?.userLevel;
   const accountKey = `${useAppSelector(server.Selectors.getName) ?? ''}|${useAppSelector(server.Selectors.getUser)?.name ?? ''}`;
@@ -48,19 +48,19 @@ export function ReportIssueProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => setRequest(null), []);
   const closeServerReport = useCallback(() => setServerReport(null), []);
 
-  const openBugReport = useCallback((params: { gameId?: number | null } = {}) => {
+  const openBugReport = useCallback((params: OpenReportIssueParams = {}) => {
     if (bugReportTarget(userLevel, refusedBy === accountKey) === 'server') {
-      setServerReport({ gameId: params.gameId ?? null });
+      setServerReport(params);
     } else {
-      setRequest({ gameId: params.gameId });
+      setRequest(params);
     }
   }, [userLevel, refusedBy, accountKey]);
 
   const handleUnsupported = useCallback((gameId: number | null) => {
     setRefusedBy(accountKey);
+    setRequest({ ...serverReport, gameId });
     setServerReport(null);
-    setRequest({ gameId });
-  }, [accountKey]);
+  }, [accountKey, serverReport]);
 
   const routeGameId = useMemo(() => {
     const match = matchPath({ path: RouteEnum.GAME, end: true }, pathname);
@@ -81,6 +81,7 @@ export function ReportIssueProvider({ children }: { children: ReactNode }) {
         isOpen={serverReport !== null}
         onClose={closeServerReport}
         gameId={serverReport?.gameId ?? routeGameId}
+        cardName={serverReport?.cardName}
         onUnsupported={handleUnsupported}
       />
       <ReportIssueDialog

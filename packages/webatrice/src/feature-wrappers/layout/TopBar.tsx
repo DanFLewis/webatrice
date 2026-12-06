@@ -14,7 +14,7 @@ export default function TopBar() {
   const { t } = useTranslation();
   const connectionState = useConnectionState();
   const { groups, activeKey, close, unreadOf } = useSessionTabs();
-  const { openReportIssue } = useReportIssue();
+  const { openBugReport } = useReportIssue();
 
   return (
     <header className="relative z-40 flex h-11 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg-surface pl-2 pr-2">
@@ -30,7 +30,7 @@ export default function TopBar() {
         size="sm"
         data-testid="topbar-report-issue"
         label={t('TopBar.reportIssue')}
-        onClick={() => openReportIssue()}
+        onClick={() => openBugReport()}
       >
         <Bug size={16} aria-hidden />
       </IconButton>
