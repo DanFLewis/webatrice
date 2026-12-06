@@ -35,6 +35,8 @@
     "selectColumn": "Select Column",
     "cardCounters": "Card counters",
     "addCounter": "Add counter ({letter})",
+    "addCounterType": "Add counter type",
+    "addCounterOfType": "Add {type} counter",
     "setCounters": "Set counters ({letter})...",
     "resolve": "Resolve",
     "payCost": "Pay cost...",

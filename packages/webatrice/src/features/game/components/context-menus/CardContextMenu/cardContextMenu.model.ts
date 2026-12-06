@@ -3,6 +3,11 @@ import type { ActionId } from '@app/feature-widgets/shortcuts';
 import type { TFunction } from 'i18next';
 
 import { counterColorForId } from '../../ui/SeatCard/counterColors';
+import {
+  ADDABLE_COUNTER_TYPES,
+  CANONICAL_COUNTER_IDS,
+  counterDefinition,
+} from '../../ui/SeatCard/counterRegistry';
 import type { ContextMenuItem, MenuShortcutFor } from '../ContextMenu/ContextMenu';
 
 export interface BuildCardContextMenuArgs {
@@ -108,7 +113,19 @@ export interface BuildCardContextMenuArgs {
 }
 
 export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMenuItem[] {
-  const counterItems: ContextMenuItem[] = [];
+  // Registry types by name with their glyph. The add command still addresses the counter by its canonical id.
+  const typeItems: ContextMenuItem[] = ADDABLE_COUNTER_TYPES.map((type) => {
+    const definition = counterDefinition(type);
+    return {
+      label: args.t('CardMenu.addCounterOfType', { type: definition ? args.t(definition.labelKey) : type }),
+      counterType: type,
+      onClick: () => args.onAddCardCounter(CANONICAL_COUNTER_IDS[type]),
+    };
+  });
+  const counterItems: ContextMenuItem[] = [
+    { label: args.t('CardMenu.addCounterType'), submenu: typeItems },
+    { divider: true },
+  ];
   const letters = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
   // [Add, Set] shortcut actions per counter slot, read through
   // menuShortcut so rebinds update the menu chip immediately.
