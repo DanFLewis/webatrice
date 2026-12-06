@@ -108,7 +108,7 @@ describe('useBattlefieldMenuItems', () => {
       { label: 'Graveyard', submenu: marker('graveyard views') },
       { label: 'Exile', submenu: marker('exile views') },
     ]);
-    expect(labels(opponentBattlefieldMenuItems)).toEqual(['Graveyard', 'Exile', 'Freeform battlefield', 'Tally']);
+    expect(labels(opponentBattlefieldMenuItems)).toEqual(['Graveyard', 'Exile', 'Tally']);
   });
 
   it('builds a set / +-10 submenu per player counter, life included', () => {

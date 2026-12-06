@@ -52,7 +52,7 @@ describe('Battlefield', () => {
 
   it('gives another viewer only the graveyard and exile views and Tally on that board', () => {
     renderSeatCell(SPEC, 2);
-    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Freeform battlefield', 'Tally']);
+    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Tally']);
   });
 
   describe('freeform', () => {
