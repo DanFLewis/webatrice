@@ -12,13 +12,17 @@ export interface PendingTargetSource extends ArrowSource {
 }
 
 export type PendingTarget =
-  | { kind: 'arrow'; source: PendingTargetSource }
+  | { kind: 'arrow'; source: PendingTargetSource; accepts?: (target: ArrowTarget) => boolean }
   | { kind: 'attach'; source: PendingTargetSource; extraSourceIds: readonly number[] };
 
 export interface PendingTargetPicker {
   pending: PendingTarget | null;
   pointer: PendingPointerStore;
-  startArrow(source: PendingTargetSource): void;
+  /**
+   * `accepts` limits the pick to some targets: any other click is left alone and the pick stays
+   * active until an accepted target is picked or it is cancelled.
+   */
+  startArrow(source: PendingTargetSource, accepts?: (target: ArrowTarget) => boolean): void;
   startAttach(source: PendingTargetSource, extraSourceIds?: readonly number[]): void;
   cancel(): void;
   pick(target: ArrowTarget): boolean;
@@ -61,6 +65,10 @@ export function usePendingTarget(gameId: number | undefined): PendingTargetPicke
         return;
       }
       const target = arrowTargetAt(e.target instanceof Element ? e.target : null);
+      const current = pendingRef.current;
+      if (current?.kind === 'arrow' && current.accepts && !(target && current.accepts(target))) {
+        return;
+      }
       if (!target) {
         setPending(null);
         return;
@@ -95,17 +103,22 @@ export function usePendingTarget(gameId: number | undefined): PendingTargetPicke
   }, [active, pointer, setPending]);
 
   const actions = useMemo(() => ({
-    startArrow: (source: PendingTargetSource) => setPending({ kind: 'arrow', source }),
+    startArrow: (source: PendingTargetSource, accepts?: (target: ArrowTarget) => boolean) =>
+      setPending({ kind: 'arrow', source, accepts }),
     startAttach: (source: PendingTargetSource, extraSourceIds: readonly number[] = []) =>
       setPending({ kind: 'attach', source, extraSourceIds }),
     cancel: () => setPending(null),
     pick: (target: ArrowTarget) => resolve(target),
     pickAttachTarget: (target: ArrowTarget) => resolve(target, 'attach'),
     pickArrowAt: (element: Element | null) => {
-      if (pendingRef.current?.kind !== 'arrow') {
+      const current = pendingRef.current;
+      if (current?.kind !== 'arrow') {
         return false;
       }
       const target = arrowTargetAt(element);
+      if (current.accepts && !(target && current.accepts(target))) {
+        return false;
+      }
       if (target) {
         resolve(target);
       } else {
