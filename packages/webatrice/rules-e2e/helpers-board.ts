@@ -54,6 +54,10 @@ export async function expectActive(player: Player, who: Player): Promise<void> {
 
 /** The player whose turn it is clicks a phase on the track and waits for it to be the current step. */
 export async function passTo(player: Player, phase: PhaseName): Promise<void> {
+  // Outside combat the combat steps are folded into a "Combat" group whose panel opens on hover.
+  if (PHASE[phase] >= PHASE.beginCombat && PHASE[phase] <= PHASE.endCombat && (await phaseButton(player, phase).count()) === 0) {
+    await player.page.getByTestId('phase-bar').locator('[data-phase-group="combat"]').hover();
+  }
   await phaseButton(player, phase).click();
   await expect(phaseButton(player, phase)).toHaveAttribute('aria-current', 'step');
 }

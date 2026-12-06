@@ -52,7 +52,10 @@ test('hovering a spell on the stack marks only its legal targets', async ({ newC
   const bolt = sharedStackItems(host).filter({ hasText: 'Lightning Bolt' });
   await expect(bolt).toHaveCount(1);
 
-  // Nothing is lit until a spell is hovered (or aimed).
+  // Casting starts a click-to-target pick that lights the legal targets; drop it (Escape), then nothing is lit
+  // until a spell is hovered (or aimed).
+  await expect(validTargetMarks(host)).not.toHaveCount(0);
+  await host.page.keyboard.press('Escape');
   await expect(validTargetMarks(host)).toHaveCount(0);
   await bolt.hover();
   await expectValidTarget(bears);

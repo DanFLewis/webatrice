@@ -68,7 +68,7 @@ export default function MobileSeatSwitcher({
             onClick={() => onSelectSeat(cell.playerId)}
             className={cx(
               'flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
-              'transition-colors touch-manipulation',
+              'board-motion transition-colors touch-manipulation',
               isSelected
                 ? 'border-accent bg-accent/20 text-text-primary shadow-sm'
                 : 'border-border-subtle bg-bg-elevated/70 text-text-secondary hover:text-text-primary',
