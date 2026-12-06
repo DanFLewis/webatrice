@@ -1,6 +1,7 @@
 import { MenuCheckboxItem, MenuItem, MenuSeparator, MenuSubmenu } from '@app/components';
 import { usePreference } from '@app/hooks';
 
+import { CounterGlyph } from '../../ui/SeatCard/CounterGlyph';
 import type { ContextMenuItem } from './ContextMenu';
 
 const dividerKey = (index: number) => `divider-${index}`;
@@ -28,7 +29,9 @@ export default function ContextMenuEntries({ items }: { items: readonly ContextM
         }
         const disabled = item.disabled || !item.onClick;
         const shortcut = showShortcuts ? item.shortcut : undefined;
-        const icon = item.swatch !== undefined ? <Swatch color={item.swatch} /> : undefined;
+        const icon = item.counterType !== undefined
+          ? <CounterGlyph type={item.counterType} size={14} />
+          : item.swatch !== undefined ? <Swatch color={item.swatch} /> : undefined;
         if (item.checked !== undefined) {
           return (
             <MenuCheckboxItem

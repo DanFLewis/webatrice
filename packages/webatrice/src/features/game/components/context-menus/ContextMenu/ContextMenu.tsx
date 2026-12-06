@@ -14,6 +14,8 @@ export type ContextMenuItem =
       submenu?: ContextMenuItem[];
       checked?: boolean;
       swatch?: string;
+      /** Registry counter type whose glyph is drawn as the entry icon (wins over `swatch`). */
+      counterType?: string;
     }
   | { divider: true };
 

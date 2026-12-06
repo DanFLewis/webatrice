@@ -14,6 +14,7 @@ import {
   isCounterSaga,
   isEnchantmentCreature,
 } from '../SeatCard/counterRules';
+import { CounterGlyph } from '../SeatCard/CounterGlyph';
 import { LORE_COUNTER_ID, loreCounterValue } from '../SeatCard/sagaRules';
 import { FloatingPromptItem, useFloatingPromptDragHandle } from '../FloatingPromptStack';
 import { GAME_FOCUS_RING } from '../focusRing';
@@ -103,6 +104,7 @@ function CounterChipList({
             card={c}
             cardMetaByName={cardMetaByName}
             label={`${c.name} (${counterSlotShortName(cnt.id, cnt.counterType)} ×${cnt.value})`}
+            icon={cnt.counterType ? <CounterGlyph type={cnt.counterType} size={12} /> : undefined}
             onClick={() => onPick(c.id, cnt.id)}
           />
         )),
