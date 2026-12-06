@@ -16,6 +16,7 @@ import { CLIENT_CONFIG, CLIENT_OPTIONS } from '../../src/clientConfig';
 import AppShell from '../../src/AppShell';
 import { connected31State, connectedWithRoomsState } from '../../src/__test-utils__/storeFixtures';
 import { buildLayoutGame } from './fixture';
+import { applyCombatFixture, type CombatMode } from './combatFixture';
 import { setCachedDraft } from '../../src/features/decks/deckEditorCache';
 
 import '../../src/i18n';
@@ -29,6 +30,8 @@ const stack = query.get('stack') === '1';
 const railParam = query.get('rail');
 const rail = railParam === '1' ? 1 : railParam === '2' ? 2 : undefined;
 const counters = query.get('counters') === '1';
+const combatParam = query.get('combat');
+const combatMode: CombatMode | undefined = combatParam === 'attack' || combatParam === 'block' ? combatParam : undefined;
 const chatPeers = ['mainman879', 'Bobby4261789', 'Jsiggy54', 'GolbogDoomslay'];
 
 Object.defineProperty(window, 'onbeforeunload', { configurable: true, get: () => null, set: () => undefined });
@@ -39,7 +42,8 @@ if (route === 'deck') {
   setCachedDraft('layout', { name: '', meta: { v: 1, updatedAt: '2026-10-11T00:00:00Z' }, cards: [], format: '' });
 }
 
-const game = buildLayoutGame({ players, spectator, commander: commander || rail != null, stack, rail, counters });
+const built = buildLayoutGame({ players, spectator, commander: commander || rail != null, stack, rail, counters });
+const game = combatMode && !spectator ? applyCombatFixture(built, combatMode) : built;
 const self = makeUser({ name: spectator ? 'AzureJay' : 'Alex' });
 const seated = Object.values(game.players).map((p) => p.properties.userInfo!);
 const users = Object.fromEntries(
