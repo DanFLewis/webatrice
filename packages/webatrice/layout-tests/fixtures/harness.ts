@@ -34,15 +34,19 @@ export interface HarnessOptions {
   previewMode?: 'image' | 'text' | 'both';
   rail?: 1 | 2;
   stack?: boolean;
+  /** Load the named-counter fixture (a six-counter creature and a loyalty walker). */
+  counters?: boolean;
 }
 
 export async function openHarness(page: Page, options: HarnessOptions = {}): Promise<void> {
-  const { players = 4, as = 'player', route = 'game', previewMode = 'image', rail, stack } = options;
+  const {
+    players = 4, as = 'player', route = 'game', previewMode = 'image', rail, stack, counters = false,
+  } = options;
   await page.route((url) => !LOCAL_HOSTS.has(url.hostname), stubExternal);
   await page.addInitScript((mode) => {
     window.localStorage.setItem('webatrice.cardPreviewMode', mode);
   }, previewMode);
-  const extra = `${rail ? `&rail=${rail}` : ''}${stack ? '&stack=1' : ''}`;
+  const extra = `${rail ? `&rail=${rail}` : ''}${stack ? '&stack=1' : ''}${counters ? '&counters=1' : ''}`;
   await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}${extra}`);
   if (route === 'game') {
     await page.locator('[data-battlefield-owner]').first().waitFor({ timeout: 90_000 });

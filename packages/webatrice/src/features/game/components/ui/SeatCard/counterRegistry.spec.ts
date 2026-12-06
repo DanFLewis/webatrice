@@ -31,6 +31,17 @@ describe('counterRegistry', () => {
     expect(counterRender('oil')).toBe('token');
   });
 
+  it('folds spaces, underscores and case so Forge keyword names resolve', () => {
+    expect(counterDefinition('First Strike')).toBe(counterDefinition('first-strike'));
+    expect(counterDefinition('DOUBLE_STRIKE')?.glyph).toEqual({ kind: 'mana', id: 'double-strike' });
+    const keywords = ['flying', 'first strike', 'double strike', 'deathtouch', 'hexproof', 'indestructible'];
+    keywords.push('lifelink', 'menace', 'reach', 'trample', 'vigilance', 'haste');
+    for (const type of keywords) {
+      expect(counterDefinition(type)?.glyph?.kind).toBe('mana');
+      expect(counterRender(type)).toBe('token');
+    }
+  });
+
   it('gives every entry a colour with a hex fallback and a label key', () => {
     for (const type of ['+1/+1', '-1/-1', 'loyalty', 'defense', 'lore', 'charge', 'shield', 'time', 'stun', 'finality']) {
       const definition = counterDefinition(type);

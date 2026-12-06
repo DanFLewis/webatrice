@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import Card from './SeatCard';
-import { CopyOfChip, EotBuffPill, NamedCounterLabel } from './CardBadges';
+import { CopyOfChip, EotBuffPill } from './CardBadges';
 
 describe('CardBadges', () => {
   it('shows the end-of-turn buffs with the detail as hover title', () => {
@@ -14,11 +14,6 @@ describe('CardBadges', () => {
   it('renders nothing for empty buffs', () => {
     const { container } = render(<EotBuffPill buffs="  " />);
     expect(container).toBeEmptyDOMElement();
-  });
-
-  it('labels a named counter with its type and value', () => {
-    const { container } = render(<NamedCounterLabel type="shield" value={2} />);
-    expect(container.querySelector('[data-counter-type="shield"]')).toHaveTextContent('shield2');
   });
 
   it('SeatCard shows a label for named counters and a colour circle for unnamed ones', () => {

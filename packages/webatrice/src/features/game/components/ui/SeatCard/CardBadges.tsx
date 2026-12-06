@@ -66,38 +66,6 @@ export const CopyOfChip = memo(function CopyOfChip({ name }: { name: string }) {
   );
 });
 
-/**
- * Label for a named counter ("shield", "stun", ...) shown instead of an anonymous colour circle.
- * Positioning is left to the caller via `style`.
- */
-export const NamedCounterLabel = memo(function NamedCounterLabel({
-  type,
-  value,
-  style,
-}: {
-  type: string;
-  value: number;
-  style?: React.CSSProperties;
-}) {
-  const { t } = useTranslation();
-  const label = t('SeatCard.namedCounterBadge', { type, count: value });
-  return (
-    <div
-      data-counter-type={type}
-      title={label}
-      aria-label={label}
-      className={[
-        'absolute flex max-w-[60%] items-center gap-[2px] rounded bg-over-art-backdrop px-1 py-[1px]',
-        'font-bold leading-none text-over-art-text tabular-nums shadow',
-      ].join(' ')}
-      style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)', ...style }}
-    >
-      <span className="truncate">{type}</span>
-      <span>{value}</span>
-    </div>
-  );
-});
-
 /** Small "zz" marker for a creature that is summoning sick (server `summoning_sick`, no haste). Informational only. */
 export const SummoningSickMarker = memo(function SummoningSickMarker() {
   const { t } = useTranslation();

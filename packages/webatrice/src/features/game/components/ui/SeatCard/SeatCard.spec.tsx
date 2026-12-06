@@ -127,40 +127,41 @@ describe('SeatCard', () => {
       expect(container.querySelector('[data-counter-stack] [data-counter-type="lore"]')).not.toBeNull();
     });
 
-    it('still draws pt and corner types as labels, outside the token stack', () => {
+    it('draws corner types as corner badges and pt types in the P/T box, never as tokens', () => {
       const { container } = render(
         <Card name="Grizzly Bears" counters={named(['+1/+1', '-1/-1', 'loyalty', 'defense'])} />,
       );
-      for (const type of ['+1/+1', '-1/-1', 'loyalty', 'defense']) {
-        const label = container.querySelector('[data-counter-type="' + type + '"]');
-        expect(label).not.toBeNull();
-        expect(label?.closest('[data-counter-stack]')).toBeNull();
+      for (const type of ['loyalty', 'defense']) {
+        const badge = container.querySelector('[data-counter-corner][data-counter-type="' + type + '"]');
+        expect(badge).not.toBeNull();
+        expect(badge?.closest('[data-counter-stack]')).toBeNull();
+      }
+      for (const type of ['+1/+1', '-1/-1']) {
+        expect(container.querySelector('[data-counter-type="' + type + '"]')).toBeNull();
       }
       expect(container.querySelector('[data-counter-stack]')).toBeNull();
     });
 
     it('indexes the colour circles over unnamed counters only', () => {
-      const { container } = render(
+      render(
         <Card
           name="Grizzly Bears"
-          counters={[{ id: 100, value: 1, counterType: '+1/+1' }, { id: 3, value: 2 }]}
+          counters={[{ id: 100, value: 1, counterType: '+1/+1' }, { id: 3, value: 2 }, { id: 4, value: 7 }]}
         />,
       );
       const circle = screen.getByText('2');
       expect(circle.style.left).toBe('8%');
       expect(circle.style.right).toBe('');
-      expect(container.querySelector('[data-counter-type="+1/+1"]')).not.toBeNull();
     });
 
-    it('puts circles and labels in the right-hand column when tokens are shown', () => {
-      const { container } = render(
+    it('puts circles in the right-hand column when tokens are shown', () => {
+      render(
         <Card
           name="Grizzly Bears"
           counters={[
             { id: 0, value: 4 },
             { id: 1, value: 5 },
             { id: 106, value: 1, counterType: 'shield' },
-            { id: 100, value: 1, counterType: '+1/+1' },
           ]}
         />,
       );
@@ -168,10 +169,62 @@ describe('SeatCard', () => {
         expect(screen.getByText(text).style.left).toBe('');
         expect(screen.getByText(text).style.right).not.toBe('');
       }
-      const label = container.querySelector('[data-counter-type="+1/+1"]') as HTMLElement;
-      expect(label.style.left).toBe('');
-      expect(label.style.right).not.toBe('');
-      expect(label.style.top).toBe('68%');
+    });
+  });
+
+  describe('six-counter card', () => {
+    it('keeps every counter reachable: three tokens, a +N overflow, a corner badge and the P/T tag', () => {
+      const { container } = render(
+        <Card
+          name="Grizzly Bears"
+          pt="4/4"
+          basePT="2/2"
+          counters={[
+            { id: 106, value: 1, counterType: 'shield' },
+            { id: 107, value: 2, counterType: 'stun' },
+            { id: 105, value: 1, counterType: 'charge' },
+            { id: 108, value: 1, counterType: 'flying' },
+            { id: 100, value: 2, counterType: '+1/+1' },
+            { id: 102, value: 5, counterType: 'loyalty' },
+          ]}
+        />,
+      );
+      expect(container.querySelectorAll('[data-counter-stack] [data-counter-type]')).toHaveLength(3);
+      expect(container.querySelector('[data-counter-overflow]')).toHaveTextContent('SeatCard.moreCountersBadge');
+      expect(container.querySelector('[data-counter-corner][data-counter-type="loyalty"]')).toHaveTextContent('5');
+      expect(container.querySelector('[data-pt-delta-tag]')).toHaveTextContent('+2');
+    });
+  });
+
+  describe('+1/+1 and -1/-1 in the P/T box', () => {
+    const named = (counterType: string, value: number) => [{ id: 100, value, counterType }];
+
+    it('tints green with a +N tag and a breakdown tooltip', () => {
+      const { container } = render(
+        <Card name="Grizzly Bears" pt="5/5" basePT="2/2" counters={named('+1/+1', 3)} />,
+      );
+      const box = container.querySelector('[data-pt-box]') as HTMLElement;
+      expect(box).toHaveClass('text-status-success');
+      expect(box.querySelector('[data-pt-delta-tag]')).toHaveTextContent('+3');
+      expect(box.getAttribute('title')).toContain('SeatCard.ptBreakdownPlus');
+    });
+
+    it('tints red with a -N tag, and nets +1/+1 against -1/-1', () => {
+      const { container, rerender } = render(
+        <Card name="Grizzly Bears" pt="0/0" basePT="2/2" counters={named('-1/-1', 2)} />,
+      );
+      const box = () => container.querySelector('[data-pt-box]') as HTMLElement;
+      expect(box()).toHaveClass('text-danger');
+      expect(box().querySelector('[data-pt-delta-tag]')).toHaveTextContent('-2');
+      rerender(
+        <Card
+          name="Grizzly Bears"
+          pt="2/2"
+          basePT="2/2"
+          counters={[{ id: 100, value: 1, counterType: '+1/+1' }, { id: 101, value: 1, counterType: '-1/-1' }]}
+        />,
+      );
+      expect(box().querySelector('[data-pt-delta-tag]')).toBeNull();
     });
   });
 

@@ -253,15 +253,45 @@ export interface LayoutGameOptions {
   stack?: boolean;
   /** 1: combat bar + undo/partial-resolve + commander return; 2: a server prompt waiting on another seat instead of combat. */
   rail?: 1 | 2;
+  counters?: boolean;
 }
 
-export function buildLayoutGame({ players: n, spectator, commander = false, stack = false, rail }: LayoutGameOptions): GameEntry {
+const NAMED_SIX: [string, number][] = [
+  ['shield', 1], ['stun', 2], ['charge', 1], ['flying', 1], ['+1/+1', 2], ['loyalty', 5],
+];
+
+/** Gives one creature six named counters (tokens, overflow, P/T delta and corner badge) and one walker a loyalty counter. */
+function addNamedCounters(players: Record<number, PlayerEntry>): void {
+  const give = (playerId: number, name: string, list: [string, number][], pt?: string) => {
+    const table = players[playerId]?.zones[ZoneName.TABLE];
+    const card = table && Object.values(table.byId).find((c) => c.name === name);
+    if (card) {
+      card.counterList = list.map(([counterType, value], i) =>
+        create(ServerInfo_CardCounterSchema, { id: 100 + i, value, counterType }));
+      if (pt) {
+        card.pt = pt;
+      }
+    }
+  };
+  give(1, 'Eternal Witness', NAMED_SIX, '4/3');
+  give(2, 'Snapcaster Mage', [['shield', 1], ['-1/-1', 1]], '0/0');
+  give(2, 'Mystic Remora', [['loyalty', 6]]);
+  give(4, 'Fathom Mage', [['shield', 1], ['-1/-1', 1]], '0/0');
+  give(4, 'Vraska, Golgari Queen', [['loyalty', 6]]);
+}
+
+export function buildLayoutGame(
+  { players: n, spectator, commander = false, stack = false, rail, counters = false }: LayoutGameOptions,
+): GameEntry {
   nextCardId = 1000;
   const seated = SEATS.slice(0, n);
   const localId = spectator ? -1 : 1;
   const players: Record<number, PlayerEntry> = {};
   for (const s of seated) {
     players[s.id] = buildPlayer(s, localId, commander, seated);
+  }
+  if (counters) {
+    addNamedCounters(players);
   }
   const stackOrder: { playerId: number; cardId: number }[] = [];
   if (stack) {
