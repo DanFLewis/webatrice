@@ -1,0 +1,103 @@
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { cx } from '@app/utils';
+
+import { usePromptCountdown, useServerPrompt } from '../../dialogs/ServerPromptDialog/useServerPrompt';
+import CombatBar, { useCombatBarVisible } from '../combat/CombatBar';
+import CommanderReturnBanner from '../TurnBar/CommanderReturnBanner';
+import HandSizeBanner from '../TurnBar/HandSizeBanner';
+import SagaSacrificeBanner from '../TurnBar/SagaSacrificeBanner';
+import ServerPromptBanner from '../TurnBar/ServerPromptBanner';
+import UndoResolveBanner from '../TurnBar/UndoResolveBanner';
+import { useGameReadOnly } from '../ui/GameReadOnlyContext';
+
+/** The responder already has the floating prompt panel; this chip keeps the primary slot honest while it is open. */
+function PromptResponderChip() {
+  const { t } = useTranslation();
+  const { prompt, timeReceived } = useServerPrompt();
+  const secondsLeft = usePromptCountdown(prompt?.secondsLeft, timeReceived);
+  if (prompt == null) {
+    return null;
+  }
+  const label = prompt.sourceCardName
+    ? t('ActionRail.answeringCard', { card: prompt.sourceCardName })
+    : t('ActionRail.answering');
+  return (
+    <span
+      data-testid="action-rail-answering"
+      className={cx(
+        'pointer-events-auto flex items-center gap-2 rounded-ui-md border border-accent/70 bg-bg-surface/95',
+        'px-2.5 py-1.5 text-[12px] font-medium text-text-primary shadow-lg',
+      )}
+    >
+      <span className="truncate max-w-[440px]" title={label}>{label}</span>
+      {secondsLeft != null && <span className="text-text-muted">{t('ServerPromptBanner.secondsLeft', { count: secondsLeft })}</span>}
+    </span>
+  );
+}
+
+/**
+ * The docked strip between the board and the hand tray. The left slot shows at most ONE primary item
+ * (server prompt, else combat controls); the right slot holds compact secondary pills (undo, commander
+ * return, partial-resolve warning, reminders). It never overlays a battlefield card and has no height
+ * while every item renders nothing. A read-only view (spectator or replay) shows no action buttons.
+ */
+export default function ActionRail() {
+  const { t } = useTranslation();
+  const readOnly = useGameReadOnly();
+  const { prompt, canAnswer, commands } = useServerPrompt();
+  const combatVisible = useCombatBarVisible();
+  const railRef = useRef<HTMLDivElement>(null);
+
+  // Publish the rail's height on the board so floating panels (the shared stack) stop above it.
+  useEffect(() => {
+    const el = railRef.current;
+    const board = el?.parentElement;
+    if (!el || !board || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const publish = () => board.style.setProperty('--action-rail-h', `${el.getBoundingClientRect().height}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      board.style.removeProperty('--action-rail-h');
+    };
+  }, []);
+
+  const hasPrompt = prompt != null && commands != null;
+  let primary = null;
+  if (hasPrompt) {
+    primary = canAnswer && !readOnly ? <PromptResponderChip /> : <ServerPromptBanner inline />;
+  } else if (combatVisible && !readOnly) {
+    primary = <CombatBar inline />;
+  }
+
+  return (
+    <div
+      ref={railRef}
+      role="region"
+      aria-label={t('ActionRail.label')}
+      data-testid="action-rail"
+      className={cx(
+        'action-rail pointer-events-none z-20 flex shrink-0 flex-wrap items-start justify-between gap-x-3 gap-y-1.5',
+        'px-3 py-1.5 max-sm:flex-col max-sm:items-stretch',
+      )}
+    >
+      <div data-testid="action-rail-primary" className="action-rail__slot flex min-w-0 flex-wrap items-start gap-2">
+        {primary}
+      </div>
+      <div
+        data-testid="action-rail-secondary"
+        className="action-rail__slot flex min-w-0 flex-wrap items-start justify-end gap-2 max-sm:justify-start"
+      >
+        <CommanderReturnBanner inline />
+        <SagaSacrificeBanner inline />
+        <HandSizeBanner inline />
+        <UndoResolveBanner inline />
+      </div>
+    </div>
+  );
+}

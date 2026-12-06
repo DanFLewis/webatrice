@@ -12,14 +12,9 @@ import GameErrorBoundary from './GameErrorBoundary';
 import { useCurrentGame } from './hooks/useCurrentGame';
 import GameArrowOverlay from './components/arrows/GameArrowOverlay/GameArrowOverlay';
 import TurnBar from './components/TurnBar/TurnBar';
-import CommanderReturnBanner from './components/TurnBar/CommanderReturnBanner';
-import SagaSacrificeBanner from './components/TurnBar/SagaSacrificeBanner';
 import GameNoticeHost from './components/TurnBar/GameNoticeHost';
-import HandSizeBanner from './components/TurnBar/HandSizeBanner';
+import ActionRail from './components/ActionRail/ActionRail';
 import LethalAlertBanner from './components/TurnBar/LethalAlertBanner';
-import ServerPromptBanner from './components/TurnBar/ServerPromptBanner';
-import UndoResolveBanner from './components/TurnBar/UndoResolveBanner';
-import CombatBar from './components/combat/CombatBar';
 import ReconnectBanner from './components/TurnBar/ReconnectBanner';
 import GameDock from './components/GameDock/GameDock';
 import BoardTray from './components/BoardTray/BoardTray';
@@ -383,19 +378,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                                     <SharedStackPanel />
                                                     <TallyOverlay />
                                                     <RollOffOverlay />
-                                                    <div
-                                                      className={
-                                                        'pointer-events-none absolute bottom-2.5 left-28 right-3 z-20 '
-                                            + 'flex flex-wrap justify-start gap-2 max-sm:left-3'
-                                                      }
-                                                    >
-                                                      <CommanderReturnBanner inline />
-                                                      <SagaSacrificeBanner inline />
-                                                      <HandSizeBanner inline />
-                                                      <CombatBar inline />
-                                                      <UndoResolveBanner inline />
-                                                      <ServerPromptBanner inline />
-                                                    </div>
+                                                    <ActionRail />
                                                   </div>
 
                                                   {layout.bottomHand && (
