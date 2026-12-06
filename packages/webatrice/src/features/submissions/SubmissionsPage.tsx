@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Download, RefreshCw } from 'lucide-react';
 import type { SubmissionItem, SubmissionKind, SubmissionStatusFilter } from '@cockatrice/sockatrice';
 import { IconButton } from '@app/components';
 import { StaffDrawer, StaffHeader } from '@app/feature-wrappers/staff';
-import { downloadBlob } from '@app/utils/downloadBlob';
+import { downloadBlob } from '@app/utils';
 
 import { buildSubmissionsExport, describeSubmission, safeHttpUrl, type SubmissionField } from './submissionPayload';
 import { SUBMISSIONS_PAGE_SIZE, useSubmissions, type Submissions } from './useSubmissions';
