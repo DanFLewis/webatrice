@@ -1,6 +1,8 @@
 {
   "PhaseTrack": {
     "label": "Turn phases",
+    "combat": "Combat",
+    "combatTitle": "Combat (click for Start Combat; hover or focus for the steps)",
     "activePlayerOnly": "Only the active player can change phases",
     "passTitle": "Pass to the next turn",
     "stopAt": "Stop at {phase}",

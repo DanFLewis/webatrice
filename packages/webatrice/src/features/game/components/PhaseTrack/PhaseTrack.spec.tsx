@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Phase } from '@cockatrice/datatrice';
 
@@ -7,13 +7,17 @@ import { createMockWebClient, renderWithProviders } from '../../../../__test-uti
 import { buildSeatGameState } from '../../__test-utils__/seatFixtures';
 import PhaseTrack from './PhaseTrack';
 
-function renderTrack({ activePlayerId = 1, phaseStops }: { activePlayerId?: number; phaseStops?: number } = {}) {
+function renderTrack({
+  activePlayerId = 1,
+  phaseStops,
+  activePhase = Phase.Upkeep,
+}: { activePlayerId?: number; phaseStops?: number; activePhase?: Phase } = {}) {
   const preloadedState = buildSeatGameState({
     localPlayerId: 1,
     activePlayerId,
     seats: [{ playerId: 1, name: 'Alice' }, { playerId: 2, name: 'Bob' }],
   });
-  preloadedState.games!.games![1]!.activePhase = Phase.Upkeep;
+  preloadedState.games!.games![1]!.activePhase = activePhase;
   if (phaseStops !== undefined) {
     preloadedState.games!.games![1]!.phaseStops = phaseStops;
   }
@@ -23,10 +27,32 @@ function renderTrack({ activePlayerId = 1, phaseStops }: { activePlayerId?: numb
 }
 
 describe('PhaseTrack', () => {
-  it('names every phase button, shows its label, and marks the current phase', () => {
+  const phaseButtons = (track: HTMLElement) =>
+    within(track)
+      .getAllByRole('button')
+      .filter((button) => button.dataset.phase !== undefined || button.dataset.phaseGroup !== undefined);
+  const names = (buttons: HTMLElement[]) => buttons.map((button) => button.getAttribute('aria-label'));
+
+  it('shows seven phase items outside combat, with Combat collapsed', () => {
     const { track } = renderTrack();
-    const phases = within(track).getAllByRole('button').filter((button) => button.dataset.phase !== undefined);
-    expect(phases.map((button) => button.getAttribute('aria-label'))).toEqual([
+    expect(names(phaseButtons(track))).toEqual([
+      'Untap',
+      'Upkeep',
+      'Draw',
+      'Main 1',
+      'PhaseTrack.combat',
+      'Main 2',
+      'End',
+    ]);
+    expect(within(track).getByText('Draw')).toBeInTheDocument();
+    expect(within(track).getByRole('button', { current: 'step' })).toHaveAccessibleName('Upkeep');
+    expect(track.querySelector('[data-phase-group="combat"]')).toHaveAttribute('aria-expanded', 'false');
+    expect(within(track).queryByRole('button', { name: 'Attack' })).not.toBeInTheDocument();
+  });
+
+  it('shows all eleven steps in place, with no trigger, during combat', () => {
+    const { track } = renderTrack({ activePhase: Phase.DeclareAttackers });
+    expect(names(phaseButtons(track))).toEqual([
       'Untap',
       'Upkeep',
       'Draw',
@@ -39,8 +65,91 @@ describe('PhaseTrack', () => {
       'Main 2',
       'End',
     ]);
-    expect(within(track).getByText('Draw')).toBeInTheDocument();
-    expect(within(track).getByRole('button', { current: 'step' })).toHaveAccessibleName('Upkeep');
+    expect(track.querySelector('[data-phase-group]')).toBeNull();
+    expect(within(track).getByRole('button', { current: 'step' })).toHaveAccessibleName('Attack');
+  });
+
+  it('expands the combat steps on hover and collapses on unhover', async () => {
+    const user = userEvent.setup();
+    const { track } = renderTrack();
+    const group = within(track).getByRole('group', { name: 'PhaseTrack.combat' });
+    await user.hover(group);
+    expect(track.querySelector('[data-phase-group="combat"]')).toHaveAttribute('aria-expanded', 'true');
+    expect(names(within(group).getAllByRole('button').filter((b) => b.dataset.phase !== undefined))).toEqual([
+      'Start Combat',
+      'Attack',
+      'Block',
+      'Damage',
+      'End Combat',
+    ]);
+    await user.unhover(group);
+    expect(track.querySelector('[data-phase-group="combat"]')).toHaveAttribute('aria-expanded', 'false');
+    expect(within(track).queryByRole('button', { name: 'Attack' })).not.toBeInTheDocument();
+  });
+
+  it('expands on keyboard focus, walks the steps, and collapses on leaving or Escape', async () => {
+    const user = userEvent.setup();
+    const { track } = renderTrack();
+    const trigger = track.querySelector<HTMLElement>('[data-phase-group="combat"]')!;
+    track.querySelector<HTMLElement>(`[data-stop-phase="${Phase.FirstMain}"]`)!.focus();
+    await user.tab();
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await user.tab();
+    expect(within(track).getByRole('button', { name: 'Start Combat' })).toHaveFocus();
+    await user.tab();
+    await user.tab();
+    expect(within(track).getByRole('button', { name: 'Attack' })).toHaveFocus();
+    track.querySelector<HTMLElement>(`[data-stop-phase="${Phase.EndCombat}"]`)!.focus();
+    await user.tab();
+    expect(within(track).getByRole('button', { name: 'Main 2' })).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    trigger.focus();
+    await user.tab();
+    await user.tab();
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(within(track).queryByRole('button', { name: 'Attack' })).not.toBeInTheDocument();
+  });
+
+  it('starts combat when the collapsed Combat button is clicked', async () => {
+    const user = userEvent.setup();
+    const { game, track } = renderTrack();
+    await user.click(track.querySelector('[data-phase-group="combat"]')!);
+    expect(game.setActivePhase).toHaveBeenCalledWith(1, { phase: Phase.BeginCombat }, expect.anything());
+  });
+
+  it('keeps the collapsed Combat button inert for a player who may not change phases', async () => {
+    const user = userEvent.setup();
+    const { game, track } = renderTrack({ activePlayerId: 2 });
+    const trigger = track.querySelector<HTMLElement>('[data-phase-group="combat"]')!;
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    await user.click(trigger);
+    expect(game.setActivePhase).not.toHaveBeenCalled();
+  });
+
+  it('flags a combat stop on the collapsed trigger and exposes the toggle on hover', async () => {
+    const user = userEvent.setup();
+    const { game, track } = renderTrack({ phaseStops: 1 << Phase.DeclareBlockers });
+    expect(track.querySelector('[data-stop-indicator]')).toBeInTheDocument();
+    expect(track.querySelector('[data-stop-phase]')?.getAttribute('data-stop-phase')).not.toBe(
+      String(Phase.DeclareBlockers),
+    );
+    await user.hover(within(track).getByRole('group', { name: 'PhaseTrack.combat' }));
+    const block = track.querySelector(`[data-stop-phase="${Phase.DeclareBlockers}"]`)!;
+    expect(block).toHaveAttribute('aria-pressed', 'true');
+    // user-event omits relatedTarget on pointerout, so React reads a move onto a descendant as leaving the group.
+    fireEvent.click(block);
+    expect(game.setPhaseStops).toHaveBeenCalledWith(1, { phaseMask: 0 }, expect.anything());
+  });
+
+  it('hides non-current labels in compact mode but always shows the current one', () => {
+    const { track } = renderTrack();
+    const label = (name: string) => within(within(track).getByRole('button', { name })).getByText(name);
+    expect(label('Upkeep')).not.toHaveClass('hidden');
+    expect(label('Draw')).toHaveClass('hidden');
   });
 
   it('changes phase from the keyboard', async () => {
