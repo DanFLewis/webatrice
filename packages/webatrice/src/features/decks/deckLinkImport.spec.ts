@@ -1,6 +1,8 @@
 import type { TFunction } from 'i18next';
 
-import { applyRefresh, diffDeckCards, diffIsEmpty, fallbackText, fetchableProvider, fetchedEntries, fetchedToParsedDeck, type FetchedDeck } from './deckLinkImport';
+import {
+  applyRefresh, diffDeckCards, diffIsEmpty, fallbackText, fetchableProvider, fetchedEntries, fetchedToParsedDeck, type FetchedDeck,
+} from './deckLinkImport';
 import type { ResolvedImportRow } from './deckImport';
 import type { DeckCard, HydratedDeck } from './types';
 
@@ -55,25 +57,35 @@ describe('fetchedToParsedDeck', () => {
   });
 
   it('trusts the returned commanders over headings, forcing them into the main deck', () => {
-    const deck = fetchedToParsedDeck({ ...fetched, decklist: '1 Sol Ring\n\nSideboard\n1 Zur the Enchanter', commanders: ['Zur the Enchanter'] }, 'u', 'archidekt');
+    const deck = fetchedToParsedDeck(
+      { ...fetched, decklist: '1 Sol Ring\n\nSideboard\n1 Zur the Enchanter', commanders: ['Zur the Enchanter'] },
+      'u',
+      'archidekt',
+    );
     expect(deck.cards.find((c) => c.name === 'Zur the Enchanter')).toMatchObject({ isCommander: true, category: 'main' });
     expect(deck.meta.source?.provider).toBe('archidekt');
   });
 
   it('omits the update time when the server sent none', () => {
-    expect(fetchedToParsedDeck({ ...fetched, sourceUpdatedAt: '' }, 'u', 'moxfield').meta.source).toEqual({ provider: 'moxfield', url: 'u' });
+    expect(fetchedToParsedDeck({ ...fetched, sourceUpdatedAt: '' }, 'u', 'moxfield').meta.source)
+      .toEqual({ provider: 'moxfield', url: 'u' });
   });
 });
 
 describe('diffDeckCards', () => {
-  const current = [card('Brago, King Eternal', 1, { isCommander: true }), card('Sol Ring', 1), card('Island', 3), card('Negate', 1, { category: 'sideboard' })];
+  const current = [
+    card('Brago, King Eternal', 1, { isCommander: true }), card('Sol Ring', 1), card('Island', 3),
+    card('Negate', 1, { category: 'sideboard' }),
+  ];
 
   it('is empty when nothing moved', () => {
     expect(diffIsEmpty(diffDeckCards(current, current))).toBe(true);
   });
 
   it('lists added, removed, count changes and a commander change', () => {
-    const incoming = [card('Zur the Enchanter', 1, { isCommander: true }), card('Sol Ring', 1), card('Island', 5), card('Arcane Signet', 1)];
+    const incoming = [
+      card('Zur the Enchanter', 1, { isCommander: true }), card('Sol Ring', 1), card('Island', 5), card('Arcane Signet', 1),
+    ];
     const diff = diffDeckCards(current, incoming);
     expect(diff.added.map((c) => c.name)).toEqual(['Arcane Signet', 'Zur the Enchanter']);
     expect(diff.removed.map((c) => c.name)).toEqual(['Brago, King Eternal', 'Negate']);
@@ -82,7 +94,10 @@ describe('diffDeckCards', () => {
   });
 
   it('treats a card moving between main and sideboard as removed plus added, and ignores sub-zone cards', () => {
-    const diff = diffDeckCards([card('Island', 1), card('Token', 1, { zonePath: ['tokens'] })], [card('Island', 1, { category: 'sideboard' })]);
+    const diff = diffDeckCards(
+      [card('Island', 1), card('Token', 1, { zonePath: ['tokens'] })],
+      [card('Island', 1, { category: 'sideboard' })],
+    );
     expect(diff.added).toHaveLength(1);
     expect(diff.removed).toHaveLength(1);
     expect(diff.removed[0].name).toBe('Island');
