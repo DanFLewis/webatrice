@@ -132,6 +132,12 @@ export const Selectors = {
   getCommanderReturns: ({ games }: State, gameId: number): Enriched.CommanderReturnOffer[] =>
     games.games[gameId]?.commanderReturns ?? EMPTY_COMMANDER_RETURNS,
 
+  /** The start-of-game d20 roll-off for the first turn, once the server named the winner. */
+  getFinishedRollOff: ({ games }: State, gameId: number): Enriched.FirstPlayerRollOff | undefined => {
+    const rollOff = games.games[gameId]?.rollOff;
+    return rollOff?.winnerId !== undefined ? rollOff : undefined;
+  },
+
   /** The local player's Sagas the server says are finished and may be sacrificed now. */
   getSagaSacrifices: ({ games }: State, gameId: number): Enriched.SagaSacrificeOffer[] =>
     games.games[gameId]?.sagaSacrifices ?? EMPTY_SAGA_SACRIFICES,

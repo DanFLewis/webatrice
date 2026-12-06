@@ -10,6 +10,7 @@ export type {
   Game,
   GameEntry,
   CommanderReturnOffer,
+  FirstPlayerRollOff,
   SagaSacrificeOffer,
   PlayerEntry,
   ZoneEntry,
