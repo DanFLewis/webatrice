@@ -13,6 +13,7 @@ import {
   priorityDeckFromDeck,
   priorityDeckFromText,
   priorityDeckProblems,
+  type PriorityDeckProblem,
   priorityIssueBody,
   priorityIssueTitle,
 } from '../priorityDeck';
@@ -21,6 +22,17 @@ import { DeckDialogFrame } from './DeckDialogFrame';
 
 type Source = 'saved' | 'paste';
 const SOURCES: readonly Source[] = ['saved', 'paste'];
+
+const SOURCE_LABEL_KEYS: Record<Source, string> = {
+  saved: 'PriorityDeckDialog.source.saved',
+  paste: 'PriorityDeckDialog.source.paste',
+};
+
+const PROBLEM_KEYS: Record<PriorityDeckProblem, string> = {
+  'no-cards': 'PriorityDeckDialog.problem.no-cards',
+  'no-name': 'PriorityDeckDialog.problem.no-name',
+  'no-commander': 'PriorityDeckDialog.problem.no-commander',
+};
 
 const INPUT_CLASS = [
   'w-full bg-bg-base border border-border-subtle rounded-md px-3 py-2 text-sm text-text-primary',
@@ -147,7 +159,7 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
                     : 'bg-bg-elevated border-border-subtle text-text-secondary hover:text-text-primary',
                 ].join(' ')}
               >
-                {t(`PriorityDeckDialog.source.${id}`)}
+                {t(SOURCE_LABEL_KEYS[id])}
               </button>
             ))}
           </div>
@@ -207,7 +219,7 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
             </span>
           ) : (
             <span className="text-warning">
-              {problems.map((p) => t(`PriorityDeckDialog.problem.${p}`)).join(' ')}
+              {problems.map((p) => t(PROBLEM_KEYS[p])).join(' ')}
             </span>
           )}
           {ready && issue.truncated && (
