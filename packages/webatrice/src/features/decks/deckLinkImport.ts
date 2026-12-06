@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+
 import type { FetchExternalDeckResult } from '@cockatrice/sockatrice';
 
 import type { DeckSource, ParsedDeck } from '@app/types';
@@ -27,22 +29,22 @@ export function fetchableProvider(url: string): FetchableProvider | null {
 }
 
 /** The short "why we fell back" message for a failed fetch. */
-export function fallbackMessage(result: FetchFailure): { key: string; values?: Record<string, string | number> } {
+export function fallbackText(t: TFunction, result: FetchFailure, provider: string): string {
   switch (result.kind) {
     case 'blocked':
-      return { key: 'DeckLink.fallback.blocked' };
+      return t('DeckLink.fallback.blocked', { provider });
     case 'not-found':
-      return { key: 'DeckLink.fallback.notFound' };
+      return t('DeckLink.fallback.notFound', { provider });
     case 'rate-limited':
       return result.retryAfterSeconds > 0
-        ? { key: 'DeckLink.fallback.rateLimitedWait', values: { seconds: result.retryAfterSeconds } }
-        : { key: 'DeckLink.fallback.rateLimited' };
+        ? t('DeckLink.fallback.rateLimitedWait', { seconds: result.retryAfterSeconds })
+        : t('DeckLink.fallback.rateLimited');
     case 'unavailable':
-      return { key: 'DeckLink.fallback.unavailable' };
+      return t('DeckLink.fallback.unavailable');
     case 'unsupported':
-      return { key: 'DeckLink.fallback.unsupported' };
+      return t('DeckLink.fallback.unsupported');
     default:
-      return { key: 'DeckLink.fallback.failed' };
+      return t('DeckLink.fallback.failed');
   }
 }
 

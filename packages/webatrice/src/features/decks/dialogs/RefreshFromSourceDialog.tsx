@@ -9,7 +9,7 @@ import {
   applyRefresh,
   diffDeckCards,
   diffIsEmpty,
-  fallbackMessage,
+  fallbackText,
   fetchedEntries,
   PROVIDER_NAMES,
   type DeckCardChange,
@@ -62,8 +62,7 @@ function RefreshForm({ onClose, deck, onApply }: Omit<RefreshFromSourceDialogPro
       }
       const result = await client.request.session.fetchExternalDeck(source.url);
       if (result.kind !== 'ok') {
-        const { key, values } = fallbackMessage(result);
-        fallback(t(key, { provider, ...values }));
+        fallback(fallbackText(t, result, provider));
         return;
       }
       try {

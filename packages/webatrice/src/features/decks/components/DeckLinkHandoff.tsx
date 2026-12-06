@@ -4,7 +4,7 @@ import { Download, ExternalLink, Loader2 } from 'lucide-react';
 
 import { WebClientContext } from '@cockatrice/datatrice/react';
 
-import { fallbackMessage, fetchableProvider, PROVIDER_NAMES, type FetchedDeck } from '../deckLinkImport';
+import { fallbackText, fetchableProvider, PROVIDER_NAMES, type FetchedDeck } from '../deckLinkImport';
 import { parseDeckUrl } from '../deckServices';
 
 export interface DeckLinkHandoffProps {
@@ -34,8 +34,7 @@ export function DeckLinkHandoff({ onFetched }: DeckLinkHandoffProps = {}) {
       onFetched(result, url.trim());
       return;
     }
-    const { key, values } = fallbackMessage(result);
-    setFallback(t(key, { provider, ...values }));
+    setFallback(fallbackText(t, result, provider));
   };
 
   return (
