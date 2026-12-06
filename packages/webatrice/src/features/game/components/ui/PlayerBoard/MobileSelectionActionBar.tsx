@@ -74,13 +74,13 @@ export default function MobileSelectionActionBar() {
   const buttonClass = cx(
     'inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-md border border-border-subtle',
     'bg-bg-elevated px-2.5 py-1 text-xs font-medium text-text-primary hover:border-accent/60',
-    'touch-manipulation transition-colors',
+    'board-motion touch-manipulation transition-colors',
     GAME_FOCUS_RING,
   );
   const primaryBtnClass = cx(
     'inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-md border border-accent/60',
     'bg-accent/20 px-2.5 py-1 text-xs font-semibold text-accent-bright hover:bg-accent/30',
-    'touch-manipulation transition-colors',
+    'board-motion touch-manipulation transition-colors',
     GAME_FOCUS_RING,
   );
 

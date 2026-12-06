@@ -137,7 +137,7 @@ function GameBoardCell({ cell, totalPlayers, mobileHidden = false, mobileSingle 
           onClick={() => boardLayout.toggleSpotlight(cell.playerId)}
           className={cx(
             'game__board-cell-spotlight rounded-md border px-1.5 py-1 text-[10px] font-semibold',
-            'backdrop-blur-sm transition-colors',
+            'board-motion backdrop-blur-sm transition-colors',
             isSpotlighted
               ? 'border-accent bg-accent/25 text-accent-bright'
               : 'border-border-subtle/80 bg-bg-surface/85 text-text-secondary hover:border-accent/60 hover:text-text-primary',

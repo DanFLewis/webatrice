@@ -119,7 +119,7 @@ export default function RollOffOverlay() {
                 <span
                   className={cx(
                     'board-motion flex h-9 w-9 items-center justify-center rounded-ui-sm border text-lg font-bold tabular-nums',
-                    landed ? 'border-accent text-text-primary' : 'animate-pulse border-border-subtle text-text-muted',
+                    landed ? 'border-accent text-text-primary' : 'board-motion animate-pulse border-border-subtle text-text-muted',
                     leading && 'shadow-glow',
                   )}
                   aria-label={landed ? t('RollOffOverlay.rolled', { value }) : t('RollOffOverlay.rolling')}

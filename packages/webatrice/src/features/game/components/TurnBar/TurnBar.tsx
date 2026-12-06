@@ -79,7 +79,7 @@ export default function TurnBar() {
           title={boardLayout.mode === 'focus' ? t('TurnBar.switchToGrid') : t('TurnBar.switchToFocus')}
           className={cx(
             'flex h-7 shrink-0 items-center gap-1.5 rounded-ui-sm border border-border-subtle bg-bg-elevated px-2',
-            'text-[11px] font-medium text-text-secondary hover:border-accent/60 hover:text-text-primary transition-colors',
+            'board-motion text-[11px] font-medium text-text-secondary hover:border-accent/60 hover:text-text-primary transition-colors',
             GAME_FOCUS_RING,
           )}
         >
