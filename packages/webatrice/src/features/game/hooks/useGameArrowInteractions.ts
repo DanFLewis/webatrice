@@ -58,8 +58,6 @@ export function useGameArrowInteractions({
   const drag = useArrowDrag({ containerRef, cardRegistry, onDrop });
   useAutoTargetOnCast({ gameId, pendingTarget, dragActive: drag.sourceKey != null, readOnly });
 
-  const { cancel } = pendingTarget;
-
   return {
     arrowSourceKey: pending
       ? makeCardKey(pending.source.playerId, pending.source.zone, pending.source.cardId)
@@ -69,6 +67,8 @@ export function useGameArrowInteractions({
     pendingTarget,
     pending: pending != null,
     handleBoardMouseDown: drag.handleBoardMouseDown,
-    cancelPendingOnDragStart: cancel,
+    // Starting a drag (a hand card, a stack card, a panel) must not drop a pending arrow or target pick;
+    // Esc, a click on empty board or a pick ends it.
+    cancelPendingOnDragStart: () => undefined,
   };
 }

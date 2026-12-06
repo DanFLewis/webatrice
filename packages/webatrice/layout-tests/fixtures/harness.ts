@@ -32,15 +32,18 @@ export interface HarnessOptions {
   as?: 'player' | 'spectator';
   route?: 'game' | 'home' | 'room' | 'deck';
   previewMode?: 'image' | 'text' | 'both';
+  rail?: 1 | 2;
+  stack?: boolean;
 }
 
 export async function openHarness(page: Page, options: HarnessOptions = {}): Promise<void> {
-  const { players = 4, as = 'player', route = 'game', previewMode = 'image' } = options;
+  const { players = 4, as = 'player', route = 'game', previewMode = 'image', rail, stack } = options;
   await page.route((url) => !LOCAL_HOSTS.has(url.hostname), stubExternal);
   await page.addInitScript((mode) => {
     window.localStorage.setItem('webatrice.cardPreviewMode', mode);
   }, previewMode);
-  await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}`);
+  const extra = `${rail ? `&rail=${rail}` : ''}${stack ? '&stack=1' : ''}`;
+  await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}${extra}`);
   if (route === 'game') {
     await page.locator('[data-battlefield-owner]').first().waitFor({ timeout: 90_000 });
   } else {

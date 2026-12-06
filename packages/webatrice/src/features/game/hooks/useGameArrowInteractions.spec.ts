@@ -364,6 +364,15 @@ describe('useGameArrowInteractions', () => {
     });
   });
 
+  it('starting a drag keeps a pending arrow or target pick alive', () => {
+    const { result } = setup();
+    act(() => {
+      result.current.pendingTarget.startArrow({ playerId: 1, zone: ZoneName.TABLE, cardId: 5, name: '' });
+    });
+    act(() => result.current.cancelPendingOnDragStart());
+    expect(result.current.arrowSourceKey).not.toBeNull();
+  });
+
   it('ESC cancels pending arrow state', () => {
     const { result } = setup();
 

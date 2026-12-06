@@ -48,7 +48,9 @@ function renderStack(
     openSeatCardMenu,
     clientResolver,
     pendingTarget,
+    mutate,
   }: {
+    mutate?: (state: ReturnType<typeof buildSeatGameState>) => void;
     stackOrder?: { playerId: number; cardId: number }[];
     openSeatCardMenu?: GameDialogs['openSeatCardMenu'];
     clientResolver?: ClientStackResolverFn;
@@ -59,6 +61,7 @@ function renderStack(
   if (stackOrder) {
     preloadedState.games.games[1].stackOrder = stackOrder;
   }
+  mutate?.(preloadedState);
   const webClient = createMockWebClient();
   const body = (
     <GameIdProvider value={1}>
@@ -485,5 +488,43 @@ describe('SharedStackPanel', () => {
       await act(async () => {});
       expect(screen.queryByTestId('stack-trigger-list')).not.toBeInTheDocument();
     });
+  });
+
+  it('marks a trigger offer with a badge and declines it in one click from the card header', async () => {
+    const offer = makeCard({ id: 81, name: 'Mulldrifter', destroyOnZoneChange: true, annotation: 'Trigger: draw two.' });
+    const { game } = renderStack({
+      localPlayerId: 1,
+      automateCardEffects: true,
+      seats: [{ playerId: 1, name: 'Alex', stack: [offer] }],
+    });
+    await act(async () => {});
+    expect(screen.getByTestId('stack-trigger-badge')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('stack-trigger-decline'));
+    expect(game.moveCard).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
+      startZone: ZoneName.STACK, cardsToMove: { card: [{ cardId: 81 }] }, targetZone: ZoneName.GRAVE,
+    });
+  });
+
+  it('shows a target chip from the outgoing arrow of a spell', async () => {
+    renderStack(
+      {
+        localPlayerId: 1,
+        seats: [
+          { playerId: 1, name: 'Alex', stack: [WRATH] },
+          { playerId: 2, name: 'Kess' },
+        ],
+      },
+      {
+        mutate: (state) => {
+          state.games.games[1].players[1].arrows = {
+            3: { id: 3, startPlayerId: 1, startZone: ZoneName.STACK, startCardId: WRATH.id,
+              targetPlayerId: 2, targetZone: '', targetCardId: -1 },
+          } as never;
+        },
+      },
+    );
+    await act(async () => {});
+    expect(screen.getByTestId('stack-target-chips')).toHaveTextContent('→ Kess');
   });
 });

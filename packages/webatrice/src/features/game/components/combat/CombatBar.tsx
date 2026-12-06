@@ -18,6 +18,28 @@ const BUTTON_CLASS = cx(
   GAME_FOCUS_RING,
 );
 
+/** Whether the combat bar has anything to show (shared with the action rail's primary-slot priority). */
+export function useCombatBarVisible(): boolean {
+  const gameId = useGameId();
+  const { enabled, canDeclare, combat, refusal, canDealDamage } = useCombat();
+  const phase = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.activePhase : undefined,
+  );
+  return combatBarVisible({
+    gameId, attackerCount: combat?.attack.length ?? 0, confirmed: combat?.attackersConfirmed ?? false,
+    mayDeclare: enabled && canDeclare && phase === Phase.DeclareAttackers, hasRefusal: refusal != null, canDealDamage,
+  });
+}
+
+function combatBarVisible(
+  { gameId, attackerCount, confirmed, mayDeclare, hasRefusal, canDealDamage }: {
+    gameId: number | undefined; attackerCount: number; confirmed: boolean; mayDeclare: boolean;
+    hasRefusal: boolean; canDealDamage: boolean;
+  },
+): boolean {
+  return gameId != null && (attackerCount > 0 || confirmed || mayDeclare || hasRefusal || canDealDamage);
+}
+
 /**
  * Combat status and controls: declared attackers and blockers, a button for the active player to
  * lock the attackers (which taps those without vigilance on the server) and for each attacked player
@@ -43,7 +65,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
   const confirmed = combat?.attackersConfirmed ?? false;
   const blocksConfirmed = combat?.blockersConfirmed ?? false;
   const mayDeclare = enabled && canDeclare && phase === Phase.DeclareAttackers;
-  const visible = gameId != null && (attackerCount > 0 || confirmed || mayDeclare || refusal != null || canDealDamage);
+  const visible = combatBarVisible({ gameId, attackerCount, confirmed, mayDeclare, hasRefusal: refusal != null, canDealDamage });
   if (!visible) {
     return null;
   }

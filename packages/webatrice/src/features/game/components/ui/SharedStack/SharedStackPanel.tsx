@@ -8,6 +8,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
 import { lookupCard } from '@app/services';
 import { useAppSelector } from '@app/store';
+import { usePreference } from '@app/hooks';
 import { cx } from '@app/utils';
 
 import {
@@ -23,10 +24,11 @@ import { playCardMove } from '../../context-menus/CardContextMenu/handCardMenu.a
 import { summarizeStack, type StackSummaryItem } from '../../TurnBar/stackSummary';
 import { useCardPreviewActions } from '../CardPreviewContext';
 import { isServerAbilityToken, useClientStackResolver } from '../ClientStackResolverContext';
-import { useCanActFor } from '../CardVisualStateContext';
+import { useCanActFor, useSetHoveredStackCardKey } from '../CardVisualStateContext';
 import { useStackCommands } from '../GameBoardCell/useCommanderCommands';
 import { useGameDialogsContext } from '../GameDialogsContext';
 import { useGameId } from '../GameIdContext';
+import { makeCardKey } from '../../../utils/CardRegistry/CardRegistryContext';
 import { useGameReadOnly } from '../GameReadOnlyContext';
 import { usePendingTargetContext } from '../PendingTargetContext';
 import { seatCardMetaFromLookup, type SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
@@ -37,9 +39,11 @@ import { useActiveSeatDrag, useSeatDragSource, useSeatDropZone } from '../SeatDr
 import { verticalPileDropIndex } from '../VerticalPile/verticalPile';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { SELECTED_RING } from '../seatColors/seatColors';
+import { dragCastsToStack } from './castToStack';
 import StackTriggerList from './StackTriggerList';
 import { buildTriggerRows, type TriggerRow } from './stackTriggers';
 
+const NO_TARGETS: readonly string[] = [];
 const CARD_W = 148;
 const CARD_H = Math.round((CARD_W * 102) / 72);
 const HEADER_H = 20;
@@ -61,8 +65,11 @@ interface SharedStackCardProps {
   canAct: boolean;
   meta: SeatCardMeta | undefined;
   ownerLabel: string;
+  /** Names of what this stack object currently targets (its outgoing arrows). */
+  targets: readonly string[];
   onSelect: (key: string) => void;
   onResolve: (item: StackSummaryItem) => void;
+  onDecline: (item: StackSummaryItem) => void;
 }
 
 /** A server-offered trigger: a stack object that is destroyed when it leaves the stack. */
@@ -90,8 +97,10 @@ function SharedStackCard({
   canAct,
   meta,
   ownerLabel,
+  targets,
   onSelect,
   onResolve,
+  onDecline,
 }: SharedStackCardProps) {
   const { t } = useTranslation();
   const canActFor = useCanActFor();
@@ -100,6 +109,8 @@ function SharedStackCard({
   const { openSeatCardMenu } = useGameDialogsContext();
   const { pending, pickArrowAt } = usePendingTargetContext();
   const pickingTarget = pending != null;
+  const setHoveredStackCardKey = useSetHoveredStackCardKey();
+  const arrowKey = makeCardKey(item.playerId, ZoneName.STACK, item.cardId);
 
   // A trigger offer is not a card: it cannot be dragged to a zone (it would become a stray card object).
   // It resolves from the stack or is declined with the Decline button (webatrice #119).
@@ -136,9 +147,19 @@ function SharedStackCard({
       data-card-owner={item.playerId}
       data-card-zone={ZoneName.STACK}
       data-selected={isSelected || undefined}
-      onMouseEnter={() => setHoveredCard(previewCard)}
-      onMouseLeave={() => setHoveredCard(null)}
-      onFocus={() => setHoveredCard(previewCard)}
+      onMouseEnter={() => {
+        setHoveredCard(previewCard);
+        setHoveredStackCardKey(arrowKey);
+      }}
+      onMouseLeave={() => {
+        setHoveredCard(null);
+        setHoveredStackCardKey(null);
+      }}
+      onFocus={() => {
+        setHoveredCard(previewCard);
+        setHoveredStackCardKey(arrowKey);
+      }}
+      onBlur={() => setHoveredStackCardKey(null)}
       onPointerDown={(e) => {
         if (!canAct || pickingTarget || isTriggerOffer) {
           return;
@@ -193,6 +214,7 @@ function SharedStackCard({
         'group relative flex shrink-0 flex-col overflow-hidden select-none border bg-bg-elevated',
         'hover:z-20 focus-visible:z-20',
         isTop ? 'z-10 border-accent/85' : 'border-border-subtle',
+        isTriggerOffer && 'border-dashed border-accent',
         draggingThis && 'opacity-30',
         GAME_FOCUS_RING,
       )}
@@ -212,13 +234,24 @@ function SharedStackCard({
     >
       <div
         className={cx(
-          'pointer-events-none flex h-[20px] shrink-0 items-center justify-between gap-1 border-b px-1.5',
+          'flex h-[20px] shrink-0 items-center justify-between gap-1 border-b px-1.5',
           isTop ? 'border-accent/40 bg-accent/20' : 'border-border-subtle/70 bg-bg-surface/95',
         )}
       >
-        <span className="min-w-0 truncate text-[10px] font-semibold leading-none text-text-primary">
+        <span className="pointer-events-none min-w-0 truncate text-[10px] font-semibold leading-none text-text-primary">
           {ownerLabel}
         </span>
+        {isTriggerOffer && (
+          <span
+            data-testid="stack-trigger-badge"
+            className={cx(
+              'pointer-events-none shrink-0 rounded-ui-sm border border-accent/70 px-1 py-[1px]',
+              'text-[9px] font-bold uppercase leading-none text-accent',
+            )}
+          >
+            {'⚡ '}{t('SharedStack.trigger')}
+          </span>
+        )}
         {showTopBadge && (
           <span
             className={cx(
@@ -228,6 +261,26 @@ function SharedStackCard({
           >
             {t('SharedStack.top')}
           </span>
+        )}
+        {isTriggerOffer && canAct && (
+          <button
+            type="button"
+            data-testid="stack-trigger-decline"
+            aria-label={t('SharedStack.declineCard', { card: item.card.name })}
+            title={t('SharedStack.declineCard', { card: item.card.name })}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDecline(item);
+            }}
+            className={cx(
+              'pointer-events-auto -mr-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-ui-sm',
+              'text-text-secondary hover:bg-bg-elevated hover:text-text-primary board-motion transition-colors',
+              GAME_FOCUS_RING,
+            )}
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+          </button>
         )}
       </div>
       <div className="relative flex-1 overflow-hidden">
@@ -243,6 +296,22 @@ function SharedStackCard({
             ? { playerId: item.playerId, cardId: item.card.abilitySourceId }
             : undefined}
         />
+        {targets.length > 0 && (
+          <div
+            data-testid="stack-target-chips"
+            className="pointer-events-none absolute inset-x-1 bottom-1 flex flex-wrap gap-1"
+          >
+            {targets.map((name, i) => (
+              <span
+                key={`${name}-${i}`}
+                title={t('SharedStack.targetChipLabel', { name })}
+                className="max-w-full truncate rounded-full bg-red-600/90 px-1.5 py-[1px] text-[10px] font-semibold text-white shadow"
+              >
+                {t('SharedStack.targetChip', { name })}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -282,6 +351,33 @@ export default function SharedStackPanel() {
   );
 
   const items = useMemo(() => summarizeStack(seated ?? [], stackOrder), [seated, stackOrder]);
+  const playToStack = usePreference('playToStack');
+  const castPreview = dragCastsToStack(activeSeatDrag, playToStack);
+  const players = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getPlayers(state, gameId) : undefined,
+  );
+  // Outgoing arrows of each stack object, by the name of what they point at.
+  const targetsByKey = useMemo(() => {
+    const out = new Map<string, string[]>();
+    if (!players) {
+      return out;
+    }
+    for (const owner of Object.values(players)) {
+      for (const a of Object.values(owner.arrows ?? {})) {
+        if (a.startZone !== ZoneName.STACK) {
+          continue;
+        }
+        const isPlayerTarget = !a.targetZone || a.targetCardId == null || a.targetCardId === -1;
+        const target = players[a.targetPlayerId];
+        const name = isPlayerTarget
+          ? target?.properties.userInfo?.name
+          : target?.zones[a.targetZone]?.byId[a.targetCardId]?.name;
+        const key = `${a.startPlayerId}:${a.startCardId}`;
+        out.set(key, [...(out.get(key) ?? []), name || t('GameLog.player.number', { id: a.targetPlayerId })]);
+      }
+    }
+    return out;
+  }, [players, t]);
   const resolveRefusals = useAppSelector((state) =>
     gameId != null ? games.Selectors.getResolveRefusals(state, gameId) : undefined,
   );
@@ -550,10 +646,12 @@ export default function SharedStackPanel() {
           ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: 'auto' } : undefined),
         }}
         className={cx(
-          'absolute z-20 flex max-h-[calc(100%-24px)] w-[172px] flex-col',
+          'absolute z-20 flex max-h-[calc(100%-24px-var(--action-rail-h,0px))] w-[172px] flex-col',
           !panelPos && 'top-3 right-3',
           'rounded-lg border border-accent/55 bg-bg-surface/95 shadow-2xl backdrop-blur-md',
+          castPreview && 'ring-2 ring-accent',
         )}
+        data-cast-target={castPreview || undefined}
       >
         <div
           data-testid="shared-stack-handle"
@@ -601,6 +699,8 @@ export default function SharedStackPanel() {
                 canAct={!readOnly && canActFor(item.playerId)}
                 meta={metaByName.get(item.card.name)}
                 ownerLabel={ownerOf(item)}
+                targets={targetsByKey.get(item.key) ?? NO_TARGETS}
+                onDecline={declineItem}
                 onSelect={setSelectedKey}
                 onResolve={(target) => {
                   void resolveItem(target);

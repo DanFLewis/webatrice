@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useAnimationPreference } from '@app/hooks';
 
+import { useHoveredStackCardKey } from '../../ui/CardVisualStateContext';
 import { useGameId } from '../../ui/GameIdContext';
 
 import { arrowKey, useGameArrowOverlay } from './useGameArrowOverlay';
@@ -55,6 +56,7 @@ function ArrowShape({
   testId,
   className,
   drawIn,
+  focus,
 }: {
   x1: number;
   y1: number;
@@ -65,6 +67,8 @@ function ArrowShape({
   testId?: string;
   className?: string;
   drawIn?: { id: string; animate: boolean };
+  /** 'on': a hovered stack card's own arrow; 'dim': every other arrow while one is hovered. */
+  focus?: 'on' | 'dim';
 }) {
   const length = Math.hypot(x2 - x1, y2 - y1);
   const progress = useArrowDrawIn(drawIn?.animate ?? false, length);
@@ -78,6 +82,8 @@ function ArrowShape({
       transform={`translate(${geom.originX} ${geom.originY}) rotate(${geom.angleDeg})`}
       clipPath={clipId && `url(#${clipId})`}
       data-drawing={clipId ? progress.toFixed(2) : undefined}
+      data-stack-hover={focus}
+      opacity={focus === 'dim' ? 0.2 : undefined}
     >
       {clipId && (
         <clipPath id={clipId}>
@@ -112,6 +118,7 @@ function GameArrowOverlay({ containerRef, layoutVersion, dragPreview = null }: G
   const { arrows, gameArrowKeys, width, height, handleArrowClick } = useGameArrowOverlay({ gameId, containerRef, layoutVersion });
   const arrowDrawAnimation = useAnimationPreference('arrowDrawAnimation');
   const arriving = useArrivingArrows(gameArrowKeys, arrows.map(arrowKey));
+  const hoveredStackKey = useHoveredStackCardKey();
   const clipScope = useId().replace(/[^\w-]/g, '');
 
   // Committed arrows always render at Cockatrice's "locked target" alpha
@@ -142,6 +149,7 @@ function GameArrowOverlay({ containerRef, layoutVersion, dragPreview = null }: G
           onClick={a.combat ? undefined : () => handleArrowClick(a.arrowId)}
           testId={a.testId ?? `arrow-${a.arrowId}`}
           className="game-arrow-overlay__shape"
+          focus={hoveredStackKey == null || a.combat ? undefined : a.startKey === hoveredStackKey ? 'on' : 'dim'}
           drawIn={{ id: `${clipScope}-${a.ownerPlayerId}-${a.arrowId}`, animate: arrowDrawAnimation && arriving.has(arrowKey(a)) }}
         />
       ))}

@@ -8,6 +8,11 @@
     "resolveTitle": "Resolve {card}",
     "decline": "Decline",
     "declineTitle": "Decline {card}",
-    "waitingOn": "Waiting on {name}"
+    "waitingOn": "Waiting on {name}",
+    "castToStack": "Cast → Stack",
+    "trigger": "Trigger",
+    "targetChip": "→ {name}",
+    "targetChipLabel": "Targets {name}",
+    "declineCard": "Decline {card}"
   }
 }

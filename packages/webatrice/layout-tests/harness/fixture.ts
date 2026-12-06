@@ -1,5 +1,7 @@
 import { create } from '@bufbuild/protobuf';
-import { ServerInfo_CardCounterSchema, colorSchema } from '@cockatrice/sockatrice/generated';
+import {
+  ServerInfo_CardCounterSchema, ServerInfo_CombatSchema, ServerInfo_PromptSchema, colorSchema,
+} from '@cockatrice/sockatrice/generated';
 import type { ServerInfo_Card } from '@cockatrice/sockatrice/generated';
 import { ZoneName } from '@cockatrice/sockatrice';
 import type { GameEntry, PlayerEntry } from '@cockatrice/datatrice';
@@ -249,9 +251,11 @@ export interface LayoutGameOptions {
   spectator: boolean;
   commander?: boolean;
   stack?: boolean;
+  /** 1: combat bar + undo/partial-resolve + commander return; 2: a server prompt waiting on another seat instead of combat. */
+  rail?: 1 | 2;
 }
 
-export function buildLayoutGame({ players: n, spectator, commander = false, stack = false }: LayoutGameOptions): GameEntry {
+export function buildLayoutGame({ players: n, spectator, commander = false, stack = false, rail }: LayoutGameOptions): GameEntry {
   nextCardId = 1000;
   const seated = SEATS.slice(0, n);
   const localId = spectator ? -1 : 1;
@@ -283,20 +287,35 @@ export function buildLayoutGame({ players: n, spectator, commander = false, stac
       gameId: 1, roomId: 1, description: 'Commander · layout check',
       started: true, maxPlayers: n, playerCount: n, spectatorsAllowed: true, spectatorsCount: spectator ? 1 : 0,
       commanderRules: commander,
-      automateCardEffects: stack,
+      automateCardEffects: stack || rail != null,
     }),
     hostId: 1,
     localPlayerId: localId,
     spectator,
     started: true,
     activePlayerId: 1,
-    activePhase: 3,
+    activePhase: rail != null ? 5 : 3,
     secondsElapsed: 1010,
     players,
     seatOrder: seated.map((s) => s.id),
     messages: [],
     ...(stackOrder.length > 0 ? { stackOrder } : {}),
-    ...(commander && !spectator
+    ...(rail != null && !spectator
+      ? {
+        lastResolve: { cardName: 'Wrath of God', playerId: 1, partialWarning: 'Some effects were not automated' },
+        ...(rail === 1
+          ? { combat: create(ServerInfo_CombatSchema, {
+            attack: [{ attackerPlayerId: 1, attackerCardId: 1001, defenderPlayerId: 2, defenderCardId: -1 }],
+          }) }
+          : { serverPrompt: {
+            prompt: create(ServerInfo_PromptSchema, {
+              promptId: 7, casterPlayerId: 1, responderPlayerId: 2, sourceCardName: 'Test Charm',
+            }),
+            timeReceived: Date.now(),
+          } }),
+      }
+      : {}),
+    ...((commander || rail != null) && !spectator
       ? { commanderReturns: [{ zoneName: 'grave', cardId: 1050, position: 0, cardName: 'Kenrith, the Returned King' }] }
       : {}),
   });
