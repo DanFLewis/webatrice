@@ -156,6 +156,8 @@ describe('seat card menu trees', () => {
         Set power and toughness...  ⟨Ctrl+P⟩
         Reset power and toughness  ⟨Ctrl+Alt+0⟩
       Set annotation...  ⟨Alt+N⟩
+      Set damage...
+      Clear damage  (disabled)
       ---
       Reduce life by power  ⟨Ctrl+Shift+L⟩
       ---
@@ -225,6 +227,8 @@ describe('seat card menu trees', () => {
         Set power and toughness...  ⟨Ctrl+P⟩
         Reset power and toughness  ⟨Ctrl+Alt+0⟩
       Set annotation...  ⟨Alt+N⟩
+      Set damage...
+      Clear damage  (disabled)
       ---
       Reduce life by power  ⟨Ctrl+Shift+L⟩
       ---

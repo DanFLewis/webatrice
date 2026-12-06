@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
 import { PREFERENCE_DEFAULTS } from '@app/types';
@@ -147,7 +147,7 @@ describe('Game board arrangement', () => {
     expect(screen.getByTestId('board-tray')).toHaveAttribute('data-local-turn', 'true');
   });
 
-  it('drops into the tray hand by pointer x even when the vertical-hand preference is on', () => {
+  it('drops into the tray hand by pointer x even when the vertical-hand preference is on', async () => {
     vi.mocked(usePreferences).mockReturnValue({ ...PREFERENCE_DEFAULTS, horizontalHand: false });
     let boxes: ReturnType<typeof layoutBoxes> | undefined;
     try {
@@ -162,7 +162,8 @@ describe('Game board arrangement', () => {
         [(el) => el === shock, { left: 80, top: 500, width: 72, height: 100 }],
       ]);
       pointerDrag(forest, { x: 10, y: 505 }, { x: 200, y: 505 });
-      expect(game.moveCard).toHaveBeenCalledTimes(1);
+      // A hand drop looks up the card's faces before it sends the move, so the command lands a tick later.
+      await waitFor(() => expect(game.moveCard).toHaveBeenCalledTimes(1));
       expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({ x: 1, cardsToMove: { card: [{ cardId: 30 }] } });
     } finally {
       vi.mocked(usePreferences).mockReturnValue(PREFERENCE_DEFAULTS);

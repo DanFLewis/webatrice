@@ -1,5 +1,5 @@
 
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
@@ -125,7 +125,7 @@ describe('seat drags on the game DnD coordinator', () => {
       { startZone: ZoneName.TABLE, targetZone: ZoneName.GRAVE }],
     ['stack → graveyard', COUNTER.id, 'stack', { x: 1110, y: 10 }, { x: 1000, y: 250 },
       { startZone: ZoneName.STACK, targetZone: ZoneName.GRAVE }],
-  ] as const)('%s: one command, one sensor listener, ghost and cursor cleaned up', (_label, cardId, zone, from, to, move) => {
+  ] as const)('%s: one command, one sensor listener, ghost and cursor cleaned up', async (_label, cardId, zone, from, to, move) => {
     const game = renderLaidOut();
     const live = trackWindowListeners();
 
@@ -136,7 +136,8 @@ describe('seat drags on the game DnD coordinator', () => {
       expect(document.body.style.cursor).toBe('grabbing');
     });
 
-    expect(game.moveCard).toHaveBeenCalledTimes(1);
+    // A hand drop looks up the card's faces before it sends the move, so the command lands a tick later.
+    await waitFor(() => expect(game.moveCard).toHaveBeenCalledTimes(1));
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({ ...move, cardsToMove: { card: [{ cardId }] } });
     expect(live('pointermove')).toBe(0);
     expect(live('pointerup')).toBe(0);

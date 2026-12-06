@@ -10,7 +10,7 @@
 // the spec needs updating. Assertions are on the wire (`webClient.request.game.*`)
 // wherever the seat sends a command, so they survive internal re-plumbing.
 
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { CardAttribute } from '@cockatrice/sockatrice/generated';
 import { makeCard } from '@cockatrice/datatrice/testing';
@@ -207,6 +207,8 @@ describe('PlayerBoard characterization — menu trees', () => {
       'Draw arrow...',
       'Power / toughness',
       'Set annotation...',
+      'Set damage...',
+      'Clear damage (disabled)',
       'Reduce life by power',
       'Select All',
       'Select Row',
@@ -575,12 +577,12 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
     expect(game.moveCard).not.toHaveBeenCalled();
   });
 
-  it('hand → own battlefield snaps to a slot and takes the next free sub-slot of that stack', () => {
+  it('hand → own battlefield snaps to a slot and takes the next free sub-slot of that stack', async () => {
     const { game } = renderLaidOut();
 
     pointerDrag(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 15, y: 20 });
 
-    expect(game.moveCard).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(game.moveCard).toHaveBeenCalledTimes(1));
     expect(lastMove(game)).toMatchObject({
       startZone: ZoneName.HAND,
       cardsToMove: { card: [{ cardId: SHOCK.id }] },
@@ -591,12 +593,12 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
     });
   });
 
-  it('hand → hand reorders to the post-removal insertion index', () => {
+  it('hand → hand reorders to the post-removal insertion index', async () => {
     const { game } = renderLaidOut();
 
     pointerDrag(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 200, y: 550 });
 
-    expect(game.moveCard).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(game.moveCard).toHaveBeenCalledTimes(1));
     expect(lastMove(game)).toMatchObject({
       startZone: ZoneName.HAND,
       cardsToMove: { card: [{ cardId: SHOCK.id }] },
@@ -605,11 +607,11 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
     });
   });
 
-  it('hand → stack inserts at the index under the pointer; stack → stack is a no-op', () => {
+  it('hand → stack inserts at the index under the pointer; stack → stack is a no-op', async () => {
     const { game } = renderLaidOut();
 
     pointerDrag(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 1150, y: 390 });
-    expect(game.moveCard).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(game.moveCard).toHaveBeenCalledTimes(1));
     expect(lastMove(game)).toMatchObject({
       startZone: ZoneName.HAND,
       targetZone: ZoneName.STACK,
