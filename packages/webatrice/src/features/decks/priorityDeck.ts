@@ -57,6 +57,19 @@ export function priorityDeckFromDeck(deck: HydratedDeck): PriorityDeck {
   return collect(deck.cards, deck.name);
 }
 
+/**
+ * What the commander field starts as for a loaded deck: the banner card when the deck has one, else the
+ * commander-flagged cards (command zone or sideboard) joined with " + ". Empty when neither exists, which
+ * leaves the field required. The player can correct it before sending.
+ */
+export function priorityCommanderPrefill(deck: HydratedDeck): string {
+  const banner = deck.bannerCard?.trim();
+  if (banner) {
+    return banner;
+  }
+  return priorityDeckFromDeck(deck).commanders.join(PRIORITY_COMMANDER_SEPARATOR);
+}
+
 /** Mainboard + commander of a pasted decklist (any format the importer understands). */
 export function priorityDeckFromText(text: string, fallbackName = ''): PriorityDeck {
   const parsed = parseDecklist(text);
