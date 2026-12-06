@@ -27,9 +27,17 @@ describe('priority deck submission command', () => {
   });
 });
 
+describe('banner card', () => {
+  it('is sent when the deck has one and omitted otherwise', () => {
+    expect(buildPrioritySubmission(deck, { bannerCard: ' Tymna the Weaver ' })).toMatchObject({ bannerCard: 'Tymna the Weaver' });
+    expect(Object.hasOwn(buildPrioritySubmission(deck, { bannerCard: ' ' }), 'bannerCard')).toBe(false);
+    expect(Object.hasOwn(buildPrioritySubmission(deck), 'bannerCard')).toBe(false);
+  });
+});
+
 describe('prioritySubmitUi', () => {
   it('thanks on ok', () => {
-    expect(prioritySubmitUi({ kind: 'ok', cardLines: 3 })).toEqual({ kind: 'thanks' });
+    expect(prioritySubmitUi({ kind: 'ok', cardLines: 3, itemId: 'deck-1' })).toEqual({ kind: 'thanks', itemId: 'deck-1' });
   });
 
   it('rounds the wait up to whole hours, at least one', () => {

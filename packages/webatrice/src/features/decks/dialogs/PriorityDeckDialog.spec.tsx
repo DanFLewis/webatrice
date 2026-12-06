@@ -124,7 +124,7 @@ describe('PriorityDeckDialog', () => {
     const send = () => fireEvent.click(screen.getByRole('button', { name: /PriorityDeckDialog.send/ }));
 
     it('sends the deck with the commander and decklist', async () => {
-      const client = renderWith({ kind: 'ok', cardLines: 2 });
+      const client = renderWith({ kind: 'ok', cardLines: 2, itemId: 'deck-20261206-ab12' });
       fireEvent.change(screen.getByLabelText('PriorityDeckDialog.notes'), { target: { value: 'hi' } });
       send();
       await screen.findByText('PriorityDeckDialog.result.thanks');
@@ -135,6 +135,21 @@ describe('PriorityDeckDialog', () => {
         notes: 'hi',
         decklist: ['1 Brago, King Eternal', '1 Sol Ring'].join('\n'),
       });
+    });
+
+    it('sends the banner card, and sends without a commander', async () => {
+      const client = createMockWebClient();
+      vi.mocked(client.request.session.submitPriorityDeck).mockResolvedValue({ kind: 'ok', cardLines: 1, itemId: 'deck-1' });
+      render(
+        <WebClientContext.Provider value={client as unknown as WebClient}>
+          <PriorityDeckDialog open onClose={vi.fn()} deck={{ ...deck, bannerCard: 'Sol Ring', cards: [deck.cards[1]] }} />
+        </WebClientContext.Provider>,
+      );
+      fireEvent.change(screen.getByLabelText('PriorityDeckDialog.commander'), { target: { value: '' } });
+      send();
+      await screen.findByText('PriorityDeckDialog.result.thanks');
+      const arg = vi.mocked(client.request.session.submitPriorityDeck).mock.calls[0][0];
+      expect(arg).toMatchObject({ bannerCard: 'Sol Ring', commander: '', decklist: '1 Sol Ring' });
     });
 
     it('says how many hours to wait when rate limited', async () => {
@@ -156,6 +171,12 @@ describe('PriorityDeckDialog', () => {
       expect((await screen.findByRole('alert')).textContent).toBe('PriorityDeckDialog.result.github');
       expect(open).not.toHaveBeenCalled();
       expect(screen.getByRole('button', { name: /PriorityDeckDialog.open/ })).toBeEnabled();
+    });
+
+    it('shows the server message on failure and handles every status', async () => {
+      renderWith({ kind: 'failed', message: 'disk full' });
+      send();
+      expect((await screen.findByRole('alert')).textContent).toBe('disk full');
     });
 
     it('keeps send disabled without a connection', () => {

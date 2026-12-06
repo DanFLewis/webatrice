@@ -1,10 +1,10 @@
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bug, Eye, Flag, Info, Layers, LogOut, MessageSquare, PanelRightClose, PanelRightOpen, Users, type LucideIcon } from 'lucide-react';
 
-import { games } from '@cockatrice/datatrice';
+import { games, server } from '@cockatrice/datatrice';
 import { Button, IconButton } from '@app/components';
-import { useReportIssue } from '@app/dialogs';
+import { canSubmitBugReport, SubmitBugReportDialog, useReportIssue } from '@app/dialogs';
 import { useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
 
@@ -50,6 +50,8 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
   const readOnly = useGameReadOnly();
   const { onRequestConcede, onRequestUnconcede, onRequestGameInfo, onRequestViewSideboard, onRequestLeave } = useGameDialogActions();
   const { openReportIssue } = useReportIssue();
+  const [bugReportOpen, setBugReportOpen] = useState(false);
+  const canSendBugReport = canSubmitBugReport(useAppSelector(server.Selectors.getUser)?.userLevel);
   const { canConcede, canUnconcede } = useGameAffordances(gameId ?? undefined);
   const players = useAppSelector((state) => (gameId != null ? games.Selectors.getPlayers(state, gameId) : undefined));
   const entries = players ? Object.values(players) : [];
@@ -301,6 +303,18 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
         >
           {t('GameDock.reportIssue')}
         </Button>
+        {canSendBugReport && (
+          <Button
+            size="sm"
+            className="board-motion"
+            icon={<Bug size={13} />}
+            data-testid="gamedock-send-bug-report"
+            onClick={() => setBugReportOpen(true)}
+            title={t('GameDock.sendBugReportTitle')}
+          >
+            {t('GameDock.sendBugReport')}
+          </Button>
+        )}
         <Button
           size="sm"
           className="board-motion"
@@ -312,6 +326,7 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
           {readOnly ? t('GameReplay.sidebar.close') : t('GameDock.leave')}
         </Button>
       </div>
+      <SubmitBugReportDialog isOpen={bugReportOpen} onClose={() => setBugReportOpen(false)} gameId={gameId} />
     </aside>
   );
 }
