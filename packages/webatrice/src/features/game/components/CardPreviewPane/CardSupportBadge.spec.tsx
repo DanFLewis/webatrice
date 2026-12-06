@@ -10,7 +10,7 @@ import { WebClientContext } from '@cockatrice/datatrice/react';
 import CardSupportBadge, { CardSupportPill, supportsCardSupportQuery } from './CardSupportBadge';
 
 const verdict = (status: CardSupport['status'], reasons: string[] = [], summary = ''): CardSupport =>
-  ({ status, reasons, summary, faceNames: [], abilities: [] });
+  ({ status, reasons, summary, faceNames: [], abilities: [], altCosts: [] });
 
 function renderBadge(query: ReturnType<typeof vi.fn>, faceName?: string) {
   const client = { request: { game: { queryCardSupport: query } } } as never;

@@ -267,6 +267,12 @@ export function formatEnteredAttacking(
   return entry('enteredAttacking', { actor: logPlayer(game, playerId), cardName, defender });
 }
 
+export function formatAltCostPaid(
+  game: Enriched.GameEntry, playerId: number, cardName: string, cost: string,
+): LogEntry {
+  return entry('altCostPaid', { actor: logPlayer(game, playerId), cardName, cost });
+}
+
 export function formatCycled(game: Enriched.GameEntry, playerId: number, cardName: string, count: number): LogEntry {
   return entry('cycled', { actor: logPlayer(game, playerId), cardName, count });
 }

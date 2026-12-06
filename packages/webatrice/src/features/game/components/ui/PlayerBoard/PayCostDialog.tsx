@@ -179,6 +179,9 @@ export default function PayCostDialog({
             {t('PayCostDialog.altCost')}
           </label>
         )}
+        {showAltCost && kickerOptions?.altCostLabel && (
+          <p data-testid="pay-cost-alt-label" className="mt-1 text-xs text-text-muted">{kickerOptions.altCostLabel}</p>
+        )}
         {showAltCost && altCostRefused && (
           <p role="status" data-testid="pay-cost-alt-refused" className="mt-1 text-xs text-text-muted">
             {t('PayCostDialog.altCostRefused')}

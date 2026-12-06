@@ -42,6 +42,7 @@ function makeSupport(abilities: CardAbility[]): CardSupport {
     summary: '',
     faceNames: [],
     abilities,
+    altCosts: [],
   };
 }
 

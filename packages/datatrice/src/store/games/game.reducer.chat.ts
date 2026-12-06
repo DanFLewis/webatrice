@@ -43,6 +43,7 @@ import {
   formatEnteredAttacking,
   formatManaAdded,
   formatCycled,
+  formatAltCostPaid,
   formatManaRefused,
   formatManaUndone,
   formatUndoManaFailed,
@@ -235,6 +236,10 @@ export const chatReducers = {
         pushEventMessage(
           game, playerId,
           formatManaAdded(game, playerId, details?.cardName ?? '', details?.value ?? 0, details?.reason ?? ''), time);
+        break;
+      case Event_GameLogNotice_NoticeType.ALT_COST_PAID:
+        pushEventMessage(
+          game, playerId, formatAltCostPaid(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
         break;
       case Event_GameLogNotice_NoticeType.CYCLED:
         pushEventMessage(game, playerId, formatCycled(game, playerId, details?.cardName ?? '', details?.value ?? 0), time);

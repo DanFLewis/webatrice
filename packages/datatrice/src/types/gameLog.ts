@@ -68,6 +68,7 @@ export interface LogParamsByKind {
   enteredAttacking: CardParams & { defender: string };
   manaAdded: CardParams & { count: number; reason: string };
   cycled: CardParams & { count: number };
+  altCostPaid: CardParams & { cost: string };
   manaRefused: CardParams & { reason: string };
   manaUndone: CardParams;
   undoManaFailed: CardParams & { reason: string };
