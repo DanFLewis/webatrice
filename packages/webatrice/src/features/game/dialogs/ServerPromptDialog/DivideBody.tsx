@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ServerInfo_Prompt } from '@cockatrice/sockatrice/generated';
 
+import PromptActions from './PromptActions';
 import { PROMPT_PRIMARY_BUTTON } from './promptStyles';
 
 /** Whole number from an input's text; anything else counts as zero. */
@@ -58,11 +59,11 @@ export default function DivideBody({ prompt, onAnswer }: {
           {t('ServerPromptDialog.divideInvalid', { min: prompt.min, total: prompt.total })}
         </p>
       )}
-      <div className="flex justify-end">
+      <PromptActions>
         <button type="button" className={PROMPT_PRIMARY_BUTTON} disabled={!valid} onClick={() => onAnswer([], amounts)}>
           {t('ServerPromptDialog.submit')}
         </button>
-      </div>
+      </PromptActions>
     </div>
   );
 }

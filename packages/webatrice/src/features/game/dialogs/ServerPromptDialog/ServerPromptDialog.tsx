@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Timer, X } from 'lucide-react';
@@ -12,6 +13,7 @@ import LibrarySearchBody, { isLibrarySearch } from './LibrarySearchBody';
 import OptionListBody from './OptionListBody';
 import OrderCardsBody from './OrderCardsBody';
 import PickAmountsBody from './PickAmountsBody';
+import { PromptFooterContext } from './PromptActions';
 import UnlessPayBody from './UnlessPayBody';
 import { PROMPT_BUTTON } from './promptStyles';
 import { usePromptCountdown, useServerPrompt } from './useServerPrompt';
@@ -35,6 +37,7 @@ export default function ServerPromptDialog() {
 function ServerPromptPanel({ timeReceived, canCancel }: { timeReceived: number; canCancel: boolean }) {
   const { t } = useTranslation();
   const { prompt, commands } = useServerPrompt();
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
   const secondsLeft = usePromptCountdown(prompt?.secondsLeft, timeReceived);
   const { panelRef, panelStyle, dragging, onHeaderPointerDown } = useFloatingPanelGeometry({
     storageKey: STORAGE_KEY,
@@ -133,18 +136,24 @@ function ServerPromptPanel({ timeReceived, canCancel }: { timeReceived: number; 
           )}
         </div>
 
-        <div className="flex-1 min-h-0 overflow-auto p-4 flex flex-col gap-3">
-          {prompt.text && <p className="text-sm text-text-primary">{prompt.text}</p>}
-          {body}
-        </div>
+        <PromptFooterContext.Provider value={footer}>
+          <div className="flex-1 min-h-0 overflow-auto p-4 flex flex-col gap-3" data-testid="server-prompt-scroll">
+            {prompt.text && <p className="text-sm text-text-primary">{prompt.text}</p>}
+            {body}
+          </div>
+        </PromptFooterContext.Provider>
 
-        {canCancel && (
-          <div className="px-4 py-3 border-t border-border-subtle flex items-center justify-end shrink-0">
+        <div
+          className="px-4 py-3 border-t border-border-subtle flex flex-wrap items-center justify-end gap-2 shrink-0"
+          data-testid="server-prompt-footer"
+        >
+          {canCancel && (
             <button type="button" className={PROMPT_BUTTON} onClick={commands.cancel}>
               {t('Common.action.cancel')}
             </button>
-          </div>
-        )}
+          )}
+          <div ref={setFooter} className="contents" />
+        </div>
       </div>
     </div>,
     document.body,

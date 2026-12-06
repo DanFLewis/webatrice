@@ -10,6 +10,7 @@ import { useGameId } from '../../components/ui/GameIdContext';
 import { avatarSrc } from '../../utils/avatarSrc';
 import { ZoneCardCell } from '../shared/ZoneCardCell';
 import { usePromptSelection } from './promptSelection';
+import PromptActions from './PromptActions';
 import { PROMPT_PRIMARY_BUTTON } from './promptStyles';
 
 /** A PICK_CARDS option that names a player (player_id set, no card). */
@@ -114,11 +115,11 @@ export default function CardPickBody({ prompt, onAnswer }: {
           );
         })}
       </div>
-      <div className="flex justify-end">
+      <PromptActions>
         <button type="button" className={PROMPT_PRIMARY_BUTTON} disabled={!valid} onClick={() => onAnswer([...selected])}>
           {t('ServerPromptDialog.submit')}
         </button>
-      </div>
+      </PromptActions>
     </div>
   );
 }
