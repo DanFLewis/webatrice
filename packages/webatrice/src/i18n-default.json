@@ -5981,6 +5981,63 @@
     "subtitle2": "Note: Private browsing causes some browsers to disable certain permissions or features.",
     "missing": "This browser does not provide:"
   },
+  "Submissions": {
+    "decks": {
+      "title": "Deck submissions",
+      "subtitle": "Priority decks players sent to the server"
+    },
+    "reports": {
+      "title": "Bug & gap reports",
+      "subtitle": "Issue reports and rules-gap reports sent to the server"
+    },
+    "kind": {
+      "deck": "Priority deck",
+      "issue": "Issue report",
+      "gap": "Gap report"
+    },
+    "status": {
+      "pending": "Pending",
+      "handled": "Handled"
+    },
+    "statusFilter": {
+      "pending": "Pending",
+      "handled": "Handled",
+      "any": "All"
+    },
+    "filter": {
+      "kind": "Kind",
+      "status": "Status"
+    },
+    "col": {
+      "commander": "Commander",
+      "decklist": "Decklist",
+      "title": "Title",
+      "kind": "Kind",
+      "status": "Status",
+      "date": "Date"
+    },
+    "detail": {
+      "label": "Submission {id}",
+      "submitter": "Submitted by",
+      "handledBy": "Handled by",
+      "malformed": "This submission could not be read as JSON; the raw text is shown."
+    },
+    "paging": {
+      "label": "Pages",
+      "prev": "Previous page",
+      "next": "Next page",
+      "range": "{from} to {to} of {total}"
+    },
+    "ack": "Acknowledge",
+    "ackItem": "Acknowledge {id}",
+    "ackFailed": "The server could not acknowledge that submission.",
+    "downloadJson": "Download JSON",
+    "refresh": "Refresh",
+    "loading": "Loading submissions...",
+    "empty": "No submissions.",
+    "loadFailed": "Could not load submissions.",
+    "unavailable": "Submissions are unavailable on this server."
+  },
   "CommandFailure": {
     "notSent": "You are not connected to the server.",
     "timeout": "The server did not respond. Please try again.",

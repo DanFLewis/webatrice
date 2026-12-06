@@ -1,4 +1,4 @@
-import { Bug, Download, Flag, Keyboard, ScrollText, UserCircle2, type LucideIcon } from 'lucide-react';
+import { Bug, Download, Flag, Inbox, Keyboard, ScrollText, UserCircle2, type LucideIcon } from 'lucide-react';
 
 import { ServerCapability } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Level } from '@cockatrice/sockatrice/generated';
@@ -48,6 +48,8 @@ export const USER_MENU_ENTRIES: readonly UserMenuEntry[] = [
   { label: 'UserMenu.account', section: 'account', icon: UserCircle2, route: RouteEnum.ACCOUNT },
   { label: 'UserMenu.shortcuts', section: 'account', icon: Keyboard, route: RouteEnum.SHORTCUTS },
   { label: 'UserMenu.myReports', section: 'account', icon: Flag, route: RouteEnum.MY_REPORTS, requires: REPORTS },
+  { label: 'Submissions.decks.title', section: 'tools', icon: Inbox, route: RouteEnum.DECK_SUBMISSIONS },
+  { label: 'Submissions.reports.title', section: 'tools', icon: Bug, route: RouteEnum.REPORT_SUBMISSIONS },
   { label: 'UserMenu.importCards', section: 'tools', icon: Download, dialog: UserMenuDialog.CardImport },
   { label: 'UserMenu.debugLog', section: 'tools', icon: ScrollText, dialog: UserMenuDialog.DebugLog },
   { label: 'UserMenu.reportIssue', section: 'tools', icon: Bug, dialog: UserMenuDialog.ReportIssue },

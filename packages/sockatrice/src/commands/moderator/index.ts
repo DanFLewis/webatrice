@@ -1,3 +1,4 @@
+export * from './ackSubmissions';
 export * from './addCardArtRule';
 export * from './banFromServer';
 export * from './forceActivateUser';
