@@ -8,6 +8,8 @@ import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './ca
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { counterLetter } from './cardLabel';
 import { counterColorForId } from './counterColors';
+import { counterRender } from './counterRegistry';
+import { CounterOverflow, CounterToken } from './CounterToken';
 import { AbilityChip, CopyOfChip, EotBuffPill, NamedCounterLabel, SummoningSickMarker } from './CardBadges';
 import { setHoveredAbilitySource, type AbilitySourceRef } from '../abilitySourceHighlight';
 import { isLethalDamage } from './damage';
@@ -133,6 +135,26 @@ function Card({
 
   const { setHoveredCard, endHover, openBigPreview, closeBigPreview } = useCardPreviewActions();
   const { t } = useTranslation();
+
+  // Named counters: token types (and types with no registry entry) draw as left-edge tokens;
+  // lore draws as a token only when the Saga chapter display is not showing it; pt and corner
+  // types keep the text label until their own slices. Unnamed counters stay as colour circles.
+  const tokenCounters = (counters ?? []).filter((c) => {
+    if (!c.counterType) {
+      return false;
+    }
+    const render = counterRender(c.counterType);
+    return render === 'token' || (render === 'saga' && !saga);
+  });
+  const flowItems = [
+    ...(counters ?? []).filter((c) => !c.counterType),
+    ...(counters ?? []).filter((c) => c.counterType && ['pt', 'corner'].includes(counterRender(c.counterType))),
+  ];
+  const hasTokens = tokenCounters.length > 0;
+  const bottomLeftBadge = !faceDown && !!(landMana || saga);
+  const tokenLimit = bottomLeftBadge ? 2 : 3;
+  const visibleTokens = tokenCounters.length > 3 ? tokenCounters.slice(0, tokenLimit) : tokenCounters;
+  const hiddenTokens = tokenCounters.length - visibleTokens.length;
 
   return (
     <div
@@ -316,22 +338,37 @@ function Card({
           non-zero counters are in the list (Servatrice strips zeros). */}
       {counters && counters.length > 0 && (
         <div className="absolute inset-0 pointer-events-none">
-          {counters.map((c, i) => {
-            // Layout position — 6 slots, 3 rows × 2 cols (left/right).
-            // Even index → left side, odd → right; row = floor(i/2).
-            const row = Math.floor(i / 2);
-            const isLeft = i % 2 === 0;
+          {tokenCounters.length > 0 && (
+            // Left-edge stack under the title bar. Short enough to clear the bottom-left
+            // land-mana / saga badge: with one present only two tokens fit before "+N".
+            <div
+              className="absolute left-1 flex flex-col items-start"
+              style={{ top: '26%', gap: '1px' }}
+              data-counter-stack="true"
+            >
+              {visibleTokens.map((c) => (
+                <CounterToken key={c.id} type={c.counterType ?? ''} value={c.value} />
+              ))}
+              {hiddenTokens > 0 && <CounterOverflow hidden={hiddenTokens} counters={tokenCounters} />}
+            </div>
+          )}
+          {flowItems.map((c, i) => {
+            // Without tokens: 6 slots, 3 rows × 2 cols (even index left, odd right; row = floor(i/2)).
+            // With tokens the left edge is taken, so items stack in the right column, 3 per column,
+            // spilling into a second column to its left.
+            const row = hasTokens ? i % 3 : Math.floor(i / 2);
+            const column = hasTokens ? Math.floor(i / 3) : 0;
+            const isLeft = !hasTokens && i % 2 === 0;
             const rowTop = `${20 + row * 24}%`;
-            // Center a lone counter horizontally, and center the 3rd
-            // (index 2) if it's the only one on its row. Matches
-            // Cockatrice's `count == 1` and `count == 3` special-cases.
-            const centered =
-              (counters.length === 1) || (counters.length === 3 && i === 2);
-            const color = counterColorForId(c.id);
+            // Center a lone item horizontally, and center the 3rd (index 2) if it's the only one
+            // on its row. Matches Cockatrice's `count == 1` and `count == 3` special-cases.
+            const centered = !hasTokens && (flowItems.length === 1 || (flowItems.length === 3 && i === 2));
+            const labelEdge = `${4 + column * 30}%`;
+            const circleEdge = `${8 + column * 30}%`;
             if (c.counterType) {
               return (
                 <NamedCounterLabel
-                  key={i}
+                  key={c.id}
                   type={c.counterType}
                   value={c.value}
                   style={{
@@ -340,14 +377,14 @@ function Card({
                       ? { left: '50%', transform: 'translateX(-50%)' }
                       : isLeft
                         ? { left: '4%' }
-                        : { right: '4%' }),
+                        : { right: labelEdge }),
                   }}
                 />
               );
             }
             return (
               <div
-                key={i}
+                key={c.id}
                 className="absolute flex items-center justify-center font-serif font-bold text-black tabular-nums"
                 style={{
                   // Circle size proportional to card so it scales with
@@ -358,13 +395,13 @@ function Card({
                   fontSize: 'calc(var(--card-width, 72px) * 0.18)',
                   lineHeight: 1,
                   borderRadius: '50%',
-                  backgroundColor: color,
+                  backgroundColor: counterColorForId(c.id),
                   top: rowTop,
                   ...(centered
                     ? { left: '50%', transform: 'translateX(-50%)' }
                     : isLeft
                       ? { left: '8%' }
-                      : { right: '8%' }),
+                      : { right: circleEdge }),
                 }}
               >
                 {c.value}
