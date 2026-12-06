@@ -22,7 +22,22 @@ export const turnReducers = {
       delete game.handSizeAlert;
     }
     game.activePlayerId = action.payload.activePlayerId;
+    if (game.rollOff && game.rollOff.winnerId === undefined) {
+      if (game.rollOff.rolls.length > 0) {
+        game.rollOff.winnerId = action.payload.activePlayerId;
+      } else {
+        // A server without the roll-off.
+        delete game.rollOff;
+      }
+    }
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; activePlayerId: number }>>,
+
+  rollOffDismissed: ((state, action) => {
+    const game = state.games[action.payload.gameId];
+    if (game) {
+      delete game.rollOff;
+    }
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number }>>,
 
   activePhaseSet: ((state, action) => {
     const game = state.games[action.payload.gameId];

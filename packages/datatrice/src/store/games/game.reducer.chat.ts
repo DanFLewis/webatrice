@@ -115,6 +115,9 @@ export const chatReducers = {
       return;
     }
     pushEventMessage(game, playerId, formatDieRolled(game, playerId, data), action.payload.timeReceived);
+    if (game.rollOff && game.rollOff.winnerId === undefined && data.sides === 20) {
+      game.rollOff.rolls.push({ playerId, value: data.value });
+    }
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; playerId: number; data: Event_RollDie } & EventTime>>),
 
   gameLogNotice: withEventTime(((state, action) => {

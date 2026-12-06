@@ -44,6 +44,12 @@ export type Message = Event_RoomSay & {
 
 // @critical `info` = wire snapshot at join time; top-level twins hold live values updated by game events.
 // See .github/instructions/datatrice-store.instructions.md#data-structure-invariants.
+export interface FirstPlayerRollOff {
+  /** Every roll in order: one per player in seat order, then rerolls among the tied highest. */
+  rolls: { playerId: number; value: number }[];
+  winnerId?: number;
+}
+
 export interface GameEntry {
   info: ServerInfo_Game;
 
@@ -68,6 +74,9 @@ export interface GameEntry {
   seatOrder: number[];
   messages: GameMessage[];
   replay?: boolean;
+  // Commander rules: the server's start-of-game d20 roll-off for the first turn (d20 rolls between the
+  // start and the first active player). winnerId is set by that first active player; absent otherwise.
+  rollOff?: FirstPlayerRollOff;
   // Commander rules: commanders of the local player that just went to a graveyard, exile,
   // hand or library and may return to the command zone (rule 903.9). Absent until one does.
   commanderReturns?: CommanderReturnOffer[];

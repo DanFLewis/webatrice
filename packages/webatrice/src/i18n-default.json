@@ -3158,6 +3158,15 @@
     "stopOff": "Stop here: {phase} (off)",
     "stopOn": "Stop here: {phase} (on)"
   },
+  "RollOffOverlay": {
+    "title": "Roll for first turn",
+    "round": "Reroll {round}",
+    "rolling": "Rolling",
+    "rolled": "Rolled {value}",
+    "tie": "Tie! The highest roll again…",
+    "goesFirst": "{name} goes first!",
+    "close": "Close"
+  },
   "SidebarResizer": {
     "label": "Resize sidebar",
     "title": "Drag to resize the sidebar (Arrow keys for keyboard)"
