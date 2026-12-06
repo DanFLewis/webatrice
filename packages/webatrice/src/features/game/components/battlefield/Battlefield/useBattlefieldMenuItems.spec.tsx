@@ -89,6 +89,13 @@ describe('useBattlefieldMenuItems', () => {
     expect(labels(find(battlefieldMenuItems, 'Graveyard').submenu!)).toEqual(['own graveyard items']);
   });
 
+  it('offers the freeform toggle to a player and hides it from a spectator', () => {
+    expect(labels(setup().battlefieldMenuItems)).toContain('Freeform battlefield');
+    const watcher = labels(setup({ spectator: true }).battlefieldMenuItems);
+    expect(watcher).not.toContain('Freeform battlefield');
+    expect(watcher.slice(-1)).toEqual(['Tally']);
+  });
+
   it('ends the local seat\'s menu with Say after Tally', () => {
     const { battlefieldMenuItems } = setup({ onSay: vi.fn() });
     expect(labels(battlefieldMenuItems).slice(-2)).toEqual(['Tally', 'Say']);

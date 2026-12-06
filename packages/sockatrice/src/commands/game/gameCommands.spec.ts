@@ -31,6 +31,7 @@ import {
   Command_SetCardCounter_ext,
   Command_SetCounter_ext,
   Command_SetSideboardLock_ext,
+  Command_SetFreeformBattlefield_ext,
   Command_SetSideboardPlan_ext,
   Command_Shuffle_ext,
   Command_UndoDraw_ext,
@@ -89,6 +90,7 @@ import { promptResponse } from './promptResponse';
 import { setDesignation } from './setDesignation';
 import { setPlaymat } from './setPlaymat';
 import { setSideboardLock } from './setSideboardLock';
+import { setFreeformBattlefield } from './setFreeformBattlefield';
 import { setSideboardPlan } from './setSideboardPlan';
 import { shuffle } from './shuffle';
 import { moveCardAndShuffle } from './moveCardAndShuffle';
@@ -355,6 +357,13 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
     setSideboardLock(gameId, { locked: true });
     expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
       gameId, Command_SetSideboardLock_ext, expect.objectContaining({ locked: true })
+    );
+  });
+
+  it('setFreeformBattlefield sends Command_SetFreeformBattlefield', () => {
+    setFreeformBattlefield(gameId, { enabled: true });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_SetFreeformBattlefield_ext, expect.objectContaining({ enabled: true })
     );
   });
 

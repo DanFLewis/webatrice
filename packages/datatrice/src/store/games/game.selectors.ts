@@ -160,6 +160,10 @@ export const Selectors = {
   getPlayerPlaymat: ({ games }: State, gameId: number, playerId: number): Playmat | null =>
     playmatOf(games.games[gameId]?.players[playerId]),
 
+  /** FREEFORM: whether the player has announced a freeform battlefield (ServerInfo_PlayerProperties.freeform_battlefield). */
+  getPlayerFreeform: ({ games }: State, gameId: number, playerId: number): boolean =>
+    games.games[gameId]?.players[playerId]?.properties.freeformBattlefield ?? false,
+
   getSeatedPlayers: ({ games }: State, gameId: number): Enriched.PlayerEntry[] => {
     const game = games.games[gameId];
     return game ? selectSeatedPlayers(game) : EMPTY_PLAYERS;

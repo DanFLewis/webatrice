@@ -27,16 +27,12 @@ export function hasFreePosition(card: { freeX?: number; freeY?: number }): boole
 }
 
 /**
- * Whether a player's battlefield is drawn freeform. Freeform is each player's own setting: the local player's
- * is their preference. The protocol carries no per-player freeform flag, so for anyone else the only signal
- * is their cards: a field with a card at a free position was arranged in freeform by its owner.
+ * Whether a player's battlefield is drawn freeform. It is the owner's setting, announced to everyone as
+ * ServerInfo_PlayerProperties.freeform_battlefield, so every viewer draws the same arrangement. A server that
+ * predates the flag never sets it and the field stays on the grid.
  */
-export function isFieldFreeform(
-  isSelf: boolean,
-  ownPreference: boolean,
-  cards: readonly { freeX?: number; freeY?: number }[],
-): boolean {
-  return isSelf ? ownPreference : cards.some(hasFreePosition);
+export function isFieldFreeform(announced: boolean | undefined): boolean {
+  return announced === true;
 }
 
 /** Top-left px of a card at a freeform position. */

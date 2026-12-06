@@ -43,15 +43,12 @@ describe('freeformLayout', () => {
 });
 
 describe('isFieldFreeform', () => {
-  const placed = { freeX: 10, freeY: 20 };
-
-  it('uses the local player preference for their field, whatever their cards say', () => {
-    expect(isFieldFreeform(true, false, [placed])).toBe(false);
-    expect(isFieldFreeform(true, true, [{}])).toBe(true);
+  it('follows the flag the owner announced, for any viewer', () => {
+    expect(isFieldFreeform(true)).toBe(true);
+    expect(isFieldFreeform(false)).toBe(false);
   });
 
-  it('draws another player field freeform only when their cards were placed freeform, ignoring the viewer preference', () => {
-    expect(isFieldFreeform(false, true, [{}, {}])).toBe(false);
-    expect(isFieldFreeform(false, false, [{}, placed])).toBe(true);
+  it('stays on the grid when no flag was announced (a server without it)', () => {
+    expect(isFieldFreeform(undefined)).toBe(false);
   });
 });
