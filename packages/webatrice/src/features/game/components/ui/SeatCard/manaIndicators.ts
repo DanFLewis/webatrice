@@ -1360,7 +1360,7 @@ export function hasUnmodelledTapMana(
   if (effects.length === 0) {
     return false;
   }
-  if (effects.some((effect) => /each colou?r among/i.test(effect))) {
+  if (effects.some((effect) => /\beach colou?r among\b/i.test(effect))) {
     return true;
   }
   return !resolveTapManaEntries(card, meta, ctx).some((e) => !e.isBonus && e.production.amount > 0);
