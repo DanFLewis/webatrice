@@ -1,4 +1,5 @@
 import {
+  resolveCardTableRow,
   tableRowFromTypeLine,
   parseTableRow,
   placementForCard,
@@ -85,5 +86,13 @@ describe('cardPlacement', () => {
     ['nothing without metadata', undefined, false, {}],
   ])('a played card carries %s', (_, meta, faceDown, fields) => {
     expect(playedCardFields(meta, faceDown)).toEqual(fields);
+  });
+
+  it('plays a spell // land modal card as its front face, even when the importer filed it under lands', () => {
+    expect(resolveCardTableRow({ tableRow: 0, typeLine: 'Sorcery // Land' })).toBe(3);
+    expect(resolveCardTableRow({ tableRow: 0, typeLine: 'Creature — Elf // Land' })).toBe(2);
+    expect(placementForCard({ tableRow: 0, typeLine: 'Sorcery // Land' })).toEqual({ zone: 'stack' });
+    expect(resolveCardTableRow({ tableRow: 0, typeLine: 'Land // Land' })).toBe(0);
+    expect(resolveCardTableRow({ tableRow: 0, typeLine: 'Land' })).toBe(0);
   });
 });
