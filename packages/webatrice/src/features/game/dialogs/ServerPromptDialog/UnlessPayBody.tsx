@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ServerInfo_Prompt } from '@cockatrice/sockatrice/generated';
 
+import PromptActions from './PromptActions';
 import { PROMPT_BUTTON, PROMPT_PRIMARY_BUTTON } from './promptStyles';
 
 /** The server lists the answers in this order: `pay`, then `decline`. */
@@ -23,14 +24,14 @@ export default function UnlessPayBody({ prompt, onAnswer }: {
   return (
     <div className="flex flex-col gap-3" data-testid="server-prompt-unless-pay">
       <p className="text-xs text-text-muted">{t('ServerPromptDialog.unlessHint')}</p>
-      <div className="flex flex-wrap justify-end gap-2">
+      <PromptActions>
         <button type="button" className={PROMPT_BUTTON} onClick={() => onAnswer([DECLINE])}>
           {declineLabel}
         </button>
         <button type="button" className={PROMPT_PRIMARY_BUTTON} onClick={() => onAnswer([PAY])}>
           {payLabel}
         </button>
-      </div>
+      </PromptActions>
     </div>
   );
 }

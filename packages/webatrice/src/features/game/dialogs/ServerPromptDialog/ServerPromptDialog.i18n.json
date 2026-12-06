@@ -6,6 +6,8 @@
     "secondsLeft": "{count, plural, one {# second left} other {# seconds left}}",
     "chooseRange": "Choose {min}–{max} ({count} selected)",
     "submit": "Confirm",
+    "optionFilter": "Filter options",
+    "optionNoMatch": "No option matches that filter.",
     "searchFilter": "Filter by name",
     "searchCount": "Showing {shown} of {total}",
     "searchNoMatch": "No card matches that filter.",
