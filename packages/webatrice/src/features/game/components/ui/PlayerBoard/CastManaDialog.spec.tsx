@@ -123,7 +123,35 @@ describe('CastManaDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /Bala Ged Sanctuary/ }));
     expect(screen.getByRole('status')).toHaveTextContent('CastManaDialog.landFaceReady');
     fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.playLand' }));
-    expect(onPayAndCast).toHaveBeenCalledWith(EMPTY_MANA_POOL, 0);
+    expect(onPayAndCast).toHaveBeenCalledWith(EMPTY_MANA_POOL, 0, {
+      label: 'Bala Ged Sanctuary',
+      manaCost: '',
+      isLand: true,
+    });
+  });
+
+  it('plays the chosen land face through onPlayLand when given, paying nothing (I-006)', () => {
+    const onPayAndCast = vi.fn();
+    const onPlayLand = vi.fn();
+    const land = { label: 'Bala Ged Sanctuary', manaCost: '', isLand: true };
+
+    render(
+      <CastManaDialog
+        cardName="Bala Ged Recovery"
+        faces={[{ label: 'Bala Ged Recovery', manaCost: '{2}{G}', isLand: false }, land]}
+        commanderTax={0}
+        pool={pool()}
+        onPayAndCast={onPayAndCast}
+        onCastFree={vi.fn()}
+        onPlayLand={onPlayLand}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Bala Ged Sanctuary/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.playLand' }));
+    expect(onPlayLand).toHaveBeenCalledWith(land);
+    expect(onPayAndCast).not.toHaveBeenCalled();
   });
 
   it('preserves manual partial spend across unrelated re-renders and submits reduced payment when insufficient', () => {

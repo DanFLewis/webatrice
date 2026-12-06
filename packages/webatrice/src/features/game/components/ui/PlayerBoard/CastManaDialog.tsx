@@ -37,8 +37,11 @@ export interface CastManaDialogProps {
   commanderTax: number;
   pool: ManaPool;
   availableLife?: number;
-  onPayAndCast: (spend: ManaPool, life: number) => void;
-  onCastFree: () => void;
+  /** @p face is the chosen face (its label) when the card has more than one. */
+  onPayAndCast: (spend: ManaPool, life: number, face?: CastableFaceCost) => void;
+  onCastFree: (face?: CastableFaceCost) => void;
+  /** A land face was chosen: play it as the turn's land, with no cost. Falls back to onPayAndCast when absent. */
+  onPlayLand?: (face: CastableFaceCost) => void;
   onCancel: () => void;
 }
 
@@ -57,6 +60,7 @@ export default function CastManaDialog({
   availableLife,
   onPayAndCast,
   onCastFree,
+  onPlayLand,
   onCancel,
 }: CastManaDialogProps) {
   const { t } = useTranslation();
@@ -64,6 +68,9 @@ export default function CastManaDialog({
   const [faceIndex, setFaceIndex] = useState(0);
   const primaryRef = useRef<HTMLButtonElement | null>(null);
 
+  const chosenFace: CastableFaceCost | undefined = faces.length > 1
+    ? faces[Math.min(faceIndex, faces.length - 1)]
+    : undefined;
   const activeFace = faces[Math.min(faceIndex, Math.max(0, faces.length - 1))] ?? {
     label: cardName,
     manaCost: '',
@@ -363,7 +370,7 @@ export default function CastManaDialog({
           {!activeFace.isLand && (
             <button
               type="button"
-              onClick={onCastFree}
+              onClick={() => (chosenFace ? onCastFree(chosenFace) : onCastFree())}
               className={buttonBase}
             >
               {t('CastManaDialog.castFree')}
@@ -375,10 +382,12 @@ export default function CastManaDialog({
             type="button"
             disabled={!canSubmitPayment}
             onClick={() => {
-              if (activeFace.isLand) {
-                onPayAndCast(EMPTY_MANA_POOL, 0);
+              if (activeFace.isLand && onPlayLand) {
+                onPlayLand(activeFace);
+              } else if (activeFace.isLand) {
+                onPayAndCast(EMPTY_MANA_POOL, 0, ...(chosenFace ? [chosenFace] : []));
               } else {
-                onPayAndCast(spend, life);
+                onPayAndCast(spend, life, ...(chosenFace ? [chosenFace] : []));
               }
             }}
             className={validation.complete || activeFace.isLand ? primaryButton : cx(buttonBase, 'disabled:opacity-40')}
