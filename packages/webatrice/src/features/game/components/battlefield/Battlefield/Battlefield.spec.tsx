@@ -52,7 +52,30 @@ describe('Battlefield', () => {
 
   it('gives another viewer only the graveyard and exile views and Tally on that board', () => {
     renderSeatCell(SPEC, 2);
-    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Tally']);
+    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Freeform battlefield', 'Tally']);
+  });
+
+  describe('freeform', () => {
+    afterEach(() => {
+      settingsStore.reset();
+    });
+
+    it('draws a card at its shared free position and one without at its grid spot', async () => {
+      const settings = await getSettings();
+      settingsStore.setValue(Object.assign(settings, { battlefieldFreeform: true }));
+      const placedOgre = makeCard({ ...OGRE, freeX: 1000, freeY: 0 });
+      renderSeatCell({ ...SPEC, seats: [{ playerId: 1, table: [BOLT, placedOgre] }, SPEC.seats[1]] });
+
+      const leftOf = (id: number) => {
+        const positioned = cardEl(id, 'battlefield').closest<HTMLElement>('[style*="left"]');
+        return positioned ? parseFloat(positioned.style.left) : NaN;
+      };
+      // The free area is the board minus one card: x = 1000 puts the card's right edge on the board's.
+      const board = battlefieldEl(1).querySelector<HTMLElement>('[style*="width"]');
+      expect(leftOf(OGRE.id)).toBeGreaterThan(0);
+      expect(leftOf(OGRE.id)).toBeCloseTo(parseFloat(board!.style.width) / 2, 0);
+      expect(leftOf(BOLT.id)).toBeGreaterThan(0); // grid column 1
+    });
   });
 
   it('opens the seat\'s card menu on a card instead of the board menu', () => {

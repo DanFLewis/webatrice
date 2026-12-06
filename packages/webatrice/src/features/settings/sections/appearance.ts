@@ -176,6 +176,12 @@ export const appearanceSection: SettingsSection = {
           control: { kind: 'toggle', key: 'invertVerticalCoordinate' },
         },
         {
+          id: 'battlefieldFreeform',
+          labelKey: 'SettingsAppearance.battlefieldFreeform.label',
+          descriptionKey: 'SettingsAppearance.battlefieldFreeform.description',
+          control: { kind: 'toggle', key: 'battlefieldFreeform' },
+        },
+        {
           id: 'minPlayersForMultiColumnLayout',
           labelKey: 'SettingsAppearance.minPlayersForMultiColumnLayout.label',
           control: { kind: 'number', key: 'minPlayersForMultiColumnLayout', min: 2, max: 99 },

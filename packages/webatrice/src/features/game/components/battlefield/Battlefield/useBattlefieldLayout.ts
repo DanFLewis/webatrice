@@ -14,15 +14,18 @@ import {
   snapPxToSlot,
 } from './battlefieldLayout';
 import { battlefieldSlots } from './battlefieldSlots';
+import { applyFreeform, type FreeformArea } from './freeformLayout';
 
 
 export interface UseBattlefieldLayoutArgs {
   cards: readonly BattlefieldCardViewModel[];
   playerId: number;
   mirrored: boolean;
+  /** FREEFORM: cards with a free position are drawn there instead of on the grid. */
+  freeform?: boolean;
 }
 
-export function useBattlefieldLayout({ cards, playerId, mirrored }: UseBattlefieldLayoutArgs) {
+export function useBattlefieldLayout({ cards, playerId, mirrored, freeform = false }: UseBattlefieldLayoutArgs) {
   const { scale } = useCardScale();
   const battlefieldLayout = scaledBattlefieldLayout(scale);
   const CARD_W_PX = battlefieldLayout.cardWidthPx;
@@ -146,7 +149,7 @@ export function useBattlefieldLayout({ cards, playerId, mirrored }: UseBattlefie
   // parent. Skipped attached cards resolve normally (as if unattached)
   // if their parent isn't present on this battlefield — cross-player
   // attach or a race between events.
-  const battlefieldPositions = (() => {
+  const gridPositions = (() => {
     const positions = new Map<string, { x: number; y: number }>();
     // Pass 1: non-attached cards. Parent-with-children get position
     // shifted right by (numChildren * stackOffsetX) and down by 15px so
@@ -224,6 +227,18 @@ export function useBattlefieldLayout({ cards, playerId, mirrored }: UseBattlefie
     return positions;
   })();
 
+  // FREEFORM: the content fills the viewport (no horizontal scroll) and is at least the grid's height.
+  const freeformArea: FreeformArea = {
+    width: Math.max(fitSize.w, CARD_W_PX * 2),
+    height: Math.max(naturalContentH, fitSize.h),
+    cardWidth: CARD_W_PX,
+    cardHeight: battlefieldLayout.cardHeightPx,
+    mirrored,
+  };
+  const battlefieldPositions = freeform ? applyFreeform(gridPositions, cards, playerId, freeformArea) : gridPositions;
+  const contentW = freeform ? freeformArea.width : naturalContentW;
+  const contentH = freeform ? freeformArea.height : naturalContentH;
+
   return {
     battlefieldLayout,
     BATTLEFIELD_ROW_PADDING_PX,
@@ -234,6 +249,9 @@ export function useBattlefieldLayout({ cards, playerId, mirrored }: UseBattlefie
     colsByWireRow,
     naturalContentW,
     naturalContentH,
+    contentW,
+    contentH,
+    freeformArea,
     gridRows,
     gridCols,
     battlefieldPositions,

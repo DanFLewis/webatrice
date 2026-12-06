@@ -152,13 +152,19 @@ describe('planOptimisticReconcile', () => {
 
   it('patches the position when the id is unchanged', () => {
     expect(planOptimisticReconcile(target, 10, makeCard({ id: 10, x: 6, y: 0 }))).toEqual({
-      kind: 'patch', fields: { x: 6, y: 0, faceDown: false },
+      kind: 'patch', fields: { x: 6, y: 0, faceDown: false, freeX: -1, freeY: -1 },
+    });
+  });
+
+  it('patches the server\'s freeform position', () => {
+    expect(planOptimisticReconcile(target, 10, makeCard({ id: 10, x: 6, y: 1, freeX: 120, freeY: 880 }))).toEqual({
+      kind: 'patch', fields: { x: 6, y: 1, faceDown: false, freeX: 120, freeY: 880 },
     });
   });
 
   it('patches a face-down landing', () => {
     expect(planOptimisticReconcile(target, 10, makeCard({ id: 10, x: 6, y: 1, faceDown: true }))).toEqual({
-      kind: 'patch', fields: { x: 6, y: 1, faceDown: true },
+      kind: 'patch', fields: { x: 6, y: 1, faceDown: true, freeX: -1, freeY: -1 },
     });
   });
 
