@@ -37,6 +37,7 @@ import { CardScaleProvider } from './components/ui/CardScaleContext';
 import IncomingRevealDialog from './dialogs/IncomingRevealDialog/IncomingRevealDialog';
 import ServerPromptDialog from './dialogs/ServerPromptDialog/ServerPromptDialog';
 import TallyOverlay from './components/TallyOverlay/TallyOverlay';
+import RollOffOverlay from './components/RollOffOverlay/RollOffOverlay';
 import { SharedStackProvider } from './components/ui/SharedStack/SharedStackContext';
 import SharedStackPanel from './components/ui/SharedStack/SharedStackPanel';
 import CreateTokenDialog from './dialogs/CreateTokenDialog/CreateTokenDialog';
@@ -381,6 +382,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                                     </div>
                                                     <SharedStackPanel />
                                                     <TallyOverlay />
+                                                    <RollOffOverlay />
                                                     <div
                                                       className={
                                                         'pointer-events-none absolute bottom-2.5 left-28 right-3 z-20 '

@@ -49,6 +49,7 @@ import incomingRevealTitles from '../features/game/dialogs/IncomingRevealDialog/
 import playerInfoLabels from '../features/game/components/right-sidebar/PlayerInfoPanel/PlayerInfoPanel.i18n.json';
 import commanderCountersText from '../features/game/components/right-sidebar/PlayerInfoPanel/CommanderCounters.i18n.json';
 import commanderStatusText from '../features/game/components/TurnBar/CommanderStatus.i18n.json';
+import rollOffOverlayText from '../features/game/components/RollOffOverlay/RollOffOverlay.i18n.json';
 import combatBarText from '../features/game/components/combat/CombatBar.i18n.json';
 import defenderChipsText from '../features/game/components/combat/DefenderChips.i18n.json';
 import serverPromptDialogText from '../features/game/dialogs/ServerPromptDialog/ServerPromptDialog.i18n.json';
@@ -149,6 +150,7 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...playerInfoLabels,
         ...commanderCountersText,
         ...commanderStatusText,
+        ...rollOffOverlayText,
         ...sharedStackText,
         ...playerBoardLabels,
         ...seatCardLabels,

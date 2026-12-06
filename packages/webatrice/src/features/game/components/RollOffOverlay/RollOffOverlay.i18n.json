@@ -1,0 +1,11 @@
+{
+  "RollOffOverlay": {
+    "title": "Roll for first turn",
+    "round": "Reroll {round}",
+    "rolling": "Rolling",
+    "rolled": "Rolled {value}",
+    "tie": "Tie! The highest roll again…",
+    "goesFirst": "{name} goes first!",
+    "close": "Close"
+  }
+}
