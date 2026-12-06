@@ -79,6 +79,102 @@ describe('SeatCard', () => {
     expect(screen.getByText('3/3')).not.toHaveClass('text-over-art-text');
   });
 
+  describe('named counters', () => {
+    const named = (types: string[]) => types.map((counterType, i) => ({ id: 100 + i, value: 1, counterType }));
+    const tokens = (container: HTMLElement) => container.querySelectorAll('[data-counter-stack] [data-counter-type]');
+
+    it('draws token types down the left edge, not as text labels', () => {
+      const { container } = render(<Card name="Grizzly Bears" counters={named(['shield', 'stun'])} />);
+      const stack = container.querySelector('[data-counter-stack]');
+      expect(stack).toHaveClass('left-1');
+      expect([...tokens(container)].map((el) => el.getAttribute('data-counter-type'))).toEqual(['shield', 'stun']);
+    });
+
+    it('shows at most 3 tokens, then a +N token that lists every counter', () => {
+      const { container } = render(
+        <Card name="Grizzly Bears" counters={named(['shield', 'stun', 'charge', 'time', 'oil'])} />,
+      );
+      expect(tokens(container)).toHaveLength(3);
+      const overflow = container.querySelector('[data-counter-overflow]') as HTMLElement;
+      expect(overflow).toHaveTextContent('SeatCard.moreCountersBadge');
+      fireEvent.click(overflow);
+      expect(container.querySelectorAll('[data-counter-panel] [data-counter-type]')).toHaveLength(5);
+    });
+
+    it('keeps the stack clear of the bottom-left badge by showing two tokens before +N', () => {
+      const { container } = render(
+        <Card
+          name="Grizzly Bears"
+          landMana={{ colors: ['G'] }}
+          counters={named(['shield', 'stun', 'charge', 'time'])}
+        />,
+      );
+      expect(tokens(container)).toHaveLength(2);
+      expect(container.querySelector('[data-counter-overflow]')).not.toBeNull();
+    });
+
+    it('draws a token for an unknown type', () => {
+      const { container } = render(<Card name="Grizzly Bears" counters={named(['oil'])} />);
+      expect(container.querySelector('[data-counter-stack] [data-counter-type="oil"]')).not.toBeNull();
+    });
+
+    it('leaves lore to the saga chapter display, and draws a token without it', () => {
+      const { container, rerender } = render(
+        <Card name="Grizzly Bears" saga={{ currentLore: 1, finalChapter: 3 }} counters={named(['lore'])} />,
+      );
+      expect(container.querySelector('[data-counter-type="lore"]')).toBeNull();
+      rerender(<Card name="Grizzly Bears" counters={named(['lore'])} />);
+      expect(container.querySelector('[data-counter-stack] [data-counter-type="lore"]')).not.toBeNull();
+    });
+
+    it('still draws pt and corner types as labels, outside the token stack', () => {
+      const { container } = render(
+        <Card name="Grizzly Bears" counters={named(['+1/+1', '-1/-1', 'loyalty', 'defense'])} />,
+      );
+      for (const type of ['+1/+1', '-1/-1', 'loyalty', 'defense']) {
+        const label = container.querySelector('[data-counter-type="' + type + '"]');
+        expect(label).not.toBeNull();
+        expect(label?.closest('[data-counter-stack]')).toBeNull();
+      }
+      expect(container.querySelector('[data-counter-stack]')).toBeNull();
+    });
+
+    it('indexes the colour circles over unnamed counters only', () => {
+      const { container } = render(
+        <Card
+          name="Grizzly Bears"
+          counters={[{ id: 100, value: 1, counterType: '+1/+1' }, { id: 3, value: 2 }]}
+        />,
+      );
+      const circle = screen.getByText('2');
+      expect(circle.style.left).toBe('8%');
+      expect(circle.style.right).toBe('');
+      expect(container.querySelector('[data-counter-type="+1/+1"]')).not.toBeNull();
+    });
+
+    it('puts circles and labels in the right-hand column when tokens are shown', () => {
+      const { container } = render(
+        <Card
+          name="Grizzly Bears"
+          counters={[
+            { id: 0, value: 4 },
+            { id: 1, value: 5 },
+            { id: 106, value: 1, counterType: 'shield' },
+            { id: 100, value: 1, counterType: '+1/+1' },
+          ]}
+        />,
+      );
+      for (const text of ['4', '5']) {
+        expect(screen.getByText(text).style.left).toBe('');
+        expect(screen.getByText(text).style.right).not.toBe('');
+      }
+      const label = container.querySelector('[data-counter-type="+1/+1"]') as HTMLElement;
+      expect(label.style.left).toBe('');
+      expect(label.style.right).not.toBe('');
+      expect(label.style.top).toBe('68%');
+    });
+  });
+
   describe('"Display card names on cards having a picture"', () => {
     afterEach(() => {
       settingsStore.reset();
