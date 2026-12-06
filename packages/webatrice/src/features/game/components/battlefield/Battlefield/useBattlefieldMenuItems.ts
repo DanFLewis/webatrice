@@ -1,6 +1,6 @@
 import { ServerInfo_Zone_ZoneType } from '@cockatrice/sockatrice/generated';
 import type { ActionId, MenuShortcut } from '@app/feature-widgets/shortcuts';
-import { useMessageMacros } from '@app/hooks';
+import { useMessageMacros, usePreference, useSettings } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
 
 import type { ContextMenuItem, MenuShortcutFor } from '../../context-menus/ContextMenu/ContextMenu';
@@ -76,6 +76,15 @@ export function useBattlefieldMenuItems({
   const { openZoneView } = useGameDialogsContext();
   const [tallyType, setTallyType] = useTallyType();
   const tallyMenu = buildTallyMenu(t, tallyType, setTallyType);
+  const freeform = usePreference('battlefieldFreeform');
+  const settings = useSettings();
+  const freeformItem: ContextMenuItem = {
+    label: t('PlayerMenu.freeformBattlefield'),
+    checked: freeform,
+    onClick: () => {
+      settings.update({ battlefieldFreeform: !freeform }).catch(() => undefined);
+    },
+  };
   const messageMacros = useMessageMacros();
 
   // Counters submenu — Cockatrice's AbstractCounter builds a menu per
@@ -326,6 +335,7 @@ export function useBattlefieldMenuItems({
       label: t('PlayerMenu.gameInfo'),
       onClick: () => onRequestGameInfo?.(),
     },
+    freeformItem,
     tallyMenu,
     ...(onSay ? [buildSayMenu(t, messageMacros, menuShortcut, onSay)] : []),
   ];
@@ -346,6 +356,7 @@ export function useBattlefieldMenuItems({
     { label: t('ZoneLabel.title.grave'), submenu: graveMenuItemsOpponent },
     { label: t('ZoneLabel.title.rfg'), submenu: exileMenuItemsOpponent },
     ...buildCustomZonesMenu(t, publicCustomZones, (zoneName) => openZoneView({ playerId: seatId, zoneName })),
+    freeformItem,
     tallyMenu,
   ];
 

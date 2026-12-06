@@ -1101,6 +1101,8 @@ describe('game listeners: branch recordings', () => {
               "cardId": 20,
               "fields": {
                 "faceDown": false,
+                "freeX": -1,
+                "freeY": -1,
                 "x": 1,
                 "y": 0,
               },

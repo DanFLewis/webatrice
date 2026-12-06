@@ -5,7 +5,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { games } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
 import { useGameId } from '../../ui/GameIdContext';
-import { useAnimationPreference, useSnapGridVisible } from '@app/hooks';
+import { useAnimationPreference, usePreference, useSnapGridVisible } from '@app/hooks';
 
 import ContextMenu from '../../context-menus/ContextMenu/ContextMenu';
 import { PlaymatArt, usePlayerPlaymat } from '../../PlayerPlaymat';
@@ -35,6 +35,7 @@ import {
   snapPxToSlot,
   type BattlefieldLayoutOpts,
 } from './battlefieldLayout';
+import { pxToFree } from './freeformLayout';
 import { useBattlefieldLayout } from './useBattlefieldLayout';
 import { useHighlightedAbilitySource } from '../../ui/abilitySourceHighlight';
 import {
@@ -177,6 +178,7 @@ export default function Battlefield() {
   const abilitySourceCardId = useHighlightedAbilitySource(playerId);
   const justRewound = useJustRewound();
   const tapAnimation = useAnimationPreference('tapAnimation') && !justRewound;
+  const freeform = usePreference('battlefieldFreeform');
   const damageFlash = useValueFlash(lifeControl?.value, useAnimationPreference('battlefieldFlash'), { only: 'loss' });
 
   const {
@@ -187,12 +189,13 @@ export default function Battlefield() {
     cellWidths,
     colsByRow,
     colsByWireRow,
-    naturalContentW,
-    naturalContentH,
+    contentW,
+    contentH,
+    freeformArea,
     gridRows,
     gridCols,
     battlefieldPositions,
-  } = useBattlefieldLayout({ cards: battlefieldDisplayList, playerId, mirrored: handOnTop });
+  } = useBattlefieldLayout({ cards: battlefieldDisplayList, playerId, mirrored: handOnTop, freeform });
   usePublishBattlefieldGeometry(seatId, {
     rows: gridRows,
     cols: gridCols,
@@ -215,6 +218,8 @@ export default function Battlefield() {
         playerId: seatId,
         slot: { row: handOnTop ? BATTLEFIELD_ROWS - 1 - snap.row : snap.row, col: snap.col },
         grid: { rows: gridRows, cols: gridCols },
+        // FREEFORM: where the card lands; the grid slot above still goes to the server for grid viewers.
+        ...(freeform && { free: pxToFree({ x: cardOrigin.x - rect.left, y: cardOrigin.y - rect.top }, freeformArea) }),
       };
     },
   });
@@ -364,29 +369,31 @@ export default function Battlefield() {
           // this, hovered hand cards slid up into the play area but
           // painted BEHIND battlefield cards.
           style={{
-            width: `${naturalContentW}px`,
-            height: `${naturalContentH}px`,
+            width: `${contentW}px`,
+            height: `${contentH}px`,
             zIndex: 0,
           }}
         >
-          <SeatDropPreview dropId={`seat-${seatId}-battlefield`}>
-            {(target) => (
-              <BattlefieldSlotOverlay
-                cellWidths={cellWidths}
-                colsByRow={colsByRow}
-                layout={battlefieldLayout}
-                mirrored={handOnTop}
-                highlightedSlot={
-                  target?.zone === 'battlefield'
-                    ? {
-                      row: handOnTop ? BATTLEFIELD_ROWS - 1 - target.slot.row : target.slot.row,
-                      col: target.slot.col,
-                    }
-                    : null
-                }
-              />
-            )}
-          </SeatDropPreview>
+          {!freeform && (
+            <SeatDropPreview dropId={`seat-${seatId}-battlefield`}>
+              {(target) => (
+                <BattlefieldSlotOverlay
+                  cellWidths={cellWidths}
+                  colsByRow={colsByRow}
+                  layout={battlefieldLayout}
+                  mirrored={handOnTop}
+                  highlightedSlot={
+                    target?.zone === 'battlefield'
+                      ? {
+                        row: handOnTop ? BATTLEFIELD_ROWS - 1 - target.slot.row : target.slot.row,
+                        col: target.slot.col,
+                      }
+                      : null
+                  }
+                />
+              )}
+            </SeatDropPreview>
+          )}
           {(() => {
             // Group cards by slot for insertion-order stacking. For
             // server-authoritative cards `subSlot` carries the true

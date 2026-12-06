@@ -32,7 +32,14 @@ export interface SeatDragSource extends PointerGestureData {
 }
 
 export type SeatDropTarget =
-  | { zone: 'battlefield'; playerId: number; slot: SeatSlot; grid: { rows: number; cols: number } }
+  | {
+    zone: 'battlefield';
+    playerId: number;
+    slot: SeatSlot;
+    grid: { rows: number; cols: number };
+    /** FREEFORM: where the dragged card lands, in thousandths of the free area (freeform view only). */
+    free?: { x: number; y: number };
+  }
   | { zone: 'hand'; index: number; order?: readonly string[] }
   | { zone: 'stack'; index: number }
   | { zone: 'library'; position?: number }
@@ -50,6 +57,19 @@ export interface SeatDropZone {
   acceptsOtherSeats?: boolean;
   priority: number;
   resolve: (drop: SeatDropPoint, source: SeatDragSource) => SeatDropTarget | null;
+}
+
+// FREEFORM: the free position for the i-th card of a drop. Cards after the first fan down and right so a
+// multi-card drop doesn't land in one pile.
+const FREE_FAN_STEP = 25;
+function freeFields(free: { x: number; y: number } | undefined, index: number): { freeX?: number; freeY?: number } {
+  if (!free) {
+    return {};
+  }
+  return {
+    freeX: Math.min(1000, free.x + index * FREE_FAN_STEP),
+    freeY: Math.min(1000, free.y + index * FREE_FAN_STEP),
+  };
 }
 
 export const SEAT_DROP_PRIORITY = {
@@ -155,7 +175,7 @@ export function planSeatMove(source: SeatDragSource, target: SeatDropTarget, opt
       return [{
         startPlayerId: seat,
         startZone: ZoneName.TABLE,
-        cardsToMove: { card: [{ cardId }] },
+        cardsToMove: { card: [{ cardId, ...freeFields(target.free, i) }] },
         targetPlayerId: seat,
         targetZone: ZoneName.TABLE,
         x: slot.col * 3,
@@ -282,7 +302,8 @@ export function planSeatMove(source: SeatDragSource, target: SeatDropTarget, opt
     cardsToMove: {
       card: cardIds.map((cardId, i) => {
         const pt = entersBattlefield ? source.cards[i].printedPT : undefined;
-        return { cardId: cardId as number, ...(pt && { pt }) };
+        const free = target.zone === 'battlefield' ? freeFields(target.free, i) : {};
+        return { cardId: cardId as number, ...(pt && { pt }), ...free };
       }),
     },
     targetPlayerId: target.zone === 'battlefield' ? target.playerId : owner,
