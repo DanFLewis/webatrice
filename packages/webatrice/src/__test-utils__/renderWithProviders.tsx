@@ -50,6 +50,7 @@ import playerInfoLabels from '../features/game/components/right-sidebar/PlayerIn
 import commanderCountersText from '../features/game/components/right-sidebar/PlayerInfoPanel/CommanderCounters.i18n.json';
 import commanderStatusText from '../features/game/components/TurnBar/CommanderStatus.i18n.json';
 import combatBarText from '../features/game/components/combat/CombatBar.i18n.json';
+import defenderChipsText from '../features/game/components/combat/DefenderChips.i18n.json';
 import serverPromptDialogText from '../features/game/dialogs/ServerPromptDialog/ServerPromptDialog.i18n.json';
 import serverPromptBannerText from '../features/game/components/TurnBar/ServerPromptBanner.i18n.json';
 import undoResolveBannerText from '../features/game/components/TurnBar/UndoResolveBanner.i18n.json';
@@ -184,6 +185,7 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...turnBarText,
         ...undoResolveBannerText,
         ...combatBarText,
+        ...defenderChipsText,
         ...serverPromptDialogText,
         ...serverPromptBannerText,
         ...reconnectBannerText,

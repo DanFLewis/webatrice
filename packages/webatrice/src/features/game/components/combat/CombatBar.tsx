@@ -7,6 +7,7 @@ import { cx } from '@app/utils';
 
 import { useCombat } from '../../hooks/useCombat';
 import CombatDamagePanel from './CombatDamagePanel';
+import DefenderChips from './DefenderChips';
 import { useGameId } from '../ui/GameIdContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 
@@ -66,6 +67,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
         <span data-testid="combat-attacker-count">{t('CombatBar.attackers', { count: attackerCount })}</span>
         {confirmed && <span className="text-text-muted">{t('CombatBar.confirmed')}</span>}
       </span>
+      <DefenderChips />
       {canConfirm && (
         <button
           type="button"

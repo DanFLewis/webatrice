@@ -4,6 +4,8 @@ import { useForkRef } from '@mui/material/utils';
 import { SEAT_DROP_PRIORITY, type SeatDragSource, type FixedSeatZone } from '../../../hooks/seatDropPlan';
 import type { SeatSelection, SeatSelectionApi } from '../../../hooks/useSeatSelection';
 import { layoutVerticalPile, verticalPileDropIndex, type VerticalPileOptions } from '../VerticalPile/verticalPile';
+import { getArmedDefender } from '../../../hooks/combatPickStore';
+import { useGameId } from '../GameIdContext';
 import { useCanActFor } from '../CardVisualStateContext';
 import { useActiveSeatDrag, useSeatDragSource, useSeatDropZone, type SeatDragStart } from '../SeatDragContext';
 import type { BattlefieldCardViewModel, PlayerCardViewModel } from './playerBoard.types';
@@ -136,6 +138,7 @@ export function useSeatDnd({
     }
   };
 
+  const gameId = useGameId();
   const canActFor = useCanActFor();
   const handDragSource = useSeatDragSource(`seat-${seatId}-hand`, {
     seatPlayerId: seatId,
@@ -191,6 +194,11 @@ export function useSeatDnd({
     zoneCards: readonly HandCard[],
   ) => {
     if (arrowPicking) {
+      return;
+    }
+    // While a defender is armed (combat click-to-declare), a press on the local player's own
+    // battlefield card only toggles its attack: no drag, selection change or click-to-play tap.
+    if (zone === 'battlefield' && getArmedDefender(gameId)?.owner === (card.ownerPlayerId ?? seatId)) {
       return;
     }
     const start = seatDragSources[zone];

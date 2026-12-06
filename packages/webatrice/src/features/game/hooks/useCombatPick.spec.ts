@@ -1,0 +1,189 @@
+import { createElement, Fragment } from 'react';
+import { create } from '@bufbuild/protobuf';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { games, Phase } from '@cockatrice/datatrice';
+import { ServerInfo_CombatSchema } from '@cockatrice/sockatrice/generated';
+
+import { createMockWebClient, renderWithProviders } from '../../../__test-utils__';
+import { buildSeatGameState, type SeatGameSpec } from '../__test-utils__/seatFixtures';
+import DefenderChips from '../components/combat/DefenderChips';
+import { GameIdProvider } from '../components/ui/GameIdContext';
+import { GameSelectionProvider } from '../components/ui/GameSelectionContext';
+import { getArmedDefender } from './combatPickStore';
+
+const SPEC: SeatGameSpec = {
+  localPlayerId: 1,
+  seats: [
+    { playerId: 1, name: 'Alice' },
+    { playerId: 2, name: 'Bob' },
+    { playerId: 3, name: 'Cy' },
+  ],
+};
+
+type AttackSpec = { attackerPlayerId: number; attackerCardId: number; defenderPlayerId: number; defenderCardId: number };
+
+function card(owner: number, id: number, zone = 'table') {
+  return createElement('div', {
+    key: `${owner}-${zone}-${id}`,
+    'data-testid': `card-${owner}-${zone}-${id}`,
+    'data-card-id': id,
+    'data-card-owner': owner,
+    'data-card-zone': zone,
+  });
+}
+
+function setup(options: { attack?: AttackSpec[]; selected?: string[] } = {}) {
+  const preloadedState = buildSeatGameState(SPEC);
+  const game = preloadedState.games.games[1];
+  game.started = true;
+  game.info.automateCardEffects = true;
+  game.activePlayerId = 1;
+  game.activePhase = Phase.DeclareAttackers;
+  if (options.attack) {
+    game.combat = create(ServerInfo_CombatSchema, { attack: options.attack });
+  }
+  const webClient = createMockWebClient();
+  const selected = new Set(options.selected ?? []);
+  const utils = renderWithProviders(
+    createElement(GameIdProvider, { value: 1 },
+      createElement(GameSelectionProvider, {
+        selectedCardKeys: selected,
+        setSelectedCardKeys: () => undefined,
+        children: createElement(Fragment, null,
+          createElement(DefenderChips),
+          card(1, 5), card(1, 6), card(2, 9), card(1, 4, 'hand'),
+          createElement('div', { 'data-testid': 'stray' }),
+          createElement('span', { 'data-testid': 'bob-life', 'data-arrow-target-kind': 'player', 'data-arrow-target-player-id': 2 }),
+          createElement('span', { 'data-testid': 'self-life', 'data-arrow-target-kind': 'player', 'data-arrow-target-player-id': 1 }),
+        ),
+      })),
+    { preloadedState, webClient },
+  );
+  return { ...utils, declare: vi.mocked(webClient.request.game.declareAttacker) };
+}
+
+const arm = (id: number) => fireEvent.click(screen.getByTestId(`defender-chip-${id}`));
+const clickCard = (owner: number, id: number, zone = 'table') =>
+  fireEvent.click(screen.getByTestId(`card-${owner}-${zone}-${id}`));
+
+describe('useCombatPick', () => {
+  it('arms and disarms a defender from its chip', () => {
+    setup();
+    arm(2);
+    expect(screen.getByTestId('defender-chip-2')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('defender-chip-3')).toHaveAttribute('aria-pressed', 'false');
+    arm(2);
+    expect(screen.getByTestId('defender-chip-2')).toHaveAttribute('aria-pressed', 'false');
+    expect(getArmedDefender(1)).toBeNull();
+  });
+
+  it('does nothing to clicks while nothing is armed', () => {
+    const { declare } = setup();
+    clickCard(1, 5);
+    expect(declare).not.toHaveBeenCalled();
+  });
+
+  it('declares an own creature at the armed defender, then removes it on the next click', () => {
+    const { declare, store } = setup();
+    arm(2);
+    clickCard(1, 5);
+    expect(declare).toHaveBeenLastCalledWith(1, { cardId: 5, defenderPlayerId: 2, defenderCardId: -1, force: false });
+    act(() => {
+      store.dispatch(games.Actions.combatChanged({
+        gameId: 1,
+        combat: create(ServerInfo_CombatSchema, {
+          attack: [{ attackerPlayerId: 1, attackerCardId: 5, defenderPlayerId: 2, defenderCardId: -1 }],
+        }),
+      }));
+    });
+    clickCard(1, 5);
+    expect(declare).toHaveBeenLastCalledWith(1, { cardId: 5, remove: true });
+  });
+
+  it('redeclares a creature that attacks another defender', () => {
+    const { declare } = setup({
+      attack: [{ attackerPlayerId: 1, attackerCardId: 5, defenderPlayerId: 3, defenderCardId: -1 }],
+    });
+    arm(2);
+    clickCard(1, 5);
+    expect(declare).toHaveBeenCalledTimes(1);
+    expect(declare).toHaveBeenCalledWith(1, { cardId: 5, defenderPlayerId: 2, defenderCardId: -1, force: false });
+  });
+
+  it('sends every selected own battlefield card when a chip is clicked', () => {
+    const { declare } = setup({ selected: ['1-table-5', '1-table-6', '2-table-9', '1-hand-4'] });
+    arm(2);
+    expect(declare).toHaveBeenCalledTimes(2);
+    expect(declare).toHaveBeenCalledWith(1, { cardId: 5, defenderPlayerId: 2, defenderCardId: -1, force: false });
+    expect(declare).toHaveBeenCalledWith(1, { cardId: 6, defenderPlayerId: 2, defenderCardId: -1, force: false });
+    expect(getArmedDefender(1)).toBeNull();
+  });
+
+  it('passes stray clicks through and stays armed', () => {
+    const { declare } = setup();
+    arm(2);
+    const onClick = vi.fn();
+    window.addEventListener('click', onClick);
+    fireEvent.click(screen.getByTestId('stray'));
+    clickCard(2, 9);
+    clickCard(1, 4, 'hand');
+    fireEvent.click(screen.getByTestId('self-life'));
+    window.removeEventListener('click', onClick);
+    expect(onClick).toHaveBeenCalledTimes(4);
+    expect(declare).not.toHaveBeenCalled();
+    expect(screen.getByTestId('defender-chip-2')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('consumes a click on an own card so nothing else sees it', () => {
+    setup();
+    arm(2);
+    const onClick = vi.fn();
+    window.addEventListener('click', onClick);
+    clickCard(1, 5);
+    window.removeEventListener('click', onClick);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('re-arms to another opponent when their player target is clicked', () => {
+    const { declare } = setup();
+    arm(3);
+    fireEvent.click(screen.getByTestId('bob-life'));
+    expect(screen.getByTestId('defender-chip-2')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('defender-chip-3')).toHaveAttribute('aria-pressed', 'false');
+    expect(declare).not.toHaveBeenCalled();
+  });
+
+  it('does not toggle a card after a drag', () => {
+    const { declare } = setup();
+    arm(2);
+    const el = screen.getByTestId('card-1-table-5');
+    fireEvent.pointerDown(el, { clientX: 10, clientY: 10, button: 0 });
+    fireEvent.click(el, { clientX: 60, clientY: 10 });
+    expect(declare).not.toHaveBeenCalled();
+  });
+
+  it('disarms on Escape and only consumes Escape while armed', () => {
+    setup();
+    const idle = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+    window.dispatchEvent(idle);
+    expect(idle.defaultPrevented).toBe(false);
+    arm(2);
+    const armed = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+    act(() => {
+      window.dispatchEvent(armed);
+    });
+    expect(armed.defaultPrevented).toBe(true);
+    expect(screen.getByTestId('defender-chip-2')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('disarms when the player can no longer declare', () => {
+    const { store } = setup();
+    arm(2);
+    expect(getArmedDefender(1)).not.toBeNull();
+    act(() => {
+      store.dispatch(games.Actions.activePhaseSet({ gameId: 1, phase: Phase.DeclareBlockers }));
+    });
+    expect(getArmedDefender(1)).toBeNull();
+    expect(screen.queryByTestId('defender-chips')).not.toBeInTheDocument();
+  });
+});
