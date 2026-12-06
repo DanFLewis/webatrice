@@ -10,6 +10,8 @@ import HandSizeBanner from '../TurnBar/HandSizeBanner';
 import SagaSacrificeBanner from '../TurnBar/SagaSacrificeBanner';
 import ServerPromptBanner from '../TurnBar/ServerPromptBanner';
 import UndoResolveBanner from '../TurnBar/UndoResolveBanner';
+import { setPromptMode } from '../../hooks/boardInteractionMode';
+import { useGameId } from '../ui/GameIdContext';
 import { useGameReadOnly } from '../ui/GameReadOnlyContext';
 
 /** The responder already has the floating prompt panel; this chip keeps the primary slot honest while it is open. */
@@ -68,6 +70,11 @@ export default function ActionRail() {
   }, []);
 
   const hasPrompt = prompt != null && commands != null;
+  const gameId = useGameId();
+  useEffect(() => {
+    setPromptMode(gameId, hasPrompt && canAnswer);
+    return () => setPromptMode(gameId, false);
+  }, [gameId, hasPrompt, canAnswer]);
   let primary = null;
   if (hasPrompt) {
     primary = canAnswer && !readOnly ? <PromptResponderChip /> : <ServerPromptBanner inline />;

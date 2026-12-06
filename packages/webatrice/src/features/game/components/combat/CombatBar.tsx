@@ -7,6 +7,7 @@ import { cx } from '@app/utils';
 
 import { useCombat } from '../../hooks/useCombat';
 import AttackSummary from './AttackSummary';
+import BlockPanel from './BlockPanel';
 import CombatDamagePanel from './CombatDamagePanel';
 import DefenderChips from './DefenderChips';
 import { useGameId } from '../ui/GameIdContext';
@@ -152,6 +153,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
         </span>
       )}
       <AttackSummary />
+      <BlockPanel />
       <CombatDamagePanel />
       {issues.length > 0 && (
         <span className="flex basis-full flex-col px-2 pb-0.5 text-[12px] text-amber-200">

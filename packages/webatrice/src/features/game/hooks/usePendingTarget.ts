@@ -5,6 +5,7 @@ import { useTargetCommandsFor } from '../components/ui/GameBoardCell/usePlayerTa
 import { createPendingPointerStore, type PendingPointer, type PendingPointerStore } from './pendingPointerStore';
 import { planArrow, planAttach, sendArrowPlan, type ArrowPlan, type ArrowSource } from './arrowResolution';
 import { arrowTargetAt } from './useArrowDrag';
+import { setTargetingMode } from './boardInteractionMode';
 import { useGameAccess } from './useGameAccess';
 
 export interface PendingTargetSource extends ArrowSource {
@@ -80,6 +81,13 @@ export function usePendingTarget(gameId: number | undefined): PendingTargetPicke
     window.addEventListener('click', onClick, { capture: true });
     return () => window.removeEventListener('click', onClick, { capture: true });
   }, [arrowPending, resolve, setPending]);
+
+  // Publish the pick so combat picks and card presses yield to it (see boardInteractionMode).
+  const pendingKind = pending?.kind ?? null;
+  useEffect(() => {
+    setTargetingMode(gameId, pendingKind);
+    return () => setTargetingMode(gameId, null);
+  }, [gameId, pendingKind]);
 
   const active = pending != null;
   useEffect(() => {

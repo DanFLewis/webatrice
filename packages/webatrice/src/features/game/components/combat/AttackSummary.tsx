@@ -35,7 +35,7 @@ interface Group {
 /**
  * During the local player's declare attackers step: my attacks grouped by defender (player or
  * planeswalker) with attacker names, total power and commander damage already dealt, plus
- * Clear / Skip combat / Attack.
+ * Clear and Skip combat. Locking the attackers is the bar's single confirm button (in the action rail).
  */
 export default function AttackSummary() {
   const { t } = useTranslation();
@@ -146,15 +146,6 @@ export default function AttackSummary() {
           {t('AttackSummary.skip')}
         </button>
       )}
-      <button
-        type="button"
-        data-testid="attack-summary-attack"
-        className={BUTTON_CLASS}
-        disabled={mine.length === 0}
-        onClick={() => confirmAttackers(false)}
-      >
-        {t('AttackSummary.attack')}
-      </button>
     </span>
   );
 }
