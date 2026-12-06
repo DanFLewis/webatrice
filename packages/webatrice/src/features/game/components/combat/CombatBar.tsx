@@ -82,7 +82,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
     <span
       data-testid="combat-bar"
       className={cx(
-        'pointer-events-auto flex flex-wrap items-center gap-1 rounded-ui-md border border-red-500/70',
+        'pointer-events-auto flex max-h-[16vh] flex-wrap items-center gap-1 overflow-y-auto rounded-ui-md border border-red-500/70',
         'bg-bg-surface/95 p-1 shadow-lg backdrop-blur-sm',
       )}
     >

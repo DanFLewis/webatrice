@@ -52,7 +52,7 @@ export interface Player {
   name: string;
 }
 
-async function login(page: Page): Promise<Player> {
+export async function login(page: Page): Promise<Player> {
   const loginPage = new LoginPage(page);
   const rooms = new RoomsPage(page);
   const name = `rules_${randomBytes(3).toString('hex')}`;
@@ -70,13 +70,13 @@ async function login(page: Page): Promise<Player> {
 }
 
 /** Create a game from the room's dialog with the "Automate card effects" switch set as asked. */
-export async function createGame(host: Player, description: string, automate: boolean): Promise<void> {
+export async function createGame(host: Player, description: string, automate: boolean, seats = 2): Promise<void> {
   const { page } = host;
   await page.getByRole('main').getByRole('button', { name: /^create game$/i }).first().click();
   const dialog = page.getByRole('dialog').filter({ hasText: /create a game in/i });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel(/^description$/i).fill(description);
-  await dialog.getByLabel(/^seats$/i).fill('2');
+  await dialog.getByLabel(/^seats$/i).fill(String(seats));
   const automation = dialog.getByRole('switch', { name: /automate card effects/i });
   await expect(automation).toBeEnabled();
   if ((await automation.getAttribute('aria-checked')) !== String(automate)) {
