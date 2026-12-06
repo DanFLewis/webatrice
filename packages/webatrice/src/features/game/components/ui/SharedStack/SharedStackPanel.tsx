@@ -646,7 +646,7 @@ export default function SharedStackPanel() {
           ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: 'auto' } : undefined),
         }}
         className={cx(
-          'absolute z-20 flex max-h-[calc(100%-24px)] w-[172px] flex-col',
+          'absolute z-20 flex max-h-[calc(100%-24px-var(--action-rail-h,0px))] w-[172px] flex-col',
           !panelPos && 'top-3 right-3',
           'rounded-lg border border-accent/55 bg-bg-surface/95 shadow-2xl backdrop-blur-md',
           castPreview && 'ring-2 ring-accent',

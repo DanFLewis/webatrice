@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cx } from '@app/utils';
@@ -47,6 +48,24 @@ export default function ActionRail() {
   const readOnly = useGameReadOnly();
   const { prompt, canAnswer, commands } = useServerPrompt();
   const combatVisible = useCombatBarVisible();
+  const railRef = useRef<HTMLDivElement>(null);
+
+  // Publish the rail's height on the board so floating panels (the shared stack) stop above it.
+  useEffect(() => {
+    const el = railRef.current;
+    const board = el?.parentElement;
+    if (!el || !board || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const publish = () => board.style.setProperty('--action-rail-h', `${el.getBoundingClientRect().height}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      board.style.removeProperty('--action-rail-h');
+    };
+  }, []);
 
   const hasPrompt = prompt != null && commands != null;
   let primary = null;
@@ -58,6 +77,7 @@ export default function ActionRail() {
 
   return (
     <div
+      ref={railRef}
       role="region"
       aria-label={t('ActionRail.label')}
       data-testid="action-rail"
