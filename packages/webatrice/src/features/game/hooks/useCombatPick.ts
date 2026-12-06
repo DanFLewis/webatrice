@@ -6,10 +6,14 @@ import { useGameSelectionState } from '../components/ui/GameSelectionContext';
 import { parseCardKey } from '../utils/CardRegistry/CardRegistryContext';
 import {
   getArmedDefender,
+  getBlockPick,
   setArmedDefender,
+  setBlockPick,
   subscribeArmedDefender,
   type ArmedDefender,
+  type BlockPick,
 } from './combatPickStore';
+import { getBoardMode } from './boardInteractionMode';
 import { useCombat } from './useCombat';
 import { arrowCardAt, arrowTargetAt } from './useArrowDrag';
 import { useGameAccess } from './useGameAccess';
@@ -23,6 +27,13 @@ export interface CombatPick {
   /** Declare every selected own battlefield card at the defender; false when none are selected. */
   declareSelected(playerId: number, cardId?: number): boolean;
   disarm(): void;
+  /** The attack the local defender picked in the block panel, if any. */
+  blockPick: BlockPick | null;
+  /** Pick an attack (click your creature next to block it), or unpick it when already picked. */
+  toggleBlockPick(attackerPlayerId: number, attackerCardId: number): void;
+  /** Block the attacker with every selected own battlefield card; false when none are selected. */
+  blockSelected(attackerPlayerId: number, attackerCardId: number): boolean;
+  clearBlockPick(): void;
 }
 
 /**
@@ -39,18 +50,66 @@ export function useCombatPick({ listen = false }: { listen?: boolean } = {}): Co
     subscribeArmedDefender,
     () => getArmedDefender(gameId),
   );
+  const blockPick = useSyncExternalStore(
+    subscribeArmedDefender,
+    () => getBlockPick(gameId),
+  );
   const active = combat.enabled && combat.canDeclare;
+  const blockActive = combat.enabled && combat.canBlock;
 
   const latest = useRef({ combat, localPlayerId, selectedCardKeys: selection?.selectedCardKeys });
   latest.current = { combat, localPlayerId, selectedCardKeys: selection?.selectedCardKeys };
 
   const disarm = useCallback(() => setArmedDefender(gameId, null), [gameId]);
 
+  const clearBlockPick = useCallback(() => setBlockPick(gameId, null), [gameId]);
+
   useEffect(() => {
     if (!active) {
       disarm();
     }
   }, [active, disarm]);
+
+  useEffect(() => {
+    if (!blockActive) {
+      clearBlockPick();
+    }
+  }, [blockActive, clearBlockPick]);
+
+  const selectedOwnIds = useCallback((): number[] => {
+    const { localPlayerId: local, selectedCardKeys } = latest.current;
+    const ids: number[] = [];
+    if (local == null || !selectedCardKeys) {
+      return ids;
+    }
+    selectedCardKeys.forEach((key) => {
+      const parsed = parseCardKey(key);
+      if (parsed && parsed.playerId === local && parsed.zone === ZoneName.TABLE) {
+        ids.push(parsed.cardId);
+      }
+    });
+    return ids;
+  }, []);
+
+  const blockSelected = useCallback((attackerPlayerId: number, attackerCardId: number): boolean => {
+    const ids = selectedOwnIds();
+    if (ids.length === 0) {
+      return false;
+    }
+    ids.forEach((id) => latest.current.combat.block(id, attackerPlayerId, attackerCardId));
+    return true;
+  }, [selectedOwnIds]);
+
+  const toggleBlockPick = useCallback((attackerPlayerId: number, attackerCardId: number) => {
+    const { localPlayerId: local } = latest.current;
+    const current = getBlockPick(gameId);
+    if (local == null || (current && current.attackerPlayerId === attackerPlayerId
+      && current.attackerCardId === attackerCardId)) {
+      setBlockPick(gameId, null);
+      return;
+    }
+    setBlockPick(gameId, { attackerPlayerId, attackerCardId, owner: local });
+  }, [gameId]);
 
   const declareSelected = useCallback((playerId: number, cardId?: number): boolean => {
     const { combat: api, localPlayerId: local, selectedCardKeys } = latest.current;
@@ -86,12 +145,16 @@ export function useCombatPick({ listen = false }: { listen?: boolean } = {}): Co
     if (!listen) {
       return undefined;
     }
-    return () => setArmedDefender(gameId, null);
+    return () => {
+      setArmedDefender(gameId, null);
+      setBlockPick(gameId, null);
+    };
   }, [listen, gameId]);
 
   const isArmed = armed != null;
+  const isPicked = blockPick != null;
   useEffect(() => {
-    if (!listen || !isArmed) {
+    if (!listen || (!isArmed && !isPicked)) {
       return undefined;
     }
     let down: { x: number; y: number } | null = null;
@@ -100,8 +163,14 @@ export function useCombatPick({ listen = false }: { listen?: boolean } = {}): Co
     };
     const onClick = (e: MouseEvent) => {
       const current = getArmedDefender(gameId);
+      const picked = getBlockPick(gameId);
       const { combat: api, localPlayerId: local } = latest.current;
-      if (!current || e.button !== 0 || local == null) {
+      if ((!current && !picked) || e.button !== 0 || local == null) {
+        return;
+      }
+      // An arrow / attach pick or an open prompt owns the click (see boardInteractionMode).
+      const mode = getBoardMode(gameId);
+      if (mode.kind === 'targeting' || mode.kind === 'prompt') {
         return;
       }
       if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_SLOP_PX) {
@@ -115,6 +184,19 @@ export function useCombatPick({ listen = false }: { listen?: boolean } = {}): Co
         }
         e.preventDefault();
         e.stopPropagation();
+        if (!current && picked) {
+          const blocked = api.blockOf(card.cardId);
+          if (blocked && blocked.attackerPlayerId === picked.attackerPlayerId
+            && blocked.attackerCardId === picked.attackerCardId) {
+            api.removeBlock(card.cardId);
+          } else {
+            api.block(card.cardId, picked.attackerPlayerId, picked.attackerCardId);
+          }
+          return;
+        }
+        if (!current) {
+          return;
+        }
         const defenderCardId = current.cardId ?? -1;
         const attack = api.attackOf(card.cardId);
         if (attack && attack.defenderPlayerId === current.playerId && attack.defenderCardId === defenderCardId) {
@@ -125,7 +207,7 @@ export function useCombatPick({ listen = false }: { listen?: boolean } = {}): Co
         return;
       }
       const target = arrowTargetAt(el);
-      if (target?.kind === 'player' && api.opponents.some((o) => o.id === target.playerId)) {
+      if (current && target?.kind === 'player' && api.opponents.some((o) => o.id === target.playerId)) {
         e.preventDefault();
         e.stopPropagation();
         if (!declareSelected(target.playerId)) {
@@ -137,6 +219,7 @@ export function useCombatPick({ listen = false }: { listen?: boolean } = {}): Co
       if (e.key === 'Escape' && !document.querySelector('.MuiDialog-root[role="dialog"]')) {
         e.preventDefault();
         setArmedDefender(gameId, null);
+        setBlockPick(gameId, null);
       }
     };
     window.addEventListener('pointerdown', onDown, { capture: true });
@@ -147,7 +230,7 @@ export function useCombatPick({ listen = false }: { listen?: boolean } = {}): Co
       window.removeEventListener('click', onClick, { capture: true });
       window.removeEventListener('keydown', onKey);
     };
-  }, [listen, isArmed, gameId, declareSelected]);
+  }, [listen, isArmed, isPicked, gameId, declareSelected]);
 
-  return { armed, toggleArm, declareSelected, disarm };
+  return { armed, toggleArm, declareSelected, disarm, blockPick, toggleBlockPick, blockSelected, clearBlockPick };
 }

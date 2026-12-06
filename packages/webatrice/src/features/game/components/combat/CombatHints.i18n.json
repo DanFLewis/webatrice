@@ -1,0 +1,8 @@
+{
+  "CombatHints": {
+    "tapped": "Tapped: cannot be declared (you can still try)",
+    "summoningSick": "Summoning sick without haste: cannot attack (you can still try)",
+    "notCreature": "Not a creature: cannot attack or block (you can still try)",
+    "blockable": "Attacking you: click to pick it, then click your creature to block"
+  }
+}
