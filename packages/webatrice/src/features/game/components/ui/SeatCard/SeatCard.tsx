@@ -344,6 +344,13 @@ function Card({
           {saga && <SagaChapterBadge saga={saga} />}
         </div>
       )}
+      {/* Summoning-sick marker: top-left. The P/T pill owns the bottom-right and, on a small card, spans most
+          of the bottom edge, so the marker rides the free top corner instead (chips and counters are rare). */}
+      {summoningSick && !faceDown && !abilityToken && !copyOf && (
+        <div className="absolute left-1 top-1 pointer-events-none">
+          <SummoningSickMarker />
+        </div>
+      )}
       {abilityToken && (
         <div className="absolute left-1 top-1 max-w-[90%] pointer-events-none">
           <AbilityChip name={name} />
@@ -352,11 +359,6 @@ function Card({
       {copyOf && !faceDown && (
         <div className="absolute left-1 top-1 max-w-[60%] pointer-events-none">
           <CopyOfChip name={copyOf} />
-        </div>
-      )}
-      {summoningSick && !faceDown && (
-        <div className="absolute bottom-1 right-1 pointer-events-none">
-          <SummoningSickMarker />
         </div>
       )}
       {eotBuffs && !faceDown && (

@@ -38,18 +38,20 @@ export interface HarnessOptions {
   counters?: boolean;
   /** Combat state: attack (declaring attackers, three declared) or block (four attacks on Alex and Kess, one blocked). */
   combat?: 'attack' | 'block';
+  /** Mark every battlefield card summoning sick. */
+  sick?: boolean;
 }
 
 export async function openHarness(page: Page, options: HarnessOptions = {}): Promise<void> {
   const {
-    players = 4, as = 'player', route = 'game', previewMode = 'image', rail, stack, counters = false, combat,
+    players = 4, as = 'player', route = 'game', previewMode = 'image', rail, stack, counters = false, combat, sick = false,
   } = options;
   await page.route((url) => !LOCAL_HOSTS.has(url.hostname), stubExternal);
   await page.addInitScript((mode) => {
     window.localStorage.setItem('webatrice.cardPreviewMode', mode);
   }, previewMode);
   const extra = `${rail ? `&rail=${rail}` : ''}${stack ? '&stack=1' : ''}${counters ? '&counters=1' : ''}`
-    + `${combat ? `&combat=${combat}` : ''}`;
+    + `${combat ? `&combat=${combat}` : ''}` + `${sick ? '&sick=1' : ''}`;
   await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}${extra}`);
   if (route === 'game') {
     await page.locator('[data-battlefield-owner]').first().waitFor({ timeout: 90_000 });
