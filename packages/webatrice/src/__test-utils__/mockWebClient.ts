@@ -37,6 +37,7 @@ export function createMockWebClient() {
         deckNewDir: vi.fn(),
         deckDelDir: vi.fn(),
         deckShareCreate: vi.fn(),
+        submitPriorityDeck: vi.fn(() => Promise.resolve({ kind: 'failed', message: '' })),
         deckShareList: vi.fn(),
         deckShareDownload: vi.fn(),
         deckShareListMine: vi.fn(),
