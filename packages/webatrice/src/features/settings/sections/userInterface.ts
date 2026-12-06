@@ -58,6 +58,12 @@ export const userInterfaceSection: SettingsSection = {
           control: { kind: 'toggle', key: 'annotateTokens' },
         },
         {
+          id: 'autoTargetOnCast',
+          labelKey: 'SettingsUserInterface.autoTargetOnCast.label',
+          descriptionKey: 'SettingsUserInterface.autoTargetOnCast.description',
+          control: { kind: 'toggle', key: 'autoTargetOnCast' },
+        },
+        {
           id: 'showDragSelectionCount',
           labelKey: 'SettingsUserInterface.showDragSelectionCount.label',
           control: { kind: 'toggle', key: 'showDragSelectionCount' },

@@ -62,6 +62,7 @@ export class Setting {
   focusCardViewSearchBar: boolean;
   annotateTokens: boolean;
   showDragSelectionCount: boolean;
+  autoTargetOnCast: boolean;
   showTotalSelectionCount: boolean;
   keepGameChatFocus: boolean;
 
@@ -231,6 +232,7 @@ export const PREFERENCE_DEFAULTS: Readonly<Preferences> = Object.freeze({
   focusCardViewSearchBar: true,
   annotateTokens: false,
   showDragSelectionCount: true,
+  autoTargetOnCast: true,
   showTotalSelectionCount: true,
   keepGameChatFocus: false,
 

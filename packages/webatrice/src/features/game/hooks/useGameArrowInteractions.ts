@@ -6,6 +6,7 @@ import { useTargetCommandsFor } from '../components/ui/GameBoardCell/usePlayerTa
 import { makeCardKey, type CardRegistry } from '../utils/CardRegistry/CardRegistryContext';
 import { planArrow, sendArrowPlan, type ArrowSource } from './arrowResolution';
 import { useArrowDrag, type ArrowDragPreview } from './useArrowDrag';
+import { useAutoTargetOnCast } from './useAutoTargetOnCast';
 import { useCombat } from './useCombat';
 import { useGameAccess } from './useGameAccess';
 import { usePendingTarget, type PendingTargetPicker } from './usePendingTarget';
@@ -55,6 +56,7 @@ export function useGameArrowInteractions({
     }
   }, [targetCommandsFor, localPlayerId, combat]);
   const drag = useArrowDrag({ containerRef, cardRegistry, onDrop });
+  useAutoTargetOnCast({ gameId, pendingTarget, dragActive: drag.sourceKey != null, readOnly });
 
   const { cancel } = pendingTarget;
 
