@@ -27,7 +27,8 @@ const StyledDialog = styled(Dialog)(({ theme }) => ({
   },
 }));
 
-export const DEFAULT_DIE_SIDES = 6;
+// Matches desktop DlgRollDice::DEFAULT_NUMBER_SIDES_DIE.
+export const DEFAULT_DIE_SIDES = 20;
 export const DEFAULT_DIE_COUNT = 1;
 
 // Self-sources its open state, the seeded last-roll values, and the submit /
