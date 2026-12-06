@@ -1,5 +1,7 @@
 import { create } from '@bufbuild/protobuf';
-import { ServerInfo_CardCounterSchema, ServerInfo_CombatSchema, ServerInfo_PromptSchema, colorSchema } from '@cockatrice/sockatrice/generated';
+import {
+  ServerInfo_CardCounterSchema, ServerInfo_CombatSchema, ServerInfo_PromptSchema, colorSchema,
+} from '@cockatrice/sockatrice/generated';
 import type { ServerInfo_Card } from '@cockatrice/sockatrice/generated';
 import { ZoneName } from '@cockatrice/sockatrice';
 import type { GameEntry, PlayerEntry } from '@cockatrice/datatrice';

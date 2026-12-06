@@ -42,7 +42,8 @@ export async function openHarness(page: Page, options: HarnessOptions = {}): Pro
   await page.addInitScript((mode) => {
     window.localStorage.setItem('webatrice.cardPreviewMode', mode);
   }, previewMode);
-  await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}${rail ? `&rail=${rail}` : ''}${stack ? '&stack=1' : ''}`);
+  const extra = `${rail ? `&rail=${rail}` : ''}${stack ? '&stack=1' : ''}`;
+  await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}${extra}`);
   if (route === 'game') {
     await page.locator('[data-battlefield-owner]').first().waitFor({ timeout: 90_000 });
   } else {
