@@ -3831,7 +3831,23 @@
     "summoningSickBadge": "zz",
     "summoningSickTitle": "Summoning sick: cannot attack or use tap abilities yet",
     "abilityChip": "Ability: {name}",
-    "abilityTitle": "An ability of {name}, not a card"
+    "abilityTitle": "An ability of {name}, not a card",
+    "counterType": {
+      "plusOnePlusOne": "+1/+1",
+      "minusOneMinusOne": "-1/-1",
+      "loyalty": "loyalty",
+      "lore": "lore",
+      "defense": "defense",
+      "charge": "charge",
+      "shield": "shield",
+      "stun": "stun",
+      "time": "time",
+      "finality": "finality"
+    },
+    "counterTokenLabel": "{count, plural, one {# {type} counter} other {# {type} counters}}",
+    "moreCounters": "{count, plural, one {# more counter} other {# more counters}}",
+    "moreCountersBadge": "+{count}",
+    "allCounters": "Counters"
   },
   "SharedStack": {
     "title": "Stack",
