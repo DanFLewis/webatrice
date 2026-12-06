@@ -33,9 +33,11 @@ function renderGame() {
     }),
     webClient,
   });
-  const seatsTopToBottom = () =>
+  // Three seats use the focus layout: the opponents share the top row, left to right, and the focused seat is below.
+  const seatsInReadingOrder = () =>
     [...container.querySelectorAll<HTMLElement>('.game__board-cell')]
-      .sort((a, b) => Number(a.style.gridRow) - Number(b.style.gridRow))
+      .sort((a, b) => Number(a.style.gridRow) - Number(b.style.gridRow)
+        || parseInt(a.style.gridColumn, 10) - parseInt(b.style.gridColumn, 10))
       .map((cell) => Number(cell.querySelector('[data-battlefield-owner]')?.getAttribute('data-battlefield-owner')));
   const rotate = (id: 'rotateViewCW' | 'rotateViewCCW') => {
     fireEvent.click(screen.getByRole('tab', { name: /^Players/ }));
@@ -43,20 +45,20 @@ function renderGame() {
     fireEvent.click(within(screen.getByRole('menu', { name: 'GameMenu.button' }))
       .getByRole('menuitem', { name: `GameMenu.item.${id}` }));
   };
-  return { webClient, seatsTopToBottom, rotate };
+  return { webClient, seatsInReadingOrder, rotate };
 }
 
 describe('Game view rotation', () => {
   it('moves the seats around the table and back, sending nothing', () => {
-    const { webClient, seatsTopToBottom, rotate } = renderGame();
-    expect(seatsTopToBottom()).toEqual([3, 2, 1]);
+    const { webClient, seatsInReadingOrder, rotate } = renderGame();
+    expect(seatsInReadingOrder()).toEqual([2, 3, 1]);
 
     rotate('rotateViewCW');
-    expect(seatsTopToBottom()).toEqual([2, 1, 3]);
+    expect(seatsInReadingOrder()).toEqual([1, 2, 3]);
 
     rotate('rotateViewCCW');
     rotate('rotateViewCCW');
-    expect(seatsTopToBottom()).toEqual([1, 3, 2]);
+    expect(seatsInReadingOrder()).toEqual([3, 1, 2]);
 
     expect(Object.values(webClient.request.game).some((fn) => vi.mocked(fn).mock.calls.length > 0)).toBe(false);
   });

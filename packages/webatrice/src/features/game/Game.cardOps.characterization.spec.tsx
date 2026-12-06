@@ -92,8 +92,9 @@ function renderGame(spec: SeatGameSpec = SPEC) {
 
 type GameRequests = ReturnType<typeof createMockWebClient>['request']['game'];
 
+// Valid-target queries only read the server to highlight targets while aiming; they change nothing, so the wire leaves them out.
 function wire(game: GameRequests) {
-  return Object.entries(game).flatMap(([method, fn]) =>
+  return Object.entries(game).filter(([method]) => method !== 'queryValidTargets').flatMap(([method, fn]) =>
     vi.isMockFunction(fn)
       ? fn.mock.calls.map(([, params, ...rest], index) => {
         if (method === 'moveCardAndShuffle') {
@@ -695,15 +696,18 @@ describe('arrows and attachments', () => {
       }]]);
     });
 
-    it('is cancelled by a card drag', () => {
+    // While an arrow pick is on, a press on a card never starts a drag (#116), so a drag attempt neither moves the
+    // card nor cancels the pick: the next click on a target still draws the arrow.
+    it('is not cancelled by a card drag: the press starts no drag and the pick stays', () => {
       const { game } = renderGame();
       openContextMenu(cardEl(OGRE.id, 'battlefield'));
       chooseMenuPath('Draw arrow...');
       pointerDrag(cardEl(WALL.id, 'battlefield'), { x: 50, y: 50 }, { x: 90, y: 90 });
+      expect(game.moveCard).not.toHaveBeenCalled();
       act(() => {
         fireEvent.click(cardEl(BEAR.id, 'battlefield'));
       });
-      expect(game.createArrow).not.toHaveBeenCalled();
+      expect(wire(game)).toEqual([arrowTo(10, { targetPlayerId: 2, targetZone: ZoneName.TABLE, targetCardId: 20 })]);
     });
 
     it('targets a card with the source\'s id in another zone instead of cancelling', () => {
