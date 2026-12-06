@@ -1781,8 +1781,7 @@
     "developer": "Developer",
     "importCards": "Import cards",
     "debugLog": "Debug log",
-    "reportIssue": "Report an issue",
-    "sendBugReport": "Report a bug to the server",
+    "reportBug": "Report a bug",
     "onTheBoard": "On the board",
     "staff": "Staff tools",
     "roleOnServer": "{role} · {server}",
@@ -3214,10 +3213,8 @@
     "sideboardTitle": "Open sideboard",
     "sideboard": "Sideboard",
     "gameInfo": "Game info",
-    "reportIssue": "Report issue",
-    "sendBugReport": "Report bug",
-    "sendBugReportTitle": "Send a bug report to the server, with this game attached",
-    "reportIssueTitle": "Report an issue or suggest an improvement"
+    "reportBug": "Report a bug",
+    "reportBugTitle": "Report a bug or suggest an improvement"
   },
   "GameInvite": {
     "copyLink": "Copy game link",
