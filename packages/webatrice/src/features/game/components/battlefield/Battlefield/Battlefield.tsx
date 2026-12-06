@@ -41,6 +41,7 @@ import {
 } from './battlefieldLayout';
 import { pxToFree } from './freeformLayout';
 import { useBattlefieldLayout } from './useBattlefieldLayout';
+import { useFreeformFlagSync, usePlayerFreeform } from './useFreeformFlag';
 import { useHighlightedAbilitySource } from '../../ui/abilitySourceHighlight';
 import {
   ABILITY_SOURCE_RING,
@@ -183,7 +184,9 @@ export default function Battlefield() {
   const abilitySourceCardId = useHighlightedAbilitySource(playerId);
   const justRewound = useJustRewound();
   const tapAnimation = useAnimationPreference('tapAnimation') && !justRewound;
-  const freeform = usePreference('battlefieldFreeform');
+  // FREEFORM: the owner's announced flag, so every viewer draws the same arrangement.
+  const freeform = usePlayerFreeform(playerId);
+  useFreeformFlagSync(isSelf);
   const playToStack = usePreference('playToStack');
   const activeSeatDrag = useActiveSeatDrag();
   // A known non-land hand drag over its owner's own battlefield casts to the stack: no landing slot, a Cast badge.

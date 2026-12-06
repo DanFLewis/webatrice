@@ -93,6 +93,40 @@ describe('Selectors', () => {
     expect(Selectors.getPlayerPing(rootState(state), 999, 1)).toBe(0);
   });
 
+  describe('getPlayerFreeform', () => {
+    const withPlayer = (freeformBattlefield?: boolean) => makeState({
+      games: {
+        1: makeGameEntry({
+          players: { 7: makePlayerEntry({ properties: makePlayerProperties({ playerId: 7, freeformBattlefield }) }) },
+        }),
+      },
+    });
+    const update = (state: GamesState, properties: Parameters<typeof makePlayerProperties>[0]) =>
+      gamesReducer(state, Actions.playerPropertiesUpdated({
+        gameId: 1,
+        playerId: 7,
+        properties: create(ServerInfo_PlayerPropertiesSchema, properties),
+      }));
+
+    it('is false for an unknown player and for a snapshot without the flag', () => {
+      expect(Selectors.getPlayerFreeform(rootState(makeState()), 1, 7)).toBe(false);
+      expect(Selectors.getPlayerFreeform(rootState(withPlayer()), 1, 7)).toBe(false);
+    });
+
+    it('reads the flag from the join snapshot', () => {
+      expect(Selectors.getPlayerFreeform(rootState(withPlayer(true)), 1, 7)).toBe(true);
+    });
+
+    it('follows a properties event, and an unrelated event leaves it alone', () => {
+      let state = update(withPlayer(false), { freeformBattlefield: true });
+      expect(Selectors.getPlayerFreeform(rootState(state), 1, 7)).toBe(true);
+      state = update(state, { readyStart: true });
+      expect(Selectors.getPlayerFreeform(rootState(state), 1, 7)).toBe(true);
+      state = update(state, { freeformBattlefield: false });
+      expect(Selectors.getPlayerFreeform(rootState(state), 1, 7)).toBe(false);
+    });
+  });
+
   describe('getPlayerPlaymat', () => {
     const island = create(ServerInfo_PlayerProperties_PlaymatParamsSchema, { cardName: 'Island', cardProviderId: 'uuid-1', zoom: 2 });
 
