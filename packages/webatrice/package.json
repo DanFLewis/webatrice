@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:coverage": "npm run test -- --coverage",
     "test:watch": "vitest",
+    "test:scenarios": "vitest run src/features/game/scenarios",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:integration:coverage": "npm run test:integration -- --coverage",
     "test:layout": "playwright test -c layout-tests/playwright.config.ts",
