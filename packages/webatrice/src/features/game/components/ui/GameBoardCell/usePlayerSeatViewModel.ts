@@ -12,6 +12,7 @@ import { useAppSelector } from '@app/store';
 import type { BoardCell } from '../../../hooks/useGameBoardLayout';
 import { avatarSrc } from '../../../utils/avatarSrc';
 import { useGameId } from '../GameIdContext';
+import { useCreatureGate } from './creatureGate';
 import { isHiddenZone } from '../../../utils/zones';
 import type {
   BattlefieldCardViewModel,
@@ -539,10 +540,12 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
     }),
     [sideboardCount, sideboardRevealed],
   );
-  const battlefield = useMemo(
-    () => ({ cards: projectBattlefield(playerId, tableZone, foreignCards, tableOwnerNames) }),
+  const projectedBattlefield = useMemo(
+    () => projectBattlefield(playerId, tableZone, foreignCards, tableOwnerNames),
     [playerId, tableZone, foreignCards, tableOwnerNames],
   );
+  const gatedBattlefield = useCreatureGate(projectedBattlefield);
+  const battlefield = useMemo(() => ({ cards: gatedBattlefield }), [gatedBattlefield]);
 
   const allZones = player?.zones;
   const customZones = useMemo(

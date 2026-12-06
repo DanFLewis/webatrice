@@ -254,6 +254,8 @@ export interface LayoutGameOptions {
   /** 1: combat bar + undo/partial-resolve + commander return; 2: a server prompt waiting on another seat instead of combat. */
   rail?: 1 | 2;
   counters?: boolean;
+  /** Every battlefield card carries the server's summoning_sick flag (it is tracked on all permanents). */
+  sick?: boolean;
 }
 
 const NAMED_SIX: [string, number][] = [
@@ -281,7 +283,7 @@ function addNamedCounters(players: Record<number, PlayerEntry>): void {
 }
 
 export function buildLayoutGame(
-  { players: n, spectator, commander = false, stack = false, rail, counters = false }: LayoutGameOptions,
+  { players: n, spectator, commander = false, stack = false, rail, counters = false, sick = false }: LayoutGameOptions,
 ): GameEntry {
   nextCardId = 1000;
   const seated = SEATS.slice(0, n);
@@ -292,6 +294,13 @@ export function buildLayoutGame(
   }
   if (counters) {
     addNamedCounters(players);
+  }
+  if (sick) {
+    for (const p of Object.values(players)) {
+      Object.values(p.zones[ZoneName.TABLE]?.byId ?? {}).forEach((c) => {
+        c.summoningSick = true;
+      });
+    }
   }
   const stackOrder: { playerId: number; cardId: number }[] = [];
   if (stack) {
@@ -317,7 +326,7 @@ export function buildLayoutGame(
       gameId: 1, roomId: 1, description: 'Commander · layout check',
       started: true, maxPlayers: n, playerCount: n, spectatorsAllowed: true, spectatorsCount: spectator ? 1 : 0,
       commanderRules: commander,
-      automateCardEffects: stack || rail != null,
+      automateCardEffects: stack || rail != null || sick,
     }),
     hostId: 1,
     localPlayerId: localId,
