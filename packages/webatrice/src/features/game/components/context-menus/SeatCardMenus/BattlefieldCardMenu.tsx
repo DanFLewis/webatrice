@@ -4,6 +4,7 @@ import { useAppSelector } from '@app/store';
 import { usePreference } from '@app/hooks';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useReportIssue } from '@app/dialogs';
 import type { TFunction } from 'i18next';
 
 import { useCombat } from '../../../hooks/useCombat';
@@ -70,6 +71,7 @@ export default function BattlefieldCardMenu() {
   } = usePlayerSeatContext();
   const annotateTokens = usePreference('annotateTokens');
   const combat = useCombat();
+  const { openReportIssue } = useReportIssue();
   const gameId = useGameId();
   const readOnly = useGameReadOnly();
   const automateCardEffects = useAppSelector((state) =>
@@ -222,6 +224,11 @@ export default function BattlefieldCardMenu() {
     }
   }
 
+  const reportIssue = () => {
+    openReportIssue({ gameId, defaultKind: 'card-effects', cardName: card?.name });
+    closeSeatCardMenu();
+  };
+
   const items = isSelf
     ? buildCardContextMenu({
       t,
@@ -268,6 +275,7 @@ export default function BattlefieldCardMenu() {
       onSelectRow: run((o) => o.selectRow()),
       onAddCardCounter: (counterId) => run((o) => o.stepCounter(counterId, 1))(),
       onSetCardCounter: (counterId) => run((o) => o.promptCounter(counterId))(),
+      onReportIssue: reportIssue,
       tokenItems,
       relatedViewItems,
       abilityItems,
@@ -280,6 +288,7 @@ export default function BattlefieldCardMenu() {
       onReduceLifeByPower: run((o) => o.reduceLifeByPower()),
       onSelectAll: selectAll,
       onSelectRow: run((o) => o.selectRow()),
+      onReportIssue: reportIssue,
       tokenItems,
       relatedViewItems,
       abilityItems,

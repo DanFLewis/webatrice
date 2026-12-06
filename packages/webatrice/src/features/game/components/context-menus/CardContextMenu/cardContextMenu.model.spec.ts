@@ -58,6 +58,7 @@ function makeArgs(overrides: Partial<BuildCardContextMenuArgs> = {}): BuildCardC
     onSelectRow: handler(),
     onAddCardCounter: handler(),
     onSetCardCounter: handler(),
+    onReportIssue: handler(),
     ...overrides,
   };
 }
@@ -155,6 +156,8 @@ describe('buildCardContextMenu', () => {
         `  Add counter (${letter}) [<game.addCounter${letter}>] (${counterColorForId(i)})`,
         `  Set counters (${letter})... [<game.setCounter${letter}>] (${counterColorForId(i)})`,
       ]),
+      '---',
+      'Report issue',
     ]);
   });
 
@@ -202,8 +205,10 @@ describe('buildCardContextMenu', () => {
 
   it('appends related-card items after a divider, and nothing for an empty list', () => {
     const token: CardMenuItem = { label: 'Token: 1/1 Soldier' };
-    expect(tree(buildCardContextMenu(makeArgs({ tokenItems: [token] }))).slice(-2)).toEqual(['---', 'Token: 1/1 Soldier']);
-    expect(tree(buildCardContextMenu(makeArgs({ tokenItems: [] }))).at(-1)).toMatch(/^ {2}Set counters \(F\)/);
+    expect(tree(buildCardContextMenu(makeArgs({ tokenItems: [token] }))).slice(-4))
+      .toEqual(['---', 'Token: 1/1 Soldier', '---', 'Report issue']);
+    expect(tree(buildCardContextMenu(makeArgs({ tokenItems: [] }))).slice(-3))
+      .toEqual([expect.stringMatching(/^ {2}Set counters \(F\)/), '---', 'Report issue']);
   });
 
   it('places "View related cards" between Card counters and the token items', () => {
@@ -211,7 +216,7 @@ describe('buildCardContextMenu', () => {
       relatedViewItems: [{ divider: true }, { label: 'View related cards', submenu: [{ label: 'Spark Elemental' }] }],
       tokenItems: [{ label: 'Token: 1/1 Soldier' }],
     })));
-    expect(rows.slice(-5)).toEqual(['---', 'View related cards', '  Spark Elemental', '---', 'Token: 1/1 Soldier']);
+    expect(rows.slice(-7)).toEqual(['---', 'View related cards', '  Spark Elemental', '---', 'Token: 1/1 Soldier', '---', 'Report issue']);
   });
 
   it('wires each row to its handler, passing the counter slot', () => {
@@ -221,11 +226,13 @@ describe('buildCardContextMenu', () => {
     find(menu, 'Power / toughness', 'Increase power and decrease toughness').onClick!();
     find(menu, 'Card counters', 'Add counter (C)').onClick!();
     find(menu, 'Card counters', 'Set counters (E)...').onClick!();
+    find(menu, 'Report issue').onClick!();
 
     expect(args.onMoveToGrave).toHaveBeenCalledTimes(1);
     expect(args.onFlowP).toHaveBeenCalledTimes(1);
     expect(args.onAddCardCounter).toHaveBeenCalledWith(2);
     expect(args.onSetCardCounter).toHaveBeenCalledWith(4);
+    expect(args.onReportIssue).toHaveBeenCalledTimes(1);
     find(menu, 'Card counters', 'Add counter type', 'Add shield counter').onClick!();
     expect(args.onAddCardCounter).toHaveBeenCalledWith(106);
   });
@@ -240,6 +247,7 @@ describe('buildOpponentCardMenu', () => {
     onReduceLifeByPower: vi.fn(),
     onSelectAll: vi.fn(),
     onSelectRow: vi.fn(),
+    onReportIssue: vi.fn(),
     ...overrides,
   });
 
@@ -252,7 +260,14 @@ describe('buildOpponentCardMenu', () => {
       '---',
       'Select All [<game.selectAllBattlefield>]',
       'Select Row [<game.selectRowBattlefield>]',
+      '---',
+      'Report issue',
     ]);
+  });
+
+  it('never offers counter add, remove or set on an opponent card', () => {
+    const rows = tree(buildOpponentCardMenu(opponentArgs()));
+    expect(rows.filter((r) => /counter/i.test(r))).toEqual([]);
   });
 
   it('ends with the related-card views, then the token items after a divider', () => {
@@ -260,17 +275,21 @@ describe('buildOpponentCardMenu', () => {
       relatedViewItems: [{ divider: true }, { label: 'View related cards' }],
       tokenItems: [{ label: 'Token: 0/1 Plant' }],
     })));
-    expect(rows.slice(-5)).toEqual(['Select Row [<game.selectRowBattlefield>]', '---', 'View related cards', '---', 'Token: 0/1 Plant']);
-    expect(tree(buildOpponentCardMenu(opponentArgs({ tokenItems: [] }))).at(-1)).toBe('Select Row [<game.selectRowBattlefield>]');
+    expect(rows.slice(-7)).toEqual([
+      'Select Row [<game.selectRowBattlefield>]', '---', 'View related cards', '---', 'Token: 0/1 Plant', '---', 'Report issue',
+    ]);
+    expect(tree(buildOpponentCardMenu(opponentArgs({ tokenItems: [] }))).slice(-3))
+      .toEqual(['Select Row [<game.selectRowBattlefield>]', '---', 'Report issue']);
   });
 
   it('wires each row to its handler', () => {
     const args = opponentArgs();
     const menu = buildOpponentCardMenu(args);
-    for (const label of ['Draw arrow...', 'Clone', 'Reduce life by power', 'Select All', 'Select Row']) {
+    for (const label of ['Draw arrow...', 'Clone', 'Reduce life by power', 'Select All', 'Select Row', 'Report issue']) {
       find(menu, label).onClick!();
     }
-    for (const handler of [args.onDrawArrow, args.onClone, args.onReduceLifeByPower, args.onSelectAll, args.onSelectRow]) {
+    const handlers = [args.onDrawArrow, args.onClone, args.onReduceLifeByPower, args.onSelectAll, args.onSelectRow, args.onReportIssue];
+    for (const handler of handlers) {
       expect(handler).toHaveBeenCalledTimes(1);
     }
   });
