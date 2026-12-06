@@ -66,7 +66,7 @@ const shapes: Array<[shape: string, name: string, target: Target]> = [
 
 // A spell // land modal card as the importer files it: type line joined from both faces, under the
 // land row (lands rank first). Built from the two real records, never typed. Webatrice PR #166
-// makes the client play it as its front face; until it merges this is an expected failure.
+// makes the client play it as its front face.
 const MODAL_FILED_UNDER_LANDS = 'Valakut Awakening (filed under the land row)';
 function modalFiledUnderLands() {
   const front = dexieToLookup(real('Valakut Awakening'));
@@ -83,10 +83,9 @@ beforeEach(async () => {
 
 afterEach(() => act(() => settingsStore.reset()));
 
-function gestures(name: string, lookup: ReturnType<typeof dexieToLookup>, target: Target, expectFail: boolean) {
+function gestures(name: string, lookup: ReturnType<typeof dexieToLookup>, target: Target) {
   const card = makeCard({ id: 7, name });
   const view = { id: '7', name, scryfallId: '' };
-  const check = expectFail ? it.fails : it;
 
   function setup() {
     vi.spyOn(CardDTO, 'get').mockResolvedValue(undefined);
@@ -107,7 +106,7 @@ function gestures(name: string, lookup: ReturnType<typeof dexieToLookup>, target
 
   const sent = (game: { moveCard: unknown }) => vi.mocked(game.moveCard as never as (...a: unknown[]) => void).mock.calls[0][1];
 
-  check.each(['direct', 'auto'] as const)('%s play sends hand -> %s', async (entry) => {
+  it.each(['direct', 'auto'] as const)('%s play sends hand -> %s', async (entry) => {
     const { webClient, game } = setup();
     await act(async () => {
       const args = {
@@ -120,7 +119,7 @@ function gestures(name: string, lookup: ReturnType<typeof dexieToLookup>, target
     expect(sent(game)).toMatchObject({ targetZone: target.zone, x: -1, y: target.y });
   });
 
-  check('hand menu Play sends the move', () => {
+  it('hand menu Play sends the move', () => {
     const { result, meta, game } = setup();
     const menu = resolveHandOrZoneCardMenu({
       t: testI18n.t,
@@ -140,7 +139,7 @@ function gestures(name: string, lookup: ReturnType<typeof dexieToLookup>, target
     expect(sent(game)).toMatchObject({ targetZone: target.zone, x: -1, y: target.y });
   });
 
-  check('seat double-click sends the move', async () => {
+  it('seat double-click sends the move', async () => {
     const { result, game } = setup();
     await act(async () => result().clicks.onCardDoubleClick('hand', view, click));
     await waitFor(() => expect(game.moveCard).toHaveBeenCalledTimes(1));
@@ -149,11 +148,9 @@ function gestures(name: string, lookup: ReturnType<typeof dexieToLookup>, target
 }
 
 describe.each(shapes)('real card, %s: %s', (_shape, name, target) => {
-  gestures(name, dexieToLookup(real(name)), target, false);
+  gestures(name, dexieToLookup(real(name)), target);
 });
 
-describe(`real card, ${MODAL_FILED_UNDER_LANDS} [expected failure until webatrice #166 merges]`, () => {
-  // it.fails: these pass the suite while the bug exists and turn red once #166 fixes it, which is the
-  // cue to delete this block and the Valakut row's `fails` wrapper (the shapes row above then covers it).
-  gestures('Valakut Awakening', modalFiledUnderLands(), SPELL, true);
+describe(`real card, ${MODAL_FILED_UNDER_LANDS}`, () => {
+  gestures('Valakut Awakening', modalFiledUnderLands(), SPELL);
 });
