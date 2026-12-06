@@ -156,6 +156,8 @@ function Card({
   const plusCounters = sumOf('+1/+1');
   const minusCounters = sumOf('-1/-1');
   const ptDelta = plusCounters - minusCounters;
+  const ptColour = ptDelta > 0 ? 'text-status-success' : ptDelta < 0 ? 'text-danger'
+    : ptModified ? 'text-pt-modified' : 'text-over-art-text';
   const ptBreakdown = [
     ...(basePT ? [t('SeatCard.ptBreakdownBase', { base: basePT })] : []),
     ...(plusCounters > 0 ? [t('SeatCard.ptBreakdownPlus', { count: plusCounters })] : []),
@@ -166,6 +168,11 @@ function Card({
   const bottomLeftBadge = !faceDown && !!(landMana || saga);
   const tokenLimit = bottomLeftBadge ? 2 : 3;
   const visibleTokens = tokenCounters.length > 3 ? tokenCounters.slice(0, tokenLimit) : tokenCounters;
+  // Room kept under the stack for the bottom-right P/T row and corner badge; tokens that do not fit
+  // wrap into a second column instead of running over them.
+  const ptRow = pt || hasDamage ? `calc(${CARD_INFO_FONT_SIZE} * 1.1 + 8px)` : '0px';
+  const cornerRow = cornerCounters.length > 0 ? 'calc(var(--card-width, 72px) * 0.34 + 4px)' : '0px';
+  const tokenBottom = `calc(${ptRow} + ${cornerRow})`;
   const hiddenTokens = tokenCounters.length - visibleTokens.length;
 
   return (
@@ -286,57 +293,55 @@ function Card({
       {/* P/T pill — same style as the name pill but anchored to the
           bottom-right. Only rendered when we have a value (creatures,
           vehicles, or any card whose in-game PT has been modified). */}
-      {(pt || hasDamage) && (
-        <div className="absolute bottom-1 right-1 flex items-center justify-end gap-1">
-          {hasDamage && (
-            <span
-              data-testid="damage-badge"
-              aria-label={t('SeatCard.damageBadge', { count: damage })}
-              className={[
-                'font-semibold leading-none px-1.5 py-0.5 rounded tabular-nums',
-                lethal ? 'bg-danger text-white' : 'bg-over-art-backdrop text-danger',
-              ].join(' ')}
-              style={{ fontSize: `calc(${CARD_INFO_FONT_SIZE} * 0.85)` }}
-            >
-              {`-${damage}`}
-            </span>
+      {(pt || hasDamage || cornerCounters.length > 0) && (
+        <div className="absolute bottom-1 right-1 flex flex-col items-end gap-0.5">
+          {cornerCounters.length > 0 && (
+            <div className="flex items-end gap-0.5 pointer-events-none" data-counter-corner-row="true">
+              {cornerCounters.map((c) => (
+                <CornerCounter key={c.id} type={c.counterType ?? ''} value={c.value} />
+              ))}
+            </div>
           )}
-          {pt && (
-            <span
-              data-pt-box="true"
-              data-pt-delta={ptDelta !== 0 ? ptDelta : undefined}
-              title={ptDelta !== 0 ? ptBreakdown : undefined}
-              className={[
-                'bg-over-art-backdrop font-semibold leading-none px-1.5 py-0.5 rounded tabular-nums',
-                ptDelta > 0 ? 'text-status-success' : ptDelta < 0 ? 'text-danger' : ptModified ? 'text-pt-modified' : 'text-over-art-text',
-              ].join(' ')}
-              style={{ fontSize: `calc(${CARD_INFO_FONT_SIZE} * 0.85)` }}
-            >
-              {pt}
-              {ptDelta !== 0 && (
-                <span data-pt-delta-tag="true" className="ml-1 opacity-90" style={{ fontSize: '0.85em' }}>
-                  {ptDelta > 0 ? `+${ptDelta}` : String(ptDelta)}
-                </span>
-              )}
-            </span>
-          )}
+          <div className="flex items-center justify-end gap-1">
+            {hasDamage && (
+              <span
+                data-testid="damage-badge"
+                aria-label={t('SeatCard.damageBadge', { count: damage })}
+                className={[
+                  'font-semibold leading-none px-1.5 py-0.5 rounded tabular-nums',
+                  lethal ? 'bg-danger text-white' : 'bg-over-art-backdrop text-danger',
+                ].join(' ')}
+                style={{ fontSize: `calc(${CARD_INFO_FONT_SIZE} * 0.85)` }}
+              >
+                {`-${damage}`}
+              </span>
+            )}
+            {pt && (
+              <span
+                data-pt-box="true"
+                data-pt-delta={ptDelta !== 0 ? ptDelta : undefined}
+                title={ptDelta !== 0 ? ptBreakdown : undefined}
+                className={[
+                  'bg-over-art-backdrop font-semibold leading-none px-1.5 py-0.5 rounded tabular-nums',
+                  ptColour,
+                ].join(' ')}
+                style={{ fontSize: `calc(${CARD_INFO_FONT_SIZE} * 0.85)` }}
+              >
+                {pt}
+                {ptDelta !== 0 && (
+                  <span data-pt-delta-tag="true" className="ml-1 opacity-90" style={{ fontSize: '0.85em' }}>
+                    {ptDelta > 0 ? `+${ptDelta}` : String(ptDelta)}
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
         </div>
       )}
       {!faceDown && (landMana || saga) && (
         <div className="absolute bottom-1 left-1 flex items-center gap-1 pointer-events-none">
           {landMana && <LandManaCircle indicator={landMana} />}
           {saga && <SagaChapterBadge saga={saga} />}
-        </div>
-      )}
-      {cornerCounters.length > 0 && (
-        <div
-          className="absolute right-1 flex items-end gap-1 pointer-events-none"
-          style={{ bottom: pt || hasDamage ? '14%' : '4px' }}
-          data-counter-corner-row="true"
-        >
-          {cornerCounters.map((c) => (
-            <CornerCounter key={c.id} type={c.counterType ?? ''} value={c.value} />
-          ))}
         </div>
       )}
       {abilityToken && (
@@ -373,8 +378,15 @@ function Card({
             // Left-edge stack under the title bar. Short enough to clear the bottom-left
             // land-mana / saga badge: with one present only two tokens fit before "+N".
             <div
-              className="absolute left-1 flex flex-col items-start"
-              style={{ top: '26%', gap: '1px' }}
+              className="absolute left-1 flex flex-col flex-wrap content-start items-start overflow-hidden"
+              style={{
+                // Below the two-line name pill; on a very small card the stack stays on the card instead.
+                top: `min(calc(${CARD_INFO_FONT_SIZE} * 2.5 + 6px), 34%)`,
+                bottom: tokenBottom,
+                minHeight: 'calc(var(--card-width, 72px) * 0.44 + 3px)',
+                maxWidth: '60%',
+                gap: '1px',
+              }}
               data-counter-stack="true"
             >
               {visibleTokens.map((c) => (
