@@ -25,6 +25,18 @@ function creatureReason(card: HintCard): HintReason | undefined {
   return (card.pt ?? '').trim() === '' ? 'notCreature' : undefined;
 }
 
+/**
+ * The P/T a hint judges a card by: the server's, else the printed one when the card is printed as a creature.
+ * A creature can reach the battlefield without the server recording a P/T (webatrice #133); the card face
+ * still shows the printed one, so the hint must not call it a non-creature.
+ */
+export function hintPT(serverPT: string | undefined, printed: { creature: boolean; pt?: string }): string | undefined {
+  if ((serverPT ?? '').trim() !== '') {
+    return serverPT;
+  }
+  return printed.creature ? printed.pt : undefined;
+}
+
 export function attackerHint(card: HintCard): CombatHint {
   const reason = creatureReason(card) ?? (card.tapped ? 'tapped' : card.summoningSick ? 'summoningSick' : undefined);
   return reason ? { legal: false, reason } : LEGAL;

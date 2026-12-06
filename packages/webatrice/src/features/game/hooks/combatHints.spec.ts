@@ -1,4 +1,4 @@
-import { attackerHint, blockerHint } from './combatHints';
+import { attackerHint, blockerHint, hintPT } from './combatHints';
 
 const base = { tapped: false, pt: '2/2' };
 
@@ -25,5 +25,13 @@ describe('combatHints', () => {
 
   it('treats a face-down creature with P/T as a creature', () => {
     expect(attackerHint({ ...base, faceDown: true })).toEqual({ legal: true });
+  });
+
+  it('falls back to the printed P/T of a printed creature when the server has none', () => {
+    expect(hintPT('', { creature: true, pt: '9/9' })).toBe('9/9');
+    expect(hintPT(undefined, { creature: true, pt: '9/9' })).toBe('9/9');
+    expect(hintPT('3/3', { creature: true, pt: '9/9' })).toBe('3/3');
+    expect(hintPT('', { creature: false, pt: '3/2' })).toBeUndefined();
+    expect(attackerHint({ tapped: false, pt: hintPT('', { creature: true, pt: '9/9' }) })).toEqual({ legal: true });
   });
 });
