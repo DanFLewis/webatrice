@@ -56,6 +56,8 @@ import serverPromptDialogText from '../features/game/dialogs/ServerPromptDialog/
 import serverPromptBannerText from '../features/game/components/TurnBar/ServerPromptBanner.i18n.json';
 import undoResolveBannerText from '../features/game/components/TurnBar/UndoResolveBanner.i18n.json';
 import attackSummaryText from '../features/game/components/combat/AttackSummary.i18n.json';
+import blockPanelText from '../features/game/components/combat/BlockPanel.i18n.json';
+import combatHintsText from '../features/game/components/combat/CombatHints.i18n.json';
 import reconnectBannerText from '../features/game/components/TurnBar/ReconnectBanner.i18n.json';
 import sharedStackText from '../features/game/components/ui/SharedStack/SharedStackPanel.i18n.json';
 import lethalAlertBannerText from '../features/game/components/TurnBar/LethalAlertBanner.i18n.json';
@@ -188,6 +190,8 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...turnBarText,
         ...undoResolveBannerText,
         ...attackSummaryText,
+        ...blockPanelText,
+        ...combatHintsText,
         ...combatBarText,
         ...defenderChipsText,
         ...serverPromptDialogText,

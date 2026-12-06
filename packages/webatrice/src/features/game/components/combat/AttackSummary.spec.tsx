@@ -95,16 +95,14 @@ describe('AttackSummary', () => {
     expect(game.declareAttacker).toHaveBeenCalledWith(1, { cardId: 4, remove: true });
   });
 
-  it('confirms with Attack', () => {
-    const game = renderSummary({ attacks: [atk(3)] });
+  it('has no second confirm button; the bar confirm locks the attackers', () => {
+    renderSummary({ attacks: [atk(3)] });
     expect(screen.queryByTestId('attack-summary-skip')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('attack-summary-attack'));
-    expect(game.confirmCombat).toHaveBeenCalledWith(1, { step: Command_ConfirmCombat_Step.ATTACKERS, unconfirm: false });
+    expect(screen.queryByTestId('attack-summary-attack')).not.toBeInTheDocument();
   });
 
   it('skips combat with no attackers', () => {
     const game = renderSummary();
-    expect(screen.getByTestId('attack-summary-attack')).toBeDisabled();
     fireEvent.click(screen.getByTestId('attack-summary-skip'));
     expect(game.confirmCombat).toHaveBeenCalledWith(1, { step: Command_ConfirmCombat_Step.ATTACKERS, unconfirm: false });
   });

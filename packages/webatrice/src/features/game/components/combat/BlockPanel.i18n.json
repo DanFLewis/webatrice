@@ -1,0 +1,19 @@
+{
+  "BlockPanel": {
+    "label": "Blocks",
+    "title": "Attacks on you",
+    "attacker": "{name}",
+    "attackerFaceDown": "Face-down attacker",
+    "power": "{power, plural, other {# power}}",
+    "powerUnknown": "power unknown",
+    "unblocked": "unblocked",
+    "addBlocker": "Add blocker",
+    "pickedHint": "Click one of your creatures to block {name}",
+    "pickHint": "Pick an attacker, then click your creature (or select creatures first, then pick)",
+    "removeBlocker": "Remove blocker {name}",
+    "taking": "Taking {amount} if nothing changes",
+    "takingUnknown": "Taking at least {amount} if nothing changes (some power unknown)",
+    "noBlocks": "No blocks",
+    "also": "Also: {name} attacks {defender}"
+  }
+}

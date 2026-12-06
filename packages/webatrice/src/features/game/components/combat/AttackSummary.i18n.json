@@ -11,7 +11,6 @@
     "damageUnknown": "{power, plural, other {#+ damage}} (some power unknown)",
     "commanderDamage": "{amount, plural, other {# commander damage}} so far",
     "clear": "Clear",
-    "skip": "Skip combat",
-    "attack": "Attack"
+    "skip": "Skip combat"
   }
 }
