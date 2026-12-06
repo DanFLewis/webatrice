@@ -7,29 +7,20 @@ import { WebClientContext } from '@cockatrice/datatrice/react';
 import { buildGitHubIssueUrl } from '@app/dialogs';
 
 import {
-  PRIORITY_COMMANDER_SEPARATOR,
   PRIORITY_DECK_LABEL,
   PRIORITY_DECK_REPO_URL,
   parseCommanderField,
   priorityCardCount,
+  priorityCommanderPrefill,
   priorityDeckFromDeck,
-  priorityDeckFromText,
   priorityDeckProblems,
   type PriorityDeckProblem,
   priorityIssueBody,
   priorityIssueTitle,
 } from '../priorityDeck';
-import { buildPrioritySubmission, prioritySubmitUi, type PrioritySubmitUi } from '../priorityDeckSubmit';
+import { buildPrioritySubmission, priorityDecklistLines, prioritySubmitUi, type PrioritySubmitUi } from '../priorityDeckSubmit';
 import type { HydratedDeck } from '../types';
 import { DeckDialogFrame } from './DeckDialogFrame';
-
-type Source = 'saved' | 'paste';
-const SOURCES: readonly Source[] = ['saved', 'paste'];
-
-const SOURCE_LABEL_KEYS: Record<Source, string> = {
-  saved: 'PriorityDeckDialog.source.saved',
-  paste: 'PriorityDeckDialog.source.paste',
-};
 
 const PROBLEM_KEYS: Record<PriorityDeckProblem, string> = {
   'no-cards': 'PriorityDeckDialog.problem.no-cards',
@@ -71,13 +62,11 @@ function outcomeText(outcome: PrioritySubmitUi, t: (key: string, opts?: Record<s
 function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: HydratedDeck }) {
   const { t } = useTranslation();
   const titleId = useId();
+  const decklistId = useId();
   const saved = useMemo(() => priorityDeckFromDeck(deck), [deck]);
-  const hasSaved = saved.cards.length > 0;
 
-  const [source, setSource] = useState<Source>(hasSaved ? 'saved' : 'paste');
   const [name, setName] = useState(deck.name);
-  const [commander, setCommander] = useState(saved.commanders.join(PRIORITY_COMMANDER_SEPARATOR));
-  const [pasted, setPasted] = useState('');
+  const [commander, setCommander] = useState(() => priorityCommanderPrefill(deck));
   const [url, setUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [copied, setCopied] = useState(false);
@@ -85,14 +74,11 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<PrioritySubmitUi | null>(null);
 
-  const pastedDeck = useMemo(() => priorityDeckFromText(pasted), [pasted]);
-
-  const submission = useMemo(() => {
-    const cards = source === 'saved' ? saved.cards : pastedDeck.cards;
-    const typed = parseCommanderField(commander);
-    const commanders = typed.length > 0 ? typed : source === 'saved' ? saved.commanders : pastedDeck.commanders;
-    return { name: name.trim(), commanders, cards };
-  }, [source, saved, pastedDeck, name, commander]);
+  const submission = useMemo(
+    () => ({ name: name.trim(), commanders: parseCommanderField(commander), cards: saved.cards }),
+    [saved, name, commander],
+  );
+  const decklist = useMemo(() => priorityDecklistLines(saved), [saved]);
 
   const problems = priorityDeckProblems(submission);
   const body = useMemo(() => priorityIssueBody(submission, { url, notes }), [submission, url, notes]);
@@ -106,24 +92,6 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
     }),
     [submission.name, body],
   );
-
-  const pick = (next: Source) => {
-    setSource(next);
-    if (next === 'paste' && !commander && pastedDeck.commanders.length > 0) {
-      setCommander(pastedDeck.commanders.join(PRIORITY_COMMANDER_SEPARATOR));
-    }
-  };
-
-  const onPaste = (text: string) => {
-    setPasted(text);
-    const parsed = priorityDeckFromText(text);
-    if (parsed.name && !name.trim()) {
-      setName(parsed.name);
-    }
-    if (parsed.commanders.length > 0 && !commander.trim()) {
-      setCommander(parsed.commanders.join(PRIORITY_COMMANDER_SEPARATOR));
-    }
-  };
 
   const copyList = async () => {
     try {
@@ -186,27 +154,6 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
         ) : (<>
 
           <div data-dialog-content className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3">
-            <div role="radiogroup" aria-label={t('PriorityDeckDialog.source.label')} className="grid grid-cols-2 gap-2">
-              {SOURCES.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={source === id}
-                  disabled={id === 'saved' && !hasSaved}
-                  onClick={() => pick(id)}
-                  className={[
-                    'px-3 py-2 rounded-md border text-sm transition-colors disabled:opacity-50',
-                    source === id
-                      ? 'bg-accent/15 border-accent text-text-primary'
-                      : 'bg-bg-elevated border-border-subtle text-text-secondary hover:text-text-primary',
-                  ].join(' ')}
-                >
-                  {t(SOURCE_LABEL_KEYS[id])}
-                </button>
-              ))}
-            </div>
-
             <label className="flex flex-col gap-1 text-xs text-text-secondary">
               {t('PriorityDeckDialog.name')}
               <input type="text" value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} />
@@ -221,18 +168,21 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
                 className={INPUT_CLASS}
               />
             </label>
-            {source === 'paste' && (
-              <label className="flex flex-col gap-1 text-xs text-text-secondary">
-                {t('PriorityDeckDialog.decklist')}
-                <textarea
-                  value={pasted}
-                  onChange={(e) => onPaste(e.target.value)}
-                  placeholder={t('PriorityDeckDialog.decklistPlaceholder')}
-                  rows={8}
-                  className={`${INPUT_CLASS} font-mono text-xs`}
-                />
-              </label>
-            )}
+            <div className="flex flex-col gap-1 text-xs text-text-secondary">
+              <div className="flex items-center justify-between">
+                <label htmlFor={decklistId}>{t('PriorityDeckDialog.decklist')}</label>
+                <button type="button" onClick={onClose} className="text-accent hover:underline">
+                  {t('PriorityDeckDialog.editDeck')}
+                </button>
+              </div>
+              <textarea
+                id={decklistId}
+                value={decklist}
+                readOnly
+                rows={8}
+                className={`${INPUT_CLASS} font-mono text-xs`}
+              />
+            </div>
             <label className="flex flex-col gap-1 text-xs text-text-secondary">
               {t('PriorityDeckDialog.url')}
               <input

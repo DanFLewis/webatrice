@@ -1,6 +1,7 @@
 import {
   parseCommanderField,
   priorityCardCount,
+  priorityCommanderPrefill,
   priorityDeckFromDeck,
   priorityDeckFromText,
   priorityDeckProblems,
@@ -78,5 +79,20 @@ describe('priorityDeck serializer', () => {
 
   it('splits the commander field', () => {
     expect(parseCommanderField('A, B; C + D')).toEqual(['A, B', 'C', 'D']);
+  });
+});
+
+describe('priorityCommanderPrefill', () => {
+  it('prefers the banner card', () => {
+    expect(priorityCommanderPrefill({ ...deck, bannerCard: 'Sol Ring' })).toBe('Sol Ring');
+  });
+
+  it('joins command-zone and sideboard commanders without a banner, empty with none', () => {
+    const partners = {
+      ...deck,
+      cards: [card('Tymna the Weaver', 1, { isCommander: true }), card('Thrasios, Triton Hero', 1, { isCommander: true, category: 'sideboard' })],
+    };
+    expect(priorityCommanderPrefill(partners)).toBe('Tymna the Weaver + Thrasios, Triton Hero');
+    expect(priorityCommanderPrefill({ ...deck, cards: [card('Sol Ring', 1)] })).toBe('');
   });
 });
