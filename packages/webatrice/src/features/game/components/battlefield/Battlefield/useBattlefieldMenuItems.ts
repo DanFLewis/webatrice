@@ -356,7 +356,6 @@ export function useBattlefieldMenuItems({
     { label: t('ZoneLabel.title.grave'), submenu: graveMenuItemsOpponent },
     { label: t('ZoneLabel.title.rfg'), submenu: exileMenuItemsOpponent },
     ...buildCustomZonesMenu(t, publicCustomZones, (zoneName) => openZoneView({ playerId: seatId, zoneName })),
-    freeformItem,
     tallyMenu,
   ];
 

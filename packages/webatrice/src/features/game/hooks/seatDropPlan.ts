@@ -72,6 +72,23 @@ function freeFields(free: { x: number; y: number } | undefined, index: number): 
   };
 }
 
+/**
+ * A press that drifts less than this (px, per axis) before release is a click, not a move: the card keeps
+ * its place. Wider than the 4px that starts a drag, so ordinary hand jitter while clicking never shifts a
+ * card (#189); a deliberate drag grabs the card at the offset it was pressed and moves it by the full delta.
+ */
+export const SEAT_CLICK_SLOP_PX = 8;
+
+/** True when a battlefield card released over its own seat's battlefield barely moved, so it stays put. */
+export function isBattlefieldClick(source: SeatDragSource, target: SeatDropTarget, delta: Coordinates): boolean {
+  return source.zone === 'battlefield'
+    && source.lenderPlayerId == null
+    && target.zone === 'battlefield'
+    && target.playerId === source.seatPlayerId
+    && Math.abs(delta.x) < SEAT_CLICK_SLOP_PX
+    && Math.abs(delta.y) < SEAT_CLICK_SLOP_PX;
+}
+
 export const SEAT_DROP_PRIORITY = {
   librarySearchDialog: 100,
   pileViewDialog: 90,

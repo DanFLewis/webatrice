@@ -12,6 +12,7 @@ import { lookupCard } from '@app/services';
 import type { RootState } from '@app/store';
 import {
   isSeatDragSource,
+  isBattlefieldClick,
   isSeatDropZone,
   planSeatMove,
   seatDropAccepts,
@@ -239,7 +240,12 @@ export function useGameDnd({
       setActiveSeatDrag(null);
       const zone = event.over?.data.current;
       const target = isSeatDropZone(zone) ? zone.resolve(seatDropPointOf(event), source) : null;
-      if (target) {
+      if (target && isBattlefieldClick(source, target, event.delta)) {
+        // Press and release without meaningful movement is a click: the card stays where it was (#189).
+        if (event.activatorEvent) {
+          source.onRelease?.(event.activatorEvent as PointerEvent);
+        }
+      } else if (target) {
         moveSeatCards(source, target, seatDropPointOf(event).pointer);
       } else {
         clearSelection?.();

@@ -2,9 +2,11 @@ import { ZoneName } from '@cockatrice/sockatrice';
 
 import {
   intendedBattlefieldSlots,
+  isBattlefieldClick,
   isSeatDragSource,
   isSeatDropZone,
   planSeatMove,
+  SEAT_CLICK_SLOP_PX,
   seatDropAccepts,
   type SeatDragSource,
   type SeatDropTarget,
@@ -292,5 +294,27 @@ describe('seat drop zones', () => {
         cardsToMove: { card: [{ cardId: 10, pt: '2/2' }] },
       }),
     ]);
+  });
+});
+
+describe('isBattlefieldClick', () => {
+  const own = source({ zone: 'battlefield', seatPlayerId: 1 });
+  const slop = SEAT_CLICK_SLOP_PX;
+
+  it('treats a release that moved less than the slop on both axes over its own battlefield as a click', () => {
+    expect(isBattlefieldClick(own, battlefield(1), { x: 0, y: 0 })).toBe(true);
+    expect(isBattlefieldClick(own, battlefield(1), { x: -(slop - 1), y: slop - 1 })).toBe(true);
+  });
+
+  it('is a drag once either axis reaches the slop', () => {
+    expect(isBattlefieldClick(own, battlefield(1), { x: slop, y: 0 })).toBe(false);
+    expect(isBattlefieldClick(own, battlefield(1), { x: 0, y: -slop })).toBe(false);
+  });
+
+  it('is never a click for other zones, other seats fields or lent cards', () => {
+    expect(isBattlefieldClick(source({ zone: 'hand' }), battlefield(1), { x: 0, y: 0 })).toBe(false);
+    expect(isBattlefieldClick(own, battlefield(2), { x: 0, y: 0 })).toBe(false);
+    expect(isBattlefieldClick(own, { zone: 'graveyard' }, { x: 0, y: 0 })).toBe(false);
+    expect(isBattlefieldClick({ ...own, lenderPlayerId: 2 }, battlefield(1), { x: 0, y: 0 })).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { applyFreeform, freeToPx, hasFreePosition, pxToFree, type FreeformArea } from './freeformLayout';
+import { applyFreeform, freeToPx, hasFreePosition, isFieldFreeform, pxToFree, type FreeformArea } from './freeformLayout';
 
 const AREA: FreeformArea = { width: 1100, height: 600, cardWidth: 100, cardHeight: 100, mirrored: false };
 
@@ -39,5 +39,19 @@ describe('freeformLayout', () => {
     expect(placed.get('1')).toEqual({ x: 1000, y: 500 });
     expect(placed.get('2')).toEqual({ x: 980, y: 505 });
     expect(placed.get('3')).toEqual({ x: 200, y: 10 });
+  });
+});
+
+describe('isFieldFreeform', () => {
+  const placed = { freeX: 10, freeY: 20 };
+
+  it('uses the local player preference for their field, whatever their cards say', () => {
+    expect(isFieldFreeform(true, false, [placed])).toBe(false);
+    expect(isFieldFreeform(true, true, [{}])).toBe(true);
+  });
+
+  it('draws another player field freeform only when their cards were placed freeform, ignoring the viewer preference', () => {
+    expect(isFieldFreeform(false, true, [{}, {}])).toBe(false);
+    expect(isFieldFreeform(false, false, [{}, placed])).toBe(true);
   });
 });
