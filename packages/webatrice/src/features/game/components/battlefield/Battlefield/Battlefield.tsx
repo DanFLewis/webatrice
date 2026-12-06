@@ -22,6 +22,8 @@ import { resolveSagaBadge } from '../../ui/SeatCard/sagaRules';
 import { SEAT_DROP_PRIORITY, seatDragOwner } from '../../../hooks/seatDropPlan';
 import { dragCastsToStack } from '../../ui/SharedStack/castToStack';
 import { useCombatHints } from '../../../hooks/useCombatHints';
+import { hintPT } from '../../../hooks/combatHints';
+import { isCreatureCard } from '../../ui/SeatCard/sagaEffects';
 import { useHorizontalWheelScroll } from '../../../hooks/useHorizontalWheelScroll';
 import { SeatDropPreview, useActiveSeatDrag, useSeatDropZone } from '../../ui/SeatDragContext';
 import { usePublishBattlefieldGeometry } from '../../ui/BattlefieldGeometryContext';
@@ -439,7 +441,15 @@ export default function Battlefield() {
               };
               const dragging = isDragging(c.id, 'battlefield');
               const hint = hintOf(
-                { ...c, id: Number(c.id), summoningSick: automateCardEffects && c.summoningSick },
+                {
+                  ...c,
+                  id: Number(c.id),
+                  pt: c.faceDown ? c.pt : hintPT(c.pt, {
+                    creature: isCreatureCard({ name: c.name }, cardMetaByName.get(c.name)),
+                    pt: basePTFor(c),
+                  }),
+                  summoningSick: automateCardEffects && c.summoningSick,
+                },
                 c.ownerPlayerId ?? playerId,
               );
               const selected =
