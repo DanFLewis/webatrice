@@ -46,5 +46,6 @@ export * from './reportMyList';
 export * from './requestPasswordSalt';
 export * from './setCardArtParams';
 export * from './submitPriorityDeck';
+export * from './submitIssueReport';
 export * from './updateStatus';
 export * from './fetchExternalDeck';

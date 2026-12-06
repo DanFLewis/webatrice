@@ -30,7 +30,12 @@ describe('userMenuEntries', () => {
       UserMenuDialog.CardImport,
       UserMenuDialog.DebugLog,
       UserMenuDialog.ReportIssue,
+      UserMenuDialog.SubmitBugReport,
     ]);
+  });
+
+  it('hides the server bug report from guests, who keep the GitHub issue form', () => {
+    expect(dialogs(Level.IsUser)).toEqual([UserMenuDialog.CardImport, UserMenuDialog.DebugLog, UserMenuDialog.ReportIssue]);
   });
 
   it('reads user-level flags as a bitmask', () => {
