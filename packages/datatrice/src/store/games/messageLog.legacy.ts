@@ -500,6 +500,18 @@ function renderEnteredTapped(params: LogParamsByKind['enteredTapped']): LegacyLo
   return L`${c(params.cardName)} entered tapped.`;
 }
 
+function phasedMore(count: number): string {
+  return count > 0 ? ` (with ${count} more)` : '';
+}
+
+function renderPhasedOut(params: LogParamsByKind['phasedOut']): LegacyLogText | null {
+  return L`${c(params.cardName)} phased out${phasedMore(params.count)}.`;
+}
+
+function renderPhasedIn(params: LogParamsByKind['phasedIn']): LegacyLogText | null {
+  return L`${c(params.cardName)} phased in${phasedMore(params.count)}.`;
+}
+
 function renderEnteredAttacking(params: LogParamsByKind['enteredAttacking']): LegacyLogText | null {
   return L`${c(params.cardName)} enters attacking ${params.defender}.`;
 }
@@ -832,6 +844,8 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'controlChanged': return renderControlChanged(entry.params)!;
     case 'spellCountered': return renderSpellCountered(entry.params)!;
     case 'enteredTapped': return renderEnteredTapped(entry.params)!;
+    case 'phasedOut': return renderPhasedOut(entry.params)!;
+    case 'phasedIn': return renderPhasedIn(entry.params)!;
     case 'enteredAttacking': return renderEnteredAttacking(entry.params)!;
     case 'manaAdded': return renderManaAdded(entry.params)!;
     case 'cycled': return renderCycled(entry.params)!;

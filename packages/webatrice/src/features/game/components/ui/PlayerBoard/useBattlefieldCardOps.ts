@@ -68,6 +68,7 @@ export interface BattlefieldCardOps {
   toggleFaceDown(): void;
   peek(): void;
   toggleDoesntUntap(): void;
+  togglePhasedOut(): void;
   clone(): void;
   move(to: SeatMoveDestination): void;
   promptMoveXFromTop(): void;
@@ -175,6 +176,7 @@ export function useBattlefieldCardOps({
           }
         },
         toggleDoesntUntap: () => each((id) => cardCommands.setDoesntUntap(id, !anchor.doesntUntap)),
+        togglePhasedOut: () => each((id) => cardCommands.setPhasedOut(id, !anchor.phasedOut)),
         clone: () => targetCards.forEach((c) => {
           if (Number.isFinite(Number(c.id))) {
             cardCommands.clone(cloneSource(c));

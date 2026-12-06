@@ -261,6 +261,14 @@ export function formatEnteredTapped(game: Enriched.GameEntry, playerId: number, 
   return entry('enteredTapped', { actor: logPlayer(game, playerId), cardName });
 }
 
+export function formatPhasedOut(game: Enriched.GameEntry, playerId: number, cardName: string, count: number): LogEntry {
+  return entry('phasedOut', { actor: logPlayer(game, playerId), cardName, count });
+}
+
+export function formatPhasedIn(game: Enriched.GameEntry, playerId: number, cardName: string, count: number): LogEntry {
+  return entry('phasedIn', { actor: logPlayer(game, playerId), cardName, count });
+}
+
 export function formatEnteredAttacking(
   game: Enriched.GameEntry, playerId: number, cardName: string, defender: string,
 ): LogEntry {

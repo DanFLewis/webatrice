@@ -40,6 +40,8 @@ import {
   formatControlChanged,
   formatSpellCountered,
   formatEnteredTapped,
+  formatPhasedOut,
+  formatPhasedIn,
   formatEnteredAttacking,
   formatManaAdded,
   formatCycled,
@@ -241,6 +243,12 @@ export const chatReducers = {
         }
         break;
       }
+      case Event_GameLogNotice_NoticeType.PHASED_OUT:
+        pushEventMessage(game, playerId, formatPhasedOut(game, playerId, details?.cardName ?? '', details?.value ?? 0), time);
+        break;
+      case Event_GameLogNotice_NoticeType.PHASED_IN:
+        pushEventMessage(game, playerId, formatPhasedIn(game, playerId, details?.cardName ?? '', details?.value ?? 0), time);
+        break;
       case Event_GameLogNotice_NoticeType.ENTERED_TAPPED:
         pushEventMessage(game, playerId, formatEnteredTapped(game, playerId, details?.cardName ?? ''), time);
         break;
