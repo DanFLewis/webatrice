@@ -2449,6 +2449,7 @@
     "retrySave": "Retry",
     "saveFailedHint": "Your last change was not saved. It will be sent again with your next change, or now with Retry.",
     "export": "Export deck",
+    "submitPriority": "Submit for rules priority",
     "more": "More: open deck, print, send to an online service",
     "editTags": "Edit tags",
     "bannerCard": "Banner card…",
@@ -2792,6 +2793,33 @@
     "pin": "Pin as default printing",
     "unpin": "Unpin default printing",
     "pinFailed": "Failed to save the default printing"
+  },
+  "PriorityDeckDialog": {
+    "title": "Submit for rules priority",
+    "intro": "Tell us a deck you play so its cards get rules automation first. This opens a prefilled GitHub issue; nothing is sent until you submit it there.",
+    "source": {
+      "label": "Deck source",
+      "saved": "This deck",
+      "paste": "Paste a decklist"
+    },
+    "name": "Deck name",
+    "commander": "Commander(s)",
+    "commanderHint": "Separate partners with +",
+    "decklist": "Decklist",
+    "decklistPlaceholder": "1 Sol Ring\n1 Command Tower",
+    "url": "Deck URL (optional)",
+    "urlPlaceholder": "https://archidekt.com/decks/...",
+    "notes": "Notes (optional)",
+    "notesPlaceholder": "Which combo or card matters most?",
+    "ready": "Ready to submit ({count, plural, one {# card} other {# cards}}). Helps rank missing rules automation.",
+    "problem": {
+      "no-cards": "Add at least one card.",
+      "no-name": "Give the deck a name.",
+      "no-commander": "Name the commander."
+    },
+    "truncated": "The list is long for a link, so GitHub gets a shortened copy. Use Copy decklist and paste the full list into the issue.",
+    "copyList": "Copy decklist",
+    "open": "Open GitHub issue"
   },
   "DeckMigration": {
     "title": "Import from Cockatrice",

@@ -41,6 +41,7 @@ import type { DecksLocationState } from './deckShortcuts';
 import type { ScryfallSearchCard } from './search';
 import { CardDetailDialog } from './dialogs/CardDetailDialog';
 import { ExportDeckDialog } from './dialogs/ExportDeckDialog';
+import { PriorityDeckDialog } from './dialogs/PriorityDeckDialog';
 import { DeckPlaymatDialog } from './dialogs/DeckPlaymatDialog';
 import { PrintingPickerDialog, type PrintingRequest } from './dialogs/PrintingPickerDialog';
 import { ShareDeckDialog } from './dialogs/ShareDeckDialog';
@@ -74,6 +75,7 @@ const DeckEditor = () => {
   const [printingRequest, setPrintingRequest] = useState<PrintingRequest | null>(null);
   const [detailSnapshot, setDetailSnapshot] = useState<DeckCard | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [priorityOpen, setPriorityOpen] = useState(false);
   const [playmatOpen, setPlaymatOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const paneLayout = useDeckEditorLayout();
@@ -388,6 +390,7 @@ const DeckEditor = () => {
               onBannerChange={editor.setBanner}
               onEditPlaymat={() => setPlaymatOpen(true)}
               onExport={() => setExportOpen(true)}
+              onSubmitPriority={() => setPriorityOpen(true)}
               onShare={sharingSupported ? startShare : undefined}
               openDeck={{
                 deckId,
@@ -557,6 +560,12 @@ const DeckEditor = () => {
       <ExportDeckDialog
         open={exportOpen && !frame.readOnly}
         onClose={() => setExportOpen(false)}
+        deck={deck}
+      />
+
+      <PriorityDeckDialog
+        open={priorityOpen && !frame.readOnly}
+        onClose={() => setPriorityOpen(false)}
         deck={deck}
       />
 
