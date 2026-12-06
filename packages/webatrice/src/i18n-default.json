@@ -5864,7 +5864,7 @@
     "createGame": {
       "title": "Could not create game",
       "serverError": "Server error.",
-      "notAllowed": "The server refused this game. If it has automated card effects turned on, this server has no card scripts configured, so create it with card effects off."
+      "notAllowed": "The server refused this game. Your client may be out of date or missing a feature the game requires (reload webatrice and try again), or, if automated card effects are on, the server has no card scripts configured, so create it with card effects off."
     },
     "deckUpload": {
       "title": "Could not save deck",
@@ -5955,6 +5955,7 @@
     "buddiesOnly": "This game is only open to its creator's buddies.",
     "registeredOnly": "This game is only open to registered users.",
     "ignored": "You are being ignored by the creator of this game.",
+    "notAllowed": "The server refused you joining this game. Your client may be out of date or missing a feature the game requires; reload webatrice and try again.",
     "failed": "Unable to join the game."
   },
   "ReplayParseError": {

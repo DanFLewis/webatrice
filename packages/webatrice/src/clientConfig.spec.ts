@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { CLIENT_CONFIG, CLIENT_VERSION, formatClientVersion } from './clientConfig';
+import { CLIENT_CONFIG, CLIENT_VERSION, COMMANDER_RULES_FEATURE, formatClientVersion } from './clientConfig';
 
 const packageVersion: string = JSON.parse(
   readFileSync(path.resolve(__dirname, '..', 'package.json'), 'utf8'),
 ).version;
 
 describe('clientConfig', () => {
+  it('advertises commander_rules_v1 in the login payload client features', () => {
+    expect(COMMANDER_RULES_FEATURE).toBe('commander_rules_v1');
+    expect(CLIENT_CONFIG.clientfeatures).toContain('commander_rules_v1');
+  });
+
   it('formats clientver like desktop VERSION_STRING, prefixed with the client family', () => {
     expect(formatClientVersion('5.3.0', '2026-10-03')).toBe('webatrice-5.3.0 (2026-10-03)');
   });
