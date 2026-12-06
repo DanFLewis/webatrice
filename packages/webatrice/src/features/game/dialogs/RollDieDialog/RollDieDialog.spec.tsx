@@ -23,9 +23,9 @@ describe('RollDieDialog', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('seeds the Sides input to the last sides (6) and Count to the last count (1)', () => {
+  it('seeds the Sides input to the last sides (20) and Count to the last count (1)', () => {
     render();
-    expect((screen.getByLabelText('Number of sides') as HTMLInputElement).value).toBe('6');
+    expect((screen.getByLabelText('Number of sides') as HTMLInputElement).value).toBe('20');
     expect((screen.getByLabelText('Number of dice') as HTMLInputElement).value).toBe('1');
   });
 
