@@ -28,7 +28,10 @@ const same: FetchExternalDeckResult = {
   kind: 'ok', provider: 'moxfield', deckName: 'Mine', commanders: ['Brago, King Eternal'], sourceUpdatedAt: '2026-12-05',
   decklist: 'Commander\n1 Brago, King Eternal\n\nDeck\n1 Sol Ring\n3 Island',
 };
-const changed: FetchExternalDeckResult = { ...same, decklist: 'Commander\n1 Brago, King Eternal\n\nDeck\n1 Sol Ring\n5 Island\n1 Arcane Signet' };
+const changed: FetchExternalDeckResult = {
+  ...same,
+  decklist: 'Commander\n1 Brago, King Eternal\n\nDeck\n1 Sol Ring\n5 Island\n1 Arcane Signet',
+};
 
 function setup(result: FetchExternalDeckResult) {
   const client = createMockWebClient();
@@ -45,7 +48,9 @@ function setup(result: FetchExternalDeckResult) {
 
 describe('RefreshFromSourceDialog', () => {
   it('renders nothing for a deck with no source or while closed', () => {
-    const { container, rerender } = render(<RefreshFromSourceDialog open onClose={vi.fn()} deck={{ ...deck, meta: { v: 1, updatedAt: 't' } }} onApply={vi.fn()} />);
+    const { container, rerender } = render(
+      <RefreshFromSourceDialog open onClose={vi.fn()} deck={{ ...deck, meta: { v: 1, updatedAt: 't' } }} onApply={vi.fn()} />,
+    );
     expect(container.textContent).toBe('');
     rerender(<RefreshFromSourceDialog open={false} onClose={vi.fn()} deck={deck} onApply={vi.fn()} />);
     expect(screen.queryByRole('dialog')).toBeNull();
