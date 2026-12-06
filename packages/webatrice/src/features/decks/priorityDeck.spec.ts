@@ -62,7 +62,7 @@ describe('priorityDeck serializer', () => {
 
   it('parses a pasted list, dropping sideboard and maybeboard', () => {
     const text = [
-      'Commander', '1 Atraxa, Praetors' Voice', '', 'Deck', '1 Sol Ring', '2 Forest', '',
+      'Commander', "1 Atraxa, Praetors' Voice", '', 'Deck', '1 Sol Ring', '2 Forest', '',
       'Sideboard', '1 Negate', '', 'Maybeboard', '1 Mana Crypt',
     ].join('
 ');
