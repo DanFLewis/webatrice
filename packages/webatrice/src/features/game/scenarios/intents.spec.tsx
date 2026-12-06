@@ -43,7 +43,7 @@ function real(name: string): Card {
   return card;
 }
 
-type Target = { zone: ZoneName.TABLE; y: number } | { zone: ZoneName.STACK; y: 0 };
+type Target = { zone: typeof ZoneName.TABLE; y: number } | { zone: typeof ZoneName.STACK; y: 0 };
 const LAND: Target = { zone: ZoneName.TABLE, y: 2 };
 const NONCREATURE: Target = { zone: ZoneName.TABLE, y: 1 };
 const CREATURE: Target = { zone: ZoneName.TABLE, y: 0 };
