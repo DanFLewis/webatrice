@@ -33,7 +33,8 @@ function counterViolations(page: Page, strict: boolean): Promise<{ cards: number
         const out = p.r.left < cardBox.left - TOL || p.r.right > cardBox.right + TOL
           || p.r.top < cardBox.top - TOL || p.r.bottom > cardBox.bottom + TOL;
         if (out) {
-          violations.push(`${where}: ${p.label} leaves the card ${JSON.stringify([p.r.left - cardBox.left, p.r.top - cardBox.top, p.r.width, p.r.height, cardBox.width, cardBox.height].map(Math.round))}`);
+          const at = [p.r.left - cardBox.left, p.r.top - cardBox.top, p.r.width, p.r.height].map(Math.round).join(',');
+          violations.push(`${where}: ${p.label} leaves the card at ${at}`);
         }
       }
       for (let i = 0; i < pieces.length; i++) {
