@@ -5,6 +5,7 @@ import type { ServerInfo_Prompt } from '@cockatrice/sockatrice/generated';
 
 import { ZoneCardCell } from '../shared/ZoneCardCell';
 import { usePromptSelection } from './promptSelection';
+import PromptActions from './PromptActions';
 import { PROMPT_BUTTON, PROMPT_PRIMARY_BUTTON } from './promptStyles';
 
 /** The zone the server lists a library search's candidates from. */
@@ -84,7 +85,7 @@ export default function LibrarySearchBody({ prompt, onAnswer }: {
       <p className="text-xs text-text-muted">
         {t('ServerPromptDialog.chooseRange', { min: limits.min, max: limits.max, count: selected.length })}
       </p>
-      <div className="flex justify-end gap-2">
+      <PromptActions>
         {canFindNothing && (
           <button type="button" className={PROMPT_BUTTON} onClick={() => onAnswer([])}>
             {t('ServerPromptDialog.findNothing')}
@@ -98,7 +99,7 @@ export default function LibrarySearchBody({ prompt, onAnswer }: {
         >
           {t('ServerPromptDialog.takeCard')}
         </button>
-      </div>
+      </PromptActions>
     </div>
   );
 }

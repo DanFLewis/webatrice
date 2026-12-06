@@ -108,6 +108,69 @@ describe('ServerPromptDialog', () => {
     expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [2, 0, 1] });
   });
 
+  describe('pinned footer', () => {
+    it('renders Confirm and Cancel together in the footer, outside the scrolling body', () => {
+      renderPrompt({ kind: ServerInfo_Prompt_Kind.PICK_MODE, min: 1, max: 1, options: options('A', 'B') });
+      const scroll = screen.getByTestId('server-prompt-scroll');
+      const footer = screen.getByTestId('server-prompt-footer');
+      const confirm = screen.getByRole('button', { name: 'Confirm' });
+      const cancel = screen.getAllByRole('button', { name: 'Common.action.cancel' }).find((b) => footer.contains(b));
+      expect(scroll).not.toContainElement(confirm);
+      expect(footer).toContainElement(confirm);
+      expect(cancel).toBeDefined();
+      expect(scroll).not.toContainElement(cancel!);
+    });
+  });
+
+  describe('option filter', () => {
+    const many = options(...Array.from({ length: 12 }, (_, i) => `Type ${i}`), 'Zombie');
+    const pick = { kind: ServerInfo_Prompt_Kind.PICK_MODE, min: 1, max: 1, options: many };
+
+    it('has no filter box for a short list', () => {
+      renderPrompt({ ...pick, options: options('A', 'B', 'C') });
+      expect(screen.queryByTestId('server-prompt-filter')).not.toBeInTheDocument();
+    });
+
+    it('autofocuses the filter and narrows the options case-insensitively', () => {
+      renderPrompt(pick);
+      const filter = screen.getByTestId('server-prompt-filter');
+      expect(filter).toHaveFocus();
+      fireEvent.change(filter, { target: { value: 'ZOMB' } });
+      expect(screen.getAllByRole('radio')).toHaveLength(1);
+      expect(screen.getByLabelText('Zombie')).toBeInTheDocument();
+    });
+
+    it('shows an empty state when nothing matches', () => {
+      renderPrompt(pick);
+      fireEvent.change(screen.getByTestId('server-prompt-filter'), { target: { value: 'nope' } });
+      expect(screen.queryAllByRole('radio')).toHaveLength(0);
+      expect(screen.getByText('No option matches that filter.')).toBeInTheDocument();
+    });
+
+    it('keeps the selection when it is filtered out of view', () => {
+      const game = renderPrompt(pick);
+      fireEvent.click(screen.getByLabelText('Type 3'));
+      fireEvent.change(screen.getByTestId('server-prompt-filter'), { target: { value: 'zomb' } });
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [3] });
+    });
+
+    it('Enter confirms the only match', () => {
+      const game = renderPrompt(pick);
+      fireEvent.change(screen.getByTestId('server-prompt-filter'), { target: { value: 'zomb' } });
+      fireEvent.keyDown(screen.getByTestId('server-prompt-filter'), { key: 'Enter' });
+      expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [12] });
+    });
+
+    it('Enter does nothing while several options match', () => {
+      const game = renderPrompt(pick);
+      fireEvent.change(screen.getByTestId('server-prompt-filter'), { target: { value: 'type' } });
+      fireEvent.keyDown(screen.getByTestId('server-prompt-filter'), { key: 'Enter' });
+      expect(game.promptResponse).not.toHaveBeenCalled();
+    });
+  });
+
   describe('divide', () => {
     const targets = [{ label: 'Alice', suggested: 2 }, { label: 'Grizzly Bears', suggested: 2 }, { label: 'Bob', suggested: 1 }];
     const divide = { kind: ServerInfo_Prompt_Kind.DIVIDE, min: 1, total: 5, options: targets };

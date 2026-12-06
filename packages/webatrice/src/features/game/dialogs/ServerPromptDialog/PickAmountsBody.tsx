@@ -4,6 +4,7 @@ import { Minus, Plus } from 'lucide-react';
 
 import type { ServerInfo_Prompt } from '@cockatrice/sockatrice/generated';
 
+import PromptActions from './PromptActions';
 import { PROMPT_BUTTON, PROMPT_PRIMARY_BUTTON } from './promptStyles';
 
 function clamp(value: number, low: number, high: number): number {
@@ -138,7 +139,7 @@ export default function PickAmountsBody({ prompt, onAnswer }: {
         })}
       </ul>
 
-      <div className="flex items-center justify-end gap-2">
+      <PromptActions>
         <button type="button" className={PROMPT_BUTTON} disabled={total === 0} onClick={clearAll}>
           {t('ServerPromptDialog.amountsClear')}
         </button>
@@ -148,7 +149,7 @@ export default function PickAmountsBody({ prompt, onAnswer }: {
         <button type="button" className={PROMPT_PRIMARY_BUTTON} disabled={!valid} onClick={() => onAnswer([...amounts])}>
           {t('ServerPromptDialog.submit')}
         </button>
-      </div>
+      </PromptActions>
     </div>
   );
 }
