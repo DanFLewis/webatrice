@@ -4,7 +4,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 import { IconButton } from '@app/components';
 import { Images } from '@app/images';
-import { DebugLogDialog, ReportIssueDialog } from '@app/dialogs';
+import { DebugLogDialog, ReportIssueDialog, SubmitBugReportDialog } from '@app/dialogs';
 import { RouteEnum } from '@app/types';
 import { CardImportDialog } from '@app/feature-widgets/card-import';
 
@@ -87,6 +87,7 @@ export default function NavRail() {
       />
       <DebugLogDialog isOpen={openDialog === UserMenuDialog.DebugLog} onClose={closeDialog} />
       <ReportIssueDialog isOpen={openDialog === UserMenuDialog.ReportIssue} onClose={closeDialog} />
+      <SubmitBugReportDialog isOpen={openDialog === UserMenuDialog.SubmitBugReport} onClose={closeDialog} />
     </div>
   );
 }

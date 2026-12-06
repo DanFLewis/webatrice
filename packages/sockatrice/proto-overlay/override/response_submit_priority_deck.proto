@@ -1,0 +1,22 @@
+syntax = "proto2";
+import "response.proto";
+
+// OVERRIDE: adds item_id (server PR #323). See command_submit_priority_deck.proto.
+message Response_SubmitPriorityDeck {
+    extend Response {
+        optional Response_SubmitPriorityDeck ext = 1110;
+    }
+    enum Status {
+        OK = 0;
+        NOT_CONFIGURED = 1;
+        RATE_LIMITED = 2;
+        INVALID = 3;
+        FAILED = 4;
+    }
+    optional Status status = 1;
+    optional uint32 retry_after_seconds = 2;
+    optional string message = 3;
+    optional uint32 card_lines = 4;
+    // Id of the stored queue item, set on OK.
+    optional string item_id = 5;
+}

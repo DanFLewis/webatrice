@@ -31,6 +31,8 @@ export type {
   ReportIssueActions,
   ReportIssueDialogProps,
 } from './ReportIssueDialog';
+export { SubmitBugReportDialog, canSubmitBugReport } from './SubmitBugReportDialog';
+export type { SubmitBugReportDialogProps } from './SubmitBugReportDialog';
 export {
   ReportChatScope,
   ReportUserProvider,
