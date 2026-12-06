@@ -293,6 +293,7 @@ export default function Battlefield() {
         ...battlefieldArt(c),
         pt: shownPT(c),
         annotation: c.annotation,
+        counters: c.counters,
       }),
   });
   useHorizontalWheelScroll(scrollContainerRef);

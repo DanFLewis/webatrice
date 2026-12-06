@@ -1,5 +1,6 @@
 import { memo, useId, useState, type CSSProperties, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import { COUNTER_LABEL_KEYS, counterDefinition, fallbackFor, normalizeCounterType, OVERFLOW_COLOUR } from './counterRegistry';
 import { MANA_GLYPHS } from './manaGlyphs';
@@ -15,6 +16,12 @@ const RING = '0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, 0.6)';
 
 const stop = (e: SyntheticEvent) => e.stopPropagation();
 
+/** Localized "3 charge counters" text for a counter type and count; shared by the token title and the info panel. */
+export function counterLabel(t: TFunction, type: string, value: number): string {
+  const name = counterDefinition(type) ? t(COUNTER_LABEL_KEYS[normalizeCounterType(type) as keyof typeof COUNTER_LABEL_KEYS]) : type;
+  return t('SeatCard.counterTokenLabel', { count: value, type: name });
+}
+
 /** Round counter token: registry glyph (or the two-letter fallback), with a count badge above 1. */
 export const CounterToken = memo(function CounterToken({
   type,
@@ -27,8 +34,7 @@ export const CounterToken = memo(function CounterToken({
 }) {
   const { t } = useTranslation();
   const definition = counterDefinition(type);
-  const name = definition ? t(COUNTER_LABEL_KEYS[normalizeCounterType(type) as keyof typeof COUNTER_LABEL_KEYS]) : type;
-  const label = t('SeatCard.counterTokenLabel', { count: value, type: name });
+  const label = counterLabel(t, type, value);
   const fallback = definition?.glyph ? null : fallbackFor(type);
   const glyph = definition?.glyph ?? null;
 

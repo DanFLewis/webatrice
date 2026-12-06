@@ -17,6 +17,8 @@ export interface PlayerCardViewModel {
   name: string;
   scryfallId: string;
   annotation?: string;
+  /** Counters on the card (zone viewer and info panel show them; the battlefield draws them on the card). */
+  counters?: readonly { id: number; value: number; counterType?: string }[];
   /** Face the server reports for a card on the stack or battlefield (ServerInfo_Card.active_face). */
   activeFace?: string;
   /** Original owner's display name when the card is controlled by another player. */
