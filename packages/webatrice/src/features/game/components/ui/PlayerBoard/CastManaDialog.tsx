@@ -226,7 +226,7 @@ export default function CastManaDialog({
                 type="button"
                 onClick={() => setFaceIndex(idx)}
                 className={cx(
-                  'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                  'board-motion rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
                   idx === faceIndex
                     ? 'border-accent/60 bg-accent/20 text-accent-bright'
                     : 'border-border-subtle bg-bg-elevated/60 text-text-secondary hover:text-text-primary',
@@ -283,7 +283,7 @@ export default function CastManaDialog({
                       disabled={chosen >= available}
                       onClick={() => adjustSpend(key, 1)}
                       className={cx(
-                        'rounded-full transition-opacity disabled:opacity-45',
+                        'board-motion rounded-full transition-opacity disabled:opacity-45',
                         GAME_FOCUS_RING,
                       )}
                     >
