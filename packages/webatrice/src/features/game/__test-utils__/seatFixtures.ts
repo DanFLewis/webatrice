@@ -58,6 +58,8 @@ export interface SeatSpec {
   life?: number;
   deckList?: string;
   playmat?: ServerInfo_PlayerProperties_PlaymatParams;
+  /** The freeform battlefield flag this player announced. */
+  freeform?: boolean;
 }
 
 export interface SeatGameSpec {
@@ -96,6 +98,7 @@ export function makeSeat(seat: SeatSpec) {
       playerId: seat.playerId,
       userInfo: makeUser({ name: seat.name ?? `P${seat.playerId}` }),
       playmatParams: seat.playmat,
+      freeformBattlefield: seat.freeform ?? false,
     }),
     deckList: seat.deckList ?? '',
     counters: counterSet(seat.life ?? 20),

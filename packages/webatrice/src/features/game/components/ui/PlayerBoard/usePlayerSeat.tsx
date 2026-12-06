@@ -194,6 +194,12 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   const manaCommands = useManaCommands(gameId);
   const activateAbilityCommands = useActivateAbilityCommands(gameId);
   const pushToast = usePushToast();
+  const serverPromptCardName = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getServerPrompt(state, gameId)?.prompt.sourceCardName ?? null : null,
+  );
+  const spectator = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.spectator ?? false : false,
+  );
   const automateCardEffects = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
@@ -459,6 +465,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardCommands,
     targetCommands,
     onSay,
+    serverPromptCardName,
   });
   const onTapCards = useCallback(
     (tappedCards: readonly BattlefieldCardViewModel[]): readonly string[] => {
@@ -623,6 +630,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     undoResolve: model.seat.undoResolve,
     cardCommands,
     counterCommands,
+    spectator,
   });
   const battlefieldMenuItems = useMemo<ContextMenuItem[]>(
     () => (lastServerMana

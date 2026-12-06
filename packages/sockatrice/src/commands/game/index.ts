@@ -44,6 +44,7 @@ export { changeZoneProperties } from './changeZoneProperties';
 export { deckSelect } from './deckSelect';
 export { setSideboardPlan } from './setSideboardPlan';
 export { setSideboardLock } from './setSideboardLock';
+export { setFreeformBattlefield } from './setFreeformBattlefield';
 export { setPlaymat } from './setPlaymat';
 export { queryValidTargets } from './queryValidTargets';
 export { resolveCard } from './resolveCard';
