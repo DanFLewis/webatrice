@@ -101,7 +101,7 @@ describe('Battlefield', () => {
 
   describe('summoning-sickness marker', () => {
     const sick = (id: number, extra: Record<string, unknown> = {}) =>
-      makeCard({ id, name: `Sick${id}`, x: id * 3, y: 0, summoningSick: true, ...extra });
+      makeCard({ id, name: `Sick${id}`, x: id * 3, y: 0, summoningSick: true, pt: '2/2', ...extra });
     const spec = (automateCardEffects: boolean, ...table: ReturnType<typeof makeCard>[]): SeatGameSpec => ({
       localPlayerId: 1,
       automateCardEffects,
