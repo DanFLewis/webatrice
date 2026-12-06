@@ -1,5 +1,6 @@
 import { expect, test } from '../../e2e/fixtures/test';
 import { DRAWN, drawAll, handCards, playFromHand, stackMenu, startGame } from '../helpers';
+import { putOnBattlefield } from '../helpers-board';
 
 // (d) The same actions with "Automate card effects" off: no automatic prompt, no trigger offer,
 // no automation menu entries; play by hand still works.
@@ -7,7 +8,8 @@ test('automation off: no trigger offer, no prompt, manual play works', async ({ 
   const { host, guest } = await startGame(() => newContext(), false);
   await drawAll(host);
 
-  await playFromHand(host, 'Forest');
+  // Not Play: with the card data still loading, Play can send a land to the stack, which is not what this spec checks.
+  await putOnBattlefield(host, 'Forest');
   await playFromHand(host, 'Elvish Visionary');
   const stack = host.page.getByTestId('shared-stack');
   await expect(stack.getByRole('option').filter({ hasText: 'Elvish Visionary' })).toHaveCount(1);
