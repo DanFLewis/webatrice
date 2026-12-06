@@ -3,7 +3,7 @@
     "label": "Commander status",
     "monarch": "Monarch",
     "initiative": "Initiative",
-    "claimShort": "Claim",
+    "menu": "Designations",
     "claim": {
       "monarch": "Become monarch",
       "initiative": "Take initiative"
@@ -13,10 +13,6 @@
       "initiative": "Clear initiative"
     },
     "return": "Return {card} to command zone",
-    "dismiss": "Leave {card} where it is",
-    "claimTitle": {
-      "monarch": "You become the monarch (for example, after dealing combat damage to the monarch)",
-      "initiative": "You take the initiative (for example, after dealing combat damage to its holder)"
-    }
+    "dismiss": "Leave {card} where it is"
   }
 }
