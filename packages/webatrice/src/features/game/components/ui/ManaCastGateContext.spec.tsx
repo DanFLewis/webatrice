@@ -439,7 +439,7 @@ describe('ManaCastGateContext', () => {
       expect(payCost).not.toHaveBeenCalled();
     });
 
-    it('prices only the named spell face', () => {
+    it('prices only the named spell face', async () => {
       const { gate, payCost, commitToStack } = setup({ mana: { r: 2 } });
       const commit = commitToStack(15, 215, 'Test Monk');
 
@@ -447,7 +447,8 @@ describe('ManaCastGateContext', () => {
 
       expect(screen.queryByTestId('cast-mana-dialog')).not.toBeInTheDocument();
       expect(commit).toHaveBeenCalledOnce();
-      expect(payCost).toHaveBeenCalledWith(1, expect.objectContaining({ cardId: 215 }), expect.any(Function));
+      // The server's alternative-cost list is asked first, so the payment follows asynchronously.
+      await waitFor(() => expect(payCost).toHaveBeenCalledWith(1, expect.objectContaining({ cardId: 215 }), expect.any(Function)));
     });
 
     it('plays the land face picked in the dialog as that face, with nothing paid', () => {
