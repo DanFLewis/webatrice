@@ -263,7 +263,7 @@ describe('buildOpponentCardMenu', () => {
     ]);
   });
 
-  it('never offers counter add, remove or set on another player's card', () => {
+  it("never offers counter add, remove or set on another player's card", () => {
     const rows = tree(buildOpponentCardMenu(opponentArgs()));
     expect(rows.filter((r) => /counter/i.test(r))).toEqual([]);
   });

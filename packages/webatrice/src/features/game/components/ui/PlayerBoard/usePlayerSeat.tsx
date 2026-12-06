@@ -195,7 +195,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   const activateAbilityCommands = useActivateAbilityCommands(gameId);
   const pushToast = usePushToast();
   const serverPromptCardName = useAppSelector((state) =>
-    gameId != null ? games.Selectors.getServerPrompt(state, gameId)?.sourceCardName ?? null : null,
+    gameId != null ? games.Selectors.getServerPrompt(state, gameId)?.prompt.sourceCardName ?? null : null,
   );
   const automateCardEffects = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
