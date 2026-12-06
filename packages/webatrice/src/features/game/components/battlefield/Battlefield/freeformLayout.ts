@@ -26,6 +26,19 @@ export function hasFreePosition(card: { freeX?: number; freeY?: number }): boole
   return (card.freeX ?? -1) >= 0 && (card.freeY ?? -1) >= 0;
 }
 
+/**
+ * Whether a player's battlefield is drawn freeform. Freeform is each player's own setting: the local player's
+ * is their preference. The protocol carries no per-player freeform flag, so for anyone else the only signal
+ * is their cards: a field with a card at a free position was arranged in freeform by its owner.
+ */
+export function isFieldFreeform(
+  isSelf: boolean,
+  ownPreference: boolean,
+  cards: readonly { freeX?: number; freeY?: number }[],
+): boolean {
+  return isSelf ? ownPreference : cards.some(hasFreePosition);
+}
+
 /** Top-left px of a card at a freeform position. */
 export function freeToPx(pos: FreePosition, area: FreeformArea): { x: number; y: number } {
   const spanX = Math.max(0, area.width - area.cardWidth);
