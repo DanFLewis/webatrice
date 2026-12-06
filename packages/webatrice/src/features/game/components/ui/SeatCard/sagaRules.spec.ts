@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
 import {
   LORE_COUNTER_ID,
+  loreCounterValue,
   parseSagaChapters,
   resolveSagaBadge,
   resolveSagaInfo,
@@ -52,5 +53,14 @@ describe('sagaRules', () => {
         bahamut,
       ),
     ).toEqual({ currentLore: 2, finalChapter: 4 });
+  });
+});
+
+describe('loreCounterValue', () => {
+  it('reads the server named lore counter (id 103)', () => {
+    expect(loreCounterValue({ counters: [{ id: 103, value: 2, counterType: 'lore' }] })).toBe(2);
+  });
+  it('still reads manual slot A', () => {
+    expect(loreCounterValue({ counters: [{ id: LORE_COUNTER_ID, value: 1 }] })).toBe(1);
   });
 });

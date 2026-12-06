@@ -48,7 +48,7 @@ export interface SagaBoardCardLike {
   id?: string;
   name: string;
   faceDown?: boolean;
-  counters?: readonly { id: number; value: number }[];
+  counters?: readonly { id: number; value: number; counterType?: string }[];
 }
 
 function activeFaceOf(cardName: string, meta: SeatCardMeta | undefined) {
@@ -84,8 +84,13 @@ export function isSagaCard(cardName: string, meta: SeatCardMeta | undefined): bo
   return !!face && /\bSaga\b/i.test(face.typeLine);
 }
 
+/** The server's canonical id for the named `lore` counter (CTR-S1). */
+export const NAMED_LORE_COUNTER_ID = 103;
+
 export function loreCounterValue(card: Pick<SagaBoardCardLike, 'counters'>): number {
-  return card.counters?.find((c) => c.id === LORE_COUNTER_ID)?.value ?? 0;
+  // The server adds lore as the named counter (id 103); manual play uses slot A (id 0).
+  const named = card.counters?.find((c) => c.counterType === 'lore' || c.id === NAMED_LORE_COUNTER_ID);
+  return (named ?? card.counters?.find((c) => c.id === LORE_COUNTER_ID))?.value ?? 0;
 }
 
 /**
