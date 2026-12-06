@@ -8,10 +8,12 @@ export function priorityDecklistLines(deck: PriorityDeck): string {
 }
 
 /** Arguments for Command_SubmitPriorityDeck. */
-export function buildPrioritySubmission(deck: PriorityDeck, extras: PriorityDeckExtras = {}) {
+export function buildPrioritySubmission(deck: PriorityDeck, extras: PriorityDeckExtras & { bannerCard?: string } = {}) {
+  const bannerCard = extras.bannerCard?.trim();
   return {
     deckName: deck.name,
     commander: deck.commanders.join(PRIORITY_COMMANDER_SEPARATOR),
+    ...(bannerCard ? { bannerCard } : {}),
     url: extras.url,
     notes: extras.notes,
     decklist: priorityDecklistLines(deck),
@@ -20,7 +22,7 @@ export function buildPrioritySubmission(deck: PriorityDeck, extras: PriorityDeck
 
 /** What the dialog shows for a server answer. */
 export type PrioritySubmitUi =
-  | { kind: 'thanks' }
+  | { kind: 'thanks'; itemId: string }
   | { kind: 'rate-limited'; hours: number }
   | { kind: 'invalid'; message: string }
   | { kind: 'failed'; message: string }
@@ -31,7 +33,7 @@ const SECONDS_PER_HOUR = 3600;
 export function prioritySubmitUi(result: SubmitPriorityDeckResult): PrioritySubmitUi {
   switch (result.kind) {
     case 'ok':
-      return { kind: 'thanks' };
+      return { kind: 'thanks', itemId: result.itemId };
     case 'rate-limited':
       return { kind: 'rate-limited', hours: Math.max(1, Math.ceil(result.retryAfterSeconds / SECONDS_PER_HOUR)) };
     case 'invalid':

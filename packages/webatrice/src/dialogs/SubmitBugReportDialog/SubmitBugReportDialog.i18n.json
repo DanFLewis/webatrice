@@ -1,0 +1,38 @@
+{
+  "SubmitBugReportDialog": {
+    "title": "Report a bug",
+    "description": "Send a bug report to the server, where it is filed as a GitHub issue for the developers.",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Short summary of the bug",
+    "titleCount": "{count} / {max}",
+    "detailsLabel": "What happened",
+    "detailsPlaceholder": "What did you do, what happened, and what did you expect?",
+    "detailsCount": "{count} / {max}",
+    "includeGame": "Include this game (game {id})",
+    "attachTitle": "What will be sent",
+    "attachReport": "Your title and description, exactly as written above",
+    "attachVersion": "Client version: {version}",
+    "attachGame": "Game number {id} (the server adds game context only if you are in it)",
+    "attachNoGame": "No game information",
+    "attachAccount": "Your account name and the server name, added by the server",
+    "problem": {
+      "no-title": "Add a title.",
+      "no-description": "Describe the bug.",
+      "title-too-long": "The title is over {max} characters.",
+      "description-too-long": "The description is over {max} characters."
+    },
+    "send": "Send report",
+    "sending": "Sending...",
+    "cancel": "Cancel",
+    "close": "Close",
+    "openGitHub": "Open the GitHub issue form instead",
+    "guest": "Sending reports to the server needs a registered account. You can file the bug on GitHub instead.",
+    "result": {
+      "sent": "Report {id} sent; it will be filed as a GitHub issue.",
+      "rateLimited": "You have sent the daily maximum. Try again in {count, plural, one {# hour} other {# hours}}.",
+      "invalid": "The server could not accept this report. Check the title and description and try again.",
+      "failed": "The server could not save the report. Try again later, or use the GitHub issue form.",
+      "github": "This server is not taking bug reports. Use the GitHub issue form instead."
+    }
+  }
+}

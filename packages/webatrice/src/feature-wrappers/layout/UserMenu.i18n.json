@@ -13,6 +13,7 @@
     "importCards": "Import cards",
     "debugLog": "Debug log",
     "reportIssue": "Report an issue",
+    "sendBugReport": "Report a bug to the server",
     "onTheBoard": "On the board",
     "staff": "Staff tools",
     "roleOnServer": "{role} · {server}",

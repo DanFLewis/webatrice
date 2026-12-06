@@ -29,16 +29,24 @@ describe('submitPriorityDeck', () => {
     expect(cmd.$typeName).toBe('Command_SubmitPriorityDeck');
     expect(Object.hasOwn(cmd, 'url')).toBe(false);
     expect(Object.hasOwn(cmd, 'notes')).toBe(false);
+    expect(Object.hasOwn(cmd, 'bannerCard')).toBe(false);
     expect(buildSubmitPriorityDeck({ deckName: 'A', commander: 'B', url: 'https://u', notes: 'n', decklist: '1 X' }))
       .toMatchObject({ url: 'https://u', notes: 'n' });
+  });
+
+  it('sends the banner card and leaves the commander out when blank', () => {
+    const cmd = buildSubmitPriorityDeck({ deckName: 'A', commander: ' ', bannerCard: ' Sol Ring ', decklist: '1 Sol Ring' });
+    expect(cmd.bannerCard).toBe('Sol Ring');
+    expect(Object.hasOwn(cmd, 'commander')).toBe(false);
+    expect(buildSubmitPriorityDeck({ deckName: 'A', decklist: '1 X' }).commander).toBe('');
   });
 
   it('sends extension 1039 and resolves from the 1110 response', async () => {
     const p = submitPriorityDeck({ deckName: 'A', commander: 'B', decklist: '1 X' });
     expect(send().mock.calls[0][0]).toBe(Command_SubmitPriorityDeck_ext);
     expect(lastOptions().responseExt).toBe(Response_SubmitPriorityDeck_ext);
-    lastOptions().onSuccess(resp({ status: Response_SubmitPriorityDeck_Status.OK, cardLines: 7 }));
-    await expect(p).resolves.toEqual({ kind: 'ok', cardLines: 7 });
+    lastOptions().onSuccess(resp({ status: Response_SubmitPriorityDeck_Status.OK, cardLines: 7, itemId: 'deck-1' }));
+    await expect(p).resolves.toEqual({ kind: 'ok', cardLines: 7, itemId: 'deck-1' });
   });
 
   it('resolves from the outer response code on error', async () => {

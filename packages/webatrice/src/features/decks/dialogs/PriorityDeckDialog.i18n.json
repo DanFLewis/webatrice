@@ -23,7 +23,7 @@
     "send": "Send for rules priority",
     "sending": "Sending...",
     "result": {
-      "thanks": "Thank you! Your deck was received and will help rank the rules automation work.",
+      "thanks": "Thank you! Your deck was received as {id} and will help rank the rules automation work.",
       "rateLimited": "You have sent the daily maximum. Try again in {count, plural, one {# hour} other {# hours}}.",
       "invalid": "The server could not accept this deck. Check the fields and try again.",
       "failed": "The server could not save the deck. Try again later, or submit on GitHub.",

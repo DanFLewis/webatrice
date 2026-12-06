@@ -109,7 +109,9 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
     }
     setSending(true);
     setOutcome(null);
-    const result = await client.request.session.submitPriorityDeck(buildPrioritySubmission(submission, { url, notes }));
+    const result = await client.request.session.submitPriorityDeck(
+      buildPrioritySubmission(submission, { url, notes, bannerCard: deck.bannerCard }),
+    );
     setSending(false);
     setOutcome(prioritySubmitUi(result));
   };
@@ -120,6 +122,8 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
   };
 
   const ready = problems.length === 0;
+  // The server takes a deck without a commander (the banner card or nothing); only the GitHub issue format needs one.
+  const canSend = problems.every((p) => p === 'no-commander');
 
   return (
     <DeckDialogFrame onClose={onClose} titleId={titleId}>
@@ -142,7 +146,7 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
 
         {outcome?.kind === 'thanks' ? (
           <div className="flex flex-col gap-3">
-            <p role="status" className="text-sm text-success">{t('PriorityDeckDialog.result.thanks')}</p>
+            <p role="status" className="text-sm text-success">{t('PriorityDeckDialog.result.thanks', { id: outcome.itemId })}</p>
             <button
               type="button"
               onClick={onClose}
@@ -228,7 +232,7 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
             <button
               type="button"
               onClick={() => void send()}
-              disabled={!ready || !client || sending}
+              disabled={!canSend || !client || sending}
               className={[
                 'flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-accent',
                 'hover:bg-accent-hover text-on-accent text-sm font-semibold shadow-glow transition-colors',

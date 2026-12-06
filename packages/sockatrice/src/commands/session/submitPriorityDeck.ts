@@ -11,8 +11,10 @@ import {
 
 export interface SubmitPriorityDeckArgs {
   deckName: string;
-  /** Commander(s) already joined with " + ". */
-  commander: string;
+  /** Commander(s) already joined with " + "; optional since the server takes a banner card instead. */
+  commander?: string;
+  /** The deck's banner card; the server checks it before the commander. */
+  bannerCard?: string;
   url?: string;
   notes?: string;
   /** `N Card Name` lines, commanders included. */
@@ -29,7 +31,7 @@ export interface SubmitPriorityDeckArgs {
  * - `failed`: the server could not store it (or the connection dropped); `message` may be empty.
  */
 export type SubmitPriorityDeckResult =
-  | { kind: 'ok'; cardLines: number }
+  | { kind: 'ok'; cardLines: number; itemId: string }
   | { kind: 'not-configured' }
   | { kind: 'refused' }
   | { kind: 'rate-limited'; retryAfterSeconds: number }
@@ -39,9 +41,12 @@ export type SubmitPriorityDeckResult =
 export function buildSubmitPriorityDeck(args: SubmitPriorityDeckArgs) {
   const url = args.url?.trim();
   const notes = args.notes?.trim();
+  const commander = args.commander?.trim();
+  const bannerCard = args.bannerCard?.trim();
   return create(Command_SubmitPriorityDeckSchema, {
     deckName: args.deckName.trim(),
-    commander: args.commander.trim(),
+    ...(commander ? { commander } : {}),
+    ...(bannerCard ? { bannerCard } : {}),
     ...(url ? { url } : {}),
     ...(notes ? { notes } : {}),
     decklist: args.decklist,
@@ -52,7 +57,7 @@ export function toSubmitResult(resp: Response_SubmitPriorityDeck): SubmitPriorit
   const message = resp.message ?? '';
   switch (resp.status) {
     case Response_SubmitPriorityDeck_Status.OK:
-      return { kind: 'ok', cardLines: resp.cardLines ?? 0 };
+      return { kind: 'ok', cardLines: resp.cardLines ?? 0, itemId: resp.itemId ?? '' };
     case Response_SubmitPriorityDeck_Status.NOT_CONFIGURED:
       return { kind: 'not-configured' };
     case Response_SubmitPriorityDeck_Status.RATE_LIMITED:
