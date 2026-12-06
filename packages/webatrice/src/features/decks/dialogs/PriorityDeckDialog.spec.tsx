@@ -61,24 +61,49 @@ describe('PriorityDeckDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('accepts a pasted decklist when the deck is not saved locally', () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    render(<PriorityDeckDialog open onClose={vi.fn()} deck={empty} />);
-    const submit = screen.getByRole('button', { name: /PriorityDeckDialog.open/ });
-    expect(submit).toBeDisabled();
+  describe('prefill', () => {
+    const cards = [
+      { name: 'Sol Ring', quantity: 1, category: 'main' as const, lookupSource: 'dexie' as const },
+      { name: 'Island', quantity: 30, category: 'main' as const, lookupSource: 'dexie' as const },
+    ];
 
-    fireEvent.change(screen.getByLabelText('PriorityDeckDialog.name'), { target: { value: 'Pod deck' } });
-    fireEvent.change(screen.getByLabelText('PriorityDeckDialog.decklist'), {
-      target: { value: 'Commander\n1 Atraxa, Praetors\' Voice\n\nDeck\n1 Sol Ring\n\nSideboard\n1 Negate' },
+    it('shows the loaded deck read-only with an edit link back to the editor', () => {
+      const onClose = vi.fn();
+      render(<PriorityDeckDialog open onClose={onClose} deck={deck} />);
+      const list = screen.getByLabelText('PriorityDeckDialog.decklist');
+      expect(list).toHaveAttribute('readonly');
+      expect(list).toHaveValue('1 Brago, King Eternal\n1 Sol Ring');
+      expect(screen.getByLabelText('PriorityDeckDialog.name')).toHaveValue('Brago Flicker');
+      fireEvent.click(screen.getByRole('button', { name: 'PriorityDeckDialog.editDeck' }));
+      expect(onClose).toHaveBeenCalled();
     });
-    expect(screen.getByLabelText('PriorityDeckDialog.commander')).toHaveValue('Atraxa, Praetors\' Voice');
-    expect(submit).toBeEnabled();
 
-    fireEvent.click(submit);
-    const body = openedIssue(open).searchParams.get('body') ?? '';
-    expect(body).toContain('# commander: Atraxa, Praetors\' Voice');
-    expect(body).toContain('1 Sol Ring');
-    expect(body).not.toContain('Negate');
+    it('prefills the banner card as commander when the deck has one', () => {
+      render(<PriorityDeckDialog open onClose={vi.fn()} deck={{ ...deck, bannerCard: 'Kenrith, the Returned King' }} />);
+      expect(screen.getByLabelText('PriorityDeckDialog.commander')).toHaveValue('Kenrith, the Returned King');
+    });
+
+    it('joins partners from the command zone and sideboard when there is no banner', () => {
+      const partners = {
+        ...deck,
+        cards: [
+          ...cards,
+          { name: 'Tymna the Weaver', quantity: 1, category: 'main' as const, isCommander: true, lookupSource: 'dexie' as const },
+          { name: 'Thrasios, Triton Hero', quantity: 1, category: 'sideboard' as const, isCommander: true, lookupSource: 'dexie' as const },
+        ],
+      };
+      render(<PriorityDeckDialog open onClose={vi.fn()} deck={partners} />);
+      expect(screen.getByLabelText('PriorityDeckDialog.commander')).toHaveValue('Tymna the Weaver + Thrasios, Triton Hero');
+    });
+
+    it('requires a commander when the deck has none, and accepts a corrected one', () => {
+      render(<PriorityDeckDialog open onClose={vi.fn()} deck={{ ...deck, cards }} />);
+      const field = screen.getByLabelText('PriorityDeckDialog.commander');
+      expect(field).toHaveValue('');
+      expect(screen.getByRole('button', { name: /PriorityDeckDialog.open/ })).toBeDisabled();
+      fireEvent.change(field, { target: { value: 'Zur the Enchanter' } });
+      expect(screen.getByRole('button', { name: /PriorityDeckDialog.open/ })).toBeEnabled();
+    });
   });
 
   it('blocks submission without a commander', () => {

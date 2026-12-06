@@ -2805,16 +2805,11 @@
   "PriorityDeckDialog": {
     "title": "Submit for rules priority",
     "intro": "Tell us a deck you play so its cards get rules automation first. Send it straight to the server, or file a GitHub issue instead.",
-    "source": {
-      "label": "Deck source",
-      "saved": "This deck",
-      "paste": "Paste a decklist"
-    },
     "name": "Deck name",
     "commander": "Commander(s)",
     "commanderHint": "Separate partners with +",
     "decklist": "Decklist",
-    "decklistPlaceholder": "1 Sol Ring\n1 Command Tower",
+    "editDeck": "Edit deck",
     "url": "Deck URL (optional)",
     "urlPlaceholder": "https://archidekt.com/decks/...",
     "notes": "Notes (optional)",
