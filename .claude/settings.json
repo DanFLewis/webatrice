@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(scripts/claude/check.sh:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh pr view:*)"
+    ],
+    "deny": [
+      "Read(./**/node_modules/**)",
+      "Read(./**/dist/**)",
+      "Read(./build/**)",
+      "Read(./.turbo/**)",
+      "Read(./vendor/**)",
+      "Read(./package-lock.json)",
+      "Read(./packages/webatrice/src/i18n-default.json)",
+      "Read(./packages/webatrice/scripts/i18n-baseline.json)",
+      "Read(./packages/sockatrice/src/generated/**)"
+    ]
+  }
+}
