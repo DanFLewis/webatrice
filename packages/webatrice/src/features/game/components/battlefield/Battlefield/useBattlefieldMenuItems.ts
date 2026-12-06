@@ -45,6 +45,8 @@ export interface UseBattlefieldMenuItemsArgs {
   undoResolve?: { cardName: string };
   cardCommands: PlayerCardCommands;
   counterCommands: PlayerCounterCommands;
+  /** Spectators have no battlefield of their own to announce as freeform, so the toggle is hidden. */
+  spectator?: boolean;
 }
 
 export function useBattlefieldMenuItems({
@@ -70,6 +72,7 @@ export function useBattlefieldMenuItems({
   undoResolve,
   cardCommands,
   counterCommands,
+  spectator = false,
 }: UseBattlefieldMenuItemsArgs) {
   const { t } = useTranslation();
   const { onRequestRollDie, onRequestGameInfo, onRequestViewSideboard } = useGameDialogActions();
@@ -81,6 +84,7 @@ export function useBattlefieldMenuItems({
   const freeformItem: ContextMenuItem = {
     label: t('PlayerMenu.freeformBattlefield'),
     checked: freeform,
+    // The preference is the single source: useFreeformFlagSync announces it to the server (Command_SetFreeformBattlefield).
     onClick: () => {
       settings.update({ battlefieldFreeform: !freeform }).catch(() => undefined);
     },
@@ -335,7 +339,7 @@ export function useBattlefieldMenuItems({
       label: t('PlayerMenu.gameInfo'),
       onClick: () => onRequestGameInfo?.(),
     },
-    freeformItem,
+    ...(spectator ? [] : [freeformItem]),
     tallyMenu,
     ...(onSay ? [buildSayMenu(t, messageMacros, menuShortcut, onSay)] : []),
   ];

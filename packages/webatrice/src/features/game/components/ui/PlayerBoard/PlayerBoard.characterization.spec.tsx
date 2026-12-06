@@ -214,6 +214,7 @@ describe('PlayerBoard characterization — menu trees', () => {
       'Select All',
       'Select Row',
       'Card counters',
+      'Report issue',
     ]);
     await dismissMenus();
     expect(menuLabels(openContextMenu(cardEl(BEAR.id, 'battlefield')))).toEqual([
@@ -222,6 +223,7 @@ describe('PlayerBoard characterization — menu trees', () => {
       'Reduce life by power',
       'Select All',
       'Select Row',
+      'Report issue',
     ]);
     await dismissMenus();
   });
