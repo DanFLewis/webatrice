@@ -133,6 +133,14 @@
     "enteredTapped": {
       "message": "{card} entered tapped."
     },
+    "phasedOut": {
+      "message": "{card} phased out.",
+      "withMore": "{card} phased out, with {count} more."
+    },
+    "phasedIn": {
+      "message": "{card} phased in.",
+      "withMore": "{card} phased in, with {count} more."
+    },
     "enteredAttacking": {
       "message": "{card} enters attacking {defender}."
     },

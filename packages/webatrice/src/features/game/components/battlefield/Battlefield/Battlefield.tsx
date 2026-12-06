@@ -284,6 +284,7 @@ export default function Battlefield() {
       faceDown: c.faceDown,
       tapped: c.tapped,
       doesntUntap: c.doesntUntap,
+      phasedOut: c.phasedOut,
       attached: isAttached(c),
       pt: shownPT(c),
       damage: c.damage,
@@ -548,7 +549,7 @@ export default function Battlefield() {
                       : isSelf
                         ? 'grab'
                         : 'default',
-                    opacity: dragging ? 0 : hint?.dim ? 0.4 : 1,
+                    opacity: dragging ? 0 : hint?.dim || c.phasedOut ? 0.4 : 1,
                     outline: hint?.outline ? '2px solid rgb(248 113 113 / 0.8)' : undefined,
                     outlineOffset: hint?.outline ? 1 : undefined,
                     // Ring priority (outer overrides inner visually):
@@ -601,6 +602,7 @@ export default function Battlefield() {
                     eotBuffs={c.eotBuffs}
                     copyOf={c.copyOf}
                     summoningSick={automateCardEffects && c.summoningSick}
+                    phasedOut={c.phasedOut}
 
                     landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}
                     saga={resolveSagaBadge(c, cardMetaByName.get(c.name))}

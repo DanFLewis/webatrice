@@ -66,6 +66,23 @@ export const CopyOfChip = memo(function CopyOfChip({ name }: { name: string }) {
   );
 });
 
+/** Small "Phased out" badge for a permanent that has phased out (server `phased_out`). Informational only. */
+export const PhasedOutBadge = memo(function PhasedOutBadge() {
+  const { t } = useTranslation();
+  return (
+    <span
+      data-phased-out="true"
+      title={t('SeatCard.phasedOutTitle')}
+      aria-label={t('SeatCard.phasedOutTitle')}
+      role="img"
+      className="inline-block rounded bg-over-art-backdrop px-1 py-[1px] font-bold leading-none text-over-art-text shadow"
+      style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)' }}
+    >
+      {t('SeatCard.phasedOutBadge')}
+    </span>
+  );
+});
+
 /** Small "zz" marker for a creature that is summoning sick (server `summoning_sick`, no haste). Informational only. */
 export const SummoningSickMarker = memo(function SummoningSickMarker() {
   const { t } = useTranslation();

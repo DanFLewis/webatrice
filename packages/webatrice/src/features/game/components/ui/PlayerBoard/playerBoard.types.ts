@@ -41,6 +41,7 @@ export interface BattlefieldCardViewModel extends PlayerCardViewModel {
   /** Damage marked on the creature (AttrDamage); undefined when none. */
   damage?: number;
   doesntUntap?: boolean;
+  phasedOut?: boolean;
   color?: string;
   attachTargetPlayerId?: number;
   attachTargetCardId?: number;
@@ -235,6 +236,7 @@ export interface PlayerCardCommands {
   flip(cardId: number, faceDown: boolean): void;
   peek?: (cardIds: readonly number[]) => void;
   setDoesntUntap(cardId: number, doesntUntap: boolean): void;
+  setPhasedOut(cardId: number, phasedOut: boolean): void;
   setAnnotation(cardId: number, annotation: string): void;
   setPT(items: readonly { cardId: number; pt: string }[]): void;
   /** Sets marked damage (0 clears) on own battlefield cards. */

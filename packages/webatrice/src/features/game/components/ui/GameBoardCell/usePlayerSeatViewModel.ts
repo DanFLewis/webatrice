@@ -204,6 +204,7 @@ export function projectBattlefieldCard(
     pt: card?.pt || undefined,
     damage: card?.damage || undefined,
     doesntUntap: card?.doesntUntap ?? false,
+    phasedOut: card?.phasedOut ?? false,
     color: card?.color || undefined,
     ...(card?.activeFace && !card.faceDown ? { activeFace: card.activeFace } : {}),
     annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),

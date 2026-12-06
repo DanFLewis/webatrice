@@ -2,6 +2,8 @@
   "CardMenu": {
     "tapUntap": "Tap / Untap",
     "skipUntapping": "Skip untapping",
+    "phaseOut": "Phase out",
+    "phaseIn": "Phase in",
     "turnOver": "Turn Over",
     "turnOverFaceUp": "Turn Over (face up)",
     "peek": "Peek at card face",
