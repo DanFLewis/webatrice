@@ -58,6 +58,7 @@ function relatedTokenAction(ref: RelatedCardRef, tok: LookupResult | undefined, 
   const ptPart = tokPT ? `${tokPT} ` : '';
   const { variable, count } = relationCount(ref);
   const fireCount = variable ? 1 : count;
+  const tokTypes = tok?.typeLine?.trim();
   const request: CreateTokenRequest = {
     name: tok?.name ?? ref.name,
     color: tokColor,
@@ -66,6 +67,7 @@ function relatedTokenAction(ref: RelatedCardRef, tok: LookupResult | undefined, 
     destroyOnZoneChange: !isSet(ref.persistent),
     faceDown: false,
     providerId: tokProviderId,
+    ...(tokTypes ? { types: tokTypes } : {}),
   };
   return {
     label: (t) => t('CardMenu.token', { description: `${countPrefix}${ptPart}${ref.name}` }),

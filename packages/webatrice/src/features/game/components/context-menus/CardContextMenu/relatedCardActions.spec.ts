@@ -138,6 +138,22 @@ describe('buildRelatedTokenItems', () => {
     ]);
   });
 
+  it('forwards tok.typeLine onto request.types when present', () => {
+    const create = vi.fn();
+    const meta = new Map([
+      ['Soldier', lookup('Soldier', { power: '1', toughness: '1', colors: ['W'], typeLine: 'Token Enchantment Creature — Soldier' })],
+      ['Heartwood', lookup('Heartwood', { colors: ['R', 'G'], typeLine: '  Token Artifact — Heartwood  ' })],
+    ]);
+    const [soldier, heartwood] = buildRelatedTokenItems(t, [ref('Soldier'), ref('Heartwood')], meta, create).map(row);
+
+    soldier.onClick!();
+    heartwood.onClick!();
+    expect(create.mock.calls.map(([r]) => r.types)).toEqual([
+      'Token Enchantment Creature — Soldier',
+      'Token Artifact — Heartwood',
+    ]);
+  });
+
   it('still renders items when no create-token command is available', () => {
     const [item] = buildRelatedTokenItems(t, [ref('Soldier')], tokenMeta, undefined).map(row);
     expect(() => item.onClick!()).not.toThrow();

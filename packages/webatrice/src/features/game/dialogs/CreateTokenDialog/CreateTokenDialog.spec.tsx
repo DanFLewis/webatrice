@@ -23,6 +23,9 @@ describe('CreateTokenDialog', () => {
     fireEvent.change(screen.getByLabelText('P/T'), {
       target: { value: '1/1' },
     });
+    fireEvent.change(screen.getByLabelText('Types'), {
+      target: { value: '  Creature Goblin  ' },
+    });
     fireEvent.change(screen.getByLabelText('Annotation'), {
       target: { value: 'ETB' },
     });
@@ -33,11 +36,21 @@ describe('CreateTokenDialog', () => {
       name: 'Goblin',
       color: 'w',
       pt: '1/1',
+      types: 'Creature Goblin',
       annotation: 'ETB',
       destroyOnZoneChange: true,
       faceDown: false,
       providerId: '',
     });
+  });
+
+  it('disables the Types input when Create face-down is checked', () => {
+    render();
+    const typesInput = screen.getByLabelText('Types') as HTMLInputElement;
+    expect(typesInput).not.toBeDisabled();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /create face-down/i }));
+    expect(typesInput).toBeDisabled();
   });
 
   it('requires a non-empty name', () => {

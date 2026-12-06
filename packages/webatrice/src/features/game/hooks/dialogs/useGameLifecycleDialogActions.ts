@@ -64,6 +64,7 @@ export function useGameLifecycleDialogActions({
       name: string;
       color: string;
       pt: string;
+      types?: string;
       annotation: string;
       destroyOnZoneChange: boolean;
       faceDown: boolean;
@@ -77,6 +78,7 @@ export function useGameLifecycleDialogActions({
       if (gameId == null) {
         return;
       }
+      const trimmedTypes = args.types?.trim();
       webClient.request.game.createToken(gameId, {
         zone: ZoneName.TABLE,
         cardName: args.name,
@@ -89,6 +91,7 @@ export function useGameLifecycleDialogActions({
         faceDown: args.faceDown,
         targetCardId: -1,
         cardProviderId: args.providerId ?? '',
+        ...(trimmedTypes && !args.faceDown ? { types: trimmedTypes } : {}),
       });
       setCreateTokenRequest(null);
     },

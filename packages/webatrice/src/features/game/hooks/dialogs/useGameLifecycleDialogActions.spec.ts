@@ -47,6 +47,29 @@ describe('useGameLifecycleDialogActions', () => {
     }));
   });
 
+  it('forwards trimmed types to webClient.request.game.createToken unless faceDown', () => {
+    const { result, webClient } = setup();
+
+    result.current.handleCreateTokenSubmit({
+      name: 'Soldier',
+      color: 'w',
+      pt: '1/1',
+      types: '  Enchantment Creature — Soldier  ',
+      annotation: '',
+      destroyOnZoneChange: true,
+      faceDown: false,
+    });
+    expect(webClient.request.game.createToken).toHaveBeenLastCalledWith(1, expect.objectContaining({
+      cardName: 'Soldier',
+      types: 'Enchantment Creature — Soldier',
+    }));
+
+    result.current.handleCreateTokenSubmit({
+      name: 'Morph', color: '', pt: '2/2', types: 'Creature', annotation: '', destroyOnZoneChange: true, faceDown: true,
+    });
+    expect(vi.mocked(webClient.request.game.createToken).mock.calls.at(-1)?.[1]).not.toHaveProperty('types');
+  });
+
   it('hands the token to the submitter of whoever opened the dialog, not the default command', () => {
     const onSubmit = vi.fn();
     const { result, webClient, set } = setup({ onSubmit });

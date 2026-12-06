@@ -86,4 +86,37 @@ describe('usePlayerCardCommands', () => {
     ]);
     expect(card(11).annotation).toBe(OGRE.annotation);
   });
+
+  it('forwards types to game.createToken when present and face-up, omitting when empty or faceDown', async () => {
+    const { commands, game } = renderCards();
+
+    await act(async () => {
+      await commands().createToken({
+        name: 'Heartwood',
+        color: 'm',
+        pt: '',
+        types: '  Token Artifact — Heartwood  ',
+        annotation: '',
+        destroyOnZoneChange: true,
+        faceDown: false,
+      });
+    });
+    expect(game.createToken).toHaveBeenLastCalledWith(1, expect.objectContaining({
+      cardName: 'Heartwood',
+      types: 'Token Artifact — Heartwood',
+    }));
+
+    await act(async () => {
+      await commands().createToken({
+        name: 'Morph',
+        color: '',
+        pt: '2/2',
+        types: 'Creature',
+        annotation: '',
+        destroyOnZoneChange: true,
+        faceDown: true,
+      });
+    });
+    expect(vi.mocked(game.createToken).mock.calls.at(-1)?.[1]).not.toHaveProperty('types');
+  });
 });
