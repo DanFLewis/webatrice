@@ -4,7 +4,7 @@ import { useForkRef } from '@mui/material/utils';
 import { SEAT_DROP_PRIORITY, type SeatDragSource, type FixedSeatZone } from '../../../hooks/seatDropPlan';
 import type { SeatSelection, SeatSelectionApi } from '../../../hooks/useSeatSelection';
 import { layoutVerticalPile, verticalPileDropIndex, type VerticalPileOptions } from '../VerticalPile/verticalPile';
-import { getArmedDefender } from '../../../hooks/combatPickStore';
+import { getBoardMode, modeClaimsCardPress } from '../../../hooks/boardInteractionMode';
 import { useGameId } from '../GameIdContext';
 import { useCanActFor } from '../CardVisualStateContext';
 import { useActiveSeatDrag, useSeatDragSource, useSeatDropZone, type SeatDragStart } from '../SeatDragContext';
@@ -196,9 +196,10 @@ export function useSeatDnd({
     if (arrowPicking) {
       return;
     }
-    // While a defender is armed (combat click-to-declare), a press on the local player's own
-    // battlefield card only toggles its attack: no drag, selection change or click-to-play tap.
-    if (zone === 'battlefield' && getArmedDefender(gameId)?.owner === (card.ownerPlayerId ?? seatId)) {
+    // While the active board mode owns the press (a defender is armed, or an attack is picked for
+    // blocking), a press on the local player's own battlefield card only feeds that pick: no drag,
+    // selection change or click-to-play tap. A drag elsewhere never cancels a pending target pick.
+    if (zone === 'battlefield' && modeClaimsCardPress(getBoardMode(gameId), card.ownerPlayerId ?? seatId)) {
       return;
     }
     const start = seatDragSources[zone];

@@ -21,6 +21,7 @@ import { resolveBattlefieldMana } from '../../ui/SeatCard/manaIndicators';
 import { resolveSagaBadge } from '../../ui/SeatCard/sagaRules';
 import { SEAT_DROP_PRIORITY, seatDragOwner } from '../../../hooks/seatDropPlan';
 import { dragCastsToStack } from '../../ui/SharedStack/castToStack';
+import { useCombatHints } from '../../../hooks/useCombatHints';
 import { useHorizontalWheelScroll } from '../../../hooks/useHorizontalWheelScroll';
 import { SeatDropPreview, useActiveSeatDrag, useSeatDropZone } from '../../ui/SeatDragContext';
 import { usePublishBattlefieldGeometry } from '../../ui/BattlefieldGeometryContext';
@@ -143,6 +144,7 @@ function BattlefieldSlotOverlay({
 
 export default function Battlefield() {
   const { t } = useTranslation();
+  const hintOf = useCombatHints();
   const {
     attachExtraSourceIds,
     attachPending,
@@ -436,6 +438,10 @@ export default function Battlefield() {
                 y: 0,
               };
               const dragging = isDragging(c.id, 'battlefield');
+              const hint = hintOf(
+                { ...c, id: Number(c.id), summoningSick: automateCardEffects && c.summoningSick },
+                c.ownerPlayerId ?? playerId,
+              );
               const selected =
             selection?.zone === 'battlefield' && selection.ids.has(c.id);
               // Attach source ring — green while pending so the user
@@ -460,6 +466,8 @@ export default function Battlefield() {
                   data-card-id={c.id}
                   data-slot-col={c.slot.col}
                   data-selected={selected || undefined}
+                  data-combat-hint={hint ? (hint.dim ? 'dim' : 'legal') : undefined}
+                  title={hint?.reason}
                   // Arrow interaction: the useGameArrowInteractions hook
                   // hit-tests via `data-card-owner` + `data-card-zone`
                   // during right-click-drag, and the GameArrowOverlay
@@ -529,7 +537,9 @@ export default function Battlefield() {
                       : isSelf
                         ? 'grab'
                         : 'default',
-                    opacity: dragging ? 0 : 1,
+                    opacity: dragging ? 0 : hint?.dim ? 0.4 : 1,
+                    outline: hint?.outline ? '2px solid rgb(248 113 113 / 0.8)' : undefined,
+                    outlineOffset: hint?.outline ? 1 : undefined,
                     // Ring priority (outer overrides inner visually):
                     //   • attach source → green (Cockatrice's arrow color)
                     //   • marquee-selected → blue
