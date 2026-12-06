@@ -19,7 +19,7 @@ vi.mock('../../../services/dexie/DexieDTOs/CardDTO', () => ({
 type Callbacks = { onResponse: (r: Response_ValidTargets) => void; onError: () => void };
 
 const response = (status: number, legalCards: object[] = [], legalPlayerIds: number[] = []) =>
-  ({ status, legalCards, legalPlayerIds }) as unknown as Response_ValidTargets;
+  ({ status, legalCards, unknownCards: [], legalPlayerIds }) as unknown as Response_ValidTargets;
 const OK_CARD = response(0, [{ playerId: 2, zone: ZoneName.TABLE, cardId: 20 }]);
 
 const added: HTMLElement[] = [];
@@ -80,7 +80,7 @@ describe('useAutoTargetOnCast', () => {
 
     answer(0, OK_CARD);
 
-    expect(picker().pending).toEqual({
+    expect(picker().pending).toMatchObject({
       kind: 'arrow',
       source: { playerId: 1, zone: ZoneName.STACK, cardId: 50, name: 'Bolt' },
     });
@@ -225,6 +225,28 @@ describe('useAutoTargetOnCast', () => {
     answer(1, OK_CARD);
     expect(picker().pending?.source.cardId).toBe(51);
     fireEvent.keyDown(window, { key: 'Escape' });
+    expect(picker().pending).toBeNull();
+  });
+
+  it('leaves a click on anything but a listed target alone and keeps the pick', () => {
+    const { cast, answer, picker, game } = setup();
+    cast(30, 50, 'Bolt');
+    answer(0, OK_CARD);
+    const land = addElement({ 'data-card-id': '21', 'data-card-owner': '1', 'data-card-zone': ZoneName.TABLE });
+    const onLandClick = vi.fn();
+    land.addEventListener('click', onLandClick);
+
+    fireEvent.click(land);
+    fireEvent.click(document.body);
+
+    expect(onLandClick).toHaveBeenCalledTimes(1);
+    expect(game.createArrow).not.toHaveBeenCalled();
+    expect(picker().pending?.source.cardId).toBe(50);
+    expect(picker().pickArrowAt(land)).toBe(false);
+    expect(picker().pending?.source.cardId).toBe(50);
+
+    fireEvent.click(addElement({ 'data-card-id': '20', 'data-card-owner': '2', 'data-card-zone': ZoneName.TABLE }));
+    expect(game.createArrow).toHaveBeenCalledTimes(1);
     expect(picker().pending).toBeNull();
   });
 

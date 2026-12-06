@@ -7,9 +7,10 @@ import { usePreference } from '@app/hooks';
 import { useAppSelector, type RootState } from '@app/store';
 
 import { useValidTargetsCommands } from '../components/ui/GameBoardCell/useValidTargetsCommands';
-import { makeCardKey } from '../utils/CardRegistry/CardRegistryContext';
+import { makeCardKey, makePlayerKey } from '../utils/CardRegistry/CardRegistryContext';
 import { useGameAccess } from './useGameAccess';
 import type { PendingTargetPicker } from './usePendingTarget';
+import { arrowTargetKey } from './useArrowDrag';
 
 /** Server status: OK. The legal lists are only meaningful for this status. */
 const STATUS_OK = 0;
@@ -49,7 +50,7 @@ function usePointerHeld() {
 
 /**
  * When the local player's own spell or ability lands on their stack, asks the server whether it has
- * legal targets and, if so, starts a click-to-target pick from it. The pick is one target: the proto
+ * legal targets and, if so, starts a click-to-target pick from it, limited to those targets. The pick is one target: the proto
  * has no target count. Cards already on the stack when the game (or seat) is first seen are ignored.
  */
 export function useAutoTargetOnCast({ gameId, pendingTarget, dragActive, readOnly }: UseAutoTargetOnCastArgs): void {
@@ -143,12 +144,17 @@ export function useAutoTargetOnCast({ gameId, pendingTarget, dragActive, readOnl
             return;
           }
           autoStarted.current = makeCardKey(localPlayerId, ZoneName.STACK, cardId);
-          pendingRef.current.startArrow({
-            playerId: localPlayerId,
-            zone: ZoneName.STACK,
-            cardId,
-            name: card?.name ?? '',
-          });
+          // Only the targets the server listed (or could not rule out) take the click, so a click
+          // on anything else, such as a land to tap for mana, still does what it normally does.
+          const accepted = new Set<string>([
+            ...[...resp.legalCards, ...resp.unknownCards].map((c) =>
+              makeCardKey(c.playerId, c.zone || ZoneName.TABLE, c.cardId)),
+            ...resp.legalPlayerIds.map(makePlayerKey),
+          ]);
+          pendingRef.current.startArrow(
+            { playerId: localPlayerId, zone: ZoneName.STACK, cardId, name: card?.name ?? '' },
+            (target) => accepted.has(arrowTargetKey(target)),
+          );
         },
         () => {},
       );
