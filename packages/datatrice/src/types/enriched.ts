@@ -90,6 +90,9 @@ export interface GameEntry {
   // Automated card effects: the server's last COMBAT_REFUSED notice for the local player's own
   // combat command. Cleared by the next combat change or when dismissed.
   combatRefusal?: CombatRefusal;
+  // Automated card effects: stack objects the server refused to resolve (RESOLVE_REFUSED), by card id. An entry is
+  // dropped when that card resolves; the UI offers a manual "Handled" for the ones still on the stack.
+  resolveRefusals?: { [cardId: number]: ResolveRefusal };
   // Automated card effects: the server prompt a card resolve is waiting on (full for the responder,
   // options-stripped for everyone else). Absent when nothing is pending.
   serverPrompt?: ServerPromptState;
@@ -135,6 +138,11 @@ export interface LastResolvedSpell {
   playerId: number;
   /** Present when the spell resolved partially; describes unautomated parts to finish by hand. */
   partialWarning?: string;
+}
+
+export interface ResolveRefusal {
+  cardName: string;
+  reason: string;
 }
 
 export interface CombatRefusal {

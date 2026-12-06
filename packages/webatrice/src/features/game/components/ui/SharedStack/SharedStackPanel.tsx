@@ -37,6 +37,8 @@ import { useActiveSeatDrag, useSeatDragSource, useSeatDropZone } from '../SeatDr
 import { verticalPileDropIndex } from '../VerticalPile/verticalPile';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { SELECTED_RING } from '../seatColors/seatColors';
+import StackTriggerList from './StackTriggerList';
+import { buildTriggerRows, type TriggerRow } from './stackTriggers';
 
 const CARD_W = 148;
 const CARD_H = Math.round((CARD_W * 102) / 72);
@@ -280,6 +282,13 @@ export default function SharedStackPanel() {
   );
 
   const items = useMemo(() => summarizeStack(seated ?? [], stackOrder), [seated, stackOrder]);
+  const resolveRefusals = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getResolveRefusals(state, gameId) : undefined,
+  );
+  const triggerRows = useMemo(
+    () => (automateCardEffects ? buildTriggerRows(items, localPlayerId, isStackTriggerOffer, resolveRefusals) : []),
+    [automateCardEffects, items, localPlayerId, resolveRefusals],
+  );
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const topKey = items.length > 0 ? items[items.length - 1].key : null;
   const prevTopKeyRef = useRef<string | null>(topKey);
@@ -487,6 +496,10 @@ export default function SharedStackPanel() {
     } as MoveCardParams);
   }, [gameId, stackCommands, canActInGame, canActFor]);
 
+  const resolveTriggerRow = useCallback((row: TriggerRow) => {
+    void resolveItem(row.item);
+  }, [resolveItem]);
+
   if (gameId == null) {
     return null;
   }
@@ -526,128 +539,131 @@ export default function SharedStackPanel() {
     item.playerName ?? t('GameLog.player.number', { id: item.playerId });
 
   return (
-    <aside
-      ref={panelRef}
-      data-testid="shared-stack"
-      aria-label={t('SharedStack.label', { count: items.length })}
-      style={{
-        ...STACK_CARD_SIZE_VARS,
-        ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: 'auto' } : undefined),
-      }}
-      className={cx(
-        'absolute z-20 flex max-h-[calc(100%-24px)] w-[172px] flex-col',
-        !panelPos && 'top-3 right-3',
-        'rounded-lg border border-accent/55 bg-bg-surface/95 shadow-2xl backdrop-blur-md',
-      )}
-    >
-      <div
-        data-testid="shared-stack-handle"
-        onPointerDown={onHeaderPointerDown}
-        onDoubleClick={() => setPanelPos(null)}
+    <>
+      <StackTriggerList rows={triggerRows} onResolve={resolveTriggerRow} onHandled={(row) => declineItem(row.item)} />
+      <aside
+        ref={panelRef}
+        data-testid="shared-stack"
+        aria-label={t('SharedStack.label', { count: items.length })}
+        style={{
+          ...STACK_CARD_SIZE_VARS,
+          ...(panelPos ? { left: panelPos.x, top: panelPos.y, right: 'auto' } : undefined),
+        }}
         className={cx(
-          'flex shrink-0 items-center justify-between gap-1.5 border-b border-border-subtle px-2.5 py-1.5 select-none',
-          draggingPanel ? 'cursor-grabbing' : 'cursor-grab',
+          'absolute z-20 flex max-h-[calc(100%-24px)] w-[172px] flex-col',
+          !panelPos && 'top-3 right-3',
+          'rounded-lg border border-accent/55 bg-bg-surface/95 shadow-2xl backdrop-blur-md',
         )}
       >
-        <div className="flex items-center gap-1.5">
-          <GripHorizontal className="h-3 w-3 shrink-0 text-text-muted" aria-hidden="true" />
-          <Layers className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-          <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-text-primary">
-            {t('SharedStack.title')}
-          </span>
-        </div>
-        <span
+        <div
+          data-testid="shared-stack-handle"
+          onPointerDown={onHeaderPointerDown}
+          onDoubleClick={() => setPanelPos(null)}
           className={cx(
-            'flex h-4 min-w-[18px] items-center justify-center rounded-full bg-accent/20 px-1.5',
-            'text-[10.5px] font-bold tabular-nums text-accent',
+            'flex shrink-0 items-center justify-between gap-1.5 border-b border-border-subtle px-2.5 py-1.5 select-none',
+            draggingPanel ? 'cursor-grabbing' : 'cursor-grab',
           )}
         >
-          {items.length}
-        </span>
-      </div>
-
-      <div
-        ref={listDropRef}
-        role="listbox"
-        aria-orientation="vertical"
-        aria-label={t('SharedStack.label', { count: items.length })}
-        className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-3 py-2"
-      >
-        {items.map((item, i) => {
-          const isTop = i === items.length - 1;
-          return (
-            <SharedStackCard
-              key={item.key}
-              item={item}
-              index={i}
-              isTop={isTop}
-              showTopBadge={isTop && items.length > 1}
-              isSelected={selectedItem?.key === item.key}
-              canAct={!readOnly && canActFor(item.playerId)}
-              meta={metaByName.get(item.card.name)}
-              ownerLabel={ownerOf(item)}
-              onSelect={setSelectedKey}
-              onResolve={(target) => {
-                void resolveItem(target);
-              }}
-            />
-          );
-        })}
-      </div>
-
-      {canActInGame && (
-        <div className="shrink-0 border-t border-border-subtle px-2.5 py-2">
-          {canResolveTarget && activeIsRemovable && (
-            <button
-              type="button"
-              data-testid="stack-decline"
-              onClick={() => declineItem(activeTarget)}
-              aria-label={t('SharedStack.declineTitle', { card: activeTarget.card.name })}
-              title={t('SharedStack.declineTitle', { card: activeTarget.card.name })}
-              className={cx(
-                'mb-1.5 flex h-7 w-full items-center justify-center gap-1.5 rounded-ui-sm border border-border-subtle',
-                'px-2.5 text-[12px] font-medium text-text-secondary hover:bg-bg-elevated board-motion transition-colors',
-                GAME_FOCUS_RING,
-              )}
-            >
-              <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{t('SharedStack.decline')}</span>
-            </button>
-          )}
-          {canResolveTarget ? (
-            <button
-              type="button"
-              data-testid="stack-resolve"
-              onClick={() => {
-                void resolveItem(activeTarget);
-              }}
-              aria-label={t('SharedStack.resolveTitle', { card: activeTarget.card.name })}
-              title={t('SharedStack.resolveTitle', { card: activeTarget.card.name })}
-              className={cx(
-                'flex h-8 w-full items-center justify-center gap-1.5 rounded-ui-sm bg-accent px-2.5',
-                'text-[12px] font-semibold text-bg-base shadow-sm hover:bg-accent/90 board-motion transition-colors',
-                GAME_FOCUS_RING,
-              )}
-            >
-              {activeIsAutomatedSpell
-                ? <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-              <span className="truncate">
-                {items.length > 1
-                  ? t('SharedStack.resolveTitle', { card: activeTarget.card.name })
-                  : t('SharedStack.resolve')}
-              </span>
-            </button>
-          ) : (
-            <div
-              data-testid="stack-waiting"
-              className="flex h-7 items-center justify-center rounded-ui-sm bg-bg-elevated/70 px-2 text-[11px] text-text-muted"
-            >
-              <span className="truncate">{t('SharedStack.waitingOn', { name: ownerOf(topItem) })}</span>
-            </div>
-          )}
+          <div className="flex items-center gap-1.5">
+            <GripHorizontal className="h-3 w-3 shrink-0 text-text-muted" aria-hidden="true" />
+            <Layers className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+            <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-text-primary">
+              {t('SharedStack.title')}
+            </span>
+          </div>
+          <span
+            className={cx(
+              'flex h-4 min-w-[18px] items-center justify-center rounded-full bg-accent/20 px-1.5',
+              'text-[10.5px] font-bold tabular-nums text-accent',
+            )}
+          >
+            {items.length}
+          </span>
         </div>
-      )}
-    </aside>
+
+        <div
+          ref={listDropRef}
+          role="listbox"
+          aria-orientation="vertical"
+          aria-label={t('SharedStack.label', { count: items.length })}
+          className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-3 py-2"
+        >
+          {items.map((item, i) => {
+            const isTop = i === items.length - 1;
+            return (
+              <SharedStackCard
+                key={item.key}
+                item={item}
+                index={i}
+                isTop={isTop}
+                showTopBadge={isTop && items.length > 1}
+                isSelected={selectedItem?.key === item.key}
+                canAct={!readOnly && canActFor(item.playerId)}
+                meta={metaByName.get(item.card.name)}
+                ownerLabel={ownerOf(item)}
+                onSelect={setSelectedKey}
+                onResolve={(target) => {
+                  void resolveItem(target);
+                }}
+              />
+            );
+          })}
+        </div>
+
+        {canActInGame && (
+          <div className="shrink-0 border-t border-border-subtle px-2.5 py-2">
+            {canResolveTarget && activeIsRemovable && (
+              <button
+                type="button"
+                data-testid="stack-decline"
+                onClick={() => declineItem(activeTarget)}
+                aria-label={t('SharedStack.declineTitle', { card: activeTarget.card.name })}
+                title={t('SharedStack.declineTitle', { card: activeTarget.card.name })}
+                className={cx(
+                  'mb-1.5 flex h-7 w-full items-center justify-center gap-1.5 rounded-ui-sm border border-border-subtle',
+                  'px-2.5 text-[12px] font-medium text-text-secondary hover:bg-bg-elevated board-motion transition-colors',
+                  GAME_FOCUS_RING,
+                )}
+              >
+                <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('SharedStack.decline')}</span>
+              </button>
+            )}
+            {canResolveTarget ? (
+              <button
+                type="button"
+                data-testid="stack-resolve"
+                onClick={() => {
+                  void resolveItem(activeTarget);
+                }}
+                aria-label={t('SharedStack.resolveTitle', { card: activeTarget.card.name })}
+                title={t('SharedStack.resolveTitle', { card: activeTarget.card.name })}
+                className={cx(
+                  'flex h-8 w-full items-center justify-center gap-1.5 rounded-ui-sm bg-accent px-2.5',
+                  'text-[12px] font-semibold text-bg-base shadow-sm hover:bg-accent/90 board-motion transition-colors',
+                  GAME_FOCUS_RING,
+                )}
+              >
+                {activeIsAutomatedSpell
+                  ? <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                <span className="truncate">
+                  {items.length > 1
+                    ? t('SharedStack.resolveTitle', { card: activeTarget.card.name })
+                    : t('SharedStack.resolve')}
+                </span>
+              </button>
+            ) : (
+              <div
+                data-testid="stack-waiting"
+                className="flex h-7 items-center justify-center rounded-ui-sm bg-bg-elevated/70 px-2 text-[11px] text-text-muted"
+              >
+                <span className="truncate">{t('SharedStack.waitingOn', { name: ownerOf(topItem) })}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </aside>
+    </>
   );
 }

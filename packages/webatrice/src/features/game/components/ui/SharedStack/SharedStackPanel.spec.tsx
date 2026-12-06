@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { games } from '@cockatrice/datatrice';
 import { ZoneName } from '@cockatrice/sockatrice';
+import { Event_GameLogNotice_NoticeType } from '@cockatrice/sockatrice/generated';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
 import { createMockWebClient, renderWithProviders } from '../../../../../__test-utils__';
@@ -404,5 +405,85 @@ describe('SharedStackPanel', () => {
 
     fireEvent.click(screen.getByTestId('stack-resolve'));
     await waitFor(() => expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: arcaneDenial.id }));
+  });
+
+  describe('simultaneous trigger list', () => {
+    const chapter = (id: number, name: string, numeral: string, text: string) =>
+      makeCard({ id, name, destroyOnZoneChange: true, annotation: `Trigger: Chapter ${numeral}: ${text}` });
+    const sagaA = chapter(81, 'Saga Alpha', 'II', 'Draw a card.');
+    const sagaB = chapter(82, 'Saga Beta', 'III', 'Create a token.');
+    const sagaC = chapter(83, 'Saga Gamma', 'I', 'Exile a card.');
+
+    it('lists each trigger with name, numeral and text, and resolves the one clicked, out of order', async () => {
+      const { game } = renderStack({
+        localPlayerId: 1,
+        automateCardEffects: true,
+        seats: [{ playerId: 1, name: 'Alex', stack: [sagaA, sagaB, sagaC] }],
+      }, {
+        stackOrder: [1, 2, 3].map((n) => ({ playerId: 1, cardId: 80 + n })),
+      });
+      await act(async () => {});
+
+      const rows = screen.getAllByTestId('stack-trigger-row');
+      expect(rows).toHaveLength(3);
+      expect(rows[0]).toHaveTextContent('Saga Alpha');
+      expect(rows[0]).toHaveTextContent('Draw a card.');
+      expect(screen.getAllByTestId('stack-trigger-chapter').map((el) => el.textContent)).toEqual(['II', 'III', 'I']);
+
+      // The buried first item, not the top of the stack.
+      fireEvent.click(rows[0].querySelector('[data-testid="stack-trigger-resolve"]') as HTMLElement);
+      await waitFor(() => expect(game.resolveCard).toHaveBeenCalledWith(1, { cardId: 81 }));
+      expect(game.resolveCard).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows Handled for a refused trigger and removes the token with the manual move off the stack', async () => {
+      const { game, store } = renderStack({
+        localPlayerId: 1,
+        automateCardEffects: true,
+        seats: [{ playerId: 1, name: 'Alex', stack: [sagaA, sagaB] }],
+      }, {
+        stackOrder: [{ playerId: 1, cardId: 81 }, { playerId: 1, cardId: 82 }],
+      });
+      await act(async () => {});
+      expect(screen.queryByTestId('stack-trigger-handled')).not.toBeInTheDocument();
+
+      act(() => {
+        store.dispatch(games.Actions.gameLogNotice({
+          gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.RESOLVE_REFUSED,
+          details: { cardId: 81, cardName: 'Saga Alpha', zoneName: '', value: 0, reason: 'Unsupported effect' },
+        }));
+      });
+
+      expect(screen.getAllByTestId('stack-trigger-resolve')).toHaveLength(1);
+      expect(screen.getByTestId('stack-trigger-manual')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('stack-trigger-handled'));
+      expect(game.resolveCard).not.toHaveBeenCalled();
+      expect(game.moveCard).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
+        startZone: ZoneName.STACK,
+        cardsToMove: { card: [{ cardId: 81 }] },
+        targetZone: ZoneName.GRAVE,
+      });
+    });
+
+    it('shows nothing extra with one trigger or with automation off', async () => {
+      renderStack({
+        localPlayerId: 1,
+        automateCardEffects: true,
+        seats: [{ playerId: 1, name: 'Alex', stack: [sagaA] }],
+      });
+      await act(async () => {});
+      expect(screen.queryByTestId('stack-trigger-list')).not.toBeInTheDocument();
+    });
+
+    it('shows nothing extra with automation off', async () => {
+      renderStack({
+        localPlayerId: 1,
+        automateCardEffects: false,
+        seats: [{ playerId: 1, name: 'Alex', stack: [sagaA, sagaB] }],
+      });
+      await act(async () => {});
+      expect(screen.queryByTestId('stack-trigger-list')).not.toBeInTheDocument();
+    });
   });
 });

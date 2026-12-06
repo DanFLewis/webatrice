@@ -159,6 +159,9 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.CARD_RESOLVED: {
         const cardName = details?.cardName ?? '';
         game.lastResolve = { cardName, playerId };
+        if (details?.cardId != null && game.resolveRefusals) {
+          delete game.resolveRefusals[details.cardId];
+        }
         pushEventMessage(game, playerId, formatCardResolved(game, playerId, cardName), time);
         break;
       }
@@ -170,6 +173,12 @@ export const chatReducers = {
         break;
       }
       case Event_GameLogNotice_NoticeType.RESOLVE_REFUSED:
+        if (details?.cardId != null) {
+          game.resolveRefusals = {
+            ...game.resolveRefusals,
+            [details.cardId]: { cardName: details.cardName ?? '', reason: details.reason ?? '' },
+          };
+        }
         pushEventMessage(
           game, playerId, formatResolveRefused(game, playerId, details?.cardName ?? '', details?.reason ?? ''), time);
         break;

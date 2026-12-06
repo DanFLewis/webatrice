@@ -2679,6 +2679,19 @@ describe('2K: Log-only actions', () => {
     expect(result.games[1].messages[0].message).toMatch(/Lightning Bolt wasn't resolved: No target$/);
   });
 
+  it('GAME_LOG_NOTICE RESOLVE_REFUSED → records the refusal by card id until that card resolves', () => {
+    const refused = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.RESOLVE_REFUSED,
+      details: { cardId: 4, cardName: 'Saga', zoneName: '', value: 0, reason: 'Unsupported' },
+    }));
+    expect(refused.games[1].resolveRefusals).toEqual({ 4: { cardName: 'Saga', reason: 'Unsupported' } });
+    const resolved = gamesReducer(refused, Actions.gameLogNotice({
+      gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.CARD_RESOLVED,
+      details: { cardId: 4, cardName: 'Saga', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(resolved.games[1].resolveRefusals).toEqual({});
+  });
+
   it('GAME_LOG_NOTICE ABILITY_ACTIVATED (40) → names the source, not a created token', () => {
     const result = gamesReducer(makeState(), Actions.gameLogNotice({
       gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.ABILITY_ACTIVATED,

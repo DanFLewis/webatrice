@@ -261,6 +261,9 @@ export const Selectors = {
   getCombat: ({ games }: State, gameId: number): ServerInfo_Combat | undefined =>
     games.games[gameId]?.combat,
 
+  getResolveRefusals: ({ games }: State, gameId: number): Enriched.GameEntry['resolveRefusals'] =>
+    games.games[gameId]?.resolveRefusals,
+
   getCombatRefusal: ({ games }: State, gameId: number): Enriched.CombatRefusal | undefined =>
     games.games[gameId]?.combatRefusal,
 
