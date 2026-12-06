@@ -75,7 +75,7 @@ describe('Battlefield', () => {
       expect(leftOf(BOLT.id)).toBeGreaterThan(0); // grid column 1
     });
 
-    it('draws another player's field freeform when they announced it, whatever the viewer preference', () => {
+    it('draws the opponent field freeform when they announced it, whatever the viewer preference', () => {
       const placedBear = makeCard({ ...BEAR, freeX: 1000, freeY: 0 });
       renderSeatCell({ ...SPEC, seats: [SPEC.seats[0], { playerId: 2, table: [placedBear], freeform: true }] }, 2);
       const board = battlefieldEl(2).querySelector<HTMLElement>('[style*="width"]');
