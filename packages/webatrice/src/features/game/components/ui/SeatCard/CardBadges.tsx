@@ -75,7 +75,7 @@ export const SummoningSickMarker = memo(function SummoningSickMarker() {
       title={t('SeatCard.summoningSickTitle')}
       aria-label={t('SeatCard.summoningSickTitle')}
       role="img"
-      className="inline-block rounded bg-over-art-backdrop px-1 py-[1px] font-bold leading-none text-over-art-text opacity-80 shadow"
+      className="inline-block rounded bg-over-art-backdrop px-[2px] py-[1px] font-bold leading-none text-over-art-text opacity-80 shadow"
       style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)' }}
     >
       {t('SeatCard.summoningSickBadge')}
