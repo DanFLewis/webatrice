@@ -60,6 +60,16 @@ export interface DeckMeta {
    *  parse time so the flag survives the round-trip. Empty / absent
    *  = no commanders designated. */
   commanders?: string[];
+  /** Where an imported deck came from, so it can be refreshed from there later. */
+  source?: DeckSource;
+}
+
+/** Online deck a deck was imported from (kept in the `<comments>` JSON; the .cod itself is unchanged). */
+export interface DeckSource {
+  provider: 'moxfield' | 'archidekt';
+  url: string;
+  /** When the provider last changed the deck, as the server reported it (free-form ISO string). */
+  updatedAt?: string;
 }
 
 /**

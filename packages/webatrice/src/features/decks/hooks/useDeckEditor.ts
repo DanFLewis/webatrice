@@ -109,6 +109,8 @@ export interface UseDeckEditor {
   addCard: (name: string, options?: AddCardOptions) => Promise<void>;
   /** Marks a card as commander (adding it when absent) and unmarks `replaceIndex` in the same undoable edit. */
   assignCommander: (name: string, replaceIndex?: number) => Promise<void>;
+  /** Applies a refresh from the deck's online source as one undoable edit, computed against the latest deck. */
+  applySourceRefresh: (edit: (current: HydratedDeck) => HydratedDeck, provider: string) => void;
   flushSave: () => void;
   retrySave: () => void;
   isModified: boolean;
@@ -557,6 +559,10 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     ),
     [editCard],
   );
+  const applySourceRefresh = useCallback(
+    (edit: (current: HydratedDeck) => HydratedDeck, provider: string) => applyEdit(edit, { kind: 'refreshFromSource', provider }),
+    [applyEdit],
+  );
   const setCommander = useCallback(
     (index: number, isCommander: boolean) => editCard(
       index,
@@ -642,6 +648,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     setCommander,
     addCard,
     assignCommander: assignCommanderCard,
+    applySourceRefresh,
     flushSave: autosave.flushSave,
     retrySave,
     isModified: autosave.isModified,

@@ -74,7 +74,7 @@ function sourceCard({ entry, hintDropped }: ResolvedImportRow): ParsedCard {
     : entry;
 }
 
-function rowCard(row: ResolvedImportRow): DeckCard {
+export function rowCard(row: ResolvedImportRow): DeckCard {
   return assembleDeckCard(sourceCard(row), row.lookup);
 }
 

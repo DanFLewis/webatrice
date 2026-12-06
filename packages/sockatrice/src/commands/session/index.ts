@@ -47,3 +47,4 @@ export * from './requestPasswordSalt';
 export * from './setCardArtParams';
 export * from './submitPriorityDeck';
 export * from './updateStatus';
+export * from './fetchExternalDeck';

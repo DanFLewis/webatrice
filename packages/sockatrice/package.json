@@ -63,7 +63,7 @@
     "test:e2e": "run-s build test:e2e:up test:e2e:run-with-cleanup",
     "golden": "npm run lint && npm run test && npm run test:integration",
     "golden:coverage": "npm run test:coverage && npm run test:integration:coverage",
-    "proto:generate": "npx buf generate",
+    "proto:generate": "node scripts/merge-proto.mjs && npx buf generate",
     "pack": "npm pack"
   },
   "dependencies": {

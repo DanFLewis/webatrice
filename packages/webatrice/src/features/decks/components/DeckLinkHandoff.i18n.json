@@ -5,6 +5,16 @@
     "unsupported": "Not a supported deck link. (Archidekt, Deckstats, Moxfield, and TappedOut are supported.)",
     "copyText": "Browsers can't read decks from {provider} directly. Open its text export, copy the list and paste it below.",
     "copyFromPage": "Browsers can't read decks from {provider} directly. Open the deck, use its Export option to copy the list, and paste it below.",
-    "open": "Open on {provider}"
+    "open": "Open on {provider}",
+    "import": "Import from {provider}",
+    "fallback": {
+      "blocked": "{provider} would not let the server read this deck. Copy the list from the page instead.",
+      "notFound": "{provider} has no public deck at that link. Check the link, or copy the list from the page.",
+      "rateLimited": "The server has fetched too many decks just now. Try again shortly, or copy the list from the page.",
+      "rateLimitedWait": "The server has fetched too many decks just now. Try again in {seconds, plural, one {# second} other {# seconds}}, or copy the list from the page.",
+      "unavailable": "This server can't fetch decks by link. Copy the list from the page instead.",
+      "unsupported": "The server doesn't support that link. Copy the list from the page instead.",
+      "failed": "The server couldn't fetch this deck. Copy the list from the page instead."
+    }
   }
 }

@@ -1,0 +1,12 @@
+syntax = "proto2";
+import "session_commands.proto";
+
+// OVERLAY: mirrors the server DECK-SYNC slice until vendor/cockatrice carries it. When the vendored pb dir has a file
+// with this name the vendored one wins (see scripts/merge-proto.mjs), so this file can then be deleted.
+// Asks the server to fetch a public Moxfield or Archidekt deck and return it as decklist text.
+message Command_FetchExternalDeck {
+    extend SessionCommand {
+        optional Command_FetchExternalDeck ext = 1050;
+    }
+    required string url = 1;
+}

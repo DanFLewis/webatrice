@@ -2309,7 +2309,17 @@
     "unsupported": "Not a supported deck link. (Archidekt, Deckstats, Moxfield, and TappedOut are supported.)",
     "copyText": "Browsers can't read decks from {provider} directly. Open its text export, copy the list and paste it below.",
     "copyFromPage": "Browsers can't read decks from {provider} directly. Open the deck, use its Export option to copy the list, and paste it below.",
-    "open": "Open on {provider}"
+    "open": "Open on {provider}",
+    "import": "Import from {provider}",
+    "fallback": {
+      "blocked": "{provider} would not let the server read this deck. Copy the list from the page instead.",
+      "notFound": "{provider} has no public deck at that link. Check the link, or copy the list from the page.",
+      "rateLimited": "The server has fetched too many decks just now. Try again shortly, or copy the list from the page.",
+      "rateLimitedWait": "The server has fetched too many decks just now. Try again in {seconds, plural, one {# second} other {# seconds}}, or copy the list from the page.",
+      "unavailable": "This server can't fetch decks by link. Copy the list from the page instead.",
+      "unsupported": "The server doesn't support that link. Copy the list from the page instead.",
+      "failed": "The server couldn't fetch this deck. Copy the list from the page instead."
+    }
   },
   "ExportHelp": {
     "title": "How to copy a deck from another site or app",
@@ -2457,6 +2467,7 @@
     "retrySave": "Retry",
     "saveFailedHint": "Your last change was not saved. It will be sent again with your next change, or now with Retry.",
     "export": "Export deck",
+    "refreshSource": "Refresh from {provider}",
     "submitPriority": "Submit for rules priority",
     "more": "More: open deck, print, send to an online service",
     "editTags": "Edit tags",
@@ -2491,7 +2502,8 @@
       "moveCard": "Moved {count} × \"{name}\" to {zone}",
       "setCommander": "Set \"{name}\" as commander",
       "unsetCommander": "Unset \"{name}\" as commander",
-      "changePrinting": "Changed printing of \"{name}\" to {set}"
+      "changePrinting": "Changed printing of \"{name}\" to {set}",
+      "refreshFromSource": "Refreshed from {provider}"
     }
   },
   "DeckInspector": {
@@ -2832,6 +2844,19 @@
       "failed": "The server could not save the deck. Try again later, or submit on GitHub.",
       "github": "This server is not taking submissions (or guests cannot send). Use \"or submit on GitHub\" below."
     }
+  },
+  "RefreshFromSource": {
+    "title": "Refresh from {provider}",
+    "loading": "Fetching the current list from {provider}...",
+    "fallbackHelp": "Nothing was changed. Open the deck on {provider}, copy its list, and import it as a new deck.",
+    "upToDate": "This deck already matches its source.",
+    "apply": "Apply changes",
+    "none": "none",
+    "commanders": "Commander: {from} → {to}",
+    "added": "{count, plural, one {# card added} other {# cards added}}",
+    "removed": "{count, plural, one {# card removed} other {# cards removed}}",
+    "changed": "{count, plural, one {# count changed} other {# counts changed}}",
+    "sideboardTag": "(sideboard)"
   },
   "DeckMigration": {
     "title": "Import from Cockatrice",
