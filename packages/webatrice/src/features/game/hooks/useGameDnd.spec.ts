@@ -190,7 +190,9 @@ describe('useGameDnd', () => {
 
     describe('a click on a battlefield card (#189)', () => {
       const bf = () => seatZone('bf', 50, {
-        resolve: () => ({ zone: 'battlefield', playerId: 2, slot: { row: 0, col: 1 }, grid: { rows: 3, cols: 8 }, free: { x: 400, y: 300 } }),
+        resolve: () => ({
+          zone: 'battlefield', playerId: 2, slot: { row: 0, col: 1 }, grid: { rows: 3, cols: 8 }, free: { x: 400, y: 300 },
+        }),
       });
       const dropWith = (delta: { x: number; y: number }, source: object) => ({
         ...seatDrop(source, bf()),
