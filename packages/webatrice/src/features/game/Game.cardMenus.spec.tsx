@@ -124,6 +124,7 @@ describe('seat card menu trees', () => {
       "
       Tap / Untap
       Skip untapping  ⟨Alt+U⟩
+      Phase out
       Turn Over  ⟨Alt+F⟩
       ---
       Clone  ⟨Ctrl+J⟩
@@ -207,6 +208,7 @@ describe('seat card menu trees', () => {
       "
       Tap / Untap
       ✓ Skip untapping  ⟨Alt+U⟩
+      Phase out
       Turn Over (face up)  ⟨Alt+F⟩
       Peek at card face  ⟨Alt+L⟩
       ---

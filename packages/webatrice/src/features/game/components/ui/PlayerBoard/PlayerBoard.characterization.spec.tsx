@@ -200,6 +200,7 @@ describe('PlayerBoard characterization — menu trees', () => {
     expect(menuLabels(openContextMenu(cardEl(BOLT.id, 'battlefield')))).toEqual([
       'Tap / Untap',
       'Skip untapping',
+      'Phase out',
       'Turn Over',
       'Clone',
       'Move to',
@@ -247,7 +248,7 @@ describe('PlayerBoard characterization — menu trees', () => {
       'Say (disabled)',
     ]);
     await dismissMenus();
-    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Freeform battlefield', 'Tally']);
+    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Tally']);
     await dismissMenus();
   });
 });

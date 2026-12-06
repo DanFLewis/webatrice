@@ -65,6 +65,9 @@ export interface LogParamsByKind {
   controlChanged: CardParams & { controller: LogPlayer; reason: string };
   spellCountered: CardParams & { zoneName: string };
   enteredTapped: CardParams;
+  /** `count` is how many more permanents phased with `cardName` (attached cards); 0 for one. */
+  phasedOut: CardParams & { count: number };
+  phasedIn: CardParams & { count: number };
   enteredAttacking: CardParams & { defender: string };
   manaAdded: CardParams & { count: number; reason: string };
   cycled: CardParams & { count: number };

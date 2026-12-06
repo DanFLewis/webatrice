@@ -9,6 +9,7 @@ export interface CardLabelState {
   faceDown?: boolean;
   tapped?: boolean;
   doesntUntap?: boolean;
+  phasedOut?: boolean;
   attached?: boolean;
   pt?: string;
   damage?: number;
@@ -28,6 +29,9 @@ export function cardLabel(t: TFunction, card: CardLabelState): string {
   }
   if (card.doesntUntap) {
     parts.push(t('SeatCard.doesntUntap'));
+  }
+  if (card.phasedOut) {
+    parts.push(t('SeatCard.phasedOut'));
   }
   if (card.attached) {
     parts.push(t('SeatCard.attached'));

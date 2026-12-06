@@ -17,6 +17,9 @@ export interface BuildCardContextMenuArgs {
   menuShortcut: MenuShortcutFor;
   faceDown: boolean;
   doesntUntap: boolean;
+  phasedOut?: boolean;
+  /** "Phase out" / "Phase in": toggles AttrPhasedOut. Works with automation off. */
+  onTogglePhasedOut?: () => void;
   onTapUntap: () => void;
   onFlip: () => void;
   /** "Peek card" — Cockatrice's `aPeek`. Menu item only appears when
@@ -167,6 +170,12 @@ export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMen
       checked: args.doesntUntap,
       onClick: args.onSkipUntapping,
     },
+    ...(args.onTogglePhasedOut
+      ? [{
+        label: args.phasedOut ? args.t('CardMenu.phaseIn') : args.t('CardMenu.phaseOut'),
+        onClick: args.onTogglePhasedOut,
+      }]
+      : []),
     {
       label: args.faceDown ? args.t('CardMenu.turnOverFaceUp') : args.t('CardMenu.turnOver'),
       ...args.menuShortcut('game.flipCard'),

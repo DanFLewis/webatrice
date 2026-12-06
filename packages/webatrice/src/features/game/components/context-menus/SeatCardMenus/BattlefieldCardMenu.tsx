@@ -228,6 +228,8 @@ export default function BattlefieldCardMenu() {
       menuShortcut,
       faceDown: card?.faceDown ?? false,
       doesntUntap: card?.doesntUntap ?? false,
+      phasedOut: card?.phasedOut ?? false,
+      onTogglePhasedOut: run((o) => o.togglePhasedOut()),
       isAttached: card?.attachTargetCardId != null && card.attachTargetCardId >= 0,
       onTapUntap: run((o) => o.toggleTapped()),
       onFlip: run((o) => o.toggleFaceDown()),

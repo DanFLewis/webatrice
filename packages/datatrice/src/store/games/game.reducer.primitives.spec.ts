@@ -560,6 +560,20 @@ describe('cardFieldsUpdatedBulk', () => {
     expect(afterZone.byId[3]).not.toBe(beforeCards[3]);
   });
 
+  it('leaves phased-out permanents tapped on a bulk untap', () => {
+    const state = stateWithCards([
+      makeCard({ id: 1, tapped: true }),
+      makeCard({ id: 2, tapped: true, phasedOut: true }),
+    ]);
+    const result = gamesReducer(state, Actions.cardFieldsUpdatedBulk({
+      gameId: 1, playerId: 1, zoneName: 'table',
+      fields: { tapped: false },
+    }));
+    const zone = result.games[1].players[1].zones['table'];
+    expect(zone.byId[1].tapped).toBe(false);
+    expect(zone.byId[2].tapped).toBe(true);
+  });
+
   it('produces a new zone reference', () => {
     const state = stateWithCards([makeCard({ id: 1, tapped: true })]);
     const beforeZone = state.games[1].players[1].zones['table'];

@@ -10,7 +10,7 @@ import { counterLetter } from './cardLabel';
 import { counterColorForId } from './counterColors';
 import { counterRender, normalizeCounterType } from './counterRegistry';
 import { CounterOverflow, CounterToken } from './CounterToken';
-import { AbilityChip, CopyOfChip, EotBuffPill, SummoningSickMarker } from './CardBadges';
+import { AbilityChip, CopyOfChip, EotBuffPill, PhasedOutBadge, SummoningSickMarker } from './CardBadges';
 import { CornerCounter } from './CornerCounter';
 import { setHoveredAbilitySource, type AbilitySourceRef } from '../abilitySourceHighlight';
 import { isLethalDamage } from './damage';
@@ -61,6 +61,8 @@ interface Props {
   copyOf?: string;
   /** Show the summoning-sickness marker (server `summoning_sick`, no haste, automation on). */
   summoningSick?: boolean;
+  /** Phased out: shows the "Phased out" badge (the board dims the card). */
+  phasedOut?: boolean;
   /** Server `ability_token`: this stack object is an ability, not a card or a copy; shown as an "Ability: X" chip. */
   abilityToken?: boolean;
   /** Hovering an ability token rings this permanent (the seat whose battlefield holds the source). */
@@ -89,7 +91,7 @@ interface Props {
 
 function Card({
   name, scryfallId, pt, basePT, annotation, originalOwnerName, id, faceDown,
-  counters, eotBuffs, copyOf, summoningSick, abilityToken, abilitySource, damage, imageUri, generated, landMana, saga,
+  counters, eotBuffs, copyOf, summoningSick, phasedOut, abilityToken, abilitySource, damage, imageUri, generated, landMana, saga,
 }: Props) {
   const sourcePlayerId = abilitySource?.playerId;
   const sourceCardId = abilitySource?.cardId;
@@ -198,6 +200,7 @@ function Card({
           : t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value }))),
         ...(eotBuffs ? [t('SeatCard.eotBuffsTitle', { buffs: eotBuffs })] : []),
         ...(copyOf ? [t('SeatCard.copyOfTitle', { name: copyOf })] : []),
+        ...(phasedOut ? [t('SeatCard.phasedOutTitle')] : []),
         ...(summoningSick && !faceDown ? [t('SeatCard.summoningSickTitle')] : []),
         ...(abilityToken ? [t('SeatCard.abilityTitle', { name })] : []),
         ...(damage && damage > 0 ? [t('SeatCard.damageBadge', { count: damage })] : []),
@@ -359,6 +362,11 @@ function Card({
       {copyOf && !faceDown && (
         <div className="absolute left-1 top-1 max-w-[60%] pointer-events-none">
           <CopyOfChip name={copyOf} />
+        </div>
+      )}
+      {phasedOut && (
+        <div className="absolute bottom-1 left-1 pointer-events-none">
+          <PhasedOutBadge />
         </div>
       )}
       {eotBuffs && !faceDown && (
