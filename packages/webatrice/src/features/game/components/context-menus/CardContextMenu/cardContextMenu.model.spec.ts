@@ -2,6 +2,7 @@ import type { ActionId } from '@app/feature-widgets/shortcuts';
 import { catalogT } from '../../../__test-utils__/catalogT';
 import menuText from '../menus.i18n.json';
 import zoneText from '../../../dialogs/shared/zoneLabels.i18n.json';
+import seatCardText from '../../ui/SeatCard/SeatCard.i18n.json';
 
 import { counterColorForId } from '../../ui/SeatCard/counterColors';
 import {
@@ -13,7 +14,7 @@ import {
 import type { ContextMenuItem as CardMenuItem } from '../ContextMenu/ContextMenu';
 
 const menuShortcut = (id: ActionId) => ({ shortcut: `<${id}>`, keyShortcuts: '' });
-const t = catalogT(menuText, zoneText);
+const t = catalogT(menuText, zoneText, seatCardText);
 
 function makeArgs(overrides: Partial<BuildCardContextMenuArgs> = {}): BuildCardContextMenuArgs {
   const handler = () => vi.fn();
@@ -136,6 +137,19 @@ describe('buildCardContextMenu', () => {
       'Select Row [<game.selectRowBattlefield>]',
       '---',
       'Card counters',
+      '  Add counter type',
+      '    Add +1/+1 counter',
+      '    Add -1/-1 counter',
+      '    Add loyalty counter',
+      '    Add defense counter',
+      '    Add lore counter',
+      '    Add charge counter',
+      '    Add shield counter',
+      '    Add stun counter',
+      '    Add time counter',
+      '    Add finality counter',
+      '    Add oil counter',
+      '  ---',
       ...['A', 'B', 'C', 'D', 'E', 'F'].flatMap((letter, i) => [
         ...(i > 0 ? ['  ---'] : []),
         `  Add counter (${letter}) [<game.addCounter${letter}>] (${counterColorForId(i)})`,
@@ -202,6 +216,8 @@ describe('buildCardContextMenu', () => {
     expect(args.onFlowP).toHaveBeenCalledTimes(1);
     expect(args.onAddCardCounter).toHaveBeenCalledWith(2);
     expect(args.onSetCardCounter).toHaveBeenCalledWith(4);
+    find(menu, 'Card counters', 'Add counter type', 'Add shield counter').onClick!();
+    expect(args.onAddCardCounter).toHaveBeenCalledWith(106);
   });
 });
 

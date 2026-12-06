@@ -1,7 +1,7 @@
 import { memo, useId, useState, type CSSProperties, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { COUNTER_LABEL_KEYS, counterDefinition, fallbackFor, OVERFLOW_COLOUR } from './counterRegistry';
+import { COUNTER_LABEL_KEYS, counterDefinition, fallbackFor, normalizeCounterType, OVERFLOW_COLOUR } from './counterRegistry';
 import { MANA_GLYPHS } from './manaGlyphs';
 
 export interface CounterTokenCounter {
@@ -27,7 +27,7 @@ export const CounterToken = memo(function CounterToken({
 }) {
   const { t } = useTranslation();
   const definition = counterDefinition(type);
-  const name = definition ? t(COUNTER_LABEL_KEYS[type.trim().toLowerCase() as keyof typeof COUNTER_LABEL_KEYS]) : type;
+  const name = definition ? t(COUNTER_LABEL_KEYS[normalizeCounterType(type) as keyof typeof COUNTER_LABEL_KEYS]) : type;
   const label = t('SeatCard.counterTokenLabel', { count: value, type: name });
   const fallback = definition?.glyph ? null : fallbackFor(type);
   const glyph = definition?.glyph ?? null;
