@@ -122,6 +122,7 @@ export function createMockWebClient() {
         setPlaymat: vi.fn(),
         setSideboardPlan: vi.fn(),
         setSideboardLock: vi.fn(),
+        setFreeformBattlefield: vi.fn(),
         mulligan: vi.fn(),
         rollDie: vi.fn(),
       },

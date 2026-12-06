@@ -60,21 +60,35 @@ describe('Battlefield', () => {
       settingsStore.reset();
     });
 
-    it('draws a card at its shared free position and one without at its grid spot', async () => {
-      const settings = await getSettings();
-      settingsStore.setValue(Object.assign(settings, { battlefieldFreeform: true }));
-      const placedOgre = makeCard({ ...OGRE, freeX: 1000, freeY: 0 });
-      renderSeatCell({ ...SPEC, seats: [{ playerId: 1, table: [BOLT, placedOgre] }, SPEC.seats[1]] });
+    const leftOf = (id: number) => {
+      const positioned = cardEl(id, 'battlefield').closest<HTMLElement>('[style*="left"]');
+      return positioned ? parseFloat(positioned.style.left) : NaN;
+    };
 
-      const leftOf = (id: number) => {
-        const positioned = cardEl(id, 'battlefield').closest<HTMLElement>('[style*="left"]');
-        return positioned ? parseFloat(positioned.style.left) : NaN;
-      };
+    it('draws a card at its shared free position and one without at its grid spot', async () => {
+      const placedOgre = makeCard({ ...OGRE, freeX: 1000, freeY: 0 });
+      renderSeatCell({ ...SPEC, seats: [{ playerId: 1, table: [BOLT, placedOgre], freeform: true }, SPEC.seats[1]] });
       // The free area is the board minus one card: x = 1000 puts the card's right edge on the board's.
       const board = battlefieldEl(1).querySelector<HTMLElement>('[style*="width"]');
       expect(leftOf(OGRE.id)).toBeGreaterThan(0);
       expect(leftOf(OGRE.id)).toBeCloseTo(parseFloat(board!.style.width) / 2, 0);
       expect(leftOf(BOLT.id)).toBeGreaterThan(0); // grid column 1
+    });
+
+    it('draws the opponent field freeform when they announced it, whatever the viewer preference', () => {
+      const placedBear = makeCard({ ...BEAR, freeX: 1000, freeY: 0 });
+      renderSeatCell({ ...SPEC, seats: [SPEC.seats[0], { playerId: 2, table: [placedBear], freeform: true }] }, 2);
+      const board = battlefieldEl(2).querySelector<HTMLElement>('[style*="width"]');
+      expect(leftOf(BEAR.id)).toBeCloseTo(parseFloat(board!.style.width) / 2, 0);
+    });
+
+    it('keeps a field on the grid unless its owner announced freeform, even with free positions on its cards', async () => {
+      const settings = await getSettings();
+      settingsStore.setValue(Object.assign(settings, { battlefieldFreeform: true }));
+      const placedBear = makeCard({ ...BEAR, freeX: 1000, freeY: 0 });
+      renderSeatCell({ ...SPEC, seats: [SPEC.seats[0], { playerId: 2, table: [placedBear] }] }, 2);
+      const board = battlefieldEl(2).querySelector<HTMLElement>('[style*="width"]');
+      expect(leftOf(BEAR.id)).toBeLessThan(parseFloat(board!.style.width) / 2);
     });
   });
 
