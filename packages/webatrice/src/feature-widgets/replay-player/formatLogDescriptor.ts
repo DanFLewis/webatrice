@@ -335,6 +335,12 @@ function renderEnteredAttacking(params: LogParamsByKind['enteredAttacking'], con
   return context.line('GameLog.enteredAttacking.message', { card: context.c(params.cardName), defender: params.defender });
 }
 
+function renderAltCostPaid(params: LogParamsByKind['altCostPaid'], context: LogContext): FormattedLog | null {
+  const { playerName, line, c } = context;
+  const values = { actor: p(playerName(params.actor)), card: c(params.cardName), cost: params.cost };
+  return line(params.cost ? 'GameLog.altCostPaid.withCost' : 'GameLog.altCostPaid.message', values);
+}
+
 function renderManaAdded(params: LogParamsByKind['manaAdded'], context: LogContext): FormattedLog | null {
   const { playerName, line, c } = context;
   return line('GameLog.manaAdded.message', {
@@ -698,6 +704,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'enteredAttacking': return renderEnteredAttacking(entry.params, context)!;
     case 'manaAdded': return renderManaAdded(entry.params, context)!;
     case 'cycled': return renderCycled(entry.params, context)!;
+    case 'altCostPaid': return renderAltCostPaid(entry.params, context);
     case 'librarySearched': return renderLibrarySearched(entry.params, context)!;
     case 'manaRefused': return renderManaRefused(entry.params, context)!;
     case 'manaUndone': return renderManaUndone(entry.params, context)!;

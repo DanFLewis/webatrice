@@ -172,6 +172,21 @@ describe('PayCostDialog alternative cost', () => {
     expect(screen.queryByLabelText('PayCostDialog.kick')).toBeNull();
   });
 
+  it('shows the alternative cost the server advertised', () => {
+    render(
+      <PayCostDialog
+        cardName="Force"
+        plan={plan()}
+        kickerOptions={{ ...opts, altCostLabel: 'Pay 1 life and exile a blue card.' }}
+        onKickerChange={vi.fn()}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('pay-cost-alt-label')).toHaveTextContent('Pay 1 life and exile a blue card.');
+    expect(screen.getByLabelText('PayCostDialog.altCost')).toBeInTheDocument();
+  });
+
   it('reports the choice through onKickerChange', () => {
     const onKickerChange = vi.fn();
     render(

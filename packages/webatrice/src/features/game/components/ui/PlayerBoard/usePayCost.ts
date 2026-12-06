@@ -83,11 +83,11 @@ export function usePayCost(commands: PayCostCommands | undefined) {
           open(kickerOptions);
           return;
         }
-        // The rules text only suggests an alternative cost; the server decides. Offer it only when a preview with
-        // it comes back as the alternative cost (no such static, or its condition not met, is refused).
+        // The server advertised the alternative cost; offer it only when a preview with it comes back as the
+        // alternative cost (its condition not met is refused).
         commands.payCost({ cardId, preview: true, altCost: true }, (probe) => {
           const ok = probe.status === 'plan' && probe.plan.altCostPaid === true;
-          const { altCost: _drop, ...rest } = kickerOptions;
+          const { altCost: _drop, altCostLabel: _label, ...rest } = kickerOptions;
           const left = rest.kicker || rest.multikicker || rest.buyback ? rest : null;
           open(ok ? kickerOptions : left);
         });

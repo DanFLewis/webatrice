@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { kickerOptionsFromText, kickerParams } from './kickerOptions';
+import { describe, expect, it, vi } from 'vitest';
+import { fetchAdvertisedAltCosts, kickerOptionsFromText, kickerParams, withAdvertisedAltCost } from './kickerOptions';
 
 describe('kickerOptionsFromText', () => {
   it('reads kicker, multikicker and buyback lines', () => {
@@ -26,12 +26,33 @@ describe('kickerParams', () => {
 });
 
 describe('alternative cost', () => {
-  it('reads "rather than pay" and "without paying" forms, not reminder text', () => {
-    expect(kickerOptionsFromText('You may pay {1}{U} rather than pay this spell\'s mana cost.\nCounter target spell.')).toEqual({
-      kicker: false, multikicker: false, buyback: false, altCost: true,
+  it('no longer guesses from rules text', () => {
+    expect(kickerOptionsFromText('You may pay {1}{U} rather than pay this spell\'s mana cost.\nCounter target spell.')).toBeNull();
+    expect(kickerOptionsFromText('If you control a commander, you may cast this spell without paying its mana cost.')).toBeNull();
+  });
+
+  it('offers the alternative cost the server advertises and can charge', () => {
+    const alt = { index: 0, text: 'Pay 1 life and exile a blue card.', cost: 'PayLife<1>', automated: true, reason: '' };
+    expect(withAdvertisedAltCost(null, [alt])).toEqual({
+      kicker: false, multikicker: false, buyback: false, altCost: true, altCostLabel: 'Pay 1 life and exile a blue card.',
     });
-    expect(kickerOptionsFromText('If you control a commander, you may cast this spell without paying its mana cost.')?.altCost).toBe(true);
-    expect(kickerOptionsFromText('Flash (You may cast it without paying its mana cost.)')).toBeNull();
+    const kicker = { kicker: true, multikicker: false, buyback: false };
+    expect(withAdvertisedAltCost(kicker, [{ ...alt, text: '' }])).toEqual({ ...kicker, altCost: true });
+    expect(withAdvertisedAltCost(kicker, [{ ...alt, automated: false, reason: 'unreadable' }])).toBe(kicker);
+    expect(withAdvertisedAltCost(null, [])).toBeNull();
+    expect(withAdvertisedAltCost(null, undefined)).toBeNull();
+  });
+
+  it('asks the server, and the face for a multi-face card', async () => {
+    const alt = { index: 0, text: 'Free', cost: '0', automated: true, reason: '' };
+    const base = { status: 'automated' as const, reasons: [], summary: '', abilities: [] };
+    const query = vi.fn()
+      .mockResolvedValueOnce({ ...base, faceNames: ['A', 'B'], altCosts: [] })
+      .mockResolvedValueOnce({ ...base, faceNames: ['A'], altCosts: [alt] });
+    await expect(fetchAdvertisedAltCosts(query, 3, 'A')).resolves.toEqual([alt]);
+    expect(query).toHaveBeenLastCalledWith(3, { cardName: 'A', faceName: 'A' });
+    await expect(fetchAdvertisedAltCosts(null, 3, 'A')).resolves.toEqual([]);
+    await expect(fetchAdvertisedAltCosts(vi.fn().mockRejectedValue(new Error('x')), 3, 'A')).resolves.toEqual([]);
   });
 
   it('sends alt_cost only when chosen', () => {

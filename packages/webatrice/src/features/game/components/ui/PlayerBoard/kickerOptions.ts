@@ -1,3 +1,6 @@
+import type { CardAltCost } from '@cockatrice/sockatrice';
+import type { QueryCardSupportFn } from '../GameBoardCell/useCardSupportCommands';
+
 /** Optional additional costs a spell offers when it is paid for (server: Command_PayCost `kicks` / `buyback`). */
 export interface KickerOptions {
   /** Kicker: pay once or not at all. */
@@ -6,16 +9,15 @@ export interface KickerOptions {
   multikicker: boolean;
   buyback: boolean;
   /**
-   * The card can be cast for an alternative cost (server: Command_PayCost `alt_cost`); the server
-   * refuses when its condition does not hold.
+   * The server advertises an alternative cost it can charge (Response_CardSupport.alt_costs; paid with
+   * Command_PayCost `alt_cost`); the server still refuses when its condition does not hold.
    */
   altCost?: boolean;
+  /** The advertised alternative cost's text, shown next to the choice. */
+  altCostLabel?: string;
 }
 
-/** "You may pay X rather than pay this spell's mana cost" and "cast this without paying its mana cost" forms. */
-const ALT_COST_RE = /rather than pay (this spell's|its) mana cost|without paying (this spell's|its) mana cost/i;
-
-/** Reads kicker, multikicker, buyback and an alternative cost off a card's rules text. Reminder text in parentheses is ignored. */
+/** Reads kicker, multikicker and buyback off a card's rules text. Reminder text in parentheses is ignored. */
 export function kickerOptionsFromText(text: string | undefined): KickerOptions | null {
   if (!text) {
     return null;
@@ -24,11 +26,53 @@ export function kickerOptionsFromText(text: string | undefined): KickerOptions |
   const kicker = /(^|\n)\s*Kicker\b/i.test(stripped);
   const multikicker = /(^|\n)\s*Multikicker\b/i.test(stripped);
   const buyback = /(^|\n)\s*Buyback\b/i.test(stripped);
-  const altCost = ALT_COST_RE.test(stripped);
-  if (!kicker && !multikicker && !buyback && !altCost) {
+  if (!kicker && !multikicker && !buyback) {
     return null;
   }
-  return { kicker, multikicker, buyback, ...(altCost ? { altCost } : {}) };
+  return { kicker, multikicker, buyback };
+}
+
+/**
+ * Adds the alternative cost the server advertises for the card to @p options: offered only when the
+ * server lists one it can charge. Without one (or without an answer) the options stay as they are.
+ */
+export function withAdvertisedAltCost(
+  options: KickerOptions | null,
+  altCosts: readonly CardAltCost[] | undefined,
+): KickerOptions | null {
+  const usable = (altCosts ?? []).filter((a) => a.automated);
+  if (usable.length === 0) {
+    return options;
+  }
+  const label = usable.map((a) => a.text).filter((text) => text !== '').join(' / ');
+  return {
+    ...(options ?? { kicker: false, multikicker: false, buyback: false }),
+    altCost: true,
+    ...(label ? { altCostLabel: label } : {}),
+  };
+}
+
+/**
+ * The alternative costs the server advertises for @p cardName (empty when it lists none or cannot be
+ * asked). A multi-face card is asked again for the face named, as the activate menu does.
+ */
+export async function fetchAdvertisedAltCosts(
+  query: QueryCardSupportFn | null | undefined,
+  gameId: number | null | undefined,
+  cardName: string,
+): Promise<CardAltCost[]> {
+  if (!query || gameId == null || !cardName) {
+    return [];
+  }
+  try {
+    let support = await query(gameId, { cardName });
+    if (support && (support.altCosts ?? []).length === 0 && support.faceNames.length > 1) {
+      support = await query(gameId, { cardName, faceName: cardName });
+    }
+    return support?.altCosts ?? [];
+  } catch {
+    return [];
+  }
 }
 
 export interface KickerChoice {

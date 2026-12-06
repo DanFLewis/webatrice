@@ -2590,6 +2590,19 @@ describe('2K: Log-only actions', () => {
     expect(msgs[0].message).toMatch(/ failed to undo their last draw\.$/);
   });
 
+  describe('GAME_LOG_NOTICE ALT_COST_PAID', () => {
+    it('logs that the spell was cast for its alternative cost', () => {
+      const state = makeState({ games: { 1: makeGameEntry({ players: { 1: makePlayerEntry() } }) } });
+      const result = gamesReducer(state, Actions.gameLogNotice({
+        gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.ALT_COST_PAID,
+        details: { cardId: 5, cardName: 'Force', zoneName: 'stack', value: 0, reason: 'PayLife<1>' },
+      }));
+      const msgs = result.games[1].messages;
+      expect(msgs).toHaveLength(1);
+      expect(msgs[0].message).toMatch(/ cast Force for its alternative cost \(PayLife<1>\)\.$/);
+    });
+  });
+
   describe('GAME_LOG_NOTICE ENTERED_ATTACKING', () => {
     function stateWithToken() {
       const token = makeCard({ id: 7, name: 'Soldier', attacking: false });

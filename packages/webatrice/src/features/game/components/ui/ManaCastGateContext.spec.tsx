@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -209,20 +209,21 @@ describe('ManaCastGateContext', () => {
     expect(screen.queryByTestId('cast-mana-dialog')).not.toBeInTheDocument();
   });
 
-  it('delegates unambiguous stack casts to server Command_PayCost using the server stack cardId', () => {
+  it('delegates unambiguous stack casts to server Command_PayCost using the server stack cardId', async () => {
     const { gate, incCounter, payCost, commitToStack } = setup({ mana: { g: 2, u: 1 } });
     const commit = commitToStack(11, 205, 'Llanowar Elves');
 
     act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 11 }] } }), commit));
 
     expect(commit).toHaveBeenCalledOnce();
-    expect(payCost).toHaveBeenCalledWith(1, { cardId: 205 }, expect.any(Function));
+    // The server's alternative-cost list is asked first, so the payment follows asynchronously.
+    await waitFor(() => expect(payCost).toHaveBeenCalledWith(1, { cardId: 205 }, expect.any(Function)));
     // Server handles deduction & Command_UndoMana history — no duplicate client incCounter!
     expect(incCounter).not.toHaveBeenCalled();
     expect(screen.queryByTestId('cast-mana-dialog')).not.toBeInTheDocument();
   });
 
-  it('opens server PayCostDialog when server declines auto-pay (e.g. cost modifier static on board)', () => {
+  it('opens server PayCostDialog when server declines auto-pay (e.g. cost modifier static on board)', async () => {
     const adjustedPlan = makePayCostPlan({
       status: 'needsChoice',
       paid: false,
@@ -246,7 +247,8 @@ describe('ManaCastGateContext', () => {
 
     act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 12 }] } }), commit));
 
-    expect(payCost).toHaveBeenCalledWith(1, { cardId: 301 }, expect.any(Function));
+    // The server's alternative-cost list is asked first, so the payment follows asynchronously.
+    await waitFor(() => expect(payCost).toHaveBeenCalledWith(1, { cardId: 301 }, expect.any(Function)));
     expect(screen.getByTestId('pay-cost-cost')).toHaveTextContent('1 G');
 
     fireEvent.click(screen.getByRole('button', { name: 'PayCostDialog.confirmAnyway' }));
@@ -258,7 +260,7 @@ describe('ManaCastGateContext', () => {
     expect(screen.queryByTestId('pay-cost-cost')).not.toBeInTheDocument();
   });
 
-  it('falls back to incCounter when casting directly to TABLE or when server lacks Command_PayCost', () => {
+  it('falls back to incCounter when casting directly to TABLE or when server lacks Command_PayCost', async () => {
     const direct = setup({ mana: { g: 2 } });
     const directCommit = vi.fn();
     act(() => direct.gate().gateMove(move({ cardsToMove: { card: [{ cardId: 11 }] }, targetZone: ZoneName.TABLE }), directCommit));
@@ -272,7 +274,8 @@ describe('ManaCastGateContext', () => {
     });
     const legacyCommit = legacy.commitToStack(11, 206, 'Llanowar Elves');
     act(() => legacy.gate().gateMove(move({ cardsToMove: { card: [{ cardId: 11 }] } }), legacyCommit));
-    expect(legacy.payCost).toHaveBeenCalledWith(1, { cardId: 206 }, expect.any(Function));
+    // The server's alternative-cost list is asked first, so the payment follows asynchronously.
+    await waitFor(() => expect(legacy.payCost).toHaveBeenCalledWith(1, { cardId: 206 }, expect.any(Function)));
     expect(legacy.incCounter).toHaveBeenCalledWith(1, { counterId: MANA_COUNTER_IDS.g, delta: -1 }, expect.any(Object));
   });
 
