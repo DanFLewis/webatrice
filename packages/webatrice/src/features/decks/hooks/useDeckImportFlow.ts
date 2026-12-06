@@ -14,6 +14,7 @@ import {
 } from '../deckImport';
 import { extraZoneSummary, isDeckFileName, listToParsedDeck, readDeckFile } from '../deckFiles';
 import { parseDecklist } from '../decklistParser';
+import { fetchableProvider, fetchedToParsedDeck, type FetchedDeck } from '../deckLinkImport';
 
 export type ImportPhase = 'input' | 'resolving' | 'review' | 'importing';
 
@@ -38,6 +39,8 @@ export interface DeckImportFlow {
   fileInputRef: RefObject<HTMLInputElement | null>;
   pickFile: (file: File | null) => void;
   resolve: () => Promise<void>;
+  /** Review a deck the server fetched from a link; the link is remembered as the deck's source. */
+  importFetched: (fetched: FetchedDeck, url: string) => Promise<void>;
   backToInput: () => void;
   confirm: () => void;
 }
@@ -150,6 +153,18 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
     await review(listToParsedDeck(list, ''), list.ignored);
   };
 
+  const importFetched = async (fetched: FetchedDeck, url: string) => {
+    setError(null);
+    const provider = fetchableProvider(url);
+    const parsed = provider ? fetchedToParsedDeck(fetched, url, provider) : null;
+    if (!parsed || parsed.cards.length === 0) {
+      setError(t('DeckImport.error.noCards'));
+      return;
+    }
+    setFileName(null);
+    await review(parsed, []);
+  };
+
   const backToInput = () => {
     generation.current += 1;
     setPhase('input');
@@ -191,6 +206,7 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
     fileInputRef,
     pickFile,
     resolve,
+    importFetched,
     backToInput,
     confirm,
   };

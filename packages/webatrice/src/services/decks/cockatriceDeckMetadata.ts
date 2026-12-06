@@ -1,4 +1,4 @@
-import type { DeckMeta } from '@app/types';
+import type { DeckMeta, DeckSource } from '@app/types';
 
 const CURRENT_VERSION = 1 as const;
 
@@ -54,6 +54,9 @@ export function serializeMeta(meta: DeckMeta): string {
   if (meta.commanders?.length) {
     machine.commanders = meta.commanders;
   }
+  if (meta.source) {
+    machine.source = meta.source;
+  }
   if (Object.keys(machine).length === 0) {
     return description;
   }
@@ -81,6 +84,20 @@ export function touchMeta(meta: DeckMeta): DeckMeta {
  * if the payload doesn't look like a webatrice meta at all (so the
  * caller can fall through to the human-comments case).
  */
+function readSource(raw: unknown): DeckSource | undefined {
+  if (!isRecord(raw) || typeof raw.url !== 'string' || !raw.url) {
+    return undefined;
+  }
+  if (raw.provider !== 'moxfield' && raw.provider !== 'archidekt') {
+    return undefined;
+  }
+  return {
+    provider: raw.provider,
+    url: raw.url,
+    ...(typeof raw.updatedAt === 'string' && raw.updatedAt ? { updatedAt: raw.updatedAt } : {}),
+  };
+}
+
 function migrate(raw: unknown): DeckMeta | null {
   if (!isRecord(raw) || typeof raw.v !== 'number') {
     return null;
@@ -115,6 +132,10 @@ function migrate(raw: unknown): DeckMeta | null {
       if (names.length > 0) {
         out.commanders = names;
       }
+    }
+    const source = readSource(raw.source);
+    if (source) {
+      out.source = source;
     }
     return out;
   }

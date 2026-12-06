@@ -42,6 +42,8 @@ import type { ScryfallSearchCard } from './search';
 import { CardDetailDialog } from './dialogs/CardDetailDialog';
 import { ExportDeckDialog } from './dialogs/ExportDeckDialog';
 import { PriorityDeckDialog } from './dialogs/PriorityDeckDialog';
+import { RefreshFromSourceDialog } from './dialogs/RefreshFromSourceDialog';
+import { PROVIDER_NAMES } from './deckLinkImport';
 import { DeckPlaymatDialog } from './dialogs/DeckPlaymatDialog';
 import { PrintingPickerDialog, type PrintingRequest } from './dialogs/PrintingPickerDialog';
 import { ShareDeckDialog } from './dialogs/ShareDeckDialog';
@@ -76,6 +78,7 @@ const DeckEditor = () => {
   const [detailSnapshot, setDetailSnapshot] = useState<DeckCard | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [priorityOpen, setPriorityOpen] = useState(false);
+  const [refreshOpen, setRefreshOpen] = useState(false);
   const [playmatOpen, setPlaymatOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const paneLayout = useDeckEditorLayout();
@@ -391,6 +394,8 @@ const DeckEditor = () => {
               onEditPlaymat={() => setPlaymatOpen(true)}
               onExport={() => setExportOpen(true)}
               onSubmitPriority={() => setPriorityOpen(true)}
+              onRefreshSource={deck.meta.source ? () => setRefreshOpen(true) : undefined}
+              sourceName={deck.meta.source ? PROVIDER_NAMES[deck.meta.source.provider] : undefined}
               onShare={sharingSupported ? startShare : undefined}
               openDeck={{
                 deckId,
@@ -567,6 +572,13 @@ const DeckEditor = () => {
         open={priorityOpen && !frame.readOnly}
         onClose={() => setPriorityOpen(false)}
         deck={deck}
+      />
+
+      <RefreshFromSourceDialog
+        open={refreshOpen && !frame.readOnly}
+        onClose={() => setRefreshOpen(false)}
+        deck={deck}
+        onApply={editor.applySourceRefresh}
       />
 
       <ShareDeckDialog
