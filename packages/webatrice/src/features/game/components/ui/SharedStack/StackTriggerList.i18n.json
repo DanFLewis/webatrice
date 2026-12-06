@@ -1,0 +1,12 @@
+{
+  "StackTriggerList": {
+    "label": "Simultaneous triggers ({count})",
+    "title": "{count} triggers: resolve in any order",
+    "resolve": "Resolve",
+    "resolveTitle": "Resolve {card}",
+    "handled": "Handled",
+    "handledTitle": "Mark {card} as handled and remove it",
+    "manual": "Resolve this one by hand, then mark it handled.",
+    "refused": "The server could not resolve it ({reason}). Do it by hand, then mark it handled."
+  }
+}
