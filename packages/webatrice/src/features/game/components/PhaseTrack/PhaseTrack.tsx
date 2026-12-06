@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   RotateCcw,
@@ -49,6 +49,14 @@ const PHASE_ENTRIES: ReadonlyArray<PhaseEntry> = [
   { phase: Phase.EndCleanup, icon: Moon, tone: 'success', groupStart: true },
 ];
 
+const COMBAT_PHASES: ReadonlyArray<Phase> = [
+  Phase.BeginCombat,
+  Phase.DeclareAttackers,
+  Phase.DeclareBlockers,
+  Phase.CombatDamage,
+  Phase.EndCombat,
+];
+
 const ACTIVE_TONE: Record<PhaseTone, string> = {
   success: 'bg-success text-bg-base',
   info: 'bg-info text-bg-base',
@@ -86,88 +94,226 @@ export default function PhaseTrack() {
     title: phaseLabel(t, entry.phase, 'title'),
   }));
 
+  const inCombat = activePhase !== undefined
+    && activePhase >= Phase.BeginCombat
+    && activePhase <= Phase.EndCombat;
+  const [hoverOpen, setHoverOpen] = useState(false);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const suppressFocusOpenRef = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (inCombat) {
+      setHoverOpen(false);
+      setFocusOpen(false);
+    }
+  }, [inCombat]);
+
+  const combatStopSet = COMBAT_PHASES.some((phase) => stops.isStop(phase));
+  const open = hoverOpen || focusOpen;
+
+  const renderPhase = (
+    { phase, icon: Icon, tone, groupStart, builtIn, label, title }: (typeof entries)[number],
+    inPanel = false,
+  ) => {
+    const isActive = phase === activePhase;
+    const isPast = activePhase !== undefined && phase < activePhase;
+    const isEndStep = phase === Phase.EndCleanup;
+    const stopSet = stops.isStop(phase);
+    return (
+      <span
+        key={isEndStep ? `endstep-${endStepFlashSeq}` : `phase-${phase}`}
+        className={cx('group/phase relative flex shrink-0', groupStart && !inPanel && 'ml-1')}
+      >
+        <button
+          type="button"
+          data-phase={phase}
+          aria-label={label}
+          aria-current={isActive ? 'step' : undefined}
+          aria-disabled={!canAdvancePhase || undefined}
+          onClick={() => {
+            if (!canAdvancePhase) {
+              return;
+            }
+            const wasAlreadyActive = phase === activePhase;
+            handlePhaseClick(phase);
+            if (builtIn === 'untapAll') {
+              handleUntapAll();
+            }
+            if (builtIn === 'drawCard' && wasAlreadyActive) {
+              handleDrawOne();
+            }
+          }}
+          onDoubleClick={canAdvancePhase && builtIn === 'untapAll' ? handleUntapAll : undefined}
+          title={canAdvancePhase ? title : t('PhaseTrack.activePlayerOnly')}
+          className={cx(
+            'flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-ui-sm px-[7px] text-[11.5px] font-medium',
+            'board-motion transition-colors',
+            GAME_FOCUS_RING,
+            isActive ? ACTIVE_TONE[tone] : isPast ? 'text-text-muted' : 'text-text-secondary',
+            !isActive && (canAdvancePhase ? 'hover:bg-bg-elevated cursor-pointer' : 'cursor-not-allowed'),
+            isEndStep && endStepFlashSeq > 0 && 'phase-endstep-flash',
+          )}
+        >
+          <Icon size={13} aria-hidden />
+          <span
+            className={
+              isActive || inPanel
+                ? undefined
+                : inCombat
+                  ? 'hidden [@container(min-width:880px)]:inline'
+                  : 'hidden [@container(min-width:520px)]:inline'
+            }
+          >
+            {label}
+          </span>
+        </button>
+        {(stops.canSet || stopSet) && (
+          <button
+            type="button"
+            data-stop-phase={phase}
+            aria-label={t('PhaseTrack.stopAt', { phase: title })}
+            aria-pressed={stopSet}
+            disabled={!stops.canSet}
+            title={t(stopSet ? 'PhaseTrack.stopOn' : 'PhaseTrack.stopOff', { phase: title })}
+            onClick={() => stops.toggle(phase)}
+            className={cx(
+              'absolute right-[1px] top-[1px] flex h-[10px] w-[10px] items-center justify-center rounded-full',
+              'board-motion transition-opacity',
+              GAME_FOCUS_RING,
+              stopSet
+                ? 'opacity-100'
+                : 'opacity-0 group-hover/phase:opacity-100 focus-visible:opacity-100',
+            )}
+          >
+            <span
+              aria-hidden
+              className={cx(
+                'block h-[6px] w-[6px] rounded-full border',
+                stopSet ? 'border-warning bg-warning' : 'border-text-muted bg-transparent',
+              )}
+            />
+          </button>
+        )}
+      </span>
+    );
+  };
+
+  const renderCombatGroup = () => {
+    const isPast = activePhase !== undefined && activePhase > Phase.EndCombat;
+    return (
+      <span
+        key="combat-group"
+        role="group"
+        aria-label={t('PhaseTrack.combat')}
+        className="relative ml-1 flex shrink-0"
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') {
+            setHoverOpen(true);
+          }
+        }}
+        onPointerLeave={() => setHoverOpen(false)}
+        onFocus={() => {
+          if (suppressFocusOpenRef.current) {
+            suppressFocusOpenRef.current = false;
+            return;
+          }
+          setFocusOpen(true);
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setFocusOpen(false);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && open) {
+            setHoverOpen(false);
+            setFocusOpen(false);
+            if (document.activeElement !== triggerRef.current) {
+              suppressFocusOpenRef.current = true;
+              triggerRef.current?.focus();
+              suppressFocusOpenRef.current = false;
+            }
+          }
+        }}
+      >
+        <span className="group/phase relative flex shrink-0">
+          <button
+            ref={triggerRef}
+            type="button"
+            data-phase-group="combat"
+            aria-label={t('PhaseTrack.combat')}
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-disabled={!canAdvancePhase || undefined}
+            onClick={() => {
+              if (canAdvancePhase) {
+                handlePhaseClick(Phase.BeginCombat);
+              }
+            }}
+            title={canAdvancePhase ? t('PhaseTrack.combatTitle') : t('PhaseTrack.activePlayerOnly')}
+            className={cx(
+              'flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-ui-sm px-[7px] text-[11.5px] font-medium',
+              'board-motion transition-colors',
+              GAME_FOCUS_RING,
+              isPast ? 'text-text-muted' : 'text-text-secondary',
+              canAdvancePhase ? 'hover:bg-bg-elevated cursor-pointer' : 'cursor-not-allowed',
+            )}
+          >
+            <Swords size={13} aria-hidden />
+            <span className="hidden [@container(min-width:520px)]:inline">{t('PhaseTrack.combat')}</span>
+          </button>
+          {combatStopSet && (
+            <span
+              aria-hidden
+              data-stop-indicator
+              className="pointer-events-none absolute right-[1px] top-[1px] flex h-[10px] w-[10px] items-center justify-center"
+            >
+              <span className="block h-[6px] w-[6px] rounded-full border border-warning bg-warning" />
+            </span>
+          )}
+        </span>
+        {open && (
+          <div
+            id={panelId}
+            className={cx(
+              'absolute left-0 top-full z-40 flex items-center gap-[2px] rounded-ui border border-border-subtle',
+              'bg-bg-sunken p-[3px] shadow-lg max-lg:static [@container(max-width:287px)]:static',
+            )}
+          >
+            {entries
+              .filter((entry) => COMBAT_PHASES.includes(entry.phase))
+              .map((entry) => renderPhase(entry, true))}
+          </div>
+        )}
+      </span>
+    );
+  };
+
   return (
-    <nav
-      data-testid="phase-bar"
-      aria-label={t('PhaseTrack.label')}
+    <div
       className={cx(
-        'flex min-w-0 shrink items-center gap-[2px] overflow-x-auto rounded-ui border border-border-subtle bg-bg-sunken p-[3px]',
-        'board-motion transition-colors',
+        'flex min-w-0 flex-1 items-center [container-type:inline-size]',
+        inCombat ? 'min-w-[min(27rem,50%)]' : 'min-w-[min(18rem,40%)]',
       )}
     >
-      {entries.map(({ phase, icon: Icon, tone, groupStart, builtIn, label, title }) => {
-        const isActive = phase === activePhase;
-        const isPast = activePhase !== undefined && phase < activePhase;
-        const isEndStep = phase === Phase.EndCleanup;
-        const stopSet = stops.isStop(phase);
-        return (
-          <span
-            key={isEndStep ? `endstep-${endStepFlashSeq}` : `phase-${phase}`}
-            className={cx('group/phase relative flex shrink-0', groupStart && 'ml-1')}
-          >
-            <button
-              type="button"
-              data-phase={phase}
-              aria-label={label}
-              aria-current={isActive ? 'step' : undefined}
-              aria-disabled={!canAdvancePhase || undefined}
-              onClick={() => {
-                if (!canAdvancePhase) {
-                  return;
-                }
-                const wasAlreadyActive = phase === activePhase;
-                handlePhaseClick(phase);
-                if (builtIn === 'untapAll') {
-                  handleUntapAll();
-                }
-                if (builtIn === 'drawCard' && wasAlreadyActive) {
-                  handleDrawOne();
-                }
-              }}
-              onDoubleClick={canAdvancePhase && builtIn === 'untapAll' ? handleUntapAll : undefined}
-              title={canAdvancePhase ? title : t('PhaseTrack.activePlayerOnly')}
-              className={cx(
-                'flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-ui-sm px-[7px] text-[11.5px] font-medium',
-                'board-motion transition-colors',
-                GAME_FOCUS_RING,
-                isActive ? ACTIVE_TONE[tone] : isPast ? 'text-text-muted' : 'text-text-secondary',
-                !isActive && (canAdvancePhase ? 'hover:bg-bg-elevated cursor-pointer' : 'cursor-not-allowed'),
-                isEndStep && endStepFlashSeq > 0 && 'phase-endstep-flash',
-              )}
-            >
-              <Icon size={13} aria-hidden />
-              <span className="max-[1359px]:hidden">{label}</span>
-            </button>
-            {(stops.canSet || stopSet) && (
-              <button
-                type="button"
-                data-stop-phase={phase}
-                aria-label={t('PhaseTrack.stopAt', { phase: title })}
-                aria-pressed={stopSet}
-                disabled={!stops.canSet}
-                title={t(stopSet ? 'PhaseTrack.stopOn' : 'PhaseTrack.stopOff', { phase: title })}
-                onClick={() => stops.toggle(phase)}
-                className={cx(
-                  'absolute right-[1px] top-[1px] flex h-[10px] w-[10px] items-center justify-center rounded-full',
-                  'board-motion transition-opacity',
-                  GAME_FOCUS_RING,
-                  stopSet
-                    ? 'opacity-100'
-                    : 'opacity-0 group-hover/phase:opacity-100 focus-visible:opacity-100',
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={cx(
-                    'block h-[6px] w-[6px] rounded-full border',
-                    stopSet ? 'border-warning bg-warning' : 'border-text-muted bg-transparent',
-                  )}
-                />
-              </button>
-            )}
-          </span>
-        );
-      })}
-    </nav>
+      <nav
+        data-testid="phase-bar"
+        aria-label={t('PhaseTrack.label')}
+        className={cx(
+          'flex min-w-0 shrink items-center gap-[2px] rounded-ui border border-border-subtle bg-bg-sunken p-[3px]',
+          inCombat ? '[@container(max-width:431px)]:overflow-x-auto' : '[@container(max-width:287px)]:overflow-x-auto',
+          'board-motion transition-colors',
+        )}
+      >
+        {entries.map((entry) => {
+          if (!inCombat && COMBAT_PHASES.includes(entry.phase)) {
+            return entry.phase === Phase.BeginCombat ? renderCombatGroup() : null;
+          }
+          return renderPhase(entry);
+        })}
+      </nav>
+    </div>
   );
 }
