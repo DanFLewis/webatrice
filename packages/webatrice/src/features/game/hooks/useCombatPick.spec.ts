@@ -9,6 +9,7 @@ import { buildSeatGameState, type SeatGameSpec } from '../__test-utils__/seatFix
 import DefenderChips from '../components/combat/DefenderChips';
 import { GameIdProvider } from '../components/ui/GameIdContext';
 import { GameSelectionProvider } from '../components/ui/GameSelectionContext';
+import { setTargetingMode } from './boardInteractionMode';
 import { getArmedDefender } from './combatPickStore';
 
 const SPEC: SeatGameSpec = {
@@ -185,5 +186,16 @@ describe('useCombatPick', () => {
     });
     expect(getArmedDefender(1)).toBeNull();
     expect(screen.queryByTestId('defender-chips')).not.toBeInTheDocument();
+  });
+
+  it('yields the click to a pending arrow pick (targeting beats declaring)', () => {
+    const { declare } = setup();
+    arm(2);
+    act(() => setTargetingMode(1, 'arrow'));
+    clickCard(1, 5);
+    expect(declare).not.toHaveBeenCalled();
+    act(() => setTargetingMode(1, null));
+    clickCard(1, 5);
+    expect(declare).toHaveBeenCalledTimes(1);
   });
 });

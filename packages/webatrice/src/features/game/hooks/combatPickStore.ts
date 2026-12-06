@@ -7,6 +7,14 @@ export interface ArmedDefender {
   owner: number;
 }
 
+/** An attack the local defender picked in the block panel; their next click on a creature blocks it. */
+export interface BlockPick {
+  attackerPlayerId: number;
+  attackerCardId: number;
+  owner: number;
+}
+
+const blockPickByGame = new Map<number, BlockPick>();
 const armedByGame = new Map<number, ArmedDefender>();
 const listeners = new Set<() => void>();
 
@@ -38,4 +46,28 @@ export function subscribeArmedDefender(listener: () => void): () => void {
   return () => {
     listeners.delete(listener);
   };
+}
+
+export function getBlockPick(gameId: number | undefined): BlockPick | null {
+  return gameId != null ? blockPickByGame.get(gameId) ?? null : null;
+}
+
+export function setBlockPick(gameId: number | undefined, next: BlockPick | null): void {
+  if (gameId == null) {
+    return;
+  }
+  const current = blockPickByGame.get(gameId);
+  if (current && next && current.attackerPlayerId === next.attackerPlayerId
+    && current.attackerCardId === next.attackerCardId && current.owner === next.owner) {
+    return;
+  }
+  if (!current && !next) {
+    return;
+  }
+  if (next) {
+    blockPickByGame.set(gameId, next);
+  } else {
+    blockPickByGame.delete(gameId);
+  }
+  notify();
 }

@@ -7,6 +7,7 @@ import { cx } from '@app/utils';
 
 import { useCombat } from '../../hooks/useCombat';
 import AttackSummary from './AttackSummary';
+import BlockPanel from './BlockPanel';
 import CombatDamagePanel from './CombatDamagePanel';
 import DefenderChips from './DefenderChips';
 import { useGameId } from '../ui/GameIdContext';
@@ -81,7 +82,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
     <span
       data-testid="combat-bar"
       className={cx(
-        'pointer-events-auto flex flex-wrap items-center gap-1 rounded-ui-md border border-red-500/70',
+        'pointer-events-auto flex max-h-[16vh] flex-wrap items-center gap-1 overflow-y-auto rounded-ui-md border border-red-500/70',
         'bg-bg-surface/95 p-1 shadow-lg backdrop-blur-sm',
       )}
     >
@@ -152,6 +153,7 @@ export default function CombatBar({ inline = false }: { inline?: boolean }) {
         </span>
       )}
       <AttackSummary />
+      <BlockPanel />
       <CombatDamagePanel />
       {issues.length > 0 && (
         <span className="flex basis-full flex-col px-2 pb-0.5 text-[12px] text-amber-200">
