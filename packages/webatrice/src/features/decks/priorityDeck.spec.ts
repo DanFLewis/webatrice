@@ -64,8 +64,7 @@ describe('priorityDeck serializer', () => {
     const text = [
       'Commander', "1 Atraxa, Praetors' Voice", '', 'Deck', '1 Sol Ring', '2 Forest', '',
       'Sideboard', '1 Negate', '', 'Maybeboard', '1 Mana Crypt',
-    ].join('
-');
+    ].join('\n');
     const pd = priorityDeckFromText(text, 'Pasted');
     expect(pd.name).toBe('Pasted');
     expect(pd.commanders).toEqual(['Atraxa, Praetors\' Voice']);
