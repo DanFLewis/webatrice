@@ -8,6 +8,8 @@ export const SOCKATRICE_FEATURES = [
   'room_chat_history',
   'client_warnings',
   'forgot_password',
+  // Salted SHA-512 hashed login: requestPasswordSalt + hashPassword (see events/session/serverIdentification.ts).
+  'hashed_password_login',
   'idle_client',
   'mod_log_lookup',
   'user_ban_history',
