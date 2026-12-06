@@ -6,6 +6,11 @@
 // client should do with it. Each gesture is driven through the same hooks the UI uses.
 //
 //   npm run test:scenarios
+//
+// Real-card mode: SCENARIO_REAL_CARDS=1 reads the full local Cockatrice cards.xml (%LOCALAPPDATA%) instead of
+// the committed slice, so the same shape table runs against the card data the app really imports (the
+// entries the slice names, taken from the full file); SCENARIO_REAL_CARDS=<path to cards.xml> reads that
+// file. A card missing from it fails with its name.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -30,15 +35,41 @@ import { seatCardMetaFromLookup } from '../components/ui/PlayerBoard/useSeatCard
 vi.mock('../../../services/cards/catalog/lookup', async () =>
   (await import('../__test-utils__/unknownCardCatalog')).unknownCardCatalog());
 
+const realMode = process.env.SCENARIO_REAL_CARDS;
+const cardDbPath = !realMode
+  ? 'slice'
+  : realMode === '1'
+    ? join(process.env.LOCALAPPDATA ?? '', 'Cockatrice', 'Cockatrice', 'cards.xml')
+    : realMode;
+
+const sliceXml = readFileSync(join(__dirname, 'fixtures/carddb/cards.xml'), 'utf8');
+
+// Real-card mode cannot parse a 60 MB file in a test worker; it takes only the entries the slice has
+// (same `<card>` block shape the extract script uses) from the full file.
+function fromFullDatabase(path: string): string {
+  const wanted = new Set([...sliceXml.matchAll(/<name>([^<]*)<\/name>/g)].map((m) => m[1]));
+  const seen = new Set<string>();
+  let body = '';
+  for (const m of readFileSync(path, 'utf8').matchAll(/ {8}<card>\n[\s\S]*?\n {8}<\/card>\n/g)) {
+    const name = /<name>([^<]*)<\/name>/.exec(m[0])?.[1];
+    if (name && wanted.has(name) && !seen.has(name)) {
+      seen.add(name);
+      body += m[0];
+    }
+  }
+  const head = '<?xml version="1.0" encoding="UTF-8"?>\n<cockatrice_carddatabase version="4">\n<cards>\n';
+  return `${head}${body}</cards>\n</cockatrice_carddatabase>\n`;
+}
+
 const records = new Map<string, Card>(
-  cockatriceXmlParser.parse(readFileSync(join(__dirname, 'fixtures/carddb/cards.xml'), 'utf8'))
+  cockatriceXmlParser.parse(cardDbPath === 'slice' ? sliceXml : fromFullDatabase(cardDbPath))
     .cards!.map((c) => [c.name.value, c]),
 );
 
 function real(name: string): Card {
   const card = records.get(name);
   if (!card) {
-    throw new Error(`fixtures/carddb/cards.xml has no ${name}; run scripts/extract-carddb.mjs`);
+    throw new Error(`${cardDbPath} has no ${name}; run scripts/extract-carddb.mjs (or point SCENARIO_REAL_CARDS at a full cards.xml)`);
   }
   return card;
 }

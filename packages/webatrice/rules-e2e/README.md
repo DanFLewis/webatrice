@@ -93,3 +93,14 @@ To skip the rebuild: `npx playwright test -c rules-e2e/playwright.config.ts [spe
 earlier arrow covers the centre), `arrows`, `playerTarget`, `validTargetMarks`/`expectValidTarget`,
 `expectTapped`, `expectDamage`, `lifeOf`/`expectLife`, `graveCount`, `putOnBattlefield`, `toggleTap`, `cardMenuPath`.
 Both seats use the same helpers: pass the guest `Player` to act as the second player.
+
+## 3. Shared server build, stamp and real-card mode
+
+`bash C:/Users/Dan/projects/cockatrice-plans/refresh-server.sh` checks the shared worktree out at
+`commander/commander-rules`, builds `servatrice` and `scenario_runner` there and writes `build/VERIFY_STAMP`
+(`commit=<sha>`). `global-setup.ts` stops the run when the stamp is missing, is not `RULES_E2E_EXPECT_COMMIT`,
+or does not contain the commit `vendor/cockatrice` pins (`RULES_E2E_ALLOW_UNSTAMPED=1` skips it for your own
+build). `RULES_E2E_REAL_CARDS=1` points the server at the Forge checkout's cardsfolder and enables
+`specs/real-card-drag.spec.ts`, which imports the real card records into the app and drags Valakut Awakening
+to the stack with a real pointer. `SCENARIO_REAL_CARDS=1 npm run test:scenarios` runs the intent tests against
+the local full `cards.xml`.
