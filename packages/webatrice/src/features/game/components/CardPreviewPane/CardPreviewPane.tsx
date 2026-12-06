@@ -8,6 +8,7 @@ import { CARD_CORNER_RADIUS } from '../ui/SeatCard/cardSize';
 import PreviewCardImage from '../ui/PreviewCardImage/PreviewCardImage';
 import { useGameId } from '../ui/GameIdContext';
 import CardSupportBadge from './CardSupportBadge';
+import { CardCounterList } from './CardCounterList';
 import { useCardPreviewPane, type PreviewMode } from './useCardPreviewPane';
 
 const MODES: ReadonlyArray<{ mode: PreviewMode; key: string }> = [
@@ -135,6 +136,7 @@ export default function CardPreviewPane() {
                   </div>
                 )
               )}
+              {!override && <CardCounterList counters={hoveredCard?.counters} />}
               {showText && (
                 activeCard ? (
                   <div
