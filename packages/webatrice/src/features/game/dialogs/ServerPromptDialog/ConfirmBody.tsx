@@ -1,5 +1,6 @@
 import type { ServerInfo_Prompt } from '@cockatrice/sockatrice/generated';
 
+import PromptActions from './PromptActions';
 import { PROMPT_BUTTON, PROMPT_PRIMARY_BUTTON } from './promptStyles';
 
 /** CONFIRM: one button per server-listed option (typically yes / no). */
@@ -8,7 +9,7 @@ export default function ConfirmBody({ prompt, onAnswer }: {
   onAnswer: (option: number[]) => void;
 }) {
   return (
-    <div className="flex flex-wrap justify-end gap-2" data-testid="server-prompt-confirm">
+    <PromptActions testId="server-prompt-confirm">
       {prompt.options.map((option, index) => (
         <button
           key={index}
@@ -19,6 +20,6 @@ export default function ConfirmBody({ prompt, onAnswer }: {
           {option.label}
         </button>
       ))}
-    </div>
+    </PromptActions>
   );
 }
