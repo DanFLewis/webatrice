@@ -15,6 +15,7 @@ const ERROR_CODES = [
   Response_ResponseCode.RespOnlyBuddies,
   Response_ResponseCode.RespUserLevelTooLow,
   Response_ResponseCode.RespInIgnoreList,
+  Response_ResponseCode.RespFunctionNotAllowed,
 ];
 
 export function joinGame(roomId: number, joinGameParams: JoinGameParams, ...correlation: [requestId?: RequestId]): void {

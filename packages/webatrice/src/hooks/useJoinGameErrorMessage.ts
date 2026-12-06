@@ -12,6 +12,7 @@ const ERROR_KEYS: Partial<Record<Response_ResponseCode, string>> = {
   [Response_ResponseCode.RespOnlyBuddies]: 'JoinGameError.buddiesOnly',
   [Response_ResponseCode.RespUserLevelTooLow]: 'JoinGameError.registeredOnly',
   [Response_ResponseCode.RespInIgnoreList]: 'JoinGameError.ignored',
+  [Response_ResponseCode.RespFunctionNotAllowed]: 'JoinGameError.notAllowed',
 };
 
 export function useJoinGameErrorMessage(error: {

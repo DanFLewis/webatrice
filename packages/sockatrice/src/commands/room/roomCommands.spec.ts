@@ -90,6 +90,7 @@ describe('joinGame', () => {
     Response_ResponseCode.RespGameFull, Response_ResponseCode.RespWrongPassword,
     Response_ResponseCode.RespSpectatorsNotAllowed, Response_ResponseCode.RespOnlyBuddies,
     Response_ResponseCode.RespUserLevelTooLow, Response_ResponseCode.RespInIgnoreList,
+    Response_ResponseCode.RespFunctionNotAllowed,
   ];
   it.each(errorCodes)('code %i reaches the UI without protocol-owned presentation text', (code) => {
     joinGame(7, create(Command_JoinGameSchema, { gameId: 42 }));
