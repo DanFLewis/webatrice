@@ -42,7 +42,16 @@ export interface CardPlacementMeta {
 }
 
 export function resolveCardTableRow(meta: CardPlacementMeta | undefined): number {
-  return meta?.tableRow ?? tableRowFromTypeLine(meta?.typeLine ?? '');
+  const typeLine = meta?.typeLine ?? '';
+  // The importer files a spell // land modal card under the land row (lands rank first). Played from hand it is
+  // its front face, so a non-land front face keeps its own row: a sorcery goes to the stack, not the battlefield.
+  if (meta?.tableRow === 0 && typeLine.includes('//')) {
+    const front = typeLine.split('//')[0];
+    if (!/land/i.test(front)) {
+      return tableRowFromTypeLine(front);
+    }
+  }
+  return meta?.tableRow ?? tableRowFromTypeLine(typeLine);
 }
 
 export function placementForCard(meta: CardPlacementMeta | undefined, faceDown = false): CardPlacement {

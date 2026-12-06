@@ -296,6 +296,12 @@ describe('resolveHandOrZoneCardMenu', () => {
 });
 
 describe('playCardMove', () => {
+  it.each([false, true])('casts a spell // land modal card on the stack by default (playToStack %s)', (playToStack) => {
+    // the importer files such a card under the land row (tableRow 0); its front face is the sorcery
+    const meta = { typeLine: 'Sorcery // Land', tableRow: 0 };
+    expect(playCardMove(1, meta, { playToStack }).to).toEqual({ zone: ZoneName.STACK, index: 'end' });
+  });
+
   it('sends only row 3 to the stack from the menu, and all but lands on double-click', () => {
     expect(playCardMove(1, { typeLine: 'Sorcery' }).to).toEqual({ zone: ZoneName.STACK, index: 'end' });
     expect(playCardMove(1, { typeLine: 'Creature — Bear' }).to).toEqual({ zone: ZoneName.TABLE, index: 'end', row: 0 });
