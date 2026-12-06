@@ -9,6 +9,7 @@ import type { IssueKind } from './issueReport';
 export interface OpenReportIssueParams {
   gameId?: number | null;
   defaultKind?: IssueKind;
+  cardName?: string;
 }
 
 export interface ReportIssueActions {
@@ -55,6 +56,7 @@ export function ReportIssueProvider({ children }: { children: ReactNode }) {
         onClose={close}
         gameId={request?.gameId ?? routeGameId}
         defaultKind={request?.defaultKind}
+        cardName={request?.cardName}
       />
     </ReportIssueContext.Provider>
   );

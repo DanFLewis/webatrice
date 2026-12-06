@@ -196,6 +196,8 @@ describe('seat card menu trees', () => {
         ---
         ●var(--card-counter-5, #FF69FF) Add counter (F)
         ●var(--card-counter-5, #FF69FF) Set counters (F)...
+      ---
+      Report issue
       "
     `);
     await dismissMenus();
@@ -281,6 +283,8 @@ describe('seat card menu trees', () => {
         ---
         ●var(--card-counter-5, #FF69FF) Add counter (F)
         ●var(--card-counter-5, #FF69FF) Set counters (F)...
+      ---
+      Report issue
       "
     `);
   });
@@ -296,6 +300,8 @@ describe('seat card menu trees', () => {
       ---
       Select All  ⟨Ctrl+A⟩
       Select Row  ⟨Ctrl+Shift+X⟩
+      ---
+      Report issue
       "
     `);
   });

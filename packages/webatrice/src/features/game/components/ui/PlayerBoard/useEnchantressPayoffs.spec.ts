@@ -283,6 +283,60 @@ describe('useEnchantressPayoffs', () => {
     expect(result.current.activePrompt).toBeNull();
   });
 
+  it('drops the client Utopia Sprawl prompt while the server prompt for the same card is open', () => {
+    const cmds = makeCommands();
+    const forest = makeCard('10', 'Forest');
+    const sprawl = makeCard('11', 'Utopia Sprawl');
+    const extendedMeta = new Map(cardMetaByName);
+    extendedMeta.set('Utopia Sprawl', { typeLine: 'Enchantment — Aura', cmc: 1 });
+    const baseProps: UseEnchantressPayoffsArgs = {
+      isSelf: true,
+      hydrated: true,
+      isActive: true,
+      activePhase: Phase.FirstMain,
+      playerId: 1,
+      battlefieldCards: [forest],
+      cardMetaByName: extendedMeta,
+      ...cmds,
+    };
+    const { result, rerender } = renderHook(
+      (props: UseEnchantressPayoffsArgs) => useEnchantressPayoffs(props),
+      { initialProps: baseProps },
+    );
+
+    rerender({ ...baseProps, battlefieldCards: [forest, sprawl], serverPromptCardName: 'Utopia Sprawl' });
+    expect(result.current.activePrompt).toBeNull();
+
+    // The server prompt closing does not bring the client prompt back.
+    rerender({ ...baseProps, battlefieldCards: [forest, sprawl], serverPromptCardName: null });
+    expect(result.current.activePrompt).toBeNull();
+  });
+
+  it('keeps the client prompt when the server prompt is for another card', () => {
+    const cmds = makeCommands();
+    const forest = makeCard('10', 'Forest');
+    const sprawl = makeCard('11', 'Utopia Sprawl');
+    const extendedMeta = new Map(cardMetaByName);
+    extendedMeta.set('Utopia Sprawl', { typeLine: 'Enchantment — Aura', cmc: 1 });
+    const baseProps: UseEnchantressPayoffsArgs = {
+      isSelf: true,
+      hydrated: true,
+      isActive: true,
+      activePhase: Phase.FirstMain,
+      playerId: 1,
+      battlefieldCards: [forest],
+      cardMetaByName: extendedMeta,
+      serverPromptCardName: 'Some Other Card',
+      ...cmds,
+    };
+    const { result, rerender } = renderHook(
+      (props: UseEnchantressPayoffsArgs) => useEnchantressPayoffs(props),
+      { initialProps: baseProps },
+    );
+    rerender({ ...baseProps, battlefieldCards: [forest, sprawl] });
+    expect(result.current.activePrompt).toEqual({ kind: 'utopia_sprawl_setup', sourceCardId: '11' });
+  });
+
   it('auto-marks Tom Bombadil with Hexproof, indestructible at 4+ Saga lore counters and clears it below 4', () => {
     const cmds = makeCommands();
     const baseProps: UseEnchantressPayoffsArgs = {

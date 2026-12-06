@@ -84,6 +84,8 @@ export interface UseEnchantressPayoffsArgs {
   cardCommands: PlayerCardCommands;
   targetCommands?: PlayerTargetCommands;
   onSay?: (message: string) => void;
+  /** Source card of the server prompt now open for the local player. A client prompt for the same card is dropped so one ask shows. */
+  serverPromptCardName?: string | null;
 }
 
 const EMPTY_LIST: readonly PlayerCardViewModel[] = [];
@@ -107,6 +109,7 @@ export function useEnchantressPayoffs({
   cardCommands,
   targetCommands,
   onSay,
+  serverPromptCardName,
 }: UseEnchantressPayoffsArgs) {
   const annotateTokens = usePreference('annotateTokens');
   const [promptQueue, setPromptQueue] = useState<EnchantressPrompt[]>([]);
@@ -361,6 +364,20 @@ export function useEnchantressPayoffs({
     cardMetaByName,
     suspendedResurgent,
   ]);
+
+  // The server prompt is the real ask (it blocks the resolve); a client prompt for the same card would be a second one.
+  useEffect(() => {
+    if (!serverPromptCardName) {
+      return;
+    }
+    const duplicate = (p: EnchantressPrompt) => {
+      if (!('sourceCardId' in p)) {
+        return false;
+      }
+      return battlefieldCards.find((c) => c.id === p.sourceCardId)?.name === serverPromptCardName;
+    };
+    setPromptQueue((prev) => (prev.some(duplicate) ? prev.filter((p) => !duplicate(p)) : prev));
+  }, [serverPromptCardName, promptQueue, battlefieldCards]);
 
   const closeActivePrompt = useCallback(() => {
     setPromptQueue((prev) => prev.slice(1));

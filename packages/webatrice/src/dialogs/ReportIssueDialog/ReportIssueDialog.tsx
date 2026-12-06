@@ -27,6 +27,8 @@ export interface ReportIssueDialogProps {
   onClose: () => void;
   gameId?: number | null;
   defaultKind?: IssueKind;
+  /** Card the report is about; prefills the title and the first line of the description. */
+  cardName?: string;
 }
 
 const INPUT_CLASS = [
@@ -57,9 +59,10 @@ export default function ReportIssueDialog({
   onClose,
   gameId,
   defaultKind = 'bug',
+  cardName,
 }: ReportIssueDialogProps) {
   return isOpen ? (
-    <OpenReportIssueDialog onClose={onClose} gameId={gameId} defaultKind={defaultKind} />
+    <OpenReportIssueDialog onClose={onClose} gameId={gameId} defaultKind={defaultKind} cardName={cardName} />
   ) : null;
 }
 
@@ -67,6 +70,7 @@ function OpenReportIssueDialog({
   onClose,
   gameId,
   defaultKind,
+  cardName,
 }: Omit<ReportIssueDialogProps, 'isOpen'>) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -89,8 +93,8 @@ function OpenReportIssueDialog({
   const game = useAppSelector((state) => (resolvedGameId != null ? games.Selectors.getGame(state, resolvedGameId) : undefined));
 
   const [kind, setKind] = useState<IssueKind>(defaultKind ?? 'bug');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(cardName ?? '');
+  const [description, setDescription] = useState(cardName ? `${cardName}: ` : '');
   const [includeEnvironment, setIncludeEnvironment] = useState(true);
   const [includeGameLog, setIncludeGameLog] = useState(true);
   const [includeDebugLog, setIncludeDebugLog] = useState(false);

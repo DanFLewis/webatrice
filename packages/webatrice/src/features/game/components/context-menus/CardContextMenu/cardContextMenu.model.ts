@@ -105,6 +105,8 @@ export interface BuildCardContextMenuArgs {
    *  at slot `counterId` to an absolute value. Ports
    *  `actRequestSetCardCounterDialog` / `actSetCardCounter`. */
   onSetCardCounter: (counterId: number) => void;
+  /** "Report issue" — opens the issue reporter prefilled with this card's name. */
+  onReportIssue: () => void;
   /** Pre-built "Token: …" items appended to the bottom of the menu.
    *  Cockatrice's addRelatedCardActions (card_menu.cpp:407-479)
    *  iterates the card's related + reverse-related lists and adds
@@ -295,6 +297,8 @@ export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMen
     ...(args.tokenItems && args.tokenItems.length > 0
       ? [{ divider: true } as ContextMenuItem, ...args.tokenItems]
       : []),
+    { divider: true },
+    { label: args.t('CardMenu.reportIssue'), onClick: args.onReportIssue },
   ];
 }
 
@@ -306,6 +310,7 @@ export interface BuildOpponentCardMenuArgs {
   onReduceLifeByPower: () => void;
   onSelectAll: () => void;
   onSelectRow: () => void;
+  onReportIssue: () => void;
   tokenItems?: ContextMenuItem[];
   relatedViewItems?: ContextMenuItem[];
   /** Card-specific activated ability items prepended to the top of the menu when present. */
@@ -329,5 +334,7 @@ export function buildOpponentCardMenu(args: BuildOpponentCardMenuArgs): ContextM
     ...(args.tokenItems && args.tokenItems.length > 0
       ? [{ divider: true } as ContextMenuItem, ...args.tokenItems]
       : []),
+    { divider: true },
+    { label: args.t('CardMenu.reportIssue'), onClick: args.onReportIssue },
   ];
 }
