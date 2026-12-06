@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { GameCommands } from '@cockatrice/sockatrice';
 import {
   resolveLandTapSideEffect,
+  hasUnmodelledTapMana,
   resolveTapManaEntries,
   type LandManaContext,
   type LandTapSideEffect,
@@ -177,6 +178,8 @@ export function useLandTapMana({
   // Server answers arrive later; they use the latest board, not the one at tap time.
   const tapByClientRef = useRef(tapByClient);
   tapByClientRef.current = tapByClient;
+  const landManaContextRef = useRef(landManaContext);
+  landManaContextRef.current = landManaContext;
 
   const sendServerTap = useCallback(
     (server: ServerManaCommands, card: BattlefieldCardViewModel, abilityIndex: number, choice?: readonly string[]) => {
@@ -212,7 +215,11 @@ export function useLandTapMana({
                 : MANA_LETTERS.filter((letter) => result.options.includes(letter));
               if (options.length === 0) {
                 server.tapByHand([Number(card.id)]);
-                tapByClientRef.current([card]);
+                // Production the client cannot model gets no guessed wheel; the server decides it.
+                const meta = landManaContextRef.current.cardMetaByName.get(card.name);
+                if (!hasUnmodelledTapMana(card, meta, landManaContextRef.current)) {
+                  tapByClientRef.current([card]);
+                }
                 return;
               }
               const optionDetails = detailByColor.size > 0
@@ -260,7 +267,9 @@ export function useLandTapMana({
         const meta = landManaContext.cardMetaByName.get(card.name);
         const makesMana = !card.faceDown
           && Number.isFinite(Number(card.id))
-          && resolveTapManaEntries(card, meta, landManaContext).some((e) => !e.isBonus && e.production.amount > 0);
+          && (resolveTapManaEntries(card, meta, landManaContext).some((e) => !e.isBonus && e.production.amount > 0)
+            // Production the client cannot model (e.g. "each color among ..."): the server decides it.
+            || hasUnmodelledTapMana(card, meta, landManaContext));
         (makesMana ? toServer : byHand).push(card);
       }
       tapByClient(byHand);
