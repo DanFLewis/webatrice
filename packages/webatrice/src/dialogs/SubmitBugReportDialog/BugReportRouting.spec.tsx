@@ -85,7 +85,8 @@ describe('single Report a bug entry', () => {
 describe('card report entry', () => {
   function CardEntry() {
     const { openBugReport } = useReportIssue();
-    return <button type="button" onClick={() => openBugReport({ gameId: 4, cardName: 'Sol Ring', defaultKind: 'card-effects' })}>card entry</button>;
+    const open = () => openBugReport({ gameId: 4, cardName: 'Sol Ring', defaultKind: 'card-effects' });
+    return <button type="button" onClick={open}>card entry</button>;
   }
 
   it('prefills the server dialog with the card name and the game id', () => {

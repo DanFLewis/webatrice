@@ -77,7 +77,7 @@ function OpenSubmitBugReportDialog({ onClose, gameId, cardName, onUnsupported }:
   }, [gameId, pathname]);
 
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState(cardName ? `Card: ${cardName}
+  const [description, setDescription] = useState(cardName ? `${t('SubmitBugReportDialog.cardPrefill', { name: cardName })}
 
 ` : '');
   const [includeGame, setIncludeGame] = useState(true);
