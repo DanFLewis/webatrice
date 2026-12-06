@@ -33,6 +33,16 @@ const META = new Map<string, SeatCardMeta>([
   ['Tom Bombadil', { typeLine: 'Legendary Creature — God Bard', manaCost: '{W}{U}{B}{R}{G}' }],
   ['Sol Ring', { typeLine: 'Artifact', manaCost: '{1}' }],
   ['Hungering Puppetbeast', { typeLine: 'Creature — Horror', manaCost: '3RG' }],
+  // A modal DFC whose back face is a land (I-006).
+  ['Test Monk', {
+    typeLine: 'Creature — Human Monk // Land',
+    manaCost: '{1}{R}',
+    layout: 'modal_dfc',
+    faces: [
+      { name: 'Test Monk', manaCost: '{1}{R}', typeLine: 'Creature — Human Monk' },
+      { name: 'Test Peak', manaCost: '', typeLine: 'Land' },
+    ],
+  }],
 ]);
 
 function makePayCostPlan(overrides: Partial<GameCommands.PayCostPlan> = {}): GameCommands.PayCostPlan {
@@ -85,6 +95,7 @@ function setup({
           makeCard({ id: 12, name: 'Cultivate' }),
           makeCard({ id: 13, name: 'Sol Ring' }),
           makeCard({ id: 14, name: 'Hungering Puppetbeast' }),
+          makeCard({ id: 15, name: 'Test Monk' }),
         ],
         stack: [makeCard({ id: 20, name: 'Cultivate' })],
         grave: [makeCard({ id: 21, name: 'Sol Ring' })],
@@ -399,5 +410,60 @@ describe('ManaCastGateContext', () => {
       expect.any(Function),
     );
     expect(incCounter).toHaveBeenCalledWith(1, { counterId: MANA_COUNTER_IDS.g, delta: -2 }, expect.any(Object));
+  });
+
+  describe('modal card played as its land face (I-006)', () => {
+    it('plays a move that names the land face with no cost and no dialog', () => {
+      const { gate, incCounter, payCost } = setup({ mana: { r: 2 } });
+      const commit = vi.fn();
+
+      act(() => gate().gateMove(
+        move({ cardsToMove: { card: [{ cardId: 15, activeFace: 'Test Peak' }] }, targetZone: ZoneName.TABLE }),
+        commit,
+      ));
+
+      expect(commit).toHaveBeenCalledOnce();
+      expect(commit.mock.calls[0][1]).toBeUndefined();
+      expect(screen.queryByTestId('cast-mana-dialog')).not.toBeInTheDocument();
+      expect(payCost).not.toHaveBeenCalled();
+      expect(incCounter).not.toHaveBeenCalled();
+    });
+
+    it('sends a land face aimed at the stack to the battlefield instead', () => {
+      const { gate, payCost } = setup({ mana: { r: 2 } });
+      const commit = vi.fn();
+
+      act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 15, activeFace: 'Test Peak' }] } }), commit));
+
+      expect(commit).toHaveBeenCalledWith(undefined, { activeFace: 'Test Peak', asLand: true });
+      expect(payCost).not.toHaveBeenCalled();
+    });
+
+    it('prices only the named spell face', async () => {
+      const { gate, payCost, commitToStack } = setup({ mana: { r: 2 } });
+      const commit = commitToStack(15, 215, 'Test Monk');
+
+      act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 15, activeFace: 'Test Monk' }] } }), commit));
+
+      expect(screen.queryByTestId('cast-mana-dialog')).not.toBeInTheDocument();
+      expect(commit).toHaveBeenCalledOnce();
+      // The server's alternative-cost list is asked first, so the payment follows asynchronously.
+      await waitFor(() => expect(payCost).toHaveBeenCalledWith(1, expect.objectContaining({ cardId: 215 }), expect.any(Function)));
+    });
+
+    it('plays the land face picked in the dialog as that face, with nothing paid', () => {
+      const { gate, incCounter, payCost } = setup({ mana: { r: 2 } });
+      const commit = vi.fn();
+
+      act(() => gate().gateMove(move({ cardsToMove: { card: [{ cardId: 15 }] } }), commit));
+      expect(screen.getByTestId('cast-mana-dialog')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /^Test Peak/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'CastManaDialog.playLand' }));
+
+      expect(commit).toHaveBeenCalledWith(undefined, { activeFace: 'Test Peak', asLand: true });
+      expect(payCost).not.toHaveBeenCalled();
+      expect(incCounter).not.toHaveBeenCalled();
+    });
   });
 });

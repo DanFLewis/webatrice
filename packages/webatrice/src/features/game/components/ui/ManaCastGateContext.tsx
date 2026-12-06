@@ -92,7 +92,16 @@ export interface MoveCommitCallbacks {
   onError?: () => void;
 }
 
-export type GateCommitFn = (callbacks?: MoveCommitCallbacks) => void;
+/**
+ * The face a multi-face card is played as when the cast dialog picked it. `asLand` plays it as the turn's land:
+ * onto the battlefield, never the stack, with no cost.
+ */
+export interface FacePlay {
+  activeFace: string;
+  asLand: boolean;
+}
+
+export type GateCommitFn = (callbacks?: MoveCommitCallbacks, play?: FacePlay) => void;
 
 export interface GateCardPlayArgs {
   startPlayerId: number;
@@ -101,6 +110,8 @@ export interface GateCardPlayArgs {
   cardId: number;
   cardName: string;
   faceDown?: boolean;
+  /** The face the move already names (Command_MoveCard active_face): only that face is priced. */
+  activeFace?: string;
 }
 
 export interface ManaCastGate {
@@ -142,8 +153,9 @@ export interface ManaCastGateController {
   gate: ManaCastGate;
   pending: PendingCast | null;
   serverPayCost: ServerPayCostOffer | null;
-  confirmPayment: (spend: ManaPool, life: number) => void;
-  castFree: () => void;
+  confirmPayment: (spend: ManaPool, life: number, face?: CastableFaceCost) => void;
+  castFree: (face?: CastableFaceCost) => void;
+  playLand: (face: CastableFaceCost) => void;
   cancel: () => void;
   confirmServerPayCost: (payment: GameCommands.PayCostPlan['pool'], life: number) => void;
   chooseServerKicker: (choice: KickerChoice) => void;
@@ -259,11 +271,12 @@ export function useManaCastGateController({
       mode: 'auto' | 'chosen';
       spend: ManaPool;
       life: number;
+      play?: FacePlay;
     }) => {
-      const { playerId, cardId, cardName, targetZone, commit, mode, spend, life } = args;
+      const { playerId, cardId, cardName, targetZone, commit, mode, spend, life, play } = args;
       if (gameId == null || !manaCommands || targetZone !== ZoneName.STACK) {
         deductResources(playerId, spend, life);
-        commit();
+        commit(undefined, play);
         return;
       }
 
@@ -374,7 +387,7 @@ export function useManaCastGateController({
             },
           );
         },
-      });
+      }, play);
     },
     [gameId, manaCommands, store, deductResources, queryCardSupport],
   );
@@ -385,9 +398,17 @@ export function useManaCastGateController({
         commit();
         return;
       }
-      const faces = extractCastableCosts(args.cardName, meta);
-      if (faces.length === 0) {
+      const allFaces = extractCastableCosts(args.cardName, meta);
+      if (allFaces.length === 0) {
         commit();
+        return;
+      }
+      // The move already names its face (picked from the hand menu or the drop popup): price only that face.
+      const named = args.activeFace ? allFaces.filter((f) => f.label === args.activeFace) : [];
+      const faces = named.length === 1 ? named : allFaces;
+      if (named.length === 1 && named[0].isLand) {
+        // A land face is the turn's land play: no cost, no stack. A drop on the stack goes to the battlefield.
+        commit(undefined, args.targetZone === ZoneName.STACK ? { activeFace: named[0].label, asLand: true } : undefined);
         return;
       }
       // Single-face land or zero-cost card passes right through.
@@ -536,6 +557,7 @@ export function useManaCastGateController({
           cardId,
           cardName: sourceCard.name,
           faceDown: false,
+          ...(cards[0].activeFace ? { activeFace: cards[0].activeFace } : {}),
         },
         commit,
       );
@@ -550,7 +572,7 @@ export function useManaCastGateController({
   }, []);
 
   const confirmPayment = useCallback(
-    (spend: ManaPool, life: number) => {
+    (spend: ManaPool, life: number, face?: CastableFaceCost) => {
       if (!pending) {
         return;
       }
@@ -565,18 +587,29 @@ export function useManaCastGateController({
         mode: 'chosen',
         spend,
         life,
+        ...(face ? { play: { activeFace: face.label, asLand: false } } : {}),
       });
     },
     [pending, commitWithPayment],
   );
 
-  const castFree = useCallback(() => {
+  const castFree = useCallback((face?: CastableFaceCost) => {
     if (!pending) {
       return;
     }
     const current = pending;
     setPending(null);
-    current.commit();
+    current.commit(undefined, face ? { activeFace: face.label, asLand: false } : undefined);
+  }, [pending]);
+
+  // A land face picked in the dialog: played as that face onto the battlefield, nothing paid.
+  const playLand = useCallback((face: CastableFaceCost) => {
+    if (!pending) {
+      return;
+    }
+    const current = pending;
+    setPending(null);
+    current.commit(undefined, { activeFace: face.label, asLand: true });
   }, [pending]);
 
   const cancel = useCallback(() => {
@@ -707,6 +740,7 @@ export function useManaCastGateController({
     serverPayCost,
     confirmPayment,
     castFree,
+    playLand,
     cancel,
     confirmServerPayCost,
     chooseServerKicker,
@@ -729,6 +763,7 @@ export function ManaCastGateProvider({
     serverPayCost,
     confirmPayment,
     castFree,
+    playLand,
     cancel,
     confirmServerPayCost,
     chooseServerKicker,
@@ -779,6 +814,7 @@ export function ManaCastGateProvider({
           availableLife={liveSnapshot.lifeCounter?.value}
           onPayAndCast={confirmPayment}
           onCastFree={castFree}
+          onPlayLand={playLand}
           onCancel={cancel}
         />
       )}
