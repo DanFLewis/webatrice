@@ -51,10 +51,10 @@ import commanderCountersText from '../features/game/components/right-sidebar/Pla
 import commanderStatusText from '../features/game/components/TurnBar/CommanderStatus.i18n.json';
 import combatBarText from '../features/game/components/combat/CombatBar.i18n.json';
 import defenderChipsText from '../features/game/components/combat/DefenderChips.i18n.json';
-import attackSummaryText from '../features/game/components/combat/AttackSummary.i18n.json';
 import serverPromptDialogText from '../features/game/dialogs/ServerPromptDialog/ServerPromptDialog.i18n.json';
 import serverPromptBannerText from '../features/game/components/TurnBar/ServerPromptBanner.i18n.json';
 import undoResolveBannerText from '../features/game/components/TurnBar/UndoResolveBanner.i18n.json';
+import attackSummaryText from '../features/game/components/combat/AttackSummary.i18n.json';
 import reconnectBannerText from '../features/game/components/TurnBar/ReconnectBanner.i18n.json';
 import sharedStackText from '../features/game/components/ui/SharedStack/SharedStackPanel.i18n.json';
 import lethalAlertBannerText from '../features/game/components/TurnBar/LethalAlertBanner.i18n.json';
@@ -185,9 +185,9 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...boardTrayText,
         ...turnBarText,
         ...undoResolveBannerText,
+        ...attackSummaryText,
         ...combatBarText,
         ...defenderChipsText,
-        ...attackSummaryText,
         ...serverPromptDialogText,
         ...serverPromptBannerText,
         ...reconnectBannerText,
