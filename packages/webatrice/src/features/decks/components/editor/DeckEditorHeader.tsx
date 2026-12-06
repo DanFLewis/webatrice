@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
-  Check, CircleAlert, FolderOpen, Image as ImageIcon, LayoutTemplate, Loader2, MoreHorizontal, Share2, Tag, Upload, Wallpaper,
+  Check, CircleAlert, FolderOpen, Image as ImageIcon, LayoutTemplate, Loader2, MoreHorizontal, Share2, Star, Tag, Upload, Wallpaper,
 } from 'lucide-react';
 
 import { Chip, Divider, IconButton, Menu, MenuItem, MenuSeparator, type MenuAnchor } from '@app/components';
@@ -37,6 +37,7 @@ export interface DeckEditorHeaderProps {
   onEditPlaymat: () => void;
   onExport: () => void;
   onShare?: () => void;
+  onSubmitPriority?: () => void;
   openDeck: OpenDeckFlowProps;
   history: ReactNode;
   legality: ReactNode;
@@ -64,6 +65,7 @@ export function DeckEditorHeader({
   onEditPlaymat,
   onExport,
   onShare,
+  onSubmitPriority,
   openDeck,
   history,
   legality,
@@ -131,6 +133,11 @@ export function DeckEditorHeader({
           {onShare && (
             <IconButton label={t('DeckSharing.shareDeck')} className="border border-border-subtle" onClick={onShare}>
               <Share2 size={15} />
+            </IconButton>
+          )}
+          {onSubmitPriority && (
+            <IconButton label={t('DeckHeader.submitPriority')} className="border border-border-subtle" onClick={onSubmitPriority}>
+              <Star size={15} />
             </IconButton>
           )}
           <IconButton
