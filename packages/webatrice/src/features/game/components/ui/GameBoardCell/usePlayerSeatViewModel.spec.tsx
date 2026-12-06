@@ -171,6 +171,7 @@ describe('usePlayerSeatViewModel', () => {
       faceDown: false,
       pt: undefined,
       doesntUntap: false,
+      phasedOut: false,
       color: undefined,
       annotation: undefined,
       attachTargetCardId: undefined,

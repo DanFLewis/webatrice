@@ -78,6 +78,7 @@ export function usePlayerCardCommands(playerId: number, isLocal: boolean): Playe
       untapAll: () => setAttr(-1, CardAttribute.AttrTapped, '0'),
       flip: (cardId, faceDown) => game.flipCard(gameId, { zone: ZoneName.TABLE, cardId, faceDown }),
       setDoesntUntap: (cardId, doesntUntap) => setAttr(cardId, CardAttribute.AttrDoesntUntap, doesntUntap ? '1' : '0'),
+      setPhasedOut: (cardId, phasedOut) => setAttr(cardId, CardAttribute.AttrPhasedOut, phasedOut ? '1' : '0'),
       setAnnotation: (cardId, annotation) => setAttr(cardId, CardAttribute.AttrAnnotation, annotation),
       setPT: (items) => {
         for (const { cardId, pt } of items) {

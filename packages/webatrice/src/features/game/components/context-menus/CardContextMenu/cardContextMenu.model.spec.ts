@@ -178,6 +178,16 @@ describe('buildCardContextMenu', () => {
     expect(args.onDestroy).toHaveBeenCalledOnce();
   });
 
+  it('offers Phase out, or Phase in once the card is phased out, and calls the toggle', () => {
+    const onTogglePhasedOut = vi.fn();
+    const out = buildCardContextMenu(makeArgs({ onTogglePhasedOut }));
+    find(out, 'Phase out').onClick?.();
+    expect(onTogglePhasedOut).toHaveBeenCalledOnce();
+    const phased = buildCardContextMenu(makeArgs({ onTogglePhasedOut, phasedOut: true }));
+    expect(tree(phased)).toContain('Phase in');
+    expect(tree(phased)).not.toContain('Phase out');
+  });
+
   it('adds peek and the face-up label for a face-down card, unattach for an attached one, and checks skip-untapping', () => {
     const rows = tree(buildCardContextMenu(makeArgs({ faceDown: true, isAttached: true, doesntUntap: true })));
     expect(rows.slice(0, 4)).toEqual([

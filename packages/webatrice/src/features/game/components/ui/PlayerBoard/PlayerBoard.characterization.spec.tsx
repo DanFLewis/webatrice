@@ -200,6 +200,7 @@ describe('PlayerBoard characterization — menu trees', () => {
     expect(menuLabels(openContextMenu(cardEl(BOLT.id, 'battlefield')))).toEqual([
       'Tap / Untap',
       'Skip untapping',
+      'Phase out',
       'Turn Over',
       'Clone',
       'Move to',

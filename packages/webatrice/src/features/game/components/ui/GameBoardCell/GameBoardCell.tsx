@@ -46,6 +46,7 @@ const READ_ONLY_COMMANDS: PlayerBoardCommands = {
     undoResolve: noop,
     flip: noop,
     setDoesntUntap: noop,
+    setPhasedOut: noop,
     setAnnotation: noop,
     setPT: noop,
     setDamage: noop,

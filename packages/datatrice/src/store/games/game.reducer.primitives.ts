@@ -352,7 +352,8 @@ export const primitiveReducers = {
       if (!card) {
         continue;
       }
-      if (isBulkUntap && card.doesntUntap) {
+      // A phased-out permanent does not untap either (server_abstract_player.cpp keeps it tapped).
+      if (isBulkUntap && (card.doesntUntap || card.phasedOut)) {
         continue;
       }
       zone.byId[id] = cloneWith(ServerInfo_CardSchema, card, fields);
