@@ -12,6 +12,7 @@
     "retrySave": "Retry",
     "saveFailedHint": "Your last change was not saved. It will be sent again with your next change, or now with Retry.",
     "export": "Export deck",
+    "refreshSource": "Refresh from {provider}",
     "submitPriority": "Submit for rules priority",
     "more": "More: open deck, print, send to an online service",
     "editTags": "Edit tags",

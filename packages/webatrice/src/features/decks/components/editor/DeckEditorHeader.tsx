@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
-  Check, CircleAlert, FolderOpen, Image as ImageIcon, LayoutTemplate, Loader2, MoreHorizontal, Share2, Star, Tag, Upload, Wallpaper,
+  Check, CircleAlert, FolderOpen, Image as ImageIcon, LayoutTemplate, Loader2, MoreHorizontal, RefreshCw, Share2, Star, Tag, Upload, Wallpaper,
 } from 'lucide-react';
 
 import { Chip, Divider, IconButton, Menu, MenuItem, MenuSeparator, type MenuAnchor } from '@app/components';
@@ -38,6 +38,9 @@ export interface DeckEditorHeaderProps {
   onExport: () => void;
   onShare?: () => void;
   onSubmitPriority?: () => void;
+  /** Present for decks with a remembered source; `provider` names it in the button label. */
+  onRefreshSource?: () => void;
+  sourceName?: string;
   openDeck: OpenDeckFlowProps;
   history: ReactNode;
   legality: ReactNode;
@@ -66,6 +69,8 @@ export function DeckEditorHeader({
   onExport,
   onShare,
   onSubmitPriority,
+  onRefreshSource,
+  sourceName,
   openDeck,
   history,
   legality,
@@ -133,6 +138,15 @@ export function DeckEditorHeader({
           {onShare && (
             <IconButton label={t('DeckSharing.shareDeck')} className="border border-border-subtle" onClick={onShare}>
               <Share2 size={15} />
+            </IconButton>
+          )}
+          {onRefreshSource && (
+            <IconButton
+              label={t('DeckHeader.refreshSource', { provider: sourceName ?? '' })}
+              className="border border-border-subtle"
+              onClick={onRefreshSource}
+            >
+              <RefreshCw size={15} />
             </IconButton>
           )}
           {onSubmitPriority && (

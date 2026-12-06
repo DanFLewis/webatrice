@@ -1,0 +1,15 @@
+{
+  "RefreshFromSource": {
+    "title": "Refresh from {provider}",
+    "loading": "Fetching the current list from {provider}...",
+    "fallbackHelp": "Nothing was changed. Open the deck on {provider}, copy its list, and import it as a new deck.",
+    "upToDate": "This deck already matches its source.",
+    "apply": "Apply changes",
+    "none": "none",
+    "commanders": "Commander: {from} → {to}",
+    "added": "{count, plural, one {# card added} other {# cards added}}",
+    "removed": "{count, plural, one {# card removed} other {# cards removed}}",
+    "changed": "{count, plural, one {# count changed} other {# counts changed}}",
+    "sideboardTag": "(sideboard)"
+  }
+}

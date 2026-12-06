@@ -1,0 +1,26 @@
+syntax = "proto2";
+import "response.proto";
+
+// OVERLAY: see command_fetch_external_deck.proto.
+message Response_FetchExternalDeck {
+    extend Response {
+        optional Response_FetchExternalDeck ext = 1120;
+    }
+    enum Status {
+        OK = 0;
+        UNSUPPORTED_URL = 1;
+        BLOCKED = 2;
+        NOT_FOUND = 3;
+        RATE_LIMITED = 4;
+        FAILED = 5;
+    }
+    optional Status status = 1;
+    optional string provider = 2;
+    optional string deck_name = 3;
+    // "N Name (SET) cn" lines under Commander / Deck / Sideboard headings.
+    optional string decklist = 4;
+    repeated string commanders = 5;
+    optional string source_updated_at = 6;
+    optional string message = 7;
+    optional uint32 retry_after_seconds = 8;
+}

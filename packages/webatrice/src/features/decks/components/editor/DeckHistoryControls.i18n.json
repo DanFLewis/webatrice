@@ -25,7 +25,8 @@
       "moveCard": "Moved {count} × \"{name}\" to {zone}",
       "setCommander": "Set \"{name}\" as commander",
       "unsetCommander": "Unset \"{name}\" as commander",
-      "changePrinting": "Changed printing of \"{name}\" to {set}"
+      "changePrinting": "Changed printing of \"{name}\" to {set}",
+      "refreshFromSource": "Refreshed from {provider}"
     }
   }
 }
