@@ -7,6 +7,7 @@ export type { ZoneNameValue } from './zoneNames';
 export { moveTargetPlayerId } from './commands/game/bulk';
 export type { CardLocation, BulkMoveDestination, JudgeTarget } from './commands/game/bulk';
 export type { CardSupport, CardAbility, CardAltCost, CardSupportStatus, QueryCardSupportArgs } from './commands/game/queryCardSupport';
+export type { SubmitPriorityDeckArgs, SubmitPriorityDeckResult } from './commands/session/submitPriorityDeck';
 
 export { PROTOCOL_VERSION, SOCKATRICE_FEATURES } from './protocol';
 

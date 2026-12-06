@@ -1,7 +1,7 @@
 {
   "PriorityDeckDialog": {
     "title": "Submit for rules priority",
-    "intro": "Tell us a deck you play so its cards get rules automation first. This opens a prefilled GitHub issue; nothing is sent until you submit it there.",
+    "intro": "Tell us a deck you play so its cards get rules automation first. Send it straight to the server, or file a GitHub issue instead.",
     "source": {
       "label": "Deck source",
       "saved": "This deck",
@@ -24,6 +24,15 @@
     },
     "truncated": "The list is long for a link, so GitHub gets a shortened copy. Use Copy decklist and paste the full list into the issue.",
     "copyList": "Copy decklist",
-    "open": "Open GitHub issue"
+    "open": "or submit on GitHub",
+    "send": "Send for rules priority",
+    "sending": "Sending...",
+    "result": {
+      "thanks": "Thank you! Your deck was received and will help rank the rules automation work.",
+      "rateLimited": "You have sent the daily maximum. Try again in {count, plural, one {# hour} other {# hours}}.",
+      "invalid": "The server could not accept this deck. Check the fields and try again.",
+      "failed": "The server could not save the deck. Try again later, or submit on GitHub.",
+      "github": "This server is not taking submissions (or guests cannot send). Use \"or submit on GitHub\" below."
+    }
   }
 }

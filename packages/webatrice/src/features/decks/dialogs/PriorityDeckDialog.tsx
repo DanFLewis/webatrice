@@ -1,6 +1,8 @@
-import { useId, useMemo, useState } from 'react';
+import { useContext, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, ExternalLink, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Send, X } from 'lucide-react';
+
+import { WebClientContext } from '@cockatrice/datatrice/react';
 
 import { buildGitHubIssueUrl } from '@app/dialogs';
 
@@ -17,6 +19,7 @@ import {
   priorityIssueBody,
   priorityIssueTitle,
 } from '../priorityDeck';
+import { buildPrioritySubmission, prioritySubmitUi, type PrioritySubmitUi } from '../priorityDeckSubmit';
 import type { HydratedDeck } from '../types';
 import { DeckDialogFrame } from './DeckDialogFrame';
 
@@ -52,6 +55,19 @@ export function PriorityDeckDialog({ open, onClose, deck }: PriorityDeckDialogPr
   return <PriorityDeckForm onClose={onClose} deck={deck} />;
 }
 
+function outcomeText(outcome: PrioritySubmitUi, t: (key: string, opts?: Record<string, unknown>) => string): string {
+  switch (outcome.kind) {
+    case 'rate-limited':
+      return t('PriorityDeckDialog.result.rateLimited', { count: outcome.hours });
+    case 'invalid':
+      return outcome.message || t('PriorityDeckDialog.result.invalid');
+    case 'github':
+      return t('PriorityDeckDialog.result.github');
+    default:
+      return outcome.kind === 'failed' && outcome.message ? outcome.message : t('PriorityDeckDialog.result.failed');
+  }
+}
+
 function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: HydratedDeck }) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -65,6 +81,9 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
   const [url, setUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [copied, setCopied] = useState(false);
+  const client = useContext(WebClientContext);
+  const [sending, setSending] = useState(false);
+  const [outcome, setOutcome] = useState<PrioritySubmitUi | null>(null);
 
   const pastedDeck = useMemo(() => priorityDeckFromText(pasted), [pasted]);
 
@@ -116,6 +135,17 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
     }
   };
 
+  const send = async () => {
+    if (!client || sending) {
+      return;
+    }
+    setSending(true);
+    setOutcome(null);
+    const result = await client.request.session.submitPriorityDeck(buildPrioritySubmission(submission, { url, notes }));
+    setSending(false);
+    setOutcome(prioritySubmitUi(result));
+  };
+
   const submit = () => {
     window.open(issue.url, '_blank', 'noopener,noreferrer');
     onClose();
@@ -141,6 +171,19 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
         </button>
         <h2 id={titleId} className="font-modern text-xl font-bold text-text-primary">{t('PriorityDeckDialog.title')}</h2>
         <p className="text-xs text-text-muted mt-1 mb-4">{t('PriorityDeckDialog.intro')}</p>
+
+        {outcome?.kind === 'thanks' ? (
+          <div className="flex flex-col gap-3">
+            <p role="status" className="text-sm text-success">{t('PriorityDeckDialog.result.thanks')}</p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-2 rounded-md bg-accent hover:bg-accent-hover text-on-accent text-sm font-semibold transition-colors"
+            >
+              {t('Common.action.close')}
+            </button>
+          </div>
+        ) : (<>
 
         <div data-dialog-content className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3">
           <div role="radiogroup" aria-label={t('PriorityDeckDialog.source.label')} className="grid grid-cols-2 gap-2">
@@ -227,7 +270,26 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
           )}
         </div>
 
+        {outcome && (
+          <p role="alert" className="mt-2 text-xs text-warning">{outcomeText(outcome, t)}</p>
+        )}
+
         <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void send()}
+            disabled={!ready || !client || sending}
+            className={[
+              'flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-accent',
+              'hover:bg-accent-hover text-on-accent text-sm font-semibold shadow-glow transition-colors',
+              'disabled:opacity-50',
+            ].join(' ')}
+          >
+            <Send size={14} /> {sending ? t('PriorityDeckDialog.sending') : t('PriorityDeckDialog.send')}
+          </button>
+        </div>
+
+        <div className="mt-2 flex items-center gap-2">
           <button
             type="button"
             onClick={() => void copyList()}
@@ -246,14 +308,15 @@ function PriorityDeckForm({ onClose, deck }: { onClose: () => void; deck: Hydrat
             onClick={submit}
             disabled={!ready}
             className={[
-              'flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-accent',
-              'hover:bg-accent-hover text-on-accent text-sm font-semibold shadow-glow transition-colors',
-              'disabled:opacity-50',
+              'flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-bg-elevated',
+              'hover:bg-border-subtle text-text-primary text-sm font-medium border border-border-strong',
+              'transition-colors disabled:opacity-50',
             ].join(' ')}
           >
             <ExternalLink size={14} /> {t('PriorityDeckDialog.open')}
           </button>
         </div>
+        </>)}
       </div>
     </DeckDialogFrame>
   );

@@ -1,4 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { WebClientContext } from '@cockatrice/datatrice/react';
+import type { SubmitPriorityDeckResult, WebClient } from '@cockatrice/sockatrice';
+
+import { createMockWebClient } from '../../../__test-utils__/mockWebClient';
 
 import { PriorityDeckDialog } from './PriorityDeckDialog';
 import type { HydratedDeck } from '../types';
@@ -81,5 +85,59 @@ describe('PriorityDeckDialog', () => {
     render(<PriorityDeckDialog open onClose={vi.fn()} deck={{ ...deck, cards: [deck.cards[1]] }} />);
     expect(screen.getByRole('status').textContent).toContain('PriorityDeckDialog.problem.no-commander');
     expect(screen.getByRole('button', { name: /PriorityDeckDialog.open/ })).toBeDisabled();
+  });
+
+  describe('send to server', () => {
+    function renderWith(result: SubmitPriorityDeckResult, onClose = vi.fn()) {
+      const client = createMockWebClient();
+      vi.mocked(client.request.session.submitPriorityDeck).mockResolvedValue(result);
+      render(
+        <WebClientContext.Provider value={client as unknown as WebClient}>
+          <PriorityDeckDialog open onClose={onClose} deck={deck} />
+        </WebClientContext.Provider>,
+      );
+      return client;
+    }
+    const send = () => fireEvent.click(screen.getByRole('button', { name: /PriorityDeckDialog.send/ }));
+
+    it('sends the deck with the commander and decklist', async () => {
+      const client = renderWith({ kind: 'ok', cardLines: 2 });
+      fireEvent.change(screen.getByLabelText('PriorityDeckDialog.notes'), { target: { value: 'hi' } });
+      send();
+      await screen.findByText('PriorityDeckDialog.result.thanks');
+      expect(client.request.session.submitPriorityDeck).toHaveBeenCalledWith({
+        deckName: 'Brago Flicker',
+        commander: 'Brago, King Eternal',
+        url: '',
+        notes: 'hi',
+        decklist: ['1 Brago, King Eternal', '1 Sol Ring'].join('\n'),
+      });
+    });
+
+    it('says how many hours to wait when rate limited', async () => {
+      renderWith({ kind: 'rate-limited', retryAfterSeconds: 5400 });
+      send();
+      expect((await screen.findByRole('alert')).textContent).toBe('PriorityDeckDialog.result.rateLimited');
+    });
+
+    it('shows the server message when invalid', async () => {
+      renderWith({ kind: 'invalid', message: 'Deck name too long' });
+      send();
+      expect((await screen.findByRole('alert')).textContent).toBe('Deck name too long');
+    });
+
+    it('points at GitHub when the server is not configured, without opening a window', async () => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      renderWith({ kind: 'not-configured' });
+      send();
+      expect((await screen.findByRole('alert')).textContent).toBe('PriorityDeckDialog.result.github');
+      expect(open).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: /PriorityDeckDialog.open/ })).toBeEnabled();
+    });
+
+    it('keeps send disabled without a connection', () => {
+      render(<PriorityDeckDialog open onClose={vi.fn()} deck={deck} />);
+      expect(screen.getByRole('button', { name: /PriorityDeckDialog.send/ })).toBeDisabled();
+    });
   });
 });
