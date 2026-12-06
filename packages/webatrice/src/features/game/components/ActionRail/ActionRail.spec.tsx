@@ -1,5 +1,5 @@
 import { create } from '@bufbuild/protobuf';
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { Phase } from '@cockatrice/datatrice';
 import { ServerInfo_PromptSchema, ServerInfo_CombatSchema } from '@cockatrice/sockatrice/generated';
 
@@ -9,7 +9,7 @@ import { GameIdProvider } from '../ui/GameIdContext';
 import { GameReadOnlyProvider } from '../ui/GameReadOnlyContext';
 import ActionRail from './ActionRail';
 
-function renderRail(opts: { prompt?: 'self' | 'other'; combat?: boolean; readOnly?: boolean } = {}) {
+function renderRail(opts: { prompt?: 'self' | 'other'; combat?: boolean; readOnly?: boolean; defending?: boolean } = {}) {
   const preloadedState = buildSeatGameState({
     localPlayerId: 1,
     seats: [{ playerId: 1, name: 'Alice' }, { playerId: 2, name: 'Bob' }],
@@ -27,7 +27,14 @@ function renderRail(opts: { prompt?: 'self' | 'other'; combat?: boolean; readOnl
       timeReceived: Date.now(),
     };
   }
-  if (opts.combat) {
+  if (opts.defending) {
+    game.activePlayerId = 2;
+    game.activePhase = Phase.DeclareBlockers;
+    game.combat = create(ServerInfo_CombatSchema, {
+      attackersConfirmed: true,
+      attack: [{ attackerPlayerId: 2, attackerCardId: 3, defenderPlayerId: 1, defenderCardId: -1 }],
+    });
+  } else if (opts.combat) {
     game.combat = create(ServerInfo_CombatSchema, {
       attack: [{ attackerPlayerId: 1, attackerCardId: 3, defenderPlayerId: 2, defenderCardId: -1 }],
     });
@@ -63,6 +70,15 @@ describe('ActionRail', () => {
     renderRail({ combat: true, prompt: 'self' });
     expect(screen.getByTestId('action-rail-answering')).toBeInTheDocument();
     expect(screen.queryByTestId('combat-bar')).not.toBeInTheDocument();
+  });
+
+  it('keeps the block panel for a defender in the blockers step while a prompt is pending', () => {
+    renderRail({ defending: true });
+    expect(screen.getByTestId('block-panel')).toBeInTheDocument();
+    cleanup();
+    renderRail({ defending: true, prompt: 'other' });
+    expect(screen.getByTestId('server-prompt-banner')).toBeInTheDocument();
+    expect(screen.getByTestId('block-panel')).toBeInTheDocument();
   });
 
   it('hides combat actions when read-only', () => {
