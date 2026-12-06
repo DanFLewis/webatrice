@@ -240,11 +240,12 @@ describe('PlayerBoard characterization — menu trees', () => {
       'Create another token (disabled)',
       'Create predefined token (disabled)',
       'Game info...',
+      'Freeform battlefield',
       'Tally',
       'Say (disabled)',
     ]);
     await dismissMenus();
-    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Tally']);
+    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Freeform battlefield', 'Tally']);
     await dismissMenus();
   });
 });
