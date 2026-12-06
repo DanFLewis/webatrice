@@ -10,7 +10,12 @@ export interface ZoneViewCardMetadata {
   toughness: string | null;
 }
 
-type HandCard = { id: string; name: string; scryfallId: string };
+type HandCard = {
+  id: string;
+  name: string;
+  scryfallId: string;
+  counters?: readonly { id: number; value: number; counterType?: string }[];
+};
 
 /** Grouping options match Cockatrice's ZoneViewWidget (view_zone_widget.cpp:234-237):
  *  Ungrouped, By Type, By Mana Value, By Color. */

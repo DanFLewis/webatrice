@@ -8,6 +8,8 @@ export interface PreviewCard {
   annotation?: string;
   /** A token with no matching printing: show its name, P/T and annotation, never a by-name lookup. */
   generated?: boolean;
+  /** Counters on the card, shown read-only in the info panel. */
+  counters?: readonly { id: number; value: number; counterType?: string }[];
 }
 
 export interface PreviewAnchor {

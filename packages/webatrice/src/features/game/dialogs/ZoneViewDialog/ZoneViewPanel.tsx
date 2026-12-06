@@ -22,7 +22,12 @@ const HEADER_BUTTON_CLASS =
   `p-1 rounded hover:bg-bg-elevated text-text-muted hover:text-text-primary board-motion transition-colors ${GAME_FOCUS_RING}`;
 import { buildCardGroups, type GroupMode, type SortMode } from '../shared/zoneViewSort';
 
-type HandCard = { id: string; name: string; scryfallId: string };
+type HandCard = {
+  id: string;
+  name: string;
+  scryfallId: string;
+  counters?: readonly { id: number; value: number; counterType?: string }[];
+};
 
 const STORAGE_KEY = 'webatrice.searchLibrary';
 

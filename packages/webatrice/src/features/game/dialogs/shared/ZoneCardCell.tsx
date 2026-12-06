@@ -7,7 +7,12 @@ import { CARD_HEIGHT, CARD_WIDTH } from '../../components/ui/SeatCard/cardSize';
 import { useCardPreviewActions } from '../../components/ui/CardPreviewContext';
 import { SELECTED_RING } from '../../components/ui/seatColors/seatColors';
 
-type HandCard = { id: string; name: string; scryfallId: string };
+type HandCard = {
+  id: string;
+  name: string;
+  scryfallId: string;
+  counters?: readonly { id: number; value: number; counterType?: string }[];
+};
 
 export const PILE_STEP_FRACTION = 0.25;
 
@@ -44,7 +49,7 @@ export function ZoneCardCell({
   style,
 }: ZoneCardCellProps): ReactElement {
   const { setHoveredCard, openBigPreview, closeBigPreview } = useCardPreviewActions();
-  const preview = { name: card.name, scryfallId: card.scryfallId };
+  const preview = { name: card.name, scryfallId: card.scryfallId, counters: card.counters };
 
   const pileProps = pile && {
     onMouseEnter: () => setHoveredCard(preview),
@@ -106,10 +111,10 @@ export function ZoneCardCell({
           ].join(' ')}
           style={{ width: CARD_WIDTH, height: CARD_HEIGHT }}
         >
-          <Card name={card.name} scryfallId={card.scryfallId} />
+          <Card name={card.name} scryfallId={card.scryfallId} counters={card.counters} />
         </div>
       ) : (
-        <Card name={card.name} scryfallId={card.scryfallId} />
+        <Card name={card.name} scryfallId={card.scryfallId} counters={card.counters} />
       )}
     </div>
   );
