@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_carddatabase version="4">
+    <cards>
+        <card>
+            <name>Forest</name>
+            <text>({T}: Add {G}.)</text>
+            <prop>
+                <coloridentity>G</coloridentity>
+                <maintype>Land</maintype>
+                <side>front</side>
+                <cmc>0</cmc>
+                <layout>normal</layout>
+                <type>Basic Land — Forest</type>
+            </prop>
+            <tablerow>0</tablerow>
+        </card>
+        <card>
+            <name>Grizzly Bears</name>
+            <text></text>
+            <prop>
+                <coloridentity>G</coloridentity>
+                <maintype>Creature</maintype>
+                <pt>2/2</pt>
+                <colors>G</colors>
+                <side>front</side>
+                <cmc>2</cmc>
+                <layout>normal</layout>
+                <manacost>1G</manacost>
+                <type>Creature — Bear</type>
+            </prop>
+            <tablerow>2</tablerow>
+        </card>
+        <card>
+            <name>Sol Ring</name>
+            <text>{T}: Add {C}{C}.</text>
+            <prop>
+                <maintype>Artifact</maintype>
+                <side>front</side>
+                <cmc>1</cmc>
+                <layout>normal</layout>
+                <manacost>1</manacost>
+                <type>Artifact</type>
+            </prop>
+            <tablerow>1</tablerow>
+        </card>
+        <card>
+            <name>Lightning Bolt</name>
+            <text>Lightning Bolt deals 3 damage to any target.</text>
+            <prop>
+                <coloridentity>R</coloridentity>
+                <maintype>Instant</maintype>
+                <colors>R</colors>
+                <side>front</side>
+                <cmc>1</cmc>
+                <layout>normal</layout>
+                <manacost>R</manacost>
+                <type>Instant</type>
+            </prop>
+            <tablerow>3</tablerow>
+        </card>
+        <card>
+            <name>Divination</name>
+            <text>Draw two cards.</text>
+            <prop>
+                <coloridentity>U</coloridentity>
+                <maintype>Sorcery</maintype>
+                <colors>U</colors>
+                <side>front</side>
+                <cmc>3</cmc>
+                <layout>normal</layout>
+                <manacost>2U</manacost>
+                <type>Sorcery</type>
+            </prop>
+            <tablerow>3</tablerow>
+        </card>
+        <card>
+            <name>Pacifism</name>
+            <text>Enchant creature
+Enchanted creature can't attack or block.</text>
+            <prop>
+                <coloridentity>W</coloridentity>
+                <maintype>Enchantment</maintype>
+                <colors>W</colors>
+                <side>front</side>
+                <cmc>2</cmc>
+                <layout>normal</layout>
+                <manacost>1W</manacost>
+                <type>Enchantment — Aura</type>
+            </prop>
+            <tablerow>1</tablerow>
+        </card>
+        <card>
+            <name>Bonesplitter</name>
+            <text>Equipped creature gets +2/+0.
+Equip {1}</text>
+            <prop>
+                <maintype>Artifact</maintype>
+                <side>front</side>
+                <cmc>1</cmc>
+                <layout>normal</layout>
+                <manacost>1</manacost>
+                <type>Artifact — Equipment</type>
+            </prop>
+            <tablerow>1</tablerow>
+        </card>
+        <card>
+            <name>Jace Beleren</name>
+            <text>[+2]: Each player draws a card.
+[−1]: Target player draws a card.
+[−10]: Target player mills twenty cards.</text>
+            <prop>
+                <coloridentity>U</coloridentity>
+                <maintype>Planeswalker</maintype>
+                <loyalty>3</loyalty>
+                <colors>U</colors>
+                <side>front</side>
+                <cmc>3</cmc>
+                <layout>normal</layout>
+                <manacost>1UU</manacost>
+                <type>Legendary Planeswalker — Jace</type>
+            </prop>
+            <tablerow>1</tablerow>
+        </card>
+        <card>
+            <name>Dryad Arbor</name>
+            <text>(This land isn't a spell, it's affected by summoning sickness, and it has &quot;{T}: Add {G}.&quot;)</text>
+            <prop>
+                <coloridentity>G</coloridentity>
+                <maintype>Creature</maintype>
+                <pt>1/1</pt>
+                <colors>G</colors>
+                <side>front</side>
+                <cmc>0</cmc>
+                <layout>normal</layout>
+                <type>Land Creature — Forest Dryad</type>
+            </prop>
+            <tablerow>2</tablerow>
+        </card>
+        <card>
+            <name>Bonecrusher Giant // Stomp</name>
+            <text>Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller.
+
+---
+
+Damage can't be prevented this turn. Stomp deals 2 damage to any target.</text>
+            <prop>
+                <coloridentity>R</coloridentity>
+                <maintype>Creature</maintype>
+                <pt>4/3</pt>
+                <colors>R</colors>
+                <side>front</side>
+                <cmc>3</cmc>
+                <layout>adventure</layout>
+                <manacost>2R // 1R</manacost>
+                <type>Creature — Giant // Instant — Adventure</type>
+            </prop>
+            <tablerow>2</tablerow>
+        </card>
+        <card>
+            <name>Valakut Awakening</name>
+            <text>Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one.</text>
+            <prop>
+                <coloridentity>R</coloridentity>
+                <maintype>Instant</maintype>
+                <colors>R</colors>
+                <side>front</side>
+                <cmc>3</cmc>
+                <layout>modal_dfc</layout>
+                <manacost>2R</manacost>
+                <type>Instant</type>
+            </prop>
+            <related attach="transform">Valakut Stoneforge</related>
+            <tablerow>3</tablerow>
+        </card>
+        <card>
+            <name>Valakut Stoneforge</name>
+            <text>This land enters tapped.
+{T}: Add {R}.</text>
+            <prop>
+                <coloridentity>R</coloridentity>
+                <maintype>Land</maintype>
+                <side>back</side>
+                <cmc>0</cmc>
+                <layout>modal_dfc</layout>
+                <type>Land</type>
+            </prop>
+            <related attach="transform">Valakut Awakening</related>
+            <tablerow>0</tablerow>
+            <cipt>1</cipt>
+        </card>
+    </cards>
+</cockatrice_carddatabase>
