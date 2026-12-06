@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { games } from '@cockatrice/datatrice';
-import { useWebClient } from '@cockatrice/datatrice/react';
 import { useAppSelector } from '@app/store';
 import { usePreference } from '@app/hooks';
 
+import { useFreeformCommands } from '../../ui/GameBoardCell/useFreeformCommands';
 import { useGameId } from '../../ui/GameIdContext';
 import { useGameReadOnly } from '../../ui/GameReadOnlyContext';
 import { isFieldFreeform } from './freeformLayout';
@@ -23,8 +23,8 @@ export function usePlayerFreeform(playerId: number | undefined): boolean {
  * that does not know the command is asked once rather than on every event. Spectators and replays send nothing.
  */
 export function useFreeformFlagSync(isSelf: boolean): void {
-  const webClient = useWebClient();
   const gameId = useGameId();
+  const commands = useFreeformCommands(gameId);
   const readOnly = useGameReadOnly();
   const preference = usePreference('battlefieldFreeform');
   const spectator = useAppSelector((state) =>
@@ -37,13 +37,13 @@ export function useFreeformFlagSync(isSelf: boolean): void {
   const active = isSelf && !spectator && !readOnly && gameId != null && announced != null;
 
   useEffect(() => {
-    if (!active || gameId == null || announced === preference) {
+    if (!active || gameId == null || commands == null || announced === preference) {
       return;
     }
     if (lastSent.current?.gameId === gameId && lastSent.current.enabled === preference) {
       return;
     }
     lastSent.current = { gameId, enabled: preference };
-    webClient.request.game.setFreeformBattlefield(gameId, { enabled: preference });
-  }, [active, gameId, announced, preference, webClient]);
+    commands.setFreeformBattlefield(preference);
+  }, [active, gameId, announced, preference, commands]);
 }
