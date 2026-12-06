@@ -85,6 +85,9 @@ export interface GameEntry {
   sagaSacrifices?: SagaSacrificeOffer[];
   // Automated card effects: most recent resolved spell on the server that can be undone as a unit.
   lastResolve?: LastResolvedSpell;
+  // Automated card effects: sticky reminder of the latest partially resolved spell's manual tail;
+  // survives subsequent CARD_RESOLVED notices until undone or dismissed.
+  partialReminder?: PartialResolveReminder;
   // Automated card effects: the server's combat tracking (declared attackers, confirmations). Absent when there is no combat.
   combat?: ServerInfo_Combat;
   // Automated card effects: the server's last COMBAT_REFUSED notice for the local player's own
@@ -138,6 +141,12 @@ export interface LastResolvedSpell {
   playerId: number;
   /** Present when the spell resolved partially; describes unautomated parts to finish by hand. */
   partialWarning?: string;
+}
+
+export interface PartialResolveReminder {
+  cardName: string;
+  playerId: number;
+  warning: string;
 }
 
 export interface ResolveRefusal {
