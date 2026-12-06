@@ -248,7 +248,7 @@ describe('PlayerBoard characterization — menu trees', () => {
       'Say (disabled)',
     ]);
     await dismissMenus();
-    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Freeform battlefield', 'Tally']);
+    expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Tally']);
     await dismissMenus();
   });
 });
