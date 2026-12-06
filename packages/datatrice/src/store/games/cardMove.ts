@@ -38,17 +38,17 @@ export function resolveMoveIdentity(sourceZone: Enriched.ZoneEntry, data: Event_
 }
 
 export function buildMovedCard(move: MoveIdentity, data: Event_MoveCard): ServerInfo_Card {
-  const { cardName, x, y, faceDown, newCardProviderId } = data;
+  const { cardName, x, y, faceDown, newCardProviderId, freeX, freeY } = data;
   const { sourceCard } = move;
   const card = sourceCard
     ? cloneWith(ServerInfo_CardSchema, sourceCard, {
       id: move.newCardId,
       name: cardName || sourceCard.name,
-      x, y, faceDown,
+      x, y, faceDown, freeX, freeY,
       providerId: newCardProviderId || sourceCard.providerId,
       counterList: [...sourceCard.counterList],
     })
-    : buildEmptyCard(move.newCardId, cardName, x, y, faceDown, newCardProviderId);
+    : cloneWith(ServerInfo_CardSchema, buildEmptyCard(move.newCardId, cardName, x, y, faceDown, newCardProviderId), { freeX, freeY });
 
   const leavesBattlefield = data.startZone === ZoneName.TABLE && move.targetZone !== ZoneName.TABLE;
   return leavesBattlefield ? resetCardState(card, move.targetZone === ZoneName.STACK) : card;
@@ -78,7 +78,7 @@ export function planMovePlacement(
 
 export type OptimisticReconcile =
   | { kind: 'migrate'; card: ServerInfo_Card }
-  | { kind: 'patch'; fields: Pick<ServerInfo_Card, 'x' | 'y' | 'faceDown'> };
+  | { kind: 'patch'; fields: Pick<ServerInfo_Card, 'x' | 'y' | 'faceDown' | 'freeX' | 'freeY'> };
 
 export function planOptimisticReconcile(
   targetZone: Enriched.ZoneEntry | undefined,
@@ -98,13 +98,18 @@ export function planOptimisticReconcile(
         x: movedCard.x,
         y: movedCard.y,
         faceDown: movedCard.faceDown,
+        freeX: movedCard.freeX,
+        freeY: movedCard.freeY,
         name: movedCard.name || optimisticCard.name,
         providerId: movedCard.providerId || optimisticCard.providerId,
       }),
     };
   }
   if (targetZone.byId[serverId]) {
-    return { kind: 'patch', fields: { x: movedCard.x, y: movedCard.y, faceDown: movedCard.faceDown } };
+    return {
+      kind: 'patch',
+      fields: { x: movedCard.x, y: movedCard.y, faceDown: movedCard.faceDown, freeX: movedCard.freeX, freeY: movedCard.freeY },
+    };
   }
   return null;
 }

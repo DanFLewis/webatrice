@@ -75,6 +75,19 @@ describe('planSeatMove', () => {
     expect(plan[0]).not.toHaveProperty('isReversed');
   });
 
+  it('carries a freeform drop position to every card, fanning the ones after the first', () => {
+    const free = { ...battlefield(1, 0, 4), free: { x: 400, y: 990 } } as SeatDropTarget;
+    const ownGroup = source({
+      zone: 'battlefield',
+      cards: [{ id: '10', slot: { row: 0, col: 0 } }, { id: '11', slot: { row: 0, col: 1 } }],
+    });
+    expect(planSeatMove(ownGroup, free).map((p) => p.cardsToMove?.card?.[0])).toEqual([
+      { cardId: 10, freeX: 400, freeY: 990 },
+      { cardId: 11, freeX: 425, freeY: 1000 },
+    ]);
+    expect(planSeatMove(source(), free)[0].cardsToMove?.card).toEqual([{ cardId: 30, freeX: 400, freeY: 990 }]);
+  });
+
   const attachedForeign = source({
     seatPlayerId: 2,
     zone: 'battlefield',

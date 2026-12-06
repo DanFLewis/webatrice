@@ -49,6 +49,9 @@ export interface BattlefieldCardViewModel extends PlayerCardViewModel {
   copyOf?: string;
   /** Server `summoning_sick` without `has_haste`: cannot attack or tap for a cost yet; undefined otherwise. */
   summoningSick?: boolean;
+  /** FREEFORM: server free position in thousandths of the battlefield's free area; undefined when none. */
+  freeX?: number;
+  freeY?: number;
 }
 
 export type ManaSymbol = 'W' | 'U' | 'B' | 'R' | 'G' | 'C' | 'O';

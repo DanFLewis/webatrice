@@ -154,6 +154,11 @@ export function useMoveCard(
         || targetZone === ZoneName.GRAVE
         || targetZone === ZoneName.EXILE;
 
+      // FREEFORM: a battlefield move carries the card's free position; any other move clears it, as the server does.
+      const moved = cardIdsFromParams[0];
+      const free = targetZone === ZoneName.TABLE && moved.freeX != null && moved.freeY != null
+        ? { freeX: moved.freeX, freeY: moved.freeY }
+        : { freeX: -1, freeY: -1 };
       const optimisticCard = leavingBattlefield
         ? {
           ...sourceCard,
@@ -165,8 +170,9 @@ export function useMoveCard(
           color: '',
           annotation: targetZone === ZoneName.STACK ? sourceCard.annotation : '',
           counterList: [],
+          ...free,
         }
-        : { ...sourceCard, x, y };
+        : { ...sourceCard, x, y, ...free };
       const opKey = games.moveOpKey(startPlayerId, cardId);
 
       if (sameZone && isPositionalReorderZone) {

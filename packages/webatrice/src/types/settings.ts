@@ -52,6 +52,8 @@ export class Setting {
   leftJustifiedHand: boolean;
 
   invertVerticalCoordinate: boolean;
+  /** Place battlefield cards anywhere instead of on the grid; positions are shared with every player. */
+  battlefieldFreeform: boolean;
   minPlayersForMultiColumnLayout: number;
 
   doubleClickToPlay: boolean;
@@ -222,6 +224,7 @@ export const PREFERENCE_DEFAULTS: Readonly<Preferences> = Object.freeze({
   leftJustifiedHand: false,
 
   invertVerticalCoordinate: false,
+  battlefieldFreeform: false,
   minPlayersForMultiColumnLayout: 4,
 
   doubleClickToPlay: true,

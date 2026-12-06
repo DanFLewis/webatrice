@@ -3390,6 +3390,7 @@
     "createToken": "Create token...",
     "createPredefinedToken": "Create predefined token",
     "gameInfo": "Game info...",
+    "freeformBattlefield": "Freeform battlefield",
     "customZones": "Custom Zones",
     "viewCustomZone": "View custom zone ''{name}''",
     "tallySubtypes": "Subtypes",
@@ -5324,6 +5325,10 @@
     "invertVerticalCoordinate": {
       "label": "Invert vertical coordinate",
       "description": "Flip the battlefield rows top to bottom, so lands sit at the top of your side."
+    },
+    "battlefieldFreeform": {
+      "label": "Freeform battlefield",
+      "description": "Place cards anywhere on the battlefield instead of in grid slots. Where you put them is shared with everyone who also uses freeform; others see the grid."
     },
     "minPlayersForMultiColumnLayout": {
       "label": "Minimum player count for multi-column layout"

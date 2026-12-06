@@ -83,7 +83,7 @@ describe('useBattlefieldMenuItems', () => {
       'Counters', 'Increment all card counters', '---', 'Untap all permanents', '---',
       'Roll die...', 'Flip coin', '---',
       'Create token...', 'Create another token', 'Create predefined token', '---', 'Game info...',
-      'Tally',
+      'Freeform battlefield', 'Tally',
     ]);
     expect(labels(find(battlefieldMenuItems, 'Hand').submenu!)).toEqual(['hand items']);
     expect(labels(find(battlefieldMenuItems, 'Graveyard').submenu!)).toEqual(['own graveyard items']);
@@ -108,7 +108,7 @@ describe('useBattlefieldMenuItems', () => {
       { label: 'Graveyard', submenu: marker('graveyard views') },
       { label: 'Exile', submenu: marker('exile views') },
     ]);
-    expect(labels(opponentBattlefieldMenuItems)).toEqual(['Graveyard', 'Exile', 'Tally']);
+    expect(labels(opponentBattlefieldMenuItems)).toEqual(['Graveyard', 'Exile', 'Freeform battlefield', 'Tally']);
   });
 
   it('builds a set / +-10 submenu per player counter, life included', () => {

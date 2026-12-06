@@ -62,6 +62,7 @@
     "createToken": "Create token...",
     "createPredefinedToken": "Create predefined token",
     "gameInfo": "Game info...",
+    "freeformBattlefield": "Freeform battlefield",
     "customZones": "Custom Zones",
     "viewCustomZone": "View custom zone ''{name}''",
     "tallySubtypes": "Subtypes",
