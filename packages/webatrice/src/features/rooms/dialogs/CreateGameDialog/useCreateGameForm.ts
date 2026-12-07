@@ -9,7 +9,6 @@ import {
   writeCreateGameDefaults,
 } from './createGameDefaults';
 import {
-  FORCE_ON,
   applyPreset,
   defaultCreateGameForm,
   findPreset,
@@ -42,7 +41,7 @@ export function useCreateGameForm({ isOpen, gametypeMap, isRegistered, isJudge, 
     matchingPreset(defaultCreateGameForm(isRegistered), { gametypeMap, isRegistered }));
   const [remember, setRemember] = useState(true);
   const [invalidField, setInvalidField] = useState<InvalidField | null>(null);
-  const cardEffectsUnavailable = !FORCE_ON && cardEffectsSupported === false;
+  const cardEffectsUnavailable = cardEffectsSupported === false;
   // Clamp rather than rewrite stored state, so a remembered default returns on a server that supports it.
   const form = useMemo(
     () => (cardEffectsUnavailable && rawForm.automateCardEffects ? { ...rawForm, automateCardEffects: false } : rawForm),

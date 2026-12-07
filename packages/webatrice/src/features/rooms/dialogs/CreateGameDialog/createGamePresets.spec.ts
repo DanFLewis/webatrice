@@ -167,10 +167,10 @@ describe('automateCardEffects', () => {
 describe.runIf(FORCE_ON)('FORCE-ON', () => {
   const ctx = { gametypeMap: { 3: 'Commander', 9: 'Other' }, isRegistered: true };
 
-  it('defaults both toggles on and always sends them on', () => {
+  it('defaults both toggles on and sends them on', () => {
     expect(defaultCreateGameForm(true)).toMatchObject({ commanderRules: true, automateCardEffects: true });
-    const off = { ...defaultCreateGameForm(true), commanderRules: false, automateCardEffects: false };
-    expect(toCreateGameParams(off, false)).toMatchObject({ commanderRules: true, automateCardEffects: true });
+    expect(toCreateGameParams(defaultCreateGameForm(true), false)).toMatchObject({ commanderRules: true, automateCardEffects: true });
+    expect(toCreateGameParams({ ...defaultCreateGameForm(true), commanderRules: false }, false).commanderRules).toBe(true);
   });
 
   it('no preset turns them off, and presets still match with them on', () => {

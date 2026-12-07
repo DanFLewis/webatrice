@@ -387,10 +387,10 @@ function CreateGameDialog({ isOpen, roomName, gametypeMap, onCancel, onSubmit }:
                   label={t('CreateGameDialog.label.automateCardEffects')}
                   disabled={FORCE_ON || cardEffectsUnavailable}
                   hint={
-                    FORCE_ON
-                      ? t('CreateGameDialog.hint.forcedOn')
-                      : cardEffectsUnavailable
-                        ? t('CreateGameDialog.hint.automateCardEffectsUnavailable')
+                    cardEffectsUnavailable
+                      ? t('CreateGameDialog.hint.automateCardEffectsUnavailable')
+                      : FORCE_ON
+                        ? t('CreateGameDialog.hint.forcedOn')
                         : undefined
                   }
                 />

@@ -235,7 +235,8 @@ export function toCreateGameParams(form: CreateGameForm, isJudge: boolean): Crea
     startingLifeTotal: form.startingLifeTotal,
     shareDecklistsOnLoad: form.shareDecklistsOnLoad,
     commanderRules: FORCE_ON || form.commanderRules,
-    automateCardEffects: FORCE_ON || form.automateCardEffects,
+    // Not forced here: the form clamps this off when the server has no card scripts, which would refuse the game.
+    automateCardEffects: form.automateCardEffects,
   };
 }
 

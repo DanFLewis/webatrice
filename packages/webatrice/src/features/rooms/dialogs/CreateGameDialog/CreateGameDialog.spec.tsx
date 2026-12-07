@@ -255,7 +255,7 @@ describe('CreateGameDialog', () => {
     expect(screen.getByRole('switch', { name: 'CreateGameDialog.label.automateCardEffects' })).toBeEnabled();
   });
 
-  it.skipIf(FORCE_ON)('disables automated card effects and submits false when the server has no card scripts', () => {
+  it('disables automated card effects and submits false when the server has no card scripts', () => {
     window.localStorage.setItem(
       CREATE_GAME_DEFAULTS_KEY,
       JSON.stringify({ remember: true, automateCardEffects: true }),
@@ -279,7 +279,7 @@ describe('CreateGameDialog', () => {
       CREATE_GAME_DEFAULTS_KEY,
       JSON.stringify({ remember: true, commanderRules: false, automateCardEffects: false }),
     );
-    const { onSubmit } = renderDialog({ isRegistered: true, supportsCardEffectAutomation: false });
+    const { onSubmit } = renderDialog({ isRegistered: true, supportsCardEffectAutomation: true });
     for (const name of [/CreateGameDialog.label.commanderRules/, /CreateGameDialog.label.automateCardEffects/]) {
       const sw = screen.getByRole('switch', { name });
       expect(sw).toBeDisabled();
