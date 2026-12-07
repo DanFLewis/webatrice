@@ -15,7 +15,9 @@ vi.mock('@app/utils', async (orig) => ({ ...(await orig<object>()), downloadBlob
 
 const item = (over: Partial<SubmissionItem> = {}): SubmissionItem => ({
   id: 'deck-1', kind: 'deck', created: 1700000000, submitter: null, status: 'pending', handledBy: null, handledAt: null,
-  payloadJson: JSON.stringify({ deck_name: 'Dragons', commander: 'Atla', url: 'https://example.com/d', decklist: '1 Sol Ring', submitter: 'secret' }),
+  payloadJson: JSON.stringify({
+    deck_name: 'Dragons', commander: 'Atla', url: 'https://example.com/d', decklist: '1 Sol Ring', submitter: 'secret',
+  }),
   ...over,
 });
 
@@ -99,7 +101,9 @@ describe('submissions pages', () => {
     const client = render(<ReportSubmissions />, ok([item({ id: 'issue-1', kind: 'issue', payloadJson: '{"title":"Crash","body":"b"}' })]));
     expect(await screen.findByText('Crash')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Submissions.filter.kind'), { target: { value: 'gap' } });
-    await waitFor(() => expect(vi.mocked(client.request.session.listSubmissions).mock.calls.at(-1)![0]).toMatchObject({ kind: 'gap', offset: 0 }));
+    await waitFor(() => expect(
+      vi.mocked(client.request.session.listSubmissions).mock.calls.at(-1)![0],
+    ).toMatchObject({ kind: 'gap', offset: 0 }));
   });
 
   it('shows "unavailable" gracefully when the server refuses', async () => {

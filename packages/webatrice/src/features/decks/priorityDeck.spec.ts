@@ -90,7 +90,10 @@ describe('priorityCommanderPrefill', () => {
   it('joins command-zone and sideboard commanders without a banner, empty with none', () => {
     const partners = {
       ...deck,
-      cards: [card('Tymna the Weaver', 1, { isCommander: true }), card('Thrasios, Triton Hero', 1, { isCommander: true, category: 'sideboard' })],
+      cards: [
+        card('Tymna the Weaver', 1, { isCommander: true }),
+        card('Thrasios, Triton Hero', 1, { isCommander: true, category: 'sideboard' }),
+      ],
     };
     expect(priorityCommanderPrefill(partners)).toBe('Tymna the Weaver + Thrasios, Triton Hero');
     expect(priorityCommanderPrefill({ ...deck, cards: [card('Sol Ring', 1)] })).toBe('');

@@ -12,6 +12,7 @@ export interface CreateTokenDialogState {
   name: string;
   color: string;
   pt: string;
+  types: string;
   annotation: string;
   destroyOnZoneChange: boolean;
   faceDown: boolean;
@@ -30,6 +31,7 @@ export interface CreateTokenDialogState {
   handleNameChange: (value: string) => void;
   setColor: (value: string) => void;
   setPT: (value: string) => void;
+  setTypes: (value: string) => void;
   setAnnotation: (value: string) => void;
   setDestroyOnZoneChange: (value: boolean) => void;
   setFaceDown: (value: boolean) => void;
@@ -43,6 +45,7 @@ export const CREATE_TOKEN_DEFAULT_COLOR = 'w';
 // round-trips that the server would reject anyway.
 export const MAX_NAME_LEN = 255;
 export const MAX_PT_LEN = 255;
+export const MAX_TYPES_LEN = 255;
 export const MAX_ANNOTATION_LEN = 255;
 
 export interface UseCreateTokenDialogArgs {
@@ -85,6 +88,7 @@ export function useCreateTokenDialog({
   const { pinnedPrintingId } = useCardOverride(name.trim());
   const [color, setColor] = useState(CREATE_TOKEN_DEFAULT_COLOR);
   const [pt, setPT] = useState('');
+  const [types, setTypes] = useState('');
   const [annotation, setAnnotation] = useState('');
   const [destroyOnZoneChange, setDestroyOnZoneChange] = useState(true);
   const [faceDown, setFaceDown] = useState(false);
@@ -101,6 +105,7 @@ export function useCreateTokenDialog({
       setName(initial?.name ?? '');
       setColor(initial?.color ?? CREATE_TOKEN_DEFAULT_COLOR);
       setPT(initial?.pt ?? '');
+      setTypes(initial?.types ?? '');
       setAnnotation(initial?.annotation ?? '');
       setDestroyOnZoneChange(initial?.destroyOnZoneChange ?? true);
       setFaceDown(initial?.faceDown ?? false);
@@ -161,6 +166,8 @@ export function useCreateTokenDialog({
     setColor(colorFromToken(token));
     const ptRaw = token.prop?.value?.pt?.value ?? '';
     setPT(ptRaw.slice(0, MAX_PT_LEN));
+    const typesRaw = token.prop?.value?.type?.value ?? '';
+    setTypes(typesRaw.slice(0, MAX_TYPES_LEN));
     if (annotateTokens) {
       setAnnotation((token.text?.value ?? '').slice(0, MAX_ANNOTATION_LEN));
     }
@@ -183,6 +190,10 @@ export function useCreateTokenDialog({
       destroyOnZoneChange,
       faceDown,
     };
+    const trimmedTypes = types.trim();
+    if (!faceDown && trimmedTypes.length > 0) {
+      payload.types = trimmedTypes;
+    }
     payload.providerId = pinnedPrintingId ?? '';
     onSubmit(payload);
   };
@@ -191,6 +202,7 @@ export function useCreateTokenDialog({
     name,
     color,
     pt,
+    types,
     annotation,
     destroyOnZoneChange,
     faceDown,
@@ -206,6 +218,7 @@ export function useCreateTokenDialog({
     handleNameChange,
     setColor,
     setPT,
+    setTypes,
     setAnnotation,
     setDestroyOnZoneChange,
     setFaceDown,

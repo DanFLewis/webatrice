@@ -112,6 +112,7 @@ export const primitiveReducers = {
       if (!gameStarted) {
         delete game.rollOff;
         delete game.lastResolve;
+        delete game.partialReminder;
         delete game.combat;
         delete game.serverPrompt;
         delete game.phaseStops;

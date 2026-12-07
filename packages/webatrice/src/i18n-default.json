@@ -573,6 +573,7 @@
     "detailsLabel": "What happened",
     "detailsPlaceholder": "What did you do, what happened, and what did you expect?",
     "detailsCount": "{count} / {max}",
+    "cardPrefill": "Card: {name}",
     "includeGame": "Include this game (game {id})",
     "attachTitle": "What will be sent",
     "attachReport": "Your title and description, exactly as written above",
@@ -1726,7 +1727,7 @@
       "tab": "Replays"
     },
     "replayTab": "Replay",
-    "reportIssue": "Report an issue",
+    "reportIssue": "Report a bug",
     "tab": {
       "lobby": "Lobby",
       "room": "Room {id}",
@@ -1783,8 +1784,7 @@
     "developer": "Developer",
     "importCards": "Import cards",
     "debugLog": "Debug log",
-    "reportIssue": "Report an issue",
-    "sendBugReport": "Report a bug to the server",
+    "reportBug": "Report a bug",
     "onTheBoard": "On the board",
     "staff": "Staff tools",
     "roleOnServer": "{role} · {server}",
@@ -3216,10 +3216,8 @@
     "sideboardTitle": "Open sideboard",
     "sideboard": "Sideboard",
     "gameInfo": "Game info",
-    "reportIssue": "Report issue",
-    "sendBugReport": "Report bug",
-    "sendBugReportTitle": "Send a bug report to the server, with this game attached",
-    "reportIssueTitle": "Report an issue or suggest an improvement"
+    "reportBug": "Report a bug",
+    "reportBugTitle": "Report a bug or suggest an improvement"
   },
   "GameInvite": {
     "copyLink": "Copy game link",
@@ -4072,8 +4070,12 @@
     "title": "Create token",
     "search": "Search tokens",
     "noTokens": "No predefined tokens available.",
+    "label": {
+      "types": "Types"
+    },
     "placeholder": {
-      "powerToughness": "e.g. 3/3"
+      "powerToughness": "e.g. 3/3",
+      "types": "e.g. Artifact Creature — Golem"
     },
     "destroyOnZoneChange": "Destroy token when it leaves the table",
     "faceDown": "Create face-down (Only hides name)",

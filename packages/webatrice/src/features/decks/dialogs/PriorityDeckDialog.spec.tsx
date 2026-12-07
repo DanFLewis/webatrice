@@ -18,8 +18,6 @@ const deck: HydratedDeck = {
   ],
 };
 
-const empty: HydratedDeck = { ...deck, name: '', cards: [] };
-
 afterEach(() => {
   vi.restoreAllMocks();
 });

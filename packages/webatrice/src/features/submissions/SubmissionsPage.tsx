@@ -43,6 +43,36 @@ function FieldValue({ field }: { field: SubmissionField }) {
     : <span className="break-words text-[13px] text-text-primary">{field.value}</span>;
 }
 
+type Translator = ReturnType<typeof useTranslation>['t'];
+
+function kindLabel(t: Translator, kind: SubmissionKind): string {
+  switch (kind) {
+    case 'deck': return t('Submissions.kind.deck');
+    case 'issue': return t('Submissions.kind.issue');
+    case 'gap': return t('Submissions.kind.gap');
+  }
+}
+
+function submissionStatusLabel(t: Translator, status: SubmissionItem['status']): string {
+  return status === 'handled' ? t('Submissions.status.handled') : t('Submissions.status.pending');
+}
+
+function statusFilterLabel(t: Translator, status: SubmissionStatusFilter): string {
+  switch (status) {
+    case 'pending': return t('Submissions.statusFilter.pending');
+    case 'handled': return t('Submissions.statusFilter.handled');
+    case 'any': return t('Submissions.statusFilter.any');
+  }
+}
+
+function pageTitle(t: Translator, page: 'decks' | 'reports'): string {
+  return page === 'decks' ? t('Submissions.decks.title') : t('Submissions.reports.title');
+}
+
+function pageSubtitle(t: Translator, page: 'decks' | 'reports'): string {
+  return page === 'decks' ? t('Submissions.decks.subtitle') : t('Submissions.reports.subtitle');
+}
+
 function SubmissionDetail({ item, state, onClose }: { item: SubmissionItem; state: Submissions; onClose: () => void }) {
   const { t } = useTranslation();
   const view = describeSubmission(item);
@@ -52,7 +82,7 @@ function SubmissionDetail({ item, state, onClose }: { item: SubmissionItem; stat
       label={t('Submissions.detail.label', { id: item.id })}
       onClose={onClose}
       title={<span className="font-display text-[17px] font-semibold text-text-primary">{view.title}</span>}
-      subtitle={`${t(`Submissions.kind.${item.kind}`)} · ${formatTime(item.created)}`}
+      subtitle={`${kindLabel(t, item.kind)} · ${formatTime(item.created)}`}
       actions={state.canAck && pending ? (
         <button type="button" className={BUTTON} disabled={state.ackState === 'busy'} onClick={() => void state.ack([item.id])}>
           {t('Submissions.ack')}
@@ -62,7 +92,7 @@ function SubmissionDetail({ item, state, onClose }: { item: SubmissionItem; stat
       <dl className="space-y-3" data-testid="submission-detail">
         <div>
           <dt className="text-[11px] uppercase text-text-muted">{t('Submissions.col.status')}</dt>
-          <dd className="text-[13px]">{t(`Submissions.status.${item.status}`)}</dd>
+          <dd className="text-[13px]">{submissionStatusLabel(t, item.status)}</dd>
         </div>
         {item.submitter && (
           <div>
@@ -118,8 +148,8 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg-base" data-testid={`submissions-${page}`}>
       <StaffHeader
-        title={t(`Submissions.${page}.title`)}
-        subtitle={t(`Submissions.${page}.subtitle`)}
+        title={pageTitle(t, page)}
+        subtitle={pageSubtitle(t, page)}
         actions={(
           <>
             {kinds.length > 1 && (
@@ -128,9 +158,12 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
                 <select
                   className={SELECT}
                   value={state.kind}
-                  onChange={(event) => { setSelectedId(null); state.setKind(event.target.value as SubmissionKind); }}
+                  onChange={(event) => {
+                    setSelectedId(null);
+                    state.setKind(event.target.value as SubmissionKind);
+                  }}
                 >
-                  {kinds.map((kind) => <option key={kind} value={kind}>{t(`Submissions.kind.${kind}`)}</option>)}
+                  {kinds.map((kind) => <option key={kind} value={kind}>{kindLabel(t, kind)}</option>)}
                 </select>
               </label>
             )}
@@ -139,10 +172,13 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
               <select
                 className={SELECT}
                 value={state.status}
-                onChange={(event) => { setSelectedId(null); state.setStatus(event.target.value as SubmissionStatusFilter); }}
+                onChange={(event) => {
+                  setSelectedId(null);
+                  state.setStatus(event.target.value as SubmissionStatusFilter);
+                }}
               >
                 {STATUSES.map((status) => (
-                  <option key={status} value={status}>{t(`Submissions.statusFilter.${status}`)}</option>
+                  <option key={status} value={status}>{statusFilterLabel(t, status)}</option>
                 ))}
               </select>
             </label>
@@ -159,7 +195,7 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
       <div className="flex min-h-0 flex-1 border-t border-border-subtle">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-auto">
-            <table className="w-full text-left text-[13px]" aria-label={t(`Submissions.${page}.title`)}>
+            <table className="w-full text-left text-[13px]" aria-label={pageTitle(t, page)}>
               <thead className="text-[11px] uppercase text-text-muted">
                 <tr>
                   <th className="px-4 py-2">{t(columns === 'deck' ? 'Submissions.col.commander' : 'Submissions.col.title')}</th>
@@ -173,6 +209,9 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
                 {state.items.map((item) => {
                   const view = describeSubmission(item);
                   const link = safeHttpUrl(view.url);
+                  const secondaryCell = columns === 'deck'
+                    ? (link ? view.url : (view.url || view.fields.find((f) => f.key === 'decklist')?.value || ''))
+                    : kindLabel(t, item.kind);
                   return (
                     <tr key={item.id} className="border-t border-border-subtle" aria-selected={item.id === selectedId}>
                       <td className="px-4 py-2">
@@ -181,9 +220,9 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
                         </button>
                       </td>
                       <td className="max-w-[260px] truncate px-2 py-2 text-text-secondary">
-                        {columns === 'deck' ? (link ? view.url : (view.url || view.fields.find((f) => f.key === 'decklist')?.value || '')) : t(`Submissions.kind.${item.kind}`)}
+                        {secondaryCell}
                       </td>
-                      <td className="px-2 py-2">{t(`Submissions.status.${item.status}`)}</td>
+                      <td className="px-2 py-2">{submissionStatusLabel(t, item.status)}</td>
                       <td className="whitespace-nowrap px-2 py-2 tabular-nums">{formatTime(item.created)}</td>
                       {state.canAck && (
                         <td className="px-2 py-2">
@@ -207,16 +246,35 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
             </table>
             {message && <p role="status" className="px-4 py-3 text-[13px] text-text-muted" data-testid="submissions-status">{message}</p>}
             {state.ackState === 'failed' && <p role="alert" className="px-4 text-[12px] text-danger">{t('Submissions.ackFailed')}</p>}
-            {state.ackState === 'unavailable' && <p role="alert" className="px-4 text-[12px] text-danger">{t('Submissions.unavailable')}</p>}
+            {state.ackState === 'unavailable' && (
+              <p role="alert" className="px-4 text-[12px] text-danger">{t('Submissions.unavailable')}</p>
+            )}
           </div>
-          <nav className="flex items-center gap-2 border-t border-border-subtle px-4 py-2 text-[12px] text-text-secondary" aria-label={t('Submissions.paging.label')}>
-            <IconButton size="sm" label={t('Submissions.paging.prev')} disabled={state.page === 0} onClick={() => state.goToPage(state.page - 1)}>
+          <nav
+            className="flex items-center gap-2 border-t border-border-subtle px-4 py-2 text-[12px] text-text-secondary"
+            aria-label={t('Submissions.paging.label')}
+          >
+            <IconButton
+              size="sm"
+              label={t('Submissions.paging.prev')}
+              disabled={state.page === 0}
+              onClick={() => state.goToPage(state.page - 1)}
+            >
               <ChevronLeft size={15} aria-hidden />
             </IconButton>
             <span data-testid="submissions-paging">
-              {t('Submissions.paging.range', { from: rangeStart, to: rangeStart + Math.max(0, state.items.length - 1), total: state.total })}
+              {t('Submissions.paging.range', {
+                from: rangeStart,
+                to: rangeStart + Math.max(0, state.items.length - 1),
+                total: state.total,
+              })}
             </span>
-            <IconButton size="sm" label={t('Submissions.paging.next')} disabled={state.more === 0} onClick={() => state.goToPage(state.page + 1)}>
+            <IconButton
+              size="sm"
+              label={t('Submissions.paging.next')}
+              disabled={state.more === 0}
+              onClick={() => state.goToPage(state.page + 1)}
+            >
               <ChevronRight size={15} aria-hidden />
             </IconButton>
           </nav>

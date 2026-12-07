@@ -58,7 +58,8 @@ describe('submitPriorityDeck', () => {
   it('maps every status', () => {
     const S = Response_SubmitPriorityDeck_Status;
     expect(toSubmitResult(resp({ status: S.NOT_CONFIGURED }))).toEqual({ kind: 'not-configured' });
-    expect(toSubmitResult(resp({ status: S.RATE_LIMITED, retryAfterSeconds: 5400 }))).toEqual({ kind: 'rate-limited', retryAfterSeconds: 5400 });
+    expect(toSubmitResult(resp({ status: S.RATE_LIMITED, retryAfterSeconds: 5400 })))
+      .toEqual({ kind: 'rate-limited', retryAfterSeconds: 5400 });
     expect(toSubmitResult(resp({ status: S.INVALID, message: 'bad url' }))).toEqual({ kind: 'invalid', message: 'bad url' });
     expect(toSubmitResult(resp({ status: S.FAILED, message: 'disk' }))).toEqual({ kind: 'failed', message: 'disk' });
   });

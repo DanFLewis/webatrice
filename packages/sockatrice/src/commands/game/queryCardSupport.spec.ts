@@ -72,7 +72,13 @@ describe('queryCardSupport', () => {
       ],
     });
     expect(toCardSupport(r).altCosts).toEqual([
-      { index: 0, text: 'Pay 1 life and exile a blue card.', cost: 'PayLife<1> ExileFromHand<1/Card.Blue+Other>', automated: true, reason: '' },
+      {
+        index: 0,
+        text: 'Pay 1 life and exile a blue card.',
+        cost: 'PayLife<1> ExileFromHand<1/Card.Blue+Other>',
+        automated: true,
+        reason: '',
+      },
       { index: 1, text: 'Alternative cost: 0', cost: '0', automated: false, reason: 'unreadable' },
     ]);
   });

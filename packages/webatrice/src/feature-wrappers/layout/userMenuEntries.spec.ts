@@ -31,13 +31,12 @@ describe('userMenuEntries', () => {
     expect(dialogs(registered)).toEqual([
       UserMenuDialog.CardImport,
       UserMenuDialog.DebugLog,
-      UserMenuDialog.ReportIssue,
-      UserMenuDialog.SubmitBugReport,
+      UserMenuDialog.ReportBug,
     ]);
   });
 
-  it('hides the server bug report from guests, who keep the GitHub issue form', () => {
-    expect(dialogs(Level.IsUser)).toEqual([UserMenuDialog.CardImport, UserMenuDialog.DebugLog, UserMenuDialog.ReportIssue]);
+  it('shows guests the same single Report a bug entry, which routes them to the GitHub form', () => {
+    expect(dialogs(Level.IsUser)).toEqual([UserMenuDialog.CardImport, UserMenuDialog.DebugLog, UserMenuDialog.ReportBug]);
   });
 
   it('reads user-level flags as a bitmask', () => {

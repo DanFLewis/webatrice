@@ -101,6 +101,7 @@ export interface GameDialogsActions {
     name: string;
     color: string;
     pt: string;
+    types?: string;
     annotation: string;
     destroyOnZoneChange: boolean;
     faceDown: boolean;

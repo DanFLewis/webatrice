@@ -38,6 +38,7 @@ describe('Protocol negotiation', () => {
       'room_chat_history',
       'client_warnings',
       'forgot_password',
+      'hashed_password_login',
       'idle_client',
       'mod_log_lookup',
       'user_ban_history',

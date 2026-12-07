@@ -3,6 +3,7 @@ import { generatePath, useLocation, useNavigate } from 'react-router-dom';
 
 import { server } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
+import { useReportIssue } from '@app/dialogs';
 import { useAppSelector } from '@app/store';
 import { usePhaseTrackPinnedSetting, usePreference, useSnapGridSetting, useUnreadCounts } from '@app/hooks';
 import type { RouteEnum } from '@app/types';
@@ -10,7 +11,7 @@ import type { RouteEnum } from '@app/types';
 import { useStaffTools } from '../../staff/useStaffTools';
 import { placeBadges, placeForPath, railPlaces, type NavPlace, type PlaceKey } from '../navPlaces';
 import type { UserMenuProps } from '../UserMenu';
-import type { UserMenuDialog } from '../userMenuEntries';
+import { UserMenuDialog } from '../userMenuEntries';
 import { useOwnAvatarUrl } from './useOwnAvatarUrl';
 import { usePlayPath } from './usePlayPath';
 import { clearHomeSnapshot } from '../../../services/storage/homeSnapshot';
@@ -41,6 +42,7 @@ export function useNavRailController(): NavRailController {
   const badges = placeBadges(useUnreadCounts(), usePreference('playBadge'), unresolvedReports);
   const closeDialog = useCallback(() => setOpenDialog(null), []);
   const play = usePlayPath();
+  const { openBugReport } = useReportIssue();
 
   return {
     places: railPlaces(staff.home, play),
@@ -59,7 +61,7 @@ export function useNavRailController(): NavRailController {
       phaseTrackPinned,
       onTogglePhaseTrackPinned: () => setPhaseTrackPinned(!phaseTrackPinned),
       onNavigate: (route: RouteEnum) => navigate(generatePath(route)),
-      onOpenDialog: setOpenDialog,
+      onOpenDialog: (dialog: UserMenuDialog) => (dialog === UserMenuDialog.ReportBug ? openBugReport() : setOpenDialog(dialog)),
       onSignOut: () => {
         clearHomeSnapshot();
         webClient.request.authentication.disconnect();

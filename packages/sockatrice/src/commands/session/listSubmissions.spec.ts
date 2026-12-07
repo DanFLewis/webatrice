@@ -73,8 +73,14 @@ describe('listSubmissions', () => {
       total: 3,
       more: 1,
       items: [
-        { id: 'issue-1', kind: 'issue', created: 1700000000, submitter: null, payloadJson: '{}', status: 'pending', handledBy: null, handledAt: null },
-        { id: 'deck-2', kind: 'deck', created: 5, submitter: 'alice', payloadJson: '{"a":1}', status: 'handled', handledBy: 'mod', handledAt: 9 },
+        {
+          id: 'issue-1', kind: 'issue', created: 1700000000, submitter: null, payloadJson: '{}', status: 'pending',
+          handledBy: null, handledAt: null,
+        },
+        {
+          id: 'deck-2', kind: 'deck', created: 5, submitter: 'alice', payloadJson: '{"a":1}', status: 'handled',
+          handledBy: 'mod', handledAt: 9,
+        },
       ],
     });
   });
