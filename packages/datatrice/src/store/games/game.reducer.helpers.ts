@@ -324,6 +324,8 @@ export function cardAttrFields(attribute: CardAttribute, attrValue: string): Par
       return { phasedOut: attrValue === '1' };
     case CardAttribute.AttrSummoningSick:
       return { summoningSick: attrValue === '1' };
+    case CardAttribute.AttrHasHaste:
+      return { hasHaste: attrValue === '1' };
     default:
       return undefined;
   }

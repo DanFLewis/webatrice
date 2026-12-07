@@ -453,7 +453,7 @@ export default function Battlefield() {
                     creature: isCreatureCard({ name: c.name }, cardMetaByName.get(c.name)),
                     pt: basePTFor(c),
                   }),
-                  summoningSick: automateCardEffects && c.summoningSick,
+                  summoningSick: automateCardEffects && c.summoningSick && !c.hasHaste,
                 },
                 c.ownerPlayerId ?? playerId,
               );
@@ -604,7 +604,7 @@ export default function Battlefield() {
                     counters={c.counters}
                     eotBuffs={c.eotBuffs}
                     copyOf={c.copyOf}
-                    summoningSick={automateCardEffects && c.summoningSick}
+                    summoningSick={automateCardEffects && c.summoningSick && !c.hasHaste}
                     phasedOut={c.phasedOut}
 
                     landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}

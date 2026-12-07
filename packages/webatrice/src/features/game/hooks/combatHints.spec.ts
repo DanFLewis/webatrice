@@ -16,6 +16,9 @@ describe('combatHints', () => {
   it('dims summoning-sick attackers but not blockers', () => {
     expect(attackerHint({ ...base, summoningSick: true })).toEqual({ legal: false, reason: 'summoningSick' });
     expect(blockerHint({ ...base, summoningSick: true })).toEqual({ legal: true });
+    // Haste (a static such as an all-creatures-have-haste enchantment, or a pump) lets a sick creature attack.
+    expect(attackerHint({ ...base, summoningSick: true, hasHaste: true })).toEqual({ legal: true });
+    expect(attackerHint({ ...base, summoningSick: true, hasHaste: false })).toEqual({ legal: false, reason: 'summoningSick' });
   });
 
   it('dims permanents without a P/T as not creatures', () => {

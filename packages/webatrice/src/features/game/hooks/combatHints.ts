@@ -8,6 +8,8 @@ export type HintReason = 'tapped' | 'summoningSick' | 'notCreature';
 export interface HintCard {
   tapped: boolean;
   summoningSick?: boolean;
+  /** Effective haste (printed, granted by a static or until end of turn): a sick creature with it may attack. */
+  hasHaste?: boolean;
   /** P/T text; a permanent without one is treated as not a creature. */
   pt?: string;
   faceDown?: boolean;
@@ -38,7 +40,7 @@ export function hintPT(serverPT: string | undefined, printed: { creature: boolea
 }
 
 export function attackerHint(card: HintCard): CombatHint {
-  const reason = creatureReason(card) ?? (card.tapped ? 'tapped' : card.summoningSick ? 'summoningSick' : undefined);
+  const reason = creatureReason(card) ?? (card.tapped ? 'tapped' : card.summoningSick && !card.hasHaste ? 'summoningSick' : undefined);
   return reason ? { legal: false, reason } : LEGAL;
 }
 
