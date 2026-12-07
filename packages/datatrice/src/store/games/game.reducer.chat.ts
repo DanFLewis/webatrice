@@ -171,6 +171,10 @@ export const chatReducers = {
         const cardName = details?.cardName ?? '';
         const reason = details?.reason ?? '';
         game.lastResolve = { cardName, playerId, ...(reason ? { partialWarning: reason } : {}) };
+        const trimmedWarning = reason.trim();
+        if (trimmedWarning) {
+          game.partialReminder = { cardName, playerId, warning: trimmedWarning };
+        }
         pushEventMessage(game, playerId, formatCardPartiallyResolved(game, playerId, cardName, reason), time);
         break;
       }
@@ -190,10 +194,18 @@ export const chatReducers = {
       case Event_GameLogNotice_NoticeType.ABILITY_ACTIVATED:
         pushEventMessage(game, playerId, formatAbilityActivated(game, playerId, details?.cardName ?? ''), time);
         break;
-      case Event_GameLogNotice_NoticeType.RESOLVE_UNDONE:
+      case Event_GameLogNotice_NoticeType.RESOLVE_UNDONE: {
+        const undoneName = details?.cardName ?? '';
+        if (
+          game.lastResolve?.partialWarning
+          || (game.partialReminder && game.partialReminder.playerId === playerId && game.partialReminder.cardName === undoneName)
+        ) {
+          delete game.partialReminder;
+        }
         delete game.lastResolve;
-        pushEventMessage(game, playerId, formatResolveUndone(game, playerId, details?.cardName ?? ''), time);
+        pushEventMessage(game, playerId, formatResolveUndone(game, playerId, undoneName), time);
         break;
+      }
       case Event_GameLogNotice_NoticeType.LETHAL_DAMAGE:
         pushEventMessage(game, playerId, formatLethalDamage(game, playerId, details?.cardName ?? ''), time);
         break;
@@ -342,7 +354,17 @@ export const chatReducers = {
   lastResolveDismissed: ((state, action) => {
     const game = state.games[action.payload.gameId];
     if (game) {
+      if (game.lastResolve?.partialWarning) {
+        delete game.partialReminder;
+      }
       delete game.lastResolve;
+    }
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number }>>,
+
+  partialReminderDismissed: ((state, action) => {
+    const game = state.games[action.payload.gameId];
+    if (game) {
+      delete game.partialReminder;
     }
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number }>>,
 

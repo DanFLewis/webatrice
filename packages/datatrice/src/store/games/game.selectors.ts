@@ -262,6 +262,9 @@ export const Selectors = {
   getLastResolve: ({ games }: State, gameId: number): Enriched.LastResolvedSpell | undefined =>
     games.games[gameId]?.lastResolve,
 
+  getPartialReminder: ({ games }: State, gameId: number): Enriched.PartialResolveReminder | undefined =>
+    games.games[gameId]?.partialReminder,
+
   getCombat: ({ games }: State, gameId: number): ServerInfo_Combat | undefined =>
     games.games[gameId]?.combat,
 

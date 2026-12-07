@@ -37,23 +37,37 @@ export default function UndoResolveBanner({ inline = false }: { inline?: boolean
   const lastResolve = useAppSelector((state) =>
     gameId != null ? games.Selectors.getLastResolve(state, gameId) : undefined,
   );
+  const partialReminder = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getPartialReminder(state, gameId) : undefined,
+  );
 
   const canUndo =
     !readOnly && !isSpectator && !localConceded && undoResolve != null
     && lastResolve != null && (lastResolve.playerId === localPlayerId || isJudge);
-  const partialWarning = lastResolve?.partialWarning?.trim() || '';
+  const lastWarning = lastResolve?.partialWarning?.trim() || '';
+  const reminderWarning = partialReminder?.warning?.trim() || '';
+  const partialWarning = lastWarning || reminderWarning;
+  const partialCardName = lastWarning ? (lastResolve?.cardName ?? '') : (partialReminder?.cardName ?? '');
   const hasPartialWarning = partialWarning.length > 0;
-  if (gameId == null || !automateCardEffects || !started || lastResolve == null || (!canUndo && !hasPartialWarning)) {
+  if (gameId == null || !automateCardEffects || !started || (!canUndo && !hasPartialWarning)) {
     return null;
   }
 
-  const label = lastResolve.cardName
+  const label = lastResolve?.cardName
     ? t('UndoResolveBanner.undo', { card: lastResolve.cardName })
     : t('UndoResolveBanner.undoGeneric');
-  const warningLabel = lastResolve.cardName
-    ? t('UndoResolveBanner.partialWarning', { card: lastResolve.cardName, warning: partialWarning })
+  const warningLabel = partialCardName
+    ? t('UndoResolveBanner.partialWarning', { card: partialCardName, warning: partialWarning })
     : t('UndoResolveBanner.partialWarningGeneric', { warning: partialWarning });
   const dismissLabel = t('UndoResolveBanner.dismiss');
+  const handleDismiss = () => {
+    if (lastResolve != null) {
+      dispatch(games.Actions.lastResolveDismissed({ gameId }));
+    }
+    if (partialReminder != null) {
+      dispatch(games.Actions.partialReminderDismissed({ gameId }));
+    }
+  };
 
   const pill = (
     <span
@@ -68,12 +82,12 @@ export default function UndoResolveBanner({ inline = false }: { inline?: boolean
           data-testid="partial-resolve-warning"
           title={warningLabel}
           className={cx(
-            'flex h-7 max-w-[440px] items-center gap-1.5 rounded-ui-sm',
-            'bg-amber-500/15 px-2.5 text-[12px] font-medium text-amber-200',
+            'flex min-h-7 max-w-[560px] items-start gap-1.5 rounded-ui-sm',
+            'bg-amber-500/15 px-2.5 py-1 text-[12px] font-medium leading-snug text-amber-200',
           )}
         >
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-          <span className="truncate">{warningLabel}</span>
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+          <span className="break-words">{warningLabel}</span>
         </span>
       )}
       {canUndo && (
@@ -101,7 +115,7 @@ export default function UndoResolveBanner({ inline = false }: { inline?: boolean
         )}
         aria-label={dismissLabel}
         title={dismissLabel}
-        onClick={() => dispatch(games.Actions.lastResolveDismissed({ gameId }))}
+        onClick={handleDismiss}
       >
         ×
       </button>
@@ -114,8 +128,8 @@ export default function UndoResolveBanner({ inline = false }: { inline?: boolean
 
   return (
     <div
-      role="status"
-      aria-live="polite"
+      role={hasPartialWarning ? 'alert' : 'status'}
+      aria-live={hasPartialWarning ? 'assertive' : 'polite'}
       aria-label={t('UndoResolveBanner.label')}
       className="pointer-events-none absolute bottom-2.5 left-28 right-3 z-20 flex flex-wrap justify-start gap-2 max-sm:left-3"
     >
