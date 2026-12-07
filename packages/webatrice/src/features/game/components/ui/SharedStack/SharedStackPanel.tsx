@@ -321,7 +321,7 @@ function SharedStackCard({
           <div
             data-testid="stack-annotation"
             title={stackAnnotation}
-            className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-bg-surface/90 px-1.5 py-[2px] text-[10px] leading-tight text-text-primary"
+            className="absolute inset-x-0 bottom-0 truncate bg-bg-surface/90 px-1.5 py-[2px] text-[10px] leading-tight text-text-primary"
           >
             {stackAnnotation}
           </div>

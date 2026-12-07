@@ -224,7 +224,11 @@ describe('SharedStackPanel', () => {
   });
 
   it('shows a stack card annotation (chosen mode) with a full-text tooltip to every player', () => {
-    const charm = makeCard({ id: 61, name: 'Izzet Charm', annotation: 'Chosen mode: Counter target noncreature spell unless its controller pays {2}' });
+    const charm = makeCard({
+      id: 61,
+      name: 'Izzet Charm',
+      annotation: 'Chosen mode: Counter target noncreature spell unless its controller pays {2}',
+    });
     const plain = makeCard({ id: 62, name: 'Opt' });
     renderStack({
       localPlayerId: 2,
