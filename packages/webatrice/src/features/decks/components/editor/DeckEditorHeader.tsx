@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
-  Check, CircleAlert, FolderOpen, Image as ImageIcon, LayoutTemplate, Loader2, MoreHorizontal, RefreshCw, Share2, Star, Tag,
+  Check, CircleAlert, FolderOpen, Image as ImageIcon, LayoutTemplate, Loader2, MoreHorizontal, RefreshCw, Send, Share2, Tag,
   Upload, Wallpaper,
 } from 'lucide-react';
 
@@ -152,7 +152,7 @@ export function DeckEditorHeader({
           )}
           {onSubmitPriority && (
             <IconButton label={t('DeckHeader.submitPriority')} className="border border-border-subtle" onClick={onSubmitPriority}>
-              <Star size={15} />
+              <Send size={15} />
             </IconButton>
           )}
           <IconButton
