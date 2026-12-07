@@ -7,6 +7,7 @@ import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
 import { lookupCard } from '@app/services';
 import { useAppSelector, type RootState } from '@app/store';
 
+import { hasMorphOrDisguise } from '../context-menus/CardContextMenu/handCardMenu.actions';
 import { useManaCommands } from './GameBoardCell/useManaCommands';
 import { useIncrementCounterFor } from './GameBoardCell/usePlayerCounterCommands';
 import CastManaDialog from './PlayerBoard/CastManaDialog';
@@ -131,6 +132,7 @@ interface PendingCast {
   cardName: string;
   faces: readonly CastableFaceCost[];
   commanderTax: number;
+  faceDown?: boolean;
   commit: GateCommitFn;
 }
 
@@ -272,8 +274,9 @@ export function useManaCastGateController({
       spend: ManaPool;
       life: number;
       play?: FacePlay;
+      faceDown?: boolean;
     }) => {
-      const { playerId, cardId, cardName, targetZone, commit, mode, spend, life, play } = args;
+      const { playerId, cardId, cardName, targetZone, commit, mode, spend, life, play, faceDown } = args;
       if (gameId == null || !manaCommands || targetZone !== ZoneName.STACK) {
         deductResources(playerId, spend, life);
         commit(undefined, play);
@@ -298,7 +301,7 @@ export function useManaCastGateController({
           if (mode === 'auto') {
             // A spell with kicker, multikicker, buyback or an alternative cost the server advertises is not
             // paid behind the caster's back: the dialog offers the choice (default: not kicked, normal cost).
-            const textOptions = kickerOptionsFromText(metaCacheRef.current.get(cardName)?.text);
+            const textOptions = faceDown ? null : kickerOptionsFromText(metaCacheRef.current.get(cardName)?.text);
             const payAuto = (kickerOptions: KickerOptions | null) => {
               if (kickerOptions) {
                 manaCommands.payCost({ cardId: stackCardId, preview: true }, (result) => {
@@ -349,7 +352,7 @@ export function useManaCastGateController({
                 }
               });
             };
-            if (!queryCardSupport) {
+            if (faceDown || !queryCardSupport) {
               payAuto(textOptions);
             } else {
               void fetchAdvertisedAltCosts(queryCardSupport, gameId, cardName).then((altCosts) => {
@@ -396,6 +399,49 @@ export function useManaCastGateController({
     (args: GateCardPlayArgs, meta: SeatCardMeta | undefined, commit: GateCommitFn) => {
       if (gameId == null) {
         commit();
+        return;
+      }
+      if (args.faceDown) {
+        if (args.targetZone !== ZoneName.STACK || !hasMorphOrDisguise(meta)) {
+          commit();
+          return;
+        }
+        const countersMap = games.Selectors.getPlayer(store.getState(), gameId, args.startPlayerId)?.counters;
+        const snapshot = readCounterSnapshot(countersMap);
+        if (Object.keys(snapshot.manaCounterIds).length === 0) {
+          commit();
+          return;
+        }
+        const face: CastableFaceCost = { label: args.cardName, manaCost: '{3}', isLand: false };
+        const plan = planManaPayment(face.manaCost, snapshot.pool, {
+          commanderTax: 0,
+          life: snapshot.lifeCounter?.value,
+        });
+        if (plan.status === 'auto') {
+          commitWithPayment({
+            playerId: args.startPlayerId,
+            cardId: args.cardId,
+            cardName: args.cardName,
+            targetZone: args.targetZone,
+            commit,
+            mode: 'auto',
+            spend: plan.spend,
+            life: plan.life,
+            faceDown: true,
+          });
+          return;
+        }
+        setPending({
+          playerId: args.startPlayerId,
+          startZone: args.startZone,
+          targetZone: args.targetZone,
+          cardId: args.cardId,
+          cardName: args.cardName,
+          faces: [face],
+          commanderTax: 0,
+          faceDown: true,
+          commit,
+        });
         return;
       }
       const allFaces = extractCastableCosts(args.cardName, meta);
@@ -470,7 +516,7 @@ export function useManaCastGateController({
 
   const gateCardPlay = useCallback(
     (args: GateCardPlayArgs, commit: GateCommitFn) => {
-      if (gameId == null || readOnly || args.faceDown) {
+      if (gameId == null || readOnly || (args.faceDown && args.targetZone !== ZoneName.STACK)) {
         commit();
         return;
       }
@@ -538,7 +584,7 @@ export function useManaCastGateController({
         return;
       }
       const cards = params.cardsToMove?.card ?? [];
-      if (cards.length !== 1 || cards[0].faceDown) {
+      if (cards.length !== 1 || (cards[0].faceDown && params.targetZone !== ZoneName.STACK)) {
         commit();
         return;
       }
@@ -556,7 +602,7 @@ export function useManaCastGateController({
           targetZone: params.targetZone,
           cardId,
           cardName: sourceCard.name,
-          faceDown: false,
+          faceDown: Boolean(cards[0].faceDown),
           ...(cards[0].activeFace ? { activeFace: cards[0].activeFace } : {}),
         },
         commit,
@@ -587,7 +633,7 @@ export function useManaCastGateController({
         mode: 'chosen',
         spend,
         life,
-        ...(face ? { play: { activeFace: face.label, asLand: false } } : {}),
+        ...(face && !current.faceDown ? { play: { activeFace: face.label, asLand: false } } : {}),
       });
     },
     [pending, commitWithPayment],
@@ -599,7 +645,7 @@ export function useManaCastGateController({
     }
     const current = pending;
     setPending(null);
-    current.commit(undefined, face ? { activeFace: face.label, asLand: false } : undefined);
+    current.commit(undefined, face && !current.faceDown ? { activeFace: face.label, asLand: false } : undefined);
   }, [pending]);
 
   // A land face picked in the dialog: played as that face onto the battlefield, nothing paid.

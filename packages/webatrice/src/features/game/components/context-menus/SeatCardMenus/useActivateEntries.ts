@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 
@@ -6,8 +6,8 @@ import type { CardAbility } from '@cockatrice/sockatrice';
 import { usePushToast } from '@app/components';
 
 import { useActivateAbilityCommands } from '../../ui/GameBoardCell/useActivateAbilityCommands';
-import { useCardSupportQuery } from '../../ui/GameBoardCell/useCardSupportCommands';
 import type { ContextMenuItem } from '../ContextMenu/ContextMenu';
+import { useCardSupportAbilities } from './useCardSupportAbilities';
 
 export interface ActivateTarget {
   /** Numeric card id on the battlefield. */
@@ -16,9 +16,13 @@ export interface ActivateTarget {
   faceDown: boolean;
 }
 
-/** An ability the server can run as an ability token: not a mana ability (those stay on tap for mana). */
+const HAND_ONLY_ABILITY = /^(?:Suspend \d+\b|Ninjutsu\b)/i;
+
+/** An ability the server can run as an ability token on the battlefield: not mana, cycling, or hand-only keywords. */
 export function activatableAbilities(abilities: readonly CardAbility[]): CardAbility[] {
-  return abilities.filter((a) => !a.isManaAbility && !a.isCycling && a.automated);
+  return abilities.filter(
+    (a) => !a.isManaAbility && !a.isCycling && a.automated && !HAND_ONLY_ABILITY.test(a.text.trim()),
+  );
 }
 
 /**
@@ -41,32 +45,10 @@ export function useActivateEntries({
 }): ContextMenuItem[] {
   const { t } = useTranslation();
   const pushToast = usePushToast();
-  const queryCardSupport = useCardSupportQuery();
   const commands = useActivateAbilityCommands(gameId);
-  const [listed, setListed] = useState<{ key: string; abilities: CardAbility[] } | null>(null);
 
   const name = target && !target.faceDown && Number.isFinite(target.cardId) ? target.name : '';
-  const active = enabled && !!queryCardSupport && gameId != null && name !== '';
-
-  useEffect(() => {
-    if (!active || !queryCardSupport || gameId == null) {
-      return;
-    }
-    let live = true;
-    void (async () => {
-      let support = await queryCardSupport(gameId, { cardName: name });
-      // A multi-face card needs the face; the battlefield name is the face showing.
-      if (support && support.abilities.length === 0 && support.faceNames.length > 1) {
-        support = await queryCardSupport(gameId, { cardName: name, faceName: name });
-      }
-      if (live) {
-        setListed({ key: name, abilities: support?.abilities ?? [] });
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [active, queryCardSupport, gameId, name]);
+  const abilities = useCardSupportAbilities(gameId, enabled, name);
 
   const activate = useCallback(
     (cardId: number, ability: CardAbility) => {
@@ -90,12 +72,12 @@ export function useActivateEntries({
   );
 
   return useMemo(() => {
-    if (!active || !target || !listed || listed.key !== name) {
+    if (!enabled || !target || !abilities) {
       return [];
     }
-    return activatableAbilities(listed.abilities).map((ability) => ({
+    return activatableAbilities(abilities).map((ability) => ({
       label: t('CardMenu.activateAbility', { text: ability.text || ability.cost || String(ability.index) }),
       onClick: () => activate(target.cardId, ability),
     }));
-  }, [active, target, listed, name, activate, t]);
+  }, [enabled, target, abilities, activate, t]);
 }

@@ -11,6 +11,8 @@ export interface ActivateAbilityParams {
   cardId: number;
   /** The `abilityIndex` of one entry in the server's card-support ability list. */
   abilityIndex: number;
+  /** Zone of the card (`"table"`, `"hand"`, `"grave"`, `"exile"`). Defaults to `"table"` on the server; `cycle` forces `"hand"`. */
+  zone?: 'table' | 'hand' | 'grave' | 'exile';
   /** Pay the cost from the pool now when there is exactly one way to. */
   payCost?: boolean;
   /** Cycle the card in the sender's hand instead (sets zone "hand"; `abilityIndex` picks the is_cycling entry). */
@@ -46,7 +48,11 @@ export function activateAbility(
       cardId: params.cardId,
       abilityIndex: params.abilityIndex,
       ...(params.payCost ? { payCost: true } : {}),
-      ...(params.cycle ? { zone: 'hand', cycle: true } : {}),
+      ...(params.cycle
+        ? { zone: 'hand', cycle: true }
+        : params.zone && params.zone !== 'table'
+          ? { zone: params.zone }
+          : {}),
     }),
     {
       onSuccess: () => onResult({ status: 'activated' }),

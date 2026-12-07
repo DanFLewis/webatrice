@@ -544,4 +544,24 @@ describe('SharedStackPanel', () => {
     await act(async () => {});
     expect(screen.getByTestId('stack-target-chips')).toHaveTextContent('→ Kess');
   });
+
+  it('resolves a face-down spell onto the battlefield face down instead of calling resolveCard', async () => {
+    const faceDownSpell = makeCard({ id: 90, name: 'Exalted Angel', faceDown: true });
+    vi.mocked(lookupCard).mockResolvedValue(found('Exalted Angel', 'Creature — Angel', { power: '4', toughness: '5' }));
+    const { game } = renderStack({
+      localPlayerId: 1,
+      automateCardEffects: true,
+      seats: [{ playerId: 1, name: 'Alex', stack: [faceDownSpell] }],
+    });
+    await act(async () => {});
+
+    fireEvent.click(screen.getByTestId('stack-resolve'));
+    await waitFor(() => expect(game.moveCard).toHaveBeenCalledTimes(1));
+    expect(game.resolveCard).not.toHaveBeenCalled();
+    expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
+      startZone: ZoneName.STACK,
+      cardsToMove: { card: [{ cardId: 90, faceDown: true }] },
+      targetZone: ZoneName.TABLE,
+    });
+  });
 });

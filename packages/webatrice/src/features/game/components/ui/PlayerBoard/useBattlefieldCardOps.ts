@@ -66,6 +66,7 @@ export interface UseBattlefieldCardOpsArgs {
 export interface BattlefieldCardOps {
   toggleTapped(): void;
   toggleFaceDown(): void;
+  turnFaceUpPaid(): void;
   peek(): void;
   toggleDoesntUntap(): void;
   togglePhasedOut(): void;
@@ -169,6 +170,16 @@ export function useBattlefieldCardOps({
           }
         },
         toggleFaceDown: () => each((id) => cardCommands.flip(id, !anchor.faceDown)),
+        turnFaceUpPaid: () => {
+          for (const c of targetCards) {
+            const id = Number(c.id);
+            if (!c.faceDown || !Number.isFinite(id)) {
+              continue;
+            }
+            const pt = printedPT(c.name) || undefined;
+            cardCommands.flip(id, false, { payCost: true, ...(pt ? { pt } : {}) });
+          }
+        },
         peek: () => {
           const faceDownIds = cardIdsOf(targetCards.filter((c) => c.faceDown));
           if (cardCommands.peek && faceDownIds.length > 0) {
