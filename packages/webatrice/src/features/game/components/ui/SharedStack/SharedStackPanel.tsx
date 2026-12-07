@@ -115,6 +115,8 @@ function SharedStackCard({
   // A trigger offer is not a card: it cannot be dragged to a zone (it would become a stray card object).
   // It resolves from the stack or is declined with the Decline button (webatrice #119).
   const isTriggerOffer = isStackTriggerOffer(item.card);
+  // The server annotation (e.g. "Chosen mode: ...") is public, so every player sees it on the stack item.
+  const stackAnnotation = item.card.annotation?.trim() || undefined;
   const dragOptions = useMemo(
     () => ({ seatPlayerId: item.playerId, zone: 'stack' as const, canMoveFor: canActFor, disabled: !canAct || isTriggerOffer }),
     [item.playerId, canActFor, canAct, isTriggerOffer],
@@ -299,7 +301,10 @@ function SharedStackCard({
         {targets.length > 0 && (
           <div
             data-testid="stack-target-chips"
-            className="pointer-events-none absolute inset-x-1 bottom-1 flex flex-wrap gap-1"
+            className={cx(
+              'pointer-events-none absolute inset-x-1 flex flex-wrap gap-1',
+              stackAnnotation ? 'bottom-5' : 'bottom-1',
+            )}
           >
             {targets.map((name, i) => (
               <span
@@ -310,6 +315,15 @@ function SharedStackCard({
                 {t('SharedStack.targetChip', { name })}
               </span>
             ))}
+          </div>
+        )}
+        {stackAnnotation && (
+          <div
+            data-testid="stack-annotation"
+            title={stackAnnotation}
+            className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-bg-surface/90 px-1.5 py-[2px] text-[10px] leading-tight text-text-primary"
+          >
+            {stackAnnotation}
           </div>
         )}
       </div>

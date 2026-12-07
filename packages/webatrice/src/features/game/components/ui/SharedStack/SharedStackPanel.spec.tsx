@@ -223,6 +223,19 @@ describe('SharedStackPanel', () => {
     });
   });
 
+  it('shows a stack card annotation (chosen mode) with a full-text tooltip to every player', () => {
+    const charm = makeCard({ id: 61, name: 'Izzet Charm', annotation: 'Chosen mode: Counter target noncreature spell unless its controller pays {2}' });
+    const plain = makeCard({ id: 62, name: 'Opt' });
+    renderStack({
+      localPlayerId: 2,
+      seats: [{ playerId: 1, name: 'Alex', stack: [charm, plain] }, { playerId: 2, name: 'Bo' }],
+    });
+    const labels = screen.getAllByTestId('stack-annotation');
+    expect(labels).toHaveLength(1);
+    expect(labels[0]).toHaveTextContent('Chosen mode: Counter target noncreature spell');
+    expect(labels[0]).toHaveAttribute('title', 'Chosen mode: Counter target noncreature spell unless its controller pays {2}');
+  });
+
   it('shows Decline for an ability token without a Trigger: annotation, with automation off', async () => {
     const ability = makeCard({
       id: 91,
