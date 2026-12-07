@@ -9,6 +9,15 @@ export type { CardLocation, BulkMoveDestination, JudgeTarget } from './commands/
 export type { CardSupport, CardAbility, CardAltCost, CardSupportStatus, QueryCardSupportArgs } from './commands/game/queryCardSupport';
 export type { SubmitPriorityDeckArgs, SubmitPriorityDeckResult } from './commands/session/submitPriorityDeck';
 export type { SubmitIssueReportArgs, SubmitIssueReportResult } from './commands/session/submitIssueReport';
+export type {
+  ListSubmissionsArgs,
+  ListSubmissionsResult,
+  SubmissionItem,
+  SubmissionKind,
+  SubmissionStatus,
+  SubmissionStatusFilter,
+} from './commands/session/listSubmissions';
+export type { AckSubmissionsResult } from './commands/moderator/ackSubmissions';
 export type { FetchExternalDeckResult } from './commands/session/fetchExternalDeck';
 
 export { PROTOCOL_VERSION, SOCKATRICE_FEATURES } from './protocol';

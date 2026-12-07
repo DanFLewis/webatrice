@@ -31,6 +31,8 @@ const {
   People: { Component: People },
   Replays: { Component: Replays },
   MyReports: { Component: MyReports },
+  DeckSubmissions: { Component: DeckSubmissions },
+  ReportSubmissions: { Component: ReportSubmissions },
   ReportQueue: { Component: ReportQueue },
   Room: { Component: Room },
   Settings: { Component: Settings },
@@ -68,6 +70,8 @@ const AppShellRoutes = () => {
             <Route path={RouteEnum.SETTINGS} element={<Settings />} />
             <Route path={RouteEnum.SHORTCUTS} element={<Shortcuts />} />
             <Route path={RouteEnum.MY_REPORTS} element={<MyReports />} />
+            <Route path={RouteEnum.DECK_SUBMISSIONS} element={<DeckSubmissions />} />
+            <Route path={RouteEnum.REPORT_SUBMISSIONS} element={<ReportSubmissions />} />
             <Route path={RouteEnum.REPORT_QUEUE} element={<StaffToolGuard tool="reports"><ReportQueue /></StaffToolGuard>} />
             <Route path={RouteEnum.LOGIN} element={<Login />} />
             <Route path={RouteEnum.UNSUPPORTED} element={<Unsupported />} />

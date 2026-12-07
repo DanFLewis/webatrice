@@ -11,8 +11,10 @@ const dialogs = (userLevel: number) => visibleUserMenuEntries(userLevel).flatMap
 const registered = Level.IsUser | Level.IsRegistered;
 
 describe('userMenuEntries', () => {
-  it('offers Account, Shortcuts and My Reports to every signed-in user, leaving Settings to the rail', () => {
-    expect(routes(registered)).toEqual([RouteEnum.ACCOUNT, RouteEnum.SHORTCUTS, RouteEnum.MY_REPORTS]);
+  it('offers Account, Shortcuts, My Reports and the two submission pages to every signed-in user, leaving Settings to the rail', () => {
+    expect(routes(registered)).toEqual([
+      RouteEnum.ACCOUNT, RouteEnum.SHORTCUTS, RouteEnum.MY_REPORTS, RouteEnum.DECK_SUBMISSIONS, RouteEnum.REPORT_SUBMISSIONS,
+    ]);
   });
 
   it('keeps staff pages out of the entry table, since the staff tool table drives them', () => {
