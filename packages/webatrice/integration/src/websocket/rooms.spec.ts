@@ -368,7 +368,8 @@ describe('rooms', () => {
     mock.onclose?.({ code: 1006, reason: '', wasClean: false } as CloseEvent);
 
     const state = store.getState();
-    expect(state.server.status.state).toBe(WebsocketTypes.StatusEnum.DISCONNECTED);
+    // An unclean drop after the handshake enters the reconnect state machine rather than DISCONNECTED.
+    expect(state.server.status.state).toBe(WebsocketTypes.StatusEnum.RECONNECTING);
     expect(state.rooms.messages).toEqual({});
     expect(state.rooms.joinRoomError).toBeNull();
     expect(state.server.privateChatNotices).toEqual({});
