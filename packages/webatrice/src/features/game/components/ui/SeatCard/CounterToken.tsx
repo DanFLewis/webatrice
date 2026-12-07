@@ -57,14 +57,14 @@ export const CounterToken = memo(function CounterToken({
       }}
     >
       {glyph?.kind === 'lucide' && (
-        <glyph.icon aria-hidden="true" strokeWidth={2.5} style={{ width: '62%', height: '62%' }} />
+        <glyph.icon aria-hidden="true" strokeWidth={2.5} style={{ width: '50%', height: '50%' }} />
       )}
       {glyph?.kind === 'mana' && (
         <svg
           aria-hidden="true"
           viewBox={MANA_GLYPHS[glyph.id].viewBox}
           fill="currentColor"
-          style={{ width: '58%', height: '58%' }}
+          style={{ width: '48%', height: '48%' }}
         >
           <path d={MANA_GLYPHS[glyph.id].d} />
         </svg>
