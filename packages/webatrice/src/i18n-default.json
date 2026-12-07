@@ -4068,8 +4068,12 @@
     "title": "Create token",
     "search": "Search tokens",
     "noTokens": "No predefined tokens available.",
+    "label": {
+      "types": "Types"
+    },
     "placeholder": {
-      "powerToughness": "e.g. 3/3"
+      "powerToughness": "e.g. 3/3",
+      "types": "e.g. Artifact Creature — Golem"
     },
     "destroyOnZoneChange": "Destroy token when it leaves the table",
     "faceDown": "Create face-down (Only hides name)",

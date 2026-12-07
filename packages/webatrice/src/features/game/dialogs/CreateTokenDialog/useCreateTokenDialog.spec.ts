@@ -192,5 +192,33 @@ describe('useCreateTokenDialog', () => {
 
       expect(result.current.color).toBe('m');
     });
+
+    it('populates types from token prop type value and omits them when empty or faceDown', () => {
+      const onSubmit = vi.fn();
+      const soldier = {
+        name: { value: 'Soldier' },
+        prop: { value: { colors: { value: 'W' }, pt: { value: '1/1' }, type: { value: 'Enchantment Creature — Soldier' } } },
+      };
+      const { result } = renderHook(() => useCreateTokenDialog({ isOpen: true, onSubmit }));
+
+      act(() => result.current.selectPredefinedToken(soldier as never));
+      expect(result.current.types).toBe('Enchantment Creature — Soldier');
+
+      act(() => result.current.handleSubmit());
+      expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({
+        name: 'Soldier',
+        types: 'Enchantment Creature — Soldier',
+      }));
+
+      act(() => result.current.setTypes('  Artifact Creature — Construct  '));
+      act(() => result.current.handleSubmit());
+      expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({
+        types: 'Artifact Creature — Construct',
+      }));
+
+      act(() => result.current.setFaceDown(true));
+      act(() => result.current.handleSubmit());
+      expect(onSubmit.mock.calls.at(-1)?.[0]).not.toHaveProperty('types');
+    });
   });
 });

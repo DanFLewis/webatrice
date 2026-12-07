@@ -22,6 +22,7 @@ import {
   MAX_ANNOTATION_LEN,
   MAX_NAME_LEN,
   MAX_PT_LEN,
+  MAX_TYPES_LEN,
   useCreateTokenDialog,
 } from './useCreateTokenDialog';
 
@@ -45,6 +46,7 @@ export interface CreateTokenSubmit {
   name: string;
   color: string;
   pt: string;
+  types?: string;
   annotation: string;
   destroyOnZoneChange: boolean;
   faceDown: boolean;
@@ -73,6 +75,7 @@ function CreateTokenDialog() {
     name,
     color,
     pt,
+    types,
     annotation,
     destroyOnZoneChange,
     faceDown,
@@ -85,6 +88,7 @@ function CreateTokenDialog() {
     handleNameChange,
     setColor,
     setPT,
+    setTypes,
     setAnnotation,
     setDestroyOnZoneChange,
     setFaceDown,
@@ -188,6 +192,17 @@ function CreateTokenDialog() {
               onChange={(e) => setPT(e.target.value.slice(0, MAX_PT_LEN))}
               disabled={faceDown}
               slotProps={{ htmlInput: { 'aria-label': t('EditTokens.label.pt'), maxLength: MAX_PT_LEN } }}
+            />
+            <TextField
+              fullWidth
+              variant="outlined"
+              size="small"
+              label={t('CreateTokenDialog.label.types')}
+              placeholder={t('CreateTokenDialog.placeholder.types')}
+              value={types}
+              onChange={(e) => setTypes(e.target.value.slice(0, MAX_TYPES_LEN))}
+              disabled={faceDown}
+              slotProps={{ htmlInput: { 'aria-label': t('CreateTokenDialog.label.types'), maxLength: MAX_TYPES_LEN } }}
             />
             <TextField
               fullWidth

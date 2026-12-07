@@ -139,6 +139,7 @@ export function usePlayerCardCommands(playerId: number, isLocal: boolean): Playe
           ?? (isTransform && request.targetZone === ZoneName.HAND && !request.faceDown && tableRow === STACK_TABLE_ROW
             ? ZoneName.STACK
             : ZoneName.TABLE);
+        const trimmedTypes = request.types?.trim();
         game.createToken(gameId, {
           zone,
           cardName: request.name,
@@ -150,6 +151,7 @@ export function usePlayerCardCommands(playerId: number, isLocal: boolean): Playe
           faceDown: request.faceDown,
           x: -1,
           y: visualY,
+          ...(trimmedTypes && !request.faceDown ? { types: trimmedTypes } : {}),
           ...(isTransform
             ? {
               targetZone: request.targetZone ?? ZoneName.TABLE,
