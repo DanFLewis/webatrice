@@ -20,12 +20,14 @@ function renderBanner(options: {
   localConceded?: boolean;
   judge?: boolean;
   lastResolve?: { cardName: string; playerId: number; partialWarning?: string } | undefined;
+  partialReminder?: { cardName: string; playerId: number; warning: string } | undefined;
 } = {}) {
   const {
     automateCardEffects = true,
     started = true,
     localConceded = false,
     judge = false,
+    partialReminder,
   } = options;
   const lastResolve = 'lastResolve' in options ? options.lastResolve : { cardName: 'Test Purge', playerId: 1 };
   const preloadedState = buildSeatGameState(SPEC);
@@ -35,6 +37,7 @@ function renderBanner(options: {
   game.info.automateCardEffects = automateCardEffects;
   game.players[1].properties.conceded = localConceded;
   game.lastResolve = lastResolve;
+  game.partialReminder = partialReminder;
   const webClient = createMockWebClient();
   const utils = renderWithProviders(
     <GameIdProvider value={1}><UndoResolveBanner /></GameIdProvider>,
@@ -76,20 +79,42 @@ describe('UndoResolveBanner', () => {
     expect(games.Selectors.getLastResolve(store.getState(), 1)).toBeUndefined();
   });
 
-  it('surfaces a partial-resolve warning alongside Undo for the caster and shows the warning to opponents without Undo', () => {
+  it('surfaces a wrapping partial-resolve warning alongside Undo and preserves sticky partialReminder', () => {
     const caster = renderBanner({
-      lastResolve: { cardName: 'Test Opt', playerId: 1, partialWarning: 'finish by hand: Scry' },
+      lastResolve: {
+        cardName: 'Test Opt',
+        playerId: 1,
+        partialWarning: 'finish by hand: Scry 2, then reveal the top card of your library.',
+      },
     });
-    expect(screen.getByTestId('partial-resolve-warning'))
-      .toHaveTextContent('Partially resolved Test Opt — finish by hand: Scry');
+    const alertRegion = screen.getByRole('alert', { name: 'Undo last resolve' });
+    expect(alertRegion).toHaveAttribute('aria-live', 'assertive');
+    const warning = screen.getByTestId('partial-resolve-warning');
+    expect(warning).toHaveTextContent(
+      'Partially resolved Test Opt — finish by hand: Scry 2, then reveal the top card of your library.',
+    );
+    expect(warning.querySelector('.truncate')).toBeNull();
     expect(screen.getByTestId('undo-resolve')).toHaveTextContent('Undo resolve: Test Opt');
     caster.unmount();
 
-    renderBanner({
+    const opponent = renderBanner({
       lastResolve: { cardName: 'Test Plow', playerId: 2, partialWarning: 'finish by hand: GainLife' },
     });
     expect(screen.getByTestId('partial-resolve-warning'))
       .toHaveTextContent('Partially resolved Test Plow — finish by hand: GainLife');
     expect(screen.queryByTestId('undo-resolve')).not.toBeInTheDocument();
+    opponent.unmount();
+
+    // A surviving partialReminder still shows alongside a newer CARD_RESOLVED and dismisses cleanly.
+    const { store } = renderBanner({
+      lastResolve: { cardName: 'Test Trigger', playerId: 1 },
+      partialReminder: { cardName: 'Test Opt', playerId: 1, warning: 'finish by hand: Scry 2.' },
+    });
+    expect(screen.getByTestId('partial-resolve-warning'))
+      .toHaveTextContent('Partially resolved Test Opt — finish by hand: Scry 2.');
+    expect(screen.getByTestId('undo-resolve')).toHaveTextContent('Undo resolve: Test Trigger');
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss undo resolve' }));
+    expect(games.Selectors.getLastResolve(store.getState(), 1)).toBeUndefined();
+    expect(games.Selectors.getPartialReminder(store.getState(), 1)).toBeUndefined();
   });
 });

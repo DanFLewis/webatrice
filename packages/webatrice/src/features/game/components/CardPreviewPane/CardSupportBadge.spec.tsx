@@ -50,6 +50,28 @@ describe('CardSupportPill', () => {
       .toHaveAttribute('title', '1 of 3 abilities automated\napi:Tap\ntrigger:Attacks');
   });
 
+  it('shows scoped-veto partial cards (e.g. Evendo, Waking Haven) as partly automated with static warning', () => {
+    const evendoVerdict = verdict(
+      'partial',
+      ['static-param:Continuous.Station'],
+      '1 of 1 abilities are automated; unsupported static/replacement stays manual',
+    );
+    render(<CardSupportPill support={evendoVerdict} />);
+    const pill = screen.getByTestId('card-support-pill');
+    expect(pill).toHaveAttribute('data-status', 'partial');
+    expect(pill).toHaveTextContent('CardPreviewPane.supportPartial');
+    expect(pill.className).toContain('text-amber-300');
+    expect(pill).toHaveAttribute(
+      'title',
+      '1 of 1 abilities are automated; unsupported static/replacement stays manual\nstatic-param:Continuous.Station',
+    );
+    expect(pill).toHaveAttribute(
+      'aria-label',
+      'CardPreviewPane.supportPartial: 1 of 1 abilities are automated; unsupported static/replacement stays manual, '
+      + 'static-param:Continuous.Station',
+    );
+  });
+
   it('explains a missing script on hover', () => {
     render(<CardSupportPill support={verdict('no_script')} />);
     expect(screen.getByTestId('card-support-pill')).toHaveAttribute('title', 'CardPreviewPane.supportNoScript');
