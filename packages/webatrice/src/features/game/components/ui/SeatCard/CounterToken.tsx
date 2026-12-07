@@ -12,7 +12,8 @@ export interface CounterTokenCounter {
 }
 
 const TOKEN_SIZE = 'calc(var(--card-width, 72px) * 0.22)';
-const RING = '0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, 0.6)';
+// Inset so the ring stays inside the token's own square: the left-edge stack is overflow-hidden and clipped an outer ring.
+const RING = 'inset 0 0 0 1.5px #fff, inset 0 0 3px 1.5px rgba(0, 0, 0, 0.5)';
 
 const stop = (e: SyntheticEvent) => e.stopPropagation();
 
@@ -56,14 +57,14 @@ export const CounterToken = memo(function CounterToken({
       }}
     >
       {glyph?.kind === 'lucide' && (
-        <glyph.icon aria-hidden="true" strokeWidth={2.5} style={{ width: '62%', height: '62%' }} />
+        <glyph.icon aria-hidden="true" strokeWidth={2.5} style={{ width: '50%', height: '50%' }} />
       )}
       {glyph?.kind === 'mana' && (
         <svg
           aria-hidden="true"
           viewBox={MANA_GLYPHS[glyph.id].viewBox}
           fill="currentColor"
-          style={{ width: '58%', height: '58%' }}
+          style={{ width: '48%', height: '48%' }}
         >
           <path d={MANA_GLYPHS[glyph.id].d} />
         </svg>
@@ -81,7 +82,7 @@ export const CounterToken = memo(function CounterToken({
         <span
           aria-hidden="true"
           data-counter-count="true"
-          className="absolute -bottom-[2px] -right-[3px] rounded-full bg-black px-[2px] font-bold leading-none tabular-nums text-white"
+          className="absolute bottom-[1px] right-[1px] rounded-full bg-black px-[2px] font-bold leading-none tabular-nums text-white"
           style={{ fontSize: 'calc(var(--card-width, 72px) * 0.1)', boxShadow: '0 0 0 1px #fff' }}
         >
           {value}
