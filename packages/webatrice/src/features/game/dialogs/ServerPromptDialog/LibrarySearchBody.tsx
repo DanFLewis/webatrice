@@ -17,6 +17,18 @@ export function isLibrarySearch(prompt: ServerInfo_Prompt): boolean {
 }
 
 /**
+ * A look at the top of the library (Scry N / Surveil N): the server asks "choose any cards to put on the bottom /
+ * into the graveyard" over the looked-at cards. Returns which one, or null for an ordinary library search.
+ */
+export function libraryLookKind(prompt: ServerInfo_Prompt): 'scry' | 'surveil' | null {
+  if (prompt.min !== 0) {
+    return null;
+  }
+  const match = /^(Scry|Surveil) \d+:/.exec(prompt.text ?? '');
+  return match ? (match[1] === 'Scry' ? 'scry' : 'surveil') : null;
+}
+
+/**
  * Library search picker: the matching cards sorted by name with a filter, a pick within the prompt's min/max, and
  * "Find nothing", since failing to find is always allowed. Only the searcher is sent the options.
  */
@@ -28,6 +40,7 @@ export default function LibrarySearchBody({ prompt, onAnswer }: {
   const { selected, toggle, valid, limits } = usePromptSelection(prompt.min, prompt.max);
   const [filter, setFilter] = useState('');
   const canFindNothing = prompt.min === 0;
+  const look = libraryLookKind(prompt);
 
   const entries = useMemo(
     () => prompt.options
@@ -37,8 +50,9 @@ export default function LibrarySearchBody({ prompt, onAnswer }: {
         scryfallId: option.card?.providerId ?? '',
         id: String(option.card?.id ?? option.cardId),
       }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-    [prompt.options],
+      // A look keeps the cards in library order (top first); a search sorts them by name.
+      .sort((a, b) => (look ? a.index - b.index : a.name.localeCompare(b.name))),
+    [prompt.options, look],
   );
   const needle = filter.trim().toLowerCase();
   const shown = needle ? entries.filter((entry) => entry.name.toLowerCase().includes(needle)) : entries;
@@ -86,19 +100,36 @@ export default function LibrarySearchBody({ prompt, onAnswer }: {
         {t('ServerPromptDialog.chooseRange', { min: limits.min, max: limits.max, count: selected.length })}
       </p>
       <PromptActions>
-        {canFindNothing && (
+        {look && (
+          <>
+            <button type="button" className={PROMPT_BUTTON} onClick={() => onAnswer([])}>
+              {t('ServerPromptDialog.leaveOnTop')}
+            </button>
+            <button
+              type="button"
+              className={PROMPT_PRIMARY_BUTTON}
+              disabled={!valid || selected.length === 0}
+              onClick={() => onAnswer([...selected])}
+            >
+              {t(look === 'scry' ? 'ServerPromptDialog.moveToBottom' : 'ServerPromptDialog.moveToGraveyard')}
+            </button>
+          </>
+        )}
+        {!look && canFindNothing && (
           <button type="button" className={PROMPT_BUTTON} onClick={() => onAnswer([])}>
             {t('ServerPromptDialog.findNothing')}
           </button>
         )}
-        <button
-          type="button"
-          className={PROMPT_PRIMARY_BUTTON}
-          disabled={!valid || selected.length === 0}
-          onClick={() => onAnswer([...selected])}
-        >
-          {t('ServerPromptDialog.takeCard')}
-        </button>
+        {!look && (
+          <button
+            type="button"
+            className={PROMPT_PRIMARY_BUTTON}
+            disabled={!valid || selected.length === 0}
+            onClick={() => onAnswer([...selected])}
+          >
+            {t('ServerPromptDialog.takeCard')}
+          </button>
+        )}
       </PromptActions>
     </div>
   );
