@@ -240,6 +240,7 @@ export default function BattlefieldCardMenu() {
       isAttached: card?.attachTargetCardId != null && card.attachTargetCardId >= 0,
       onTapUntap: run((o) => o.toggleTapped()),
       onFlip: run((o) => o.toggleFaceDown()),
+      onTurnFaceUpPaid: automateCardEffects && !readOnly ? run((o) => o.turnFaceUpPaid()) : undefined,
       onPeek: run((o) => o.peek()),
       onSkipUntapping: run((o) => o.toggleDoesntUntap()),
       onClone: run((o) => o.clone()),

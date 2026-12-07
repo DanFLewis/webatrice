@@ -42,6 +42,12 @@ describe('activateAbility', () => {
     expect(send.mock.calls[0][2]).toEqual(expect.objectContaining({ cardId: 8, zone: 'hand', cycle: true, payCost: true }));
   });
 
+  it('sends zone when activating an ability from hand or another non-table zone', () => {
+    activateAbility(gameId, { cardId: 9, abilityIndex: 1, zone: 'hand', payCost: true }, () => {});
+    expect(send.mock.calls[0][2]).toEqual(expect.objectContaining({ cardId: 9, abilityIndex: 1, zone: 'hand', payCost: true }));
+    expect(send.mock.calls[0][2].cycle).toBeFalsy();
+  });
+
   it('reports activated on success', () => {
     const results = activateAndCapture({ cardId: 1, abilityIndex: 0 });
     getLastSendOpts().onSuccess({});

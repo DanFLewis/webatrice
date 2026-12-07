@@ -128,4 +128,87 @@ describe('BattlefieldCardMenu generic Activate entries', () => {
     expect(menuLabels(openMenus()[0]).some((l) => l.startsWith('Activate:'))).toBe(false);
     expect(game.queryCardSupport).not.toHaveBeenCalled();
   });
+
+  it('excludes hand-only abilities like Suspend and Ninjutsu from battlefield permanent menus', async () => {
+    const abilities = [
+      {
+        index: 0,
+        text: 'Remove a time counter from Greater Gargadon. Activate only if Greater Gargadon is suspended.',
+        cost: 'Sac<1/Artifact;Creature;Land>',
+        isManaAbility: false,
+        isCycling: false,
+        automated: true,
+        reason: '',
+      },
+      {
+        index: 1,
+        text: 'Suspend 10 (Exile this card from your hand with 10 time counters on it.)',
+        cost: 'R',
+        isManaAbility: false,
+        isCycling: false,
+        automated: true,
+        reason: '',
+      },
+      {
+        index: 2,
+        text: 'Ninjutsu',
+        cost: '1 U',
+        isManaAbility: false,
+        isCycling: false,
+        automated: true,
+        reason: '',
+      },
+    ];
+    renderActivate(abilities);
+    await waitFor(() => expect(menuLabels(openMenus()[0])).toContain(
+      'Activate: Remove a time counter from Greater Gargadon. Activate only if Greater Gargadon is suspended.',
+    ));
+    const labels = menuLabels(openMenus()[0]);
+    expect(labels.some((l) => l.includes('Suspend 10'))).toBe(false);
+    expect(labels.some((l) => l.includes('Ninjutsu'))).toBe(false);
+  });
+});
+
+describe('BattlefieldCardMenu Morph/Disguise Turn Face Up (pay cost)', () => {
+  const FACE_DOWN_MORPH = makeCard({ id: 30, name: 'Exalted Angel', faceDown: true, x: 0, y: 0 });
+  const MORPH_SPEC: SeatGameSpec = {
+    localPlayerId: 1,
+    automateCardEffects: true,
+    seats: [{ playerId: 1, table: [FACE_DOWN_MORPH] }],
+  };
+
+  it('sends Command_FlipCard with faceDown: false and payCost: true while keeping free manual flip intact', () => {
+    const closeSeatCardMenu = vi.fn();
+    const { game } = renderSeatCell(MORPH_SPEC, 1, {
+      gameDialogs: { seatCardMenu: { kind: 'battlefield', playerId: 1, cardId: '30', x: 10, y: 10 }, closeSeatCardMenu },
+    });
+    const labels = menuLabels(openMenus()[0]);
+    expect(labels).toContain('Turn Over (face up)');
+    expect(labels).toContain('Turn Face Up (pay cost)');
+
+    chooseMenuPath('Turn Face Up (pay cost)');
+    expect(game.flipCard).toHaveBeenCalledWith(1, {
+      zone: ZoneName.TABLE,
+      cardId: 30,
+      faceDown: false,
+      payCost: true,
+    });
+    expect(closeSeatCardMenu).toHaveBeenCalled();
+
+    chooseMenuPath('Turn Over (face up)');
+    expect(game.flipCard).toHaveBeenLastCalledWith(1, {
+      zone: ZoneName.TABLE,
+      cardId: 30,
+      faceDown: false,
+    });
+  });
+
+  it('hides Turn Face Up (pay cost) when automation is off', () => {
+    renderSeatCell({ ...MORPH_SPEC, automateCardEffects: false }, 1, {
+      gameDialogs: { seatCardMenu: { kind: 'battlefield', playerId: 1, cardId: '30', x: 10, y: 10 } },
+    });
+    const labels = menuLabels(openMenus()[0]);
+    expect(labels).toContain('Turn Over (face up)');
+    expect(labels).not.toContain('Turn Face Up (pay cost)');
+  });
 });

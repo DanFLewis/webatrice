@@ -15,6 +15,7 @@ export interface StackSummaryItem {
     name: string;
     scryfallId: string;
     annotation?: string;
+    faceDown?: boolean;
     destroyOnZoneChange?: boolean;
     activeFace?: string;
     abilityToken?: boolean;
@@ -66,6 +67,7 @@ export function summarizeStack(
           name: card?.name ?? '',
           scryfallId: card?.providerId ?? '',
           annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
+          ...(card?.faceDown ? { faceDown: true } : {}),
           ...(card?.destroyOnZoneChange ? { destroyOnZoneChange: true } : {}),
           ...(card?.activeFace && !card.faceDown ? { activeFace: card.activeFace } : {}),
           ...(card?.abilityToken

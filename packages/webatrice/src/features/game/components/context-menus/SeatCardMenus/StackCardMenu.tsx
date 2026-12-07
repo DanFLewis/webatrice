@@ -243,7 +243,7 @@ export default function StackCardMenu() {
               },
             } as ContextMenuItem, { divider: true } as ContextMenuItem]
             : []),
-          ...(automateCardEffects && !hasClientResolver && gameId != null && numeric
+          ...(automateCardEffects && !hasClientResolver && !card?.faceDown && gameId != null && numeric
             ? [{
               label: t('CardMenu.resolve'),
               onClick: () => {

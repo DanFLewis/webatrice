@@ -33,6 +33,7 @@ const META = new Map<string, SeatCardMeta>([
   ['Tom Bombadil', { typeLine: 'Legendary Creature — God Bard', manaCost: '{W}{U}{B}{R}{G}' }],
   ['Sol Ring', { typeLine: 'Artifact', manaCost: '{1}' }],
   ['Hungering Puppetbeast', { typeLine: 'Creature — Horror', manaCost: '3RG' }],
+  ['Exalted Angel', { typeLine: 'Creature — Angel', manaCost: '{4}{W}{W}', text: 'Flying\nMorph {2}{W}{W}' }],
   // A modal DFC whose back face is a land (I-006).
   ['Test Monk', {
     typeLine: 'Creature — Human Monk // Land',
@@ -96,6 +97,7 @@ function setup({
           makeCard({ id: 13, name: 'Sol Ring' }),
           makeCard({ id: 14, name: 'Hungering Puppetbeast' }),
           makeCard({ id: 15, name: 'Test Monk' }),
+          makeCard({ id: 16, name: 'Exalted Angel' }),
         ],
         stack: [makeCard({ id: 20, name: 'Cultivate' })],
         grave: [makeCard({ id: 21, name: 'Sol Ring' })],
@@ -464,6 +466,35 @@ describe('ManaCastGateContext', () => {
       expect(commit).toHaveBeenCalledWith(undefined, { activeFace: 'Test Peak', asLand: true });
       expect(payCost).not.toHaveBeenCalled();
       expect(incCounter).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('face-down Morph/Disguise cast to stack', () => {
+    it('prices a face-down Morph cast to the stack at {3} via server Command_PayCost', async () => {
+      const { gate, payCost, commitToStack } = setup({ mana: { x: 3 } });
+      const commit = commitToStack(16, 216, 'Exalted Angel');
+
+      act(() => gate().gateMove(
+        move({ cardsToMove: { card: [{ cardId: 16, faceDown: true }] }, targetZone: ZoneName.STACK }),
+        commit,
+      ));
+
+      expect(commit).toHaveBeenCalledOnce();
+      await waitFor(() => expect(payCost).toHaveBeenCalledWith(1, { cardId: 216 }, expect.any(Function)));
+      expect(screen.queryByTestId('cast-mana-dialog')).not.toBeInTheDocument();
+    });
+
+    it('prompts for {3} instead of the front mana cost when mana is insufficient', () => {
+      const { gate } = setup({ mana: { w: 1 } });
+      const commit = vi.fn();
+
+      act(() => gate().gateMove(
+        move({ cardsToMove: { card: [{ cardId: 16, faceDown: true }] }, targetZone: ZoneName.STACK }),
+        commit,
+      ));
+
+      expect(commit).not.toHaveBeenCalled();
+      expect(screen.getByTestId('cast-mana-cost')).toHaveTextContent('3');
     });
   });
 });

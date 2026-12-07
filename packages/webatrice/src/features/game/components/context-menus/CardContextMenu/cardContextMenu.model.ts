@@ -22,6 +22,8 @@ export interface BuildCardContextMenuArgs {
   onTogglePhasedOut?: () => void;
   onTapUntap: () => void;
   onFlip: () => void;
+  /** "Turn Face Up (pay cost)" — Morph/Disguise special action: sends Command_FlipCard with pay_cost = true. */
+  onTurnFaceUpPaid?: () => void;
   /** "Peek card" — Cockatrice's `aPeek`. Menu item only appears when
    *  `faceDown` is true. Fires one `Command_RevealCards` per selected
    *  card, revealed to the local player only. */
@@ -183,6 +185,9 @@ export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMen
       ...args.menuShortcut('game.flipCard'),
       onClick: args.onFlip,
     },
+    ...(args.faceDown && args.onTurnFaceUpPaid
+      ? [{ label: args.t('CardMenu.turnFaceUpPaid'), onClick: args.onTurnFaceUpPaid } as ContextMenuItem]
+      : []),
     // Peek — only shown on face-down cards. Reveals the card to the
     // local player without flipping it (mirrors Cockatrice's aPeek).
     ...(args.faceDown

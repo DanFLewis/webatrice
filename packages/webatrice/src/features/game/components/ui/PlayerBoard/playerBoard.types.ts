@@ -19,6 +19,8 @@ export interface PlayerCardViewModel {
   annotation?: string;
   /** Counters on the card (zone viewer and info panel show them; the battlefield draws them on the card). */
   counters?: readonly { id: number; value: number; counterType?: string }[];
+  /** True when the card is currently face down (e.g. cast face down onto the stack). */
+  faceDown?: boolean;
   /** Face the server reports for a card on the stack or battlefield (ServerInfo_Card.active_face). */
   activeFace?: string;
   /** Original owner's display name when the card is controlled by another player. */
@@ -234,7 +236,7 @@ export interface CreateTokenRequest {
 export interface PlayerCardCommands {
   setTapped(cardIds: readonly number[], tapped: boolean): void;
   untapAll(): void;
-  flip(cardId: number, faceDown: boolean): void;
+  flip(cardId: number, faceDown: boolean, options?: { payCost?: boolean; pt?: string }): void;
   peek?: (cardIds: readonly number[]) => void;
   setDoesntUntap(cardId: number, doesntUntap: boolean): void;
   setPhasedOut(cardId: number, phasedOut: boolean): void;

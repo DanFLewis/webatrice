@@ -166,13 +166,14 @@ export function useMoveCard(
           tapped: false,
           attacking: false,
           doesntUntap: false,
+          ...(moved.faceDown ? { faceDown: true } : {}),
           pt: '',
           color: '',
           annotation: targetZone === ZoneName.STACK ? sourceCard.annotation : '',
           counterList: [],
           ...free,
         }
-        : { ...sourceCard, x, y, ...free };
+        : { ...sourceCard, x, y, ...(moved.faceDown ? { faceDown: true } : {}), ...free };
       const opKey = games.moveOpKey(startPlayerId, cardId);
 
       if (sameZone && isPositionalReorderZone) {
