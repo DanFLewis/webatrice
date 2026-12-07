@@ -49,7 +49,7 @@ describe('custom zones', () => {
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Custom Zones', 'View custom zone \'command\'');
 
-    expect(await screen.findByRole('heading', { name: /^command — P1/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Command zone — P1/ })).toBeInTheDocument();
     expect(screen.getAllByTitle('Kenrith').length).toBeGreaterThan(0);
 
     stateChanged(false);

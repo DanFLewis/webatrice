@@ -146,6 +146,8 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
   const requests = useRequestTracker();
 
   const deckRef = useRef<HydratedDeck | null>(null);
+  // The newest deck an edit or hydration wrote to deckRef; the sync effect must not overwrite it with an older render's deck.
+  const lastAssignedRef = useRef<HydratedDeck | null>(null);
   const hydrationControllerRef = useRef<AbortController | null>(null);
   const provisionalDocumentRef = useRef<string | null>(null);
   const downloadReceivedRef = useRef(false);
@@ -160,6 +162,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
   }, []);
   const clearProvisional = useCallback(() => {
     deckRef.current = null;
+    lastAssignedRef.current = null;
     provisionalDocumentRef.current = null;
     setDeck(null);
     setHydrating(false);
@@ -191,6 +194,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     const next = applyDeckCardDataRefresh(current, refresh);
     if (next !== current) {
       deckRef.current = next;
+      lastAssignedRef.current = next;
       setDeck(next);
     }
   }, []);
@@ -201,6 +205,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     clearHistory();
     const cached = initialCached?.deck ?? initialDraft;
     setSeededIdentity(identity);
+    lastAssignedRef.current = null;
     setDeck(cached ?? null);
     setLoading(!cached);
     setHydrating(false);
@@ -209,7 +214,12 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
   }
 
   useEffect(() => {
-    deckRef.current = hydrating ? null : deck;
+    if (hydrating) {
+      deckRef.current = null;
+      lastAssignedRef.current = null;
+    } else if (lastAssignedRef.current == null || lastAssignedRef.current === deck) {
+      deckRef.current = deck;
+    }
   }, [deck, hydrating]);
 
   useEffect(() => {
@@ -247,6 +257,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
           return;
         }
         deckRef.current = hydrated;
+        lastAssignedRef.current = hydrated;
         setCachedDraft(draftToken, hydrated);
         void refresh?.then((data) => applyCardDataRefresh(data, controller.signal));
         setDeck(hydrated);
@@ -368,6 +379,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
           const needsMigration = (!parsed.format.trim() && hydrated.format !== '') || hasLegacyCommanderZone;
           const signature = needsMigration ? null : deckSaveSignature(hydrated);
           deckRef.current = hydrated;
+          lastAssignedRef.current = hydrated;
           setDeck(hydrated);
           setHydrating(false);
           provisionalDocumentRef.current = null;
@@ -453,6 +465,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
         record(before, reason, coalesceMs);
       }
       deckRef.current = next;
+      lastAssignedRef.current = next;
       setDeck(next);
       if (reason || !isDraft) {
         scheduleSave();
@@ -479,6 +492,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
         return;
       }
       deckRef.current = restored;
+      lastAssignedRef.current = restored;
       setDeck(restored);
       scheduleSave();
     },
