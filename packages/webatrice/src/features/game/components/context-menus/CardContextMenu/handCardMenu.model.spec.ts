@@ -152,4 +152,18 @@ describe('buildHandOrZoneCardMenu', () => {
     expect(tree(buildHandOrZoneCardMenu(makeArgs({ canModify: false, playFlipsideItem: flipItem }))))
       .not.toContain('Play "Malakir Mire"');
   });
+
+  it('places Cast Face Down (Morph/Disguise) right after Play Face Down in hand and hides it in zone views or read-only mode', () => {
+    const onCastFaceDown = vi.fn();
+    const handRows = tree(buildHandOrZoneCardMenu(makeArgs({ onCastFaceDown })));
+    expect(handRows.slice(0, 3)).toEqual([
+      'Play [<game.playCard>]',
+      'Play Face Down [<game.playCardFaceDown>]',
+      'Cast Face Down (Morph/Disguise)',
+    ]);
+    expect(tree(buildHandOrZoneCardMenu(makeArgs({ source: 'zoneView', onCastFaceDown }))))
+      .not.toContain('Cast Face Down (Morph/Disguise)');
+    expect(tree(buildHandOrZoneCardMenu(makeArgs({ canModify: false, onCastFaceDown }))))
+      .not.toContain('Cast Face Down (Morph/Disguise)');
+  });
 });

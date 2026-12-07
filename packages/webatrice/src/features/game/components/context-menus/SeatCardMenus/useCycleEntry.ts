@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 
@@ -6,8 +6,8 @@ import type { CardAbility } from '@cockatrice/sockatrice';
 import { usePushToast } from '@app/components';
 
 import { useActivateAbilityCommands } from '../../ui/GameBoardCell/useActivateAbilityCommands';
-import { useCardSupportQuery } from '../../ui/GameBoardCell/useCardSupportCommands';
 import type { ContextMenuItem } from '../ContextMenu/ContextMenu';
+import { useCardSupportAbilities } from './useCardSupportAbilities';
 
 /** The hand keyword abilities (Cycling, TypeCycling) the server lists for a card. */
 export function cyclingAbilities(abilities: readonly CardAbility[]): CardAbility[] {
@@ -35,32 +35,12 @@ export function useCycleEntry({
 }): ContextMenuItem[] {
   const { t } = useTranslation();
   const pushToast = usePushToast();
-  const queryCardSupport = useCardSupportQuery();
   const commands = useActivateAbilityCommands(gameId);
-  const [listed, setListed] = useState<{ key: string; abilities: CardAbility[] } | null>(null);
 
   const cardId = target?.cardId;
   const name = target?.name ?? '';
-  const active = enabled && !!queryCardSupport && gameId != null && name !== '' && cardId != null && Number.isFinite(cardId);
-
-  useEffect(() => {
-    if (!active || !queryCardSupport || gameId == null) {
-      return;
-    }
-    let live = true;
-    void (async () => {
-      let support = await queryCardSupport(gameId, { cardName: name });
-      if (support && support.abilities.length === 0 && support.faceNames.length > 1) {
-        support = await queryCardSupport(gameId, { cardName: name, faceName: name });
-      }
-      if (live) {
-        setListed({ key: name, abilities: support?.abilities ?? [] });
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [active, queryCardSupport, gameId, name]);
+  const validTarget = enabled && cardId != null && Number.isFinite(cardId) && name !== '';
+  const abilities = useCardSupportAbilities(gameId, validTarget, name);
 
   const cycle = useCallback(
     (id: number, ability: CardAbility) => {
@@ -82,13 +62,13 @@ export function useCycleEntry({
   );
 
   return useMemo(() => {
-    if (!active || !commands || cardId == null || !listed || listed.key !== name) {
+    if (!validTarget || !commands || cardId == null || !abilities) {
       return [];
     }
-    return cyclingAbilities(listed.abilities).map((ability) => ({
+    return cyclingAbilities(abilities).map((ability) => ({
       // Plain Cycling is index 0; TypeCycling lines carry the server's label ("Plainscycling {1}").
       label: ability.index === 0 ? t('CardMenu.cycle') : ability.text || t('CardMenu.cycle'),
       onClick: () => cycle(cardId, ability),
     }));
-  }, [active, commands, cardId, listed, name, cycle, t]);
+  }, [validTarget, commands, cardId, abilities, cycle, t]);
 }

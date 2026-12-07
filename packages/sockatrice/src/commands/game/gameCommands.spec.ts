@@ -219,6 +219,16 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
     );
   });
 
+  it('flipCard forwards payCost when turning a face-down permanent face up for its cost', () => {
+    flipCard(gameId, { zone: 'table', cardId: 7, faceDown: false, payCost: true });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId,
+      Command_FlipCard_ext,
+      expect.objectContaining({ zone: 'table', cardId: 7, faceDown: false, payCost: true }),
+      { judgeTargetId: undefined },
+    );
+  });
+
   it('gameSay sends Command_GameSay', () => {
     gameSay(gameId, { message: 'hello' });
     expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(

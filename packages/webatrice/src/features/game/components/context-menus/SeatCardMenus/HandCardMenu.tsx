@@ -17,6 +17,7 @@ import { useGameReadOnly } from '../../ui/GameReadOnlyContext';
 import { castableFaceNames, supportsActiveFace } from '../CardContextMenu/castFaces';
 import { refreshLibraryView } from '../../../hooks/libraryViewGuard';
 import { useCycleEntry } from './useCycleEntry';
+import { useHandAbilityEntries } from './useHandAbilityEntries';
 import { isHiddenZone } from '../../../utils/zones';
 import { revealedCardsToSeatCards, zoneToSeatCards } from '../../ui/GameBoardCell/usePlayerSeatViewModel';
 
@@ -64,14 +65,21 @@ export default function HandCardMenu() {
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.rulesCapabilities : undefined,
   );
   const handCard = handCardMenu ? handDisplayList.find((c) => c.id === handCardMenu.cardId) : undefined;
-  const cycleTarget = useMemo(
+  const handAbilityTarget = useMemo(
     () => (handCard ? { cardId: Number(handCard.id), name: handCard.name } : undefined),
     [handCard],
   );
+  const handAbilityEnabled = isSelf && automateCardEffects && !readOnly && canModify && handCardMenu != null;
+  const handAbilityEntries = useHandAbilityEntries({
+    gameId,
+    enabled: handAbilityEnabled,
+    target: handAbilityTarget,
+    onDone: closeSeatCardMenu,
+  });
   const cycleEntries = useCycleEntry({
     gameId,
-    enabled: isSelf && automateCardEffects && !readOnly && canModify && handCardMenu != null,
-    target: cycleTarget,
+    enabled: handAbilityEnabled,
+    target: handAbilityTarget,
     onDone: closeSeatCardMenu,
   });
 
@@ -140,6 +148,6 @@ export default function HandCardMenu() {
   if (!menu) {
     return null;
   }
-  const items = [...cycleEntries, ...menu.items];
+  const items = [...handAbilityEntries, ...cycleEntries, ...menu.items];
   return <ContextMenuPopup {...menu} items={items} onClose={closeSeatCardMenu} />;
 }

@@ -24,6 +24,19 @@ import { buildHandOrZoneCardMenu } from './handCardMenu.model';
 
 export interface PlayCardMeta extends PlayedCardMeta, CardPlacementMeta {
   typeLine: string;
+  text?: string;
+  faces?: readonly { text?: string }[];
+}
+
+const MORPH_LINE = /(?:^|\n)(?:Morph|Megamorph|Disguise)(?:[ \u2014]|$)/;
+
+/** True when a card's Oracle text declares Morph, Megamorph, or Disguise (matching desktop CardMenu's morphLine check). */
+export function hasMorphOrDisguise(meta?: Pick<PlayCardMeta, 'text' | 'faces'>): boolean {
+  if (!meta) {
+    return false;
+  }
+  const text = meta.text ?? meta.faces?.map((f) => f.text ?? '').join('\n') ?? '';
+  return MORPH_LINE.test(text);
 }
 
 export function playCardMove(
@@ -217,6 +230,14 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
       deps.moveCards?.(zone, [card], to);
     }
   });
+  const castFaceDown = !zoneView && hasMorphOrDisguise(deps.cardMeta(cardName))
+    ? run(() => {
+      const sorted = [...targets].sort((a, b) => Number(b.id) - Number(a.id));
+      for (const c of sorted) {
+        deps.moveCards?.(zone, [{ id: Number(c.id), faceDown: true }], { zone: ZoneName.STACK, index: 'end' });
+      }
+    })
+    : undefined;
 
   const items = buildHandOrZoneCardMenu({
     t: deps.t,
@@ -227,6 +248,7 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
     revealTargets: deps.revealTargets,
     onPlay: play(false),
     onPlayFaceDown: play(true),
+    onCastFaceDown: castFaceDown,
     playFlipsideItem: playFaceItems.length > 0 ? undefined : playFlipsideItem,
     playFaceItems,
     onReveal: (targetPlayerId) => run(() => {

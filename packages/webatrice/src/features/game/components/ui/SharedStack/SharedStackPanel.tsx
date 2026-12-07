@@ -287,10 +287,12 @@ function SharedStackCard({
       </div>
       <div className="relative flex-1 overflow-hidden">
         <Card
+          id={String(item.cardId)}
+          faceDown={item.card.faceDown}
           name={shownFaceName(item.card)}
           imageUri={item.card.activeFace ? meta?.faces?.find((f) => f.name === item.card.activeFace)?.imageUri : undefined}
           scryfallId={previewCard.scryfallId}
-          pt={meta?.pt}
+          pt={item.card.faceDown ? '2/2' : meta?.pt}
           annotation={item.card.annotation}
           originalOwnerName={item.originalOwnerName}
           abilityToken={item.card.abilityToken}
@@ -563,11 +565,11 @@ export default function SharedStackPanel() {
         return;
       }
     }
-    if (automateCardEffects && !knownPermanent && judgeTargetId == null) {
+    if (automateCardEffects && !knownPermanent && !item.card.faceDown && judgeTargetId == null) {
       stackCommands.resolveCard(item.cardId);
       return;
     }
-    const play = playCardMove(item.cardId, meta, { fromStack: true });
+    const play = playCardMove(item.cardId, meta, { faceDown: Boolean(item.card.faceDown), fromStack: true });
     const cardEntry = typeof play.card === 'number'
       ? { cardId: play.card }
       : {

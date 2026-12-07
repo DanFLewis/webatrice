@@ -203,6 +203,22 @@ describe('buildCardContextMenu', () => {
     expect(rows.indexOf('Unattach [<game.unattachCard>]')).toBe(rows.indexOf('Attach to card... [<game.attachCard>]') + 1);
   });
 
+  it('offers Turn Face Up (pay cost) only when faceDown is true and onTurnFaceUpPaid is provided', () => {
+    const onTurnFaceUpPaid = vi.fn();
+    const faceDownMenu = buildCardContextMenu(makeArgs({ faceDown: true, onTurnFaceUpPaid }));
+    const downRows = tree(faceDownMenu);
+    expect(downRows.slice(2, 5)).toEqual([
+      'Turn Over (face up) [<game.flipCard>]',
+      'Turn Face Up (pay cost)',
+      'Peek at card face [<game.peekCard>]',
+    ]);
+    find(faceDownMenu, 'Turn Face Up (pay cost)').onClick!();
+    expect(onTurnFaceUpPaid).toHaveBeenCalledOnce();
+
+    const faceUpRows = tree(buildCardContextMenu(makeArgs({ faceDown: false, onTurnFaceUpPaid })));
+    expect(faceUpRows).not.toContain('Turn Face Up (pay cost)');
+  });
+
   it('appends related-card items after a divider, and nothing for an empty list', () => {
     const token: CardMenuItem = { label: 'Token: 1/1 Soldier' };
     expect(tree(buildCardContextMenu(makeArgs({ tokenItems: [token] }))).slice(-4))
