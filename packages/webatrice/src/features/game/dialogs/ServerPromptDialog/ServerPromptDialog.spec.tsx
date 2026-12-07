@@ -268,6 +268,42 @@ describe('ServerPromptDialog', () => {
       expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [] });
     });
 
+    describe.each([
+      ['Scry', 'Move to bottom'],
+      ['Surveil', 'Move to graveyard'],
+    ])('%s', (word, moveLabel) => {
+      const look = {
+        ...search,
+        max: 3,
+        text: `${word} 3: choose any cards to put somewhere`,
+        options: ['Plains', 'Forest', 'Island'].map((label, i) => ({ label, zoneName: 'deck', cardId: i })),
+      };
+
+      it('sends the selected cards with the move button', () => {
+        const game = renderPrompt(look);
+        expect(screen.queryByRole('button', { name: 'Take card' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Find nothing' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: moveLabel })).toBeDisabled();
+        fireEvent.click(screen.getByLabelText('Island'));
+        fireEvent.click(screen.getByLabelText('Plains'));
+        fireEvent.click(screen.getByRole('button', { name: moveLabel }));
+        expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [2, 0] });
+      });
+
+      it('leaves everything on top with the other button', () => {
+        const game = renderPrompt(look);
+        fireEvent.click(screen.getByLabelText('Forest'));
+        fireEvent.click(screen.getByRole('button', { name: 'Leave on top' }));
+        expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [] });
+      });
+
+      it('keeps the cards in library order', () => {
+        renderPrompt(look);
+        const names = screen.getAllByRole('button', { pressed: false }).map((b) => b.getAttribute('aria-label'));
+        expect(names.slice(0, 3)).toEqual(['Plains', 'Forest', 'Island']);
+      });
+    });
+
     it('keeps the generic card picker for cards outside the library', () => {
       renderPrompt({ ...search, options: [{ label: 'Plains', zoneName: 'hand', cardId: 1 }] });
       expect(screen.queryByTestId('server-prompt-library-search')).not.toBeInTheDocument();
