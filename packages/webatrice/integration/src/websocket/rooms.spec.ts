@@ -32,7 +32,7 @@ import { store } from '../helpers/setup';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import { RoomCommands, SessionCommands } from '@cockatrice/sockatrice';
 
-import { connectAndHandshake, getMockWebSocket } from '../helpers/setup';
+import { connectAndHandshake, getMockWebSocket, getWebClient } from '../helpers/setup';
 import {
   buildResponse,
   buildResponseMessage,
@@ -364,8 +364,9 @@ describe('rooms', () => {
     SessionCommands.getGamesOfUser('bob');
 
     const mock = getMockWebSocket();
-    mock.onerror?.(new Event('error'));
-    mock.onclose?.({ code: 1006, reason: '', wasClean: false } as CloseEvent);
+    // An unclean drop after the handshake now reconnects and keeps the room; an explicit disconnect resets the store.
+    getWebClient().disconnect();
+    mock.onclose?.({ code: 1000, reason: '', wasClean: true } as CloseEvent);
 
     const state = store.getState();
     expect(state.server.status.state).toBe(WebsocketTypes.StatusEnum.DISCONNECTED);

@@ -77,8 +77,9 @@ describe('Hand drag reorder', () => {
     const cards = await renderHand();
     drag(cards[source], 140 + source * 100, dropX);
 
+    // A single hand card's move is sent after the face-choice lookup settles, so wait for it.
+    await waitFor(() => expect(findAllGameCommands(Command_MoveCard_ext)).toHaveLength(1));
     const commands = findAllGameCommands(Command_MoveCard_ext);
-    expect(commands).toHaveLength(1);
     expect(commands[0].gameId).toBe(42);
     expect(commands[0].value).toMatchObject({
       startPlayerId: 1, startZone: 'hand', targetPlayerId: 1, targetZone: 'hand',
@@ -94,7 +95,7 @@ describe('Hand drag reorder', () => {
   it('applies the server echo, which is authoritative over the optimistic order', async () => {
     const cards = await renderHand();
     drag(cards[0], 140, 390);
-    expect(handOrder()).toEqual(['102', '103', '101']);
+    await waitFor(() => expect(handOrder()).toEqual(['102', '103', '101']));
 
     deliverEcho(101, 1);
 
@@ -106,8 +107,8 @@ describe('Hand drag reorder', () => {
     const cards = await renderHand();
     drag(cards[1], 240, 250);
 
+    await waitFor(() => expect(findAllGameCommands(Command_MoveCard_ext)).toHaveLength(1));
     const commands = findAllGameCommands(Command_MoveCard_ext);
-    expect(commands).toHaveLength(1);
     expect(commands[0].value).toMatchObject({ cardsToMove: { card: [{ cardId: 102 }] }, x: 1 });
     expect(handOrder()).toEqual(['101', '102', '103']);
   });
