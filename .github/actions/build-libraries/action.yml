@@ -46,8 +46,9 @@ runs:
 
     # When cache is disabled the Restore step is skipped, so cache-hit is the
     # empty string and every build step below runs — a fresh build from source.
+    # Always init: a later turbo task (typecheck, test) can still rebuild
+    # sockatrice on its own cache miss, and proto:generate needs the protos.
     - name: Init vendor submodule (sparse)
-      if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: npm run assets:submodule
 
