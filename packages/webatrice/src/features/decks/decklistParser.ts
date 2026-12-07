@@ -161,6 +161,41 @@ function headerLines(lines: string[]): { name?: string; description?: string; st
   };
 }
 
+const nameKey = (name: string): string => name.trim().toLowerCase();
+
+/**
+ * Collapses a commander that the list also carries as a plain main-deck card (exports that repeat the commander under
+ * the deck heading, or a commander flagged twice): the commander keeps its one slot and one main copy is dropped for it.
+ * Sideboard, maybeboard and token copies are separate cards and stay.
+ */
+export function dedupeCommanderEntries<T extends Pick<ParsedEntry, 'name' | 'quantity' | 'category' | 'isCommander' | 'extraZone'>>(
+  entries: readonly T[],
+): T[] {
+  const claimed = new Map<string, number>();
+  const kept = entries.filter((entry) => {
+    if (!entry.isCommander || entry.extraZone) {
+      return true;
+    }
+    const key = nameKey(entry.name);
+    claimed.set(key, (claimed.get(key) ?? 0) + 1);
+    return claimed.get(key) === 1;
+  });
+  const owed = new Map(claimed);
+  const result: T[] = [];
+  for (const entry of kept) {
+    const key = nameKey(entry.name);
+    if (entry.isCommander || entry.extraZone || entry.category !== 'main' || !owed.has(key)) {
+      result.push(entry);
+      continue;
+    }
+    owed.delete(key);
+    if (entry.quantity > 1) {
+      result.push({ ...entry, quantity: entry.quantity - 1 });
+    }
+  }
+  return result;
+}
+
 export function parseDecklist(text: string): ParseResult {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map((line) => line.replace(/\s+$/, ''));
   const header = headerLines(lines);
@@ -218,7 +253,7 @@ export function parseDecklist(text: string): ParseResult {
   }
 
   return {
-    entries,
+    entries: dedupeCommanderEntries(entries),
     ignored,
     ...(name ? { name } : {}),
     ...(header.description ? { description: header.description } : {}),
