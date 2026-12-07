@@ -22,6 +22,8 @@ export interface BuildHandOrZoneCardMenuArgs {
   revealTargets: readonly { playerId: number; name: string }[];
   onPlay: () => void;
   onPlayFaceDown: () => void;
+  /** "Cast Face Down (Morph/Disguise)" — moves the card from hand to stack face down so server {3} pricing runs. */
+  onCastFaceDown?: () => void;
   playFlipsideItem?: ContextMenuItem;
   /** One play entry per castable face (modal DFC, adventure, split); replaces the flipside entry. */
   playFaceItems?: ContextMenuItem[];
@@ -63,6 +65,9 @@ export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): Cont
   return [
     { label: args.t('CardMenu.play'), ...hints('game.playCard'), onClick: args.onPlay },
     { label: args.t('CardMenu.playFaceDown'), ...hints('game.playCardFaceDown'), onClick: args.onPlayFaceDown },
+    ...(inHand && args.onCastFaceDown
+      ? [{ label: args.t('CardMenu.castFaceDown'), onClick: args.onCastFaceDown }]
+      : []),
     ...(inHand && args.playFaceItems ? args.playFaceItems : []),
     ...(inHand && args.playFlipsideItem ? [args.playFlipsideItem] : []),
     {

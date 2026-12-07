@@ -8,6 +8,7 @@ import type { SeatCardMenuState } from '../../../hooks/dialogs/gameDialogs.types
 import { makeCardKey } from '../../../utils/CardRegistry/CardRegistryContext';
 import type { ContextMenuItem as CardMenuItem } from '../ContextMenu/ContextMenu';
 import {
+  hasMorphOrDisguise,
   playCardMove,
   resolveHandOrZoneCardMenu,
   selectedHiddenZoneCards,
@@ -408,5 +409,56 @@ describe('face choice', () => {
       card: 40,
       to: expect.objectContaining({ zone: ZoneName.TABLE }),
     });
+  });
+});
+
+describe('Cast Face Down (Morph/Disguise)', () => {
+  it('detects Morph, Disguise, and Megamorph lines in Oracle text without false positives', () => {
+    expect(hasMorphOrDisguise({ text: 'Flying\nMorph {2}{W}{W} (You may cast this card face down...)' })).toBe(true);
+    expect(hasMorphOrDisguise({ text: 'Morph—Pay 4 life.' })).toBe(true);
+    expect(hasMorphOrDisguise({ text: 'Disguise {4}{B} (You may cast this card face down...)' })).toBe(true);
+    expect(hasMorphOrDisguise({ text: 'Megamorph {1}{G}' })).toBe(true);
+    expect(hasMorphOrDisguise({ text: 'Whenever a creature is turned face up, draw a card.' })).toBe(false);
+    expect(hasMorphOrDisguise({ text: 'Polymorph this creature.' })).toBe(false);
+    expect(hasMorphOrDisguise(undefined)).toBe(false);
+  });
+
+  it('adds Cast Face Down (Morph/Disguise) for Morph/Disguise cards in hand and moves them face down to stack', () => {
+    const moveCards = vi.fn();
+    const angel = card('50', 'Exalted Angel');
+    const assailant = card('51', 'Alley Assailant');
+    const deps = makeDeps({
+      menu: handMenu('50'),
+      handCards: [angel, assailant],
+      handSelection: { zone: 'hand', ids: new Set(['50', '51']) },
+      cardMeta: (name) => ({
+        typeLine: 'Creature',
+        text: name === 'Exalted Angel' ? 'Flying\nMorph {2}{W}{W}' : 'Disguise {4}{B}',
+      }),
+      moveCards,
+    });
+    const items = itemsOf(deps);
+    click(items, 'Cast Face Down (Morph/Disguise)');
+    expect(vi.mocked(moveCards).mock.calls).toEqual([
+      [ZoneName.HAND, [{ id: 51, faceDown: true }], { zone: ZoneName.STACK, index: 'end' }],
+      [ZoneName.HAND, [{ id: 50, faceDown: true }], { zone: ZoneName.STACK, index: 'end' }],
+    ]);
+    expect(deps.close).toHaveBeenCalledOnce();
+  });
+
+  it('keeps ordinary Play Face Down moving to the battlefield and omits Cast Face Down for non-Morph cards', () => {
+    const moveCards = vi.fn();
+    const items = itemsOf(makeDeps({
+      menu: handMenu('11'),
+      cardMeta: () => ({ typeLine: 'Creature — Bear', text: '' }),
+      moveCards,
+    }));
+    expect(items.some((i) => 'label' in i && i.label === 'Cast Face Down (Morph/Disguise)')).toBe(false);
+    click(items, 'Play Face Down');
+    expect(moveCards).toHaveBeenCalledWith(
+      ZoneName.HAND,
+      [{ id: 11, faceDown: true }],
+      { zone: ZoneName.TABLE, index: 'end', row: 0 },
+    );
   });
 });

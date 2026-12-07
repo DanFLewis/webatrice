@@ -148,7 +148,7 @@ export function useSeatClickToPlay({
     const targets = targetsOf(zone, card, zoneCards, clickPlaysAllSelected ? selected : null)
       .sort((a, b) => Number(b.id) - Number(a.id));
     for (const target of targets) {
-      await playCard(zone, target, modifiers.shiftKey);
+      await playCard(zone, target, modifiers.shiftKey || (zone === 'stack' && Boolean(target.faceDown)));
     }
   };
 

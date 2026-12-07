@@ -30,4 +30,14 @@ describe('ZoneCardCell counters', () => {
     fireEvent.mouseEnter(container.querySelector('[data-card-id]') as HTMLElement);
     expect(store.getPreviewCard()?.counters).toEqual(COUNTERS);
   });
+
+  it('renders time counters on suspended cards in exile', () => {
+    const timeCounters = [{ id: 109, value: 2, counterType: 'TIME' }];
+    const { container } = render(
+      <ZoneCardCell card={{ id: '10', name: 'Resurgent Belief', scryfallId: 'rb', counters: timeCounters }} />,
+    );
+    const token = container.querySelector('[data-counter-type="TIME"]');
+    expect(token).not.toBeNull();
+    expect(token).toHaveTextContent('2');
+  });
 });

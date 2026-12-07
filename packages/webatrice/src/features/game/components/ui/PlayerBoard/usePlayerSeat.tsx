@@ -109,6 +109,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
   const opponentBattlefieldCards = model.opponentBattlefieldCards;
   const otherVisibleCards = useMemo(
     () => [
+      ...(isSelf ? [zones.hand.cards] : []),
       zones.stack.cards,
       zones.graveyard.cards,
       zones.exile.cards,
@@ -117,7 +118,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
       ...(zones.customZones ?? []).map((zone) => zone.cards),
       ...(opponentBattlefieldCards ? [opponentBattlefieldCards] : []),
     ],
-    [zones.stack.cards, zones.graveyard.cards, zones.exile.cards,
+    [isSelf, zones.hand.cards, zones.stack.cards, zones.graveyard.cards, zones.exile.cards,
       zones.library.revealedCards, zones.sideboard.revealedCards, zones.customZones, opponentBattlefieldCards],
   );
   const manaCounters = counters.mana;

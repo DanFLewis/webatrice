@@ -153,6 +153,7 @@ export function zoneToSeatCards(
       scryfallId: card?.providerId ?? '',
       annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
       ...(card?.counterList?.length ? { counters: card.counterList } : {}),
+      ...(card?.faceDown ? { faceDown: true } : {}),
       ...(card?.activeFace && !card.faceDown ? { activeFace: card.activeFace } : {}),
       ...(originalOwnerName ? { originalOwnerName } : {}),
       ...(card?.destroyOnZoneChange ? { destroyOnZoneChange: true } : {}),
