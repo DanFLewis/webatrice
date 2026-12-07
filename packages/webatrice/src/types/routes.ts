@@ -21,6 +21,8 @@ export enum RouteEnum {
   SETTINGS = '/settings',
   SHORTCUTS = '/shortcuts',
   MY_REPORTS = '/my-reports',
+  DECK_SUBMISSIONS = '/submissions/decks',
+  REPORT_SUBMISSIONS = '/submissions/reports',
   REPORT_QUEUE = '/report-queue',
   INITIALIZE = '/initialize',
   UNSUPPORTED = '/unsupported',

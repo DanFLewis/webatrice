@@ -2,7 +2,7 @@ import { Fragment, useEffect, useId, useRef, type CSSProperties, type WheelEvent
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  BookOpen, Eye, FileText, Film, Flag, Home as HomeIcon, Keyboard, Library, MessageSquare, Settings as SettingsIcon,
+  BookOpen, Eye, FileText, Film, Flag, Home as HomeIcon, Inbox, Keyboard, Library, MessageSquare, Settings as SettingsIcon,
   ShieldCheck, Swords, UserCircle2, X, type LucideIcon,
 } from 'lucide-react';
 
@@ -26,6 +26,7 @@ const TYPE_ICON: Record<TabType, LucideIcon> = {
   replays: Film,
   replay: Film,
   'my-reports': Flag,
+  submissions: Inbox,
   unknown: FileText,
 };
 

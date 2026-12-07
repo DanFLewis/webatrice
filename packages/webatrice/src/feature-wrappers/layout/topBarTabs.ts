@@ -19,6 +19,7 @@ export type TabType =
   | 'replays'
   | 'replay'
   | 'my-reports'
+  | 'submissions'
   | 'unknown';
 
 export interface Tab {
@@ -115,6 +116,12 @@ export function detectTransientTab(pathname: string): Tab | null {
   }
   if (matchPath({ path: RouteEnum.MY_REPORTS, end: true }, pathname)) {
     return { key: 'my-reports', type: 'my-reports', titleKey: 'UserMenu.myReports', route: pathname, closeable: true };
+  }
+  if (matchPath({ path: RouteEnum.DECK_SUBMISSIONS, end: true }, pathname)) {
+    return { key: 'deck-submissions', type: 'submissions', titleKey: 'Submissions.decks.title', route: pathname, closeable: true };
+  }
+  if (matchPath({ path: RouteEnum.REPORT_SUBMISSIONS, end: true }, pathname)) {
+    return { key: 'report-submissions', type: 'submissions', titleKey: 'Submissions.reports.title', route: pathname, closeable: true };
   }
   const publicDecksMatch = matchPath({ path: RouteEnum.PUBLIC_DECKS, end: true }, pathname);
   if (publicDecksMatch) {

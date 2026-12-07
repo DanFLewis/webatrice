@@ -39,6 +39,7 @@ export function createMockWebClient() {
         deckShareCreate: vi.fn(),
         submitPriorityDeck: vi.fn(() => Promise.resolve({ kind: 'failed', message: '' })),
         submitIssueReport: vi.fn(() => Promise.resolve({ kind: 'failed', message: '' })),
+        listSubmissions: vi.fn(() => Promise.resolve({ kind: 'ok', items: [], more: 0, total: 0 })),
         fetchExternalDeck: vi.fn(() => Promise.resolve({ kind: 'unavailable' })),
         deckShareList: vi.fn(),
         deckShareDownload: vi.fn(),
@@ -141,6 +142,7 @@ export function createMockWebClient() {
         getServerStats: vi.fn(),
       },
       moderator: {
+        ackSubmissions: vi.fn(() => Promise.resolve({ kind: 'ok', acked: 0, ignored: 0 })),
         viewLogHistory: vi.fn(),
         banFromServer: vi.fn(),
         warnUser: vi.fn(),
