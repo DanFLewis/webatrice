@@ -1,5 +1,6 @@
 import {
   CREATE_GAME_PRESETS,
+  FORCE_ON,
   defaultCreateGameForm,
   findGameTypeByName,
   findPreset,
@@ -149,6 +150,10 @@ export function initialCreateGameForm(
         presetMatches({ ...form, commanderRules: p.fields.commanderRules }, p, ctx),
     );
     form.commanderRules = preset?.fields.commanderRules ?? false;
+  }
+  if (FORCE_ON) {
+    form.commanderRules = true;
+    form.automateCardEffects = true;
   }
   return form;
 }

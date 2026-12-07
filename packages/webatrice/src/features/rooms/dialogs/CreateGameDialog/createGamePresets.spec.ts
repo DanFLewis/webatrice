@@ -1,5 +1,6 @@
 import {
   CREATE_GAME_PRESETS,
+  FORCE_ON,
   applyPreset,
   defaultCreateGameForm,
   findCommanderGameType,
@@ -144,14 +145,14 @@ describe('toCreateGameParams', () => {
     expect(toCreateGameParams(form, true).joinAsJudge).toBe(true);
   });
 
-  it('passes the Commander rules toggle through', () => {
+  it.skipIf(FORCE_ON)('passes the Commander rules toggle through', () => {
     expect(toCreateGameParams({ ...defaultCreateGameForm(true), commanderRules: true }, false).commanderRules).toBe(true);
     expect(toCreateGameParams(defaultCreateGameForm(true), false).commanderRules).toBe(false);
   });
 });
 
 describe('automateCardEffects', () => {
-  it('is passed through and off by default', () => {
+  it.skipIf(FORCE_ON)('is passed through and off by default', () => {
     expect(toCreateGameParams({ ...defaultCreateGameForm(true), automateCardEffects: true }, false).automateCardEffects).toBe(true);
     expect(toCreateGameParams(defaultCreateGameForm(true), false).automateCardEffects).toBe(false);
   });
@@ -160,6 +161,25 @@ describe('automateCardEffects', () => {
     for (const preset of CREATE_GAME_PRESETS) {
       expect(preset.fields.automateCardEffects).toBe(false);
     }
+  });
+});
+
+describe.runIf(FORCE_ON)('FORCE-ON', () => {
+  const ctx = { gametypeMap: { 3: 'Commander', 9: 'Other' }, isRegistered: true };
+
+  it('defaults both toggles on and always sends them on', () => {
+    expect(defaultCreateGameForm(true)).toMatchObject({ commanderRules: true, automateCardEffects: true });
+    const off = { ...defaultCreateGameForm(true), commanderRules: false, automateCardEffects: false };
+    expect(toCreateGameParams(off, false)).toMatchObject({ commanderRules: true, automateCardEffects: true });
+  });
+
+  it('no preset turns them off, and presets still match with them on', () => {
+    for (const preset of CREATE_GAME_PRESETS) {
+      const next = applyPreset(defaultCreateGameForm(true), preset, ctx);
+      expect(next).toMatchObject({ commanderRules: true, automateCardEffects: true });
+      expect(matchingPreset(next, ctx)).not.toBeNull();
+    }
+    expect(matchingPreset(applyPreset(defaultCreateGameForm(true), presetById('oneVsOne'), ctx), ctx)).toBe('oneVsOne');
   });
 });
 

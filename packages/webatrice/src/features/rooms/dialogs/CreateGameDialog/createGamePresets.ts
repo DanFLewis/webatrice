@@ -6,6 +6,9 @@ export const COMMANDER_STARTING_LIFE = 40;
 export const MAX_PLAYERS_RANGE = { min: 1, max: 100 } as const;
 export const STARTING_LIFE_RANGE = { min: 1, max: 99999 } as const;
 
+// FORCE-ON: temporary. Commander rules and automated card effects are always on; set to false to revert.
+export const FORCE_ON = true;
+
 export interface CreateGameForm {
   description: string;
   password: string;
@@ -89,8 +92,8 @@ export function defaultCreateGameForm(isRegistered: boolean): CreateGameForm {
     joinAsSpectator: false,
     startingLifeTotal: DEFAULT_STARTING_LIFE,
     shareDecklistsOnLoad: false,
-    commanderRules: false,
-    automateCardEffects: false,
+    commanderRules: FORCE_ON,
+    automateCardEffects: FORCE_ON,
     joinAsJudge: false,
     gameTypeId: null,
   };
@@ -131,10 +134,17 @@ export function findGameTypeByName(gametypeMap: Record<number, string>, name: st
 }
 
 export function presetFields(preset: CreateGamePreset, isRegistered: boolean): PresetFields {
-  if (isRegistered) {
+  if (isRegistered && !FORCE_ON) {
     return preset.fields;
   }
   const fields = { ...preset.fields };
+  if (FORCE_ON) {
+    delete fields.commanderRules;
+    delete fields.automateCardEffects;
+  }
+  if (isRegistered) {
+    return fields;
+  }
   if (fields.onlyRegistered !== undefined) {
     fields.onlyRegistered = false;
   }
@@ -224,8 +234,8 @@ export function toCreateGameParams(form: CreateGameForm, isJudge: boolean): Crea
     joinAsSpectator: form.joinAsSpectator,
     startingLifeTotal: form.startingLifeTotal,
     shareDecklistsOnLoad: form.shareDecklistsOnLoad,
-    commanderRules: form.commanderRules,
-    automateCardEffects: form.automateCardEffects,
+    commanderRules: FORCE_ON || form.commanderRules,
+    automateCardEffects: FORCE_ON || form.automateCardEffects,
   };
 }
 

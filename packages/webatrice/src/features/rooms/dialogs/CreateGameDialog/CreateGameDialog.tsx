@@ -12,6 +12,7 @@ import { cx } from '@app/utils';
 
 import {
   CREATE_GAME_PRESETS,
+  FORCE_ON,
   MAX_PLAYERS_RANGE,
   STARTING_LIFE_RANGE,
   advancedSettingCount,
@@ -377,13 +378,21 @@ function CreateGameDialog({ isOpen, roomName, gametypeMap, onCancel, onSubmit }:
                   checked={form.commanderRules}
                   onChange={(v) => update('commanderRules', v)}
                   label={t('CreateGameDialog.label.commanderRules')}
+                  disabled={FORCE_ON}
+                  hint={FORCE_ON ? t('CreateGameDialog.hint.forcedOn') : undefined}
                 />
                 <Toggle
                   checked={form.automateCardEffects}
                   onChange={(v) => update('automateCardEffects', v)}
                   label={t('CreateGameDialog.label.automateCardEffects')}
-                  disabled={cardEffectsUnavailable}
-                  hint={cardEffectsUnavailable ? t('CreateGameDialog.hint.automateCardEffectsUnavailable') : undefined}
+                  disabled={FORCE_ON || cardEffectsUnavailable}
+                  hint={
+                    FORCE_ON
+                      ? t('CreateGameDialog.hint.forcedOn')
+                      : cardEffectsUnavailable
+                        ? t('CreateGameDialog.hint.automateCardEffectsUnavailable')
+                        : undefined
+                  }
                 />
               </div>
               <div role="group" aria-label={t('CreateGameDialog.section.whoCanJoin')} className="flex flex-col gap-2.5">

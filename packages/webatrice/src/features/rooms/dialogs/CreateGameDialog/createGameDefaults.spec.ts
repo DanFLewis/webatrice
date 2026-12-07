@@ -5,7 +5,7 @@ import {
   readCreateGameDefaults,
   writeCreateGameDefaults,
 } from './createGameDefaults';
-import { defaultCreateGameForm } from './createGamePresets';
+import { FORCE_ON, defaultCreateGameForm } from './createGamePresets';
 
 describe('createGameDefaults', () => {
   beforeEach(() => {
@@ -97,7 +97,7 @@ describe('createGameDefaults', () => {
     expect(initialPresetId(stored, initialCreateGameForm(stored, ctx), ctx)).toBe('oneVsOne');
   });
 
-  it('round-trips the Commander rules toggle', () => {
+  it.skipIf(FORCE_ON)('round-trips the Commander rules toggle', () => {
     const ctx = { gametypeMap: {}, isRegistered: true };
     writeCreateGameDefaults(true, { ...defaultCreateGameForm(true), commanderRules: true }, {}, null);
     expect(initialCreateGameForm(readCreateGameDefaults(), ctx).commanderRules).toBe(true);
@@ -105,7 +105,7 @@ describe('createGameDefaults', () => {
     expect(initialCreateGameForm(readCreateGameDefaults(), ctx).commanderRules).toBe(false);
   });
 
-  it('round-trips the Automate card effects toggle and treats a missing value as off', () => {
+  it.skipIf(FORCE_ON)('round-trips the Automate card effects toggle and treats a missing value as off', () => {
     const ctx = { gametypeMap: {}, isRegistered: true };
     writeCreateGameDefaults(true, { ...defaultCreateGameForm(true), automateCardEffects: true }, {}, null);
     expect(initialCreateGameForm(readCreateGameDefaults(), ctx).automateCardEffects).toBe(true);
@@ -116,7 +116,7 @@ describe('createGameDefaults', () => {
     expect(initialCreateGameForm(readCreateGameDefaults(), ctx).automateCardEffects).toBe(false);
   });
 
-  it('defaults saved before the Commander rules toggle take it from the preset they match', () => {
+  it.skipIf(FORCE_ON)('defaults saved before the Commander rules toggle take it from the preset they match', () => {
     const { commanderRules: _dropped, ...legacy } = {
       ...defaultCreateGameForm(true),
       maxPlayers: 4,
@@ -133,5 +133,19 @@ describe('createGameDefaults', () => {
     const { commanderRules: _alsoDropped, ...plain } = defaultCreateGameForm(true);
     window.localStorage.setItem(CREATE_GAME_DEFAULTS_KEY, JSON.stringify({ remember: true, fields: plain }));
     expect(initialCreateGameForm(readCreateGameDefaults(), ctx).commanderRules).toBe(false);
+  });
+
+  it.runIf(FORCE_ON)('FORCE-ON: stored and legacy defaults cannot turn commander rules or card effects off', () => {
+    const ctx = { gametypeMap: {}, isRegistered: true };
+    writeCreateGameDefaults(
+      true, { ...defaultCreateGameForm(true), commanderRules: false, automateCardEffects: false }, {}, 'oneVsOne',
+    );
+    const stored = readCreateGameDefaults();
+    const form = initialCreateGameForm(stored, ctx);
+    expect(form).toMatchObject({ commanderRules: true, automateCardEffects: true });
+    expect(initialPresetId(stored, form, ctx)).toBe('oneVsOne');
+    const { commanderRules: _c, automateCardEffects: _a, ...legacy } = defaultCreateGameForm(true);
+    window.localStorage.setItem(CREATE_GAME_DEFAULTS_KEY, JSON.stringify({ remember: true, fields: legacy }));
+    expect(initialCreateGameForm(readCreateGameDefaults(), ctx)).toMatchObject({ commanderRules: true, automateCardEffects: true });
   });
 });
