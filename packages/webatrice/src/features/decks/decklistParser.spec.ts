@@ -83,6 +83,20 @@ describe('parseDecklist', () => {
     ]);
   });
 
+  it.each<[string, string, Row[]]>([
+    ['a commander repeated under the Deck heading', 'Commander\n1 Atraxa\n\nDeck\n1 Atraxa\n1 Sol Ring',
+      [[1, 'Atraxa', 'commander'], [1, 'Sol Ring', 'main']]],
+    ['a commander marked inline and also listed plainly (case-insensitive)', '1 atraxa\n1 Sol Ring\n1 Atraxa *CMDR*',
+      [[1, 'Sol Ring', 'main'], [1, 'Atraxa', 'commander']]],
+    ['a commander flagged twice', 'Commander\n1 Atraxa\n1 Atraxa', [[1, 'Atraxa', 'commander']]],
+    ['only one main copy is spent on the commander', 'Commander\n1 Atraxa\n\nDeck\n2 Atraxa',
+      [[1, 'Atraxa', 'commander'], [1, 'Atraxa', 'main']]],
+    ['a sideboard copy stays', 'Commander\n1 Atraxa\n\nDeck\n1 Sol Ring\n\nSideboard\n1 Atraxa',
+      [[1, 'Atraxa', 'commander'], [1, 'Sol Ring', 'main'], [1, 'Atraxa', 'sideboard']]],
+  ])('lists the commander once: %s', (_label, text, expected) => {
+    expect(rows(parseDecklist(text).entries)).toEqual(expected);
+  });
+
   it('reports lines it cannot read', () => {
     expect(parseDecklist('4 Lightning Bolt\n0 Nothing\n???').ignored).toEqual(['0 Nothing', '???']);
   });

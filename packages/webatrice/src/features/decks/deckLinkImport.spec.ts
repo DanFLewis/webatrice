@@ -66,6 +66,16 @@ describe('fetchedToParsedDeck', () => {
     expect(deck.meta.source?.provider).toBe('archidekt');
   });
 
+  it('lists a returned commander once when the decklist also carries it in the main deck', () => {
+    const deck = fetchedToParsedDeck(
+      { ...fetched, decklist: '1 Zur the Enchanter\n1 Sol Ring\n\nCommander\n1 Zur the Enchanter', commanders: ['Zur the Enchanter'] },
+      'u',
+      'archidekt',
+    );
+    expect(deck.cards.filter((c) => c.name === 'Zur the Enchanter')).toHaveLength(1);
+    expect(deck.cards.find((c) => c.name === 'Zur the Enchanter')).toMatchObject({ isCommander: true, quantity: 1 });
+  });
+
   it('omits the update time when the server sent none', () => {
     expect(fetchedToParsedDeck({ ...fetched, sourceUpdatedAt: '' }, 'u', 'moxfield').meta.source)
       .toEqual({ provider: 'moxfield', url: 'u' });
