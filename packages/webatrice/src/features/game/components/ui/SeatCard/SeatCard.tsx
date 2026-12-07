@@ -391,12 +391,12 @@ function Card({
             // Left-edge stack under the title bar. Short enough to clear the bottom-left
             // land-mana / saga badge: with one present only two tokens fit before "+N".
             <div
-              className="absolute left-1 flex flex-col flex-wrap content-start items-start overflow-hidden"
+              className="absolute left-1 flex flex-col flex-wrap content-start items-start overflow-hidden p-[2px]"
               style={{
                 // Below the two-line name pill; on a very small card the stack stays on the card instead.
                 top: `min(calc(${CARD_INFO_FONT_SIZE} * 2.5 + 6px), 34%)`,
                 bottom: tokenBottom,
-                minHeight: 'calc(var(--card-width, 72px) * 0.44 + 3px)',
+                minHeight: 'calc(var(--card-width, 72px) * 0.44 + 7px)',
                 maxWidth: '60%',
                 gap: '1px',
               }}
