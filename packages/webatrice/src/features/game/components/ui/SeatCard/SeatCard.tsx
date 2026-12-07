@@ -347,10 +347,13 @@ function Card({
           {saga && <SagaChapterBadge saga={saga} />}
         </div>
       )}
-      {/* Summoning-sick marker: top-left. The P/T pill owns the bottom-right and, on a small card, spans most
-          of the bottom edge, so the marker rides the free top corner instead (chips and counters are rare). */}
+      {/* Summoning-sick marker: right edge, just under the name pill, over the art (#222). The top corners cover the
+          name, the P/T pill owns the bottom-right, and counters stack down the left edge from the same height. */}
       {summoningSick && !faceDown && !abilityToken && !copyOf && (
-        <div className="absolute left-1 top-1 pointer-events-none">
+        <div
+          className="absolute right-1 pointer-events-none"
+          style={{ top: `min(calc(${CARD_INFO_FONT_SIZE} * 2.5 + 6px), 34%)` }}
+        >
           <SummoningSickMarker />
         </div>
       )}
