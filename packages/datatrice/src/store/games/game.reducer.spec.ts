@@ -3465,8 +3465,59 @@ describe('undo resolve and reconnect resume state', () => {
       playerId: 1,
       partialWarning: 'finish by hand: Scry',
     });
+    expect(afterPartial.games[1].partialReminder).toEqual({
+      cardName: 'Test Opt',
+      playerId: 1,
+      warning: 'finish by hand: Scry',
+    });
     expect(afterPartial.games[1].messages.at(-1)?.message).toContain('partially resolved Test Opt');
     expect(afterPartial.games[1].messages.at(-1)?.message).toContain('finish by hand: Scry');
+
+    // Follow-up CARD_RESOLVED updates lastResolve but preserves the unfinished partialReminder.
+    const afterFollowup = gamesReducer(afterPartial, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 1,
+      noticeType: Event_GameLogNotice_NoticeType.CARD_RESOLVED,
+      details: { cardId: -1, cardName: 'Test Trigger', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(afterFollowup.games[1].lastResolve).toEqual({ cardName: 'Test Trigger', playerId: 1 });
+    expect(afterFollowup.games[1].partialReminder).toEqual({
+      cardName: 'Test Opt',
+      playerId: 1,
+      warning: 'finish by hand: Scry',
+    });
+
+    // Undoing the unrelated follow-up trigger leaves the older partialReminder intact, then dismissing clears it.
+    const afterFollowupUndo = gamesReducer(afterFollowup, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 1,
+      noticeType: Event_GameLogNotice_NoticeType.RESOLVE_UNDONE,
+      details: { cardId: -1, cardName: 'Test Trigger', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(afterFollowupUndo.games[1].lastResolve).toBeUndefined();
+    expect(afterFollowupUndo.games[1].partialReminder).toEqual({
+      cardName: 'Test Opt',
+      playerId: 1,
+      warning: 'finish by hand: Scry',
+    });
+
+    const afterReminderDismiss = gamesReducer(afterFollowupUndo, Actions.partialReminderDismissed({ gameId: 1 }));
+    expect(afterReminderDismiss.games[1].partialReminder).toBeUndefined();
+
+    // Undoing the partially resolved spell itself clears both lastResolve and partialReminder.
+    const afterPartialUndo = gamesReducer(afterPartial, Actions.gameLogNotice({
+      gameId: 1,
+      playerId: 1,
+      noticeType: Event_GameLogNotice_NoticeType.RESOLVE_UNDONE,
+      details: { cardId: -1, cardName: 'Test Opt', zoneName: '', value: 0, reason: '' },
+    }));
+    expect(afterPartialUndo.games[1].lastResolve).toBeUndefined();
+    expect(afterPartialUndo.games[1].partialReminder).toBeUndefined();
+
+    // Dismissing lastResolve when it holds a partialWarning also clears partialReminder.
+    const afterPartialDismiss = gamesReducer(afterPartial, Actions.lastResolveDismissed({ gameId: 1 }));
+    expect(afterPartialDismiss.games[1].lastResolve).toBeUndefined();
+    expect(afterPartialDismiss.games[1].partialReminder).toBeUndefined();
   });
 
   it('gameJoined with resuming=true preserves existing chat messages and board state in-place', () => {
