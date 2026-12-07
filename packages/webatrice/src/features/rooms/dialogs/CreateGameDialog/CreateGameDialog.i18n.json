@@ -38,7 +38,8 @@
       "remember": "Remember as my default"
     },
     "hint": {
-      "automateCardEffectsUnavailable": "This server has no card scripts configured, so card effects stay manual."
+      "automateCardEffectsUnavailable": "This server has no card scripts configured, so card effects stay manual.",
+      "forcedOn": "Always on for now."
     },
     "placeholder": {
       "password": "Anyone who can see the game can join"

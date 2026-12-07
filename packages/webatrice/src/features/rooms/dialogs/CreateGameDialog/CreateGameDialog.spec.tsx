@@ -3,6 +3,7 @@ import { renderWithProviders, makeStoreState, makeUser } from '../../../../__tes
 import { ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
 import CreateGameDialog from './CreateGameDialog';
 import { CREATE_GAME_DEFAULTS_KEY } from './createGameDefaults';
+import { FORCE_ON } from './createGamePresets';
 
 function renderDialog(opts: {
   isJudge?: boolean; isRegistered?: boolean; gametypeMap?: Record<number, string>; supportsCardEffectAutomation?: boolean;
@@ -249,7 +250,7 @@ describe('CreateGameDialog', () => {
     expect(JSON.parse(window.localStorage.getItem(CREATE_GAME_DEFAULTS_KEY) ?? '{}')).toEqual({ remember: false });
   });
 
-  it('leaves automated card effects enabled when the server does not report the capability', () => {
+  it.skipIf(FORCE_ON)('leaves automated card effects enabled when the server does not report the capability', () => {
     renderDialog({ isRegistered: true });
     expect(screen.getByRole('switch', { name: 'CreateGameDialog.label.automateCardEffects' })).toBeEnabled();
   });
@@ -268,9 +269,25 @@ describe('CreateGameDialog', () => {
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ automateCardEffects: false });
   });
 
-  it('keeps automated card effects usable when the server supports them', () => {
+  it.skipIf(FORCE_ON)('keeps automated card effects usable when the server supports them', () => {
     renderDialog({ isRegistered: true, supportsCardEffectAutomation: true });
     expect(screen.getByRole('switch', { name: 'CreateGameDialog.label.automateCardEffects' })).toBeEnabled();
+  });
+
+  it.runIf(FORCE_ON)('FORCE-ON: shows both toggles checked and locked, and submits both on', () => {
+    window.localStorage.setItem(
+      CREATE_GAME_DEFAULTS_KEY,
+      JSON.stringify({ remember: true, commanderRules: false, automateCardEffects: false }),
+    );
+    const { onSubmit } = renderDialog({ isRegistered: true, supportsCardEffectAutomation: true });
+    for (const name of [/CreateGameDialog.label.commanderRules/, /CreateGameDialog.label.automateCardEffects/]) {
+      const sw = screen.getByRole('switch', { name });
+      expect(sw).toBeDisabled();
+      expect(sw).toHaveAttribute('aria-checked', 'true');
+    }
+    expect(screen.getAllByText('CreateGameDialog.hint.forcedOn')).toHaveLength(2);
+    create();
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ commanderRules: true, automateCardEffects: true });
   });
 
   it('Cancel calls onCancel', () => {
