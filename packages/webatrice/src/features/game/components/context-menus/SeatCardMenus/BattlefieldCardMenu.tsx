@@ -71,7 +71,7 @@ export default function BattlefieldCardMenu() {
   } = usePlayerSeatContext();
   const annotateTokens = usePreference('annotateTokens');
   const combat = useCombat();
-  const { openReportIssue } = useReportIssue();
+  const { openBugReport } = useReportIssue();
   const gameId = useGameId();
   const readOnly = useGameReadOnly();
   const automateCardEffects = useAppSelector((state) =>
@@ -225,7 +225,7 @@ export default function BattlefieldCardMenu() {
   }
 
   const reportIssue = () => {
-    openReportIssue({ gameId, defaultKind: 'card-effects', cardName: card?.name });
+    openBugReport({ gameId, defaultKind: 'card-effects', cardName: card?.name });
     closeSeatCardMenu();
   };
 

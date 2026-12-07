@@ -8,6 +8,7 @@
     "detailsLabel": "What happened",
     "detailsPlaceholder": "What did you do, what happened, and what did you expect?",
     "detailsCount": "{count} / {max}",
+    "cardPrefill": "Card: {name}",
     "includeGame": "Include this game (game {id})",
     "attachTitle": "What will be sent",
     "attachReport": "Your title and description, exactly as written above",
