@@ -61,7 +61,8 @@ test('scry: the caster picks which top cards go to the bottom (a library pick); 
   await expect(prompt.dialog.getByRole('button', { name: 'Test Bear' })).toHaveCount(1);
   await expect(promptLocator(guest)).toHaveCount(0);
   // Any number may go to the bottom (0-2), so keeping both on top is allowed; Cancel leaves the spell by hand.
-  await expect(prompt.dialog.getByRole('button', { name: /^find nothing$/i })).toBeVisible();
+  await expect(prompt.dialog.getByRole('button', { name: /^leave on top$/i })).toBeVisible();
+  await expect(prompt.dialog.getByRole('button', { name: /^move to bottom$/i })).toBeDisabled();
   await prompt.cancel();
   await expectNoPrompt(host);
 });
