@@ -7,7 +7,7 @@ import type { DeckSource, ParsedDeck } from '@app/types';
 import { listToParsedDeck } from './deckFiles';
 import { rowCard, type ImportEntry, type ResolvedImportRow } from './deckImport';
 import { mergeDuplicateRows } from './deckEdits';
-import { parseDecklist } from './decklistParser';
+import { dedupeCommanderEntries, parseDecklist } from './decklistParser';
 import { parseDeckUrl, type DeckProvider } from './deckServices';
 import type { DeckCard, HydratedDeck } from './types';
 
@@ -72,7 +72,7 @@ function fetchedList(fetched: FetchedDeck) {
       ? { ...entry, isCommander: true, category: 'main' as const, quantity: 1 }
       : { ...entry, isCommander: false };
   });
-  return { ...list, entries };
+  return { ...list, entries: dedupeCommanderEntries(entries) };
 }
 
 /** A fetched deck as the import dialog's parsed deck: name, cards, commanders and the source it came from. */
