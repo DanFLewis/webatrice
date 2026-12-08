@@ -119,4 +119,16 @@ describe('useSeatMarquee', () => {
     });
     expect(result.current.marquee).toBeNull();
   });
+
+  it('leaves presses on the command zone pile to the commander drag', () => {
+    const { result, box, clearAllSelection, press } = setup();
+    const pile = boxed(document.createElement('div'), 0, 0, 100, 40);
+    pile.setAttribute('data-command-zone', '1');
+    pile.innerHTML = '<div role="button" data-command-card="99"><span>Atraxa</span></div>';
+    box.append(pile);
+
+    press(pile.querySelector('span')!, 10, 10);
+    expect(result.current.marquee).toBeNull();
+    expect(clearAllSelection).not.toHaveBeenCalled();
+  });
 });
