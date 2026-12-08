@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { games } from '@cockatrice/datatrice';
 import { ZoneName } from '@cockatrice/sockatrice';
+import { lookupCardsCached, type LookupResult } from '@app/services';
 import { useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
 
@@ -11,6 +12,7 @@ import { useCombatPick } from '../../hooks/useCombatPick';
 import { useGameId } from '../ui/GameIdContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 import { parsePower } from './AttackSummary';
+import { attackerHasDeathtouch } from './deathtouch';
 
 const BUTTON_CLASS = cx(
   'flex h-7 items-center rounded-ui-sm bg-accent/15 px-2.5 text-[12px] font-medium text-text-primary',
@@ -21,7 +23,8 @@ const BUTTON_CLASS = cx(
 /**
  * The local defender's block panel: one row per attack aimed at them (click a row, then click your
  * creature, or select creatures first and then click the row), the blockers already assigned, what
- * they take if nothing changes, and a one-line mention of attacks aimed at other defenders. Hints and
+ * they take if nothing changes, a deathtouch tag on attackers that visibly have it (printed or a counter;
+ * granted deathtouch isn't known here), and a one-line mention of attacks aimed at other defenders. Hints and
  * buttons only: clicking an attack never locks anything, and the server still refuses illegal blocks.
  */
 export default function BlockPanel() {
@@ -37,6 +40,36 @@ export default function BlockPanel() {
   const nameOf = (playerId: number, cardId: number) => {
     const card = cardOf(playerId, cardId);
     return card && !card.faceDown && card.name ? card.name : t('BlockPanel.attackerFaceDown');
+  };
+
+  const attackerNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const { attack } of blockableAttacks) {
+      const card = players?.[attack.attackerPlayerId]?.zones[ZoneName.TABLE]?.byId[attack.attackerCardId];
+      if (card && !card.faceDown && card.name) {
+        names.add(card.name);
+      }
+    }
+    return Array.from(names).sort().join('\n');
+  }, [blockableAttacks, players]);
+  const [printed, setPrinted] = useState<Map<string, LookupResult>>(() => new Map());
+  useEffect(() => {
+    if (!attackerNames) {
+      return;
+    }
+    let cancelled = false;
+    void lookupCardsCached(attackerNames.split('\n')).then((results) => {
+      if (!cancelled) {
+        setPrinted(results);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [attackerNames]);
+  const hasDeathtouch = (playerId: number, cardId: number) => {
+    const card = cardOf(playerId, cardId);
+    return !!card && !card.faceDown && attackerHasDeathtouch(card.name, card.counterList, printed.get(card.name));
   };
 
   const taking = useMemo(() => {
@@ -91,6 +124,11 @@ export default function BlockPanel() {
               {t('BlockPanel.attacker', { name: nameOf(attack.attackerPlayerId, attack.attackerCardId) })}
               {' · '}
               {power === undefined ? t('BlockPanel.powerUnknown') : t('BlockPanel.power', { power })}
+              {hasDeathtouch(attack.attackerPlayerId, attack.attackerCardId) && (
+                <span data-testid="block-row-deathtouch" className="ml-1.5 font-semibold text-red-300">
+                  {t('BlockPanel.deathtouch')}
+                </span>
+              )}
             </button>
             {attack.blocker.length === 0
               ? <span className="text-[12px] text-text-muted">{t('BlockPanel.unblocked')}</span>

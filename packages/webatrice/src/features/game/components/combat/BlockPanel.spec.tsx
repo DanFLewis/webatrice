@@ -10,6 +10,9 @@ import { getBlockPick, setBlockPick } from '../../hooks/combatPickStore';
 import { GameIdProvider } from '../ui/GameIdContext';
 import BlockPanel from './BlockPanel';
 
+vi.mock('../../../../services/cards/catalog/lookup', async () =>
+  (await import('../../__test-utils__/unknownCardCatalog')).unknownCardCatalog());
+
 const SPEC: SeatGameSpec = {
   localPlayerId: 1,
   seats: [
@@ -18,6 +21,7 @@ const SPEC: SeatGameSpec = {
       makeCard({ id: 3, name: 'Atraxa', pt: '4/4' }),
       makeCard({ id: 4, name: 'Bear', pt: '2/2' }),
       makeCard({ id: 5, name: 'Wurm', pt: '*/*' }),
+      makeCard({ id: 6, name: 'Viper', pt: '1/1', counterList: [{ id: 120, counterType: 'Deathtouch', value: 1 }] }),
     ] },
     { playerId: 3, name: 'Carol' },
   ],
@@ -47,6 +51,13 @@ describe('BlockPanel', () => {
     renderPanel([atk(3, 1), atk(4, 3)]);
     expect(screen.getAllByTestId('block-row')).toHaveLength(1);
     expect(screen.getByTestId('block-also')).toHaveTextContent('Also: Bear attacks Carol');
+  });
+
+  it('tags an attacker with a deathtouch counter, and no other', () => {
+    renderPanel([atk(6, 1), atk(3, 1)]);
+    const rows = screen.getAllByTestId('block-row-pick');
+    expect(rows[0]).toHaveTextContent('Viper · 1 powerdeathtouch');
+    expect(screen.getAllByTestId('block-row-deathtouch')).toHaveLength(1);
   });
 
   it('sums the power of unblocked attacks', () => {
