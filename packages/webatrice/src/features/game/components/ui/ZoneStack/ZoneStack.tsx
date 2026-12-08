@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Hand, Heart, Skull, Sparkles } from 'lucide-react';
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 import { CardImage } from '@app/components';
-import { getScryfallUrlByIdOrExactName } from '@app/services';
+import { cardImageUrlByIdOrExactName } from '@app/services';
+import { useArtPacks } from '@app/hooks';
 
 import { useCardPreviewActions } from '../CardPreviewContext';
 import { usePlayerSeatContext } from '../PlayerBoard/PlayerSeatContext';
@@ -68,6 +69,7 @@ const LargeZoneBox = forwardRef<
         const { t } = useTranslation();
         const draggable = !!onPointerDown;
         const { setHoveredCard } = useCardPreviewActions();
+        const artPacks = useArtPacks();
         return (
           <div className="flex w-full justify-center">
             <div
@@ -103,7 +105,7 @@ const LargeZoneBox = forwardRef<
                   // `/cards/<empty>` returns 404 → broken image. Fall back to
                   // `/cards/named?exact=<name>` so the graveyard/exile pile
                   // still shows real art when only the name is known.
-                  src={getScryfallUrlByIdOrExactName(topCard, ScryfallImageSize.Large)}
+                  src={cardImageUrlByIdOrExactName(topCard, ScryfallImageSize.Large, artPacks)}
                   name={topCard.name}
                   draggable={false}
                   className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover"

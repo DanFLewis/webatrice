@@ -1,6 +1,12 @@
 import type { TFunction } from 'i18next';
 
+import { artPackIndex, peekArtPacks } from '@app/services';
 import type { ParsedDeck } from '@app/types';
+
+vi.mock('@app/services', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@app/services')>()),
+  peekArtPacks: vi.fn(),
+}));
 
 import {
   deckArtUrl,
@@ -86,11 +92,21 @@ describe('summariesEqual', () => {
 });
 
 describe('deckArtUrl', () => {
+  it('shows an art pack printing\'s art for a pinned banner or commander, and the name when no pack knows it', () => {
+    const url = 'https://play.example/art-packs/osrs/saruman.jpg';
+    vi.mocked(peekArtPacks).mockReturnValue(artPackIndex([{ images: new Map([['osrs-saruman', url]]), printings: [] }]));
+    expect(deckArtUrl({ bannerCard: 'Saruman of Many Colors', bannerCardProviderId: 'osrs-saruman' })).toBe(url);
+    expect(deckArtUrl({ commanderScryfallId: 'osrs-saruman', commanderName: 'Saruman of Many Colors' })).toBe(url);
+    vi.mocked(peekArtPacks).mockReturnValue(undefined);
+    expect(deckArtUrl({ commanderScryfallId: 'osrs-saruman', commanderName: 'Saruman' }))
+      .toBe('https://api.scryfall.com/cards/named?exact=Saruman&format=image&version=art_crop');
+  });
+
   it('prefers the banner card, then the commander printing, then the commander name', () => {
     expect(deckArtUrl({ bannerCard: ' Sol Ring ', commanderScryfallId: 'id' }))
       .toBe('https://api.scryfall.com/cards/named?exact=Sol%20Ring&format=image&version=art_crop');
-    expect(deckArtUrl({ commanderScryfallId: 'id-a', commanderName: 'Atraxa' }))
-      .toBe('https://api.scryfall.com/cards/id-a?format=image&version=art_crop');
+    expect(deckArtUrl({ commanderScryfallId: 'a7a40000-0000-4000-8000-0000000000aa', commanderName: 'Atraxa' }))
+      .toBe('https://api.scryfall.com/cards/a7a40000-0000-4000-8000-0000000000aa?format=image&version=art_crop');
     expect(deckArtUrl({ commanderName: 'Atraxa, Grand Unifier' }))
       .toBe('https://api.scryfall.com/cards/named?exact=Atraxa%2C%20Grand%20Unifier&format=image&version=art_crop');
     expect(deckArtUrl({ bannerCard: 'Sol Ring', bannerCardProviderId: '0afa0e33-4804-4b00-b625-c2d6b61090fc' }))

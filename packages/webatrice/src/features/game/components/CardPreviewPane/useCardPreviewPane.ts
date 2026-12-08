@@ -5,12 +5,14 @@ import {
   detailTargetKey,
   faceImageUrl,
   fetchScryfallDetail,
-  getScryfallUrlByIdOrExactName,
+  artPackUrl,
+  cardImageUrlByIdOrExactName,
   isFlippableDetail,
   otherCardFace,
   selectCardFaceForDisplay,
   type ScryfallDetail,
 } from '@app/services';
+import { useArtPacks } from '@app/hooks';
 
 import { useCardInfoRequest, useCardPreview, type PreviewCard } from '../ui/CardPreviewContext';
 import { useCardPreviewPopup } from '../CardPreviewPopup/useCardPreviewPopup';
@@ -82,6 +84,7 @@ export function previewTextOf(
 
 export function useCardPreviewPane() {
   const hoveredCard = useCardPreview();
+  const artPacks = useArtPacks();
   const [mode, setMode] = useState<PreviewMode>(readPersistedPreviewMode);
 
   useEffect(() => {
@@ -205,10 +208,11 @@ export function useCardPreviewPane() {
 
   const faceArtUrl = faceImageUrl(displayedFace, 'png');
   const imageUrl = activeCard && !activeCard.generated
-    ? faceArtUrl
+    ? artPackUrl(activeCard.scryfallId, artPacks)
+      ?? faceArtUrl
       ?? ((!override && !flipped && hoveredCard?.imageUri)
         ? hoveredCard.imageUri
-        : getScryfallUrlByIdOrExactName(activeCard, ScryfallImageSize.Png))
+        : cardImageUrlByIdOrExactName(activeCard, ScryfallImageSize.Png, artPacks))
     : null;
 
   return {

@@ -7,11 +7,13 @@ import { ScryfallImageSize } from '@cockatrice/datatrice';
 import { CardRelatedLinks, ManaSymbols, SymbolText } from '@app/components';
 import {
   faceImageUrl,
-  getScryfallUrlByIdOrExactName,
+  artPackUrl,
+  cardImageUrlByIdOrExactName,
   isFlippableDetail,
   otherCardFace,
   selectCardFaceForDisplay,
 } from '@app/services';
+import { useArtPacks } from '@app/hooks';
 import type { PreviewMode } from '../CardPreviewPane/useCardPreviewPane';
 import type { PreviewCard } from '../ui/CardPreviewContext';
 import PreviewCardImage from '../ui/PreviewCardImage/PreviewCardImage';
@@ -49,6 +51,7 @@ const HEARTBEAT_TIMEOUT_MS = 5_000;
  */
 export default function CardPreviewPopupPage() {
   const { t } = useTranslation();
+  const artPacks = useArtPacks();
   const [card, setCard] = useState<PreviewCard | null>(null);
   const [mode, setMode] = useState<PreviewMode>('image');
   const [detail, setDetail] = useState<CardPreviewDetail | null>(null);
@@ -105,10 +108,11 @@ export default function CardPreviewPopupPage() {
   const faceArtUrl = faceImageUrl(face, 'png');
   // A generated token has no printing: no art, never a by-name lookup (same as the sidebar).
   const imageUrl = card && !card.generated
-    ? faceArtUrl
+    ? artPackUrl(card.scryfallId, artPacks)
+      ?? faceArtUrl
       ?? ((!flipped && card.imageUri)
         ? card.imageUri
-        : getScryfallUrlByIdOrExactName(card, ScryfallImageSize.Png))
+        : cardImageUrlByIdOrExactName(card, ScryfallImageSize.Png, artPacks))
     : null;
   const displayName = face?.name ?? detail?.name ?? card?.name ?? '';
   const displayMana = face?.mana_cost ?? detail?.mana_cost ?? '';

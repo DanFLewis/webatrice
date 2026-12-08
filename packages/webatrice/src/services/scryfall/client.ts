@@ -216,3 +216,10 @@ export function fetchPrintings(name: string, signal?: AbortSignal): Promise<Scry
     }
   }, signal);
 }
+
+const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** ART-PACKS: whether a printing id is a Scryfall card id (an art pack's printing id is not). */
+export function isScryfallId(id: string): boolean {
+  return SCRYFALL_ID.test(id);
+}

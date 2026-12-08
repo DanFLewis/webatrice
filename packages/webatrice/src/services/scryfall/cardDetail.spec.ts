@@ -18,13 +18,22 @@ describe('fetchScryfallDetail', () => {
     const fetchMock = vi.fn(async (_url: string) => ({ ok: true, json: async () => ({ id: 'x', name: 'X' }) }));
     vi.stubGlobal('fetch', fetchMock);
 
-    await fetchScryfallDetail('abc', 'Ignored');
+    await fetchScryfallDetail('83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca', 'Ignored');
     await fetchScryfallDetail(undefined, 'Soldier Token');
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      'https://api.scryfall.com/cards/abc',
+      'https://api.scryfall.com/cards/83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca',
       'https://api.scryfall.com/cards/named?exact=Soldier',
     ]);
+  });
+
+  it('fetches an art pack printing, which Scryfall cannot know, by name', async () => {
+    const fetchMock = vi.fn(async (_url: string) => ({ ok: true, json: async () => ({ id: 'x', name: 'Sol Ring' }) }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchScryfallDetail('osrs-sol-ring', 'Sol Ring');
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['https://api.scryfall.com/cards/named?exact=Sol%20Ring']);
   });
 
   it('uses subscriber-owned abort signals as the only request option', async () => {
@@ -32,12 +41,12 @@ describe('fetchScryfallDetail', () => {
     vi.stubGlobal('fetch', fetchMock);
     const { signal } = new AbortController();
 
-    await fetchScryfallDetail('abc', 'Ignored', signal);
+    await fetchScryfallDetail('83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca', 'Ignored', signal);
     await fetchScryfallDetail(undefined, 'Fire // Ice');
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      'https://api.scryfall.com/cards/abc',
+      'https://api.scryfall.com/cards/83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca',
       { signal: expect.any(AbortSignal) },
     );
     expect(fetchMock).toHaveBeenNthCalledWith(

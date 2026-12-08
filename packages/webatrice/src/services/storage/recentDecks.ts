@@ -1,5 +1,6 @@
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 
+import { artPackUrl, peekArtPacks, type ArtPackIndex } from '../artPacks';
 import { getScryfallUrlByExactName, getScryfallUrlById } from '../scryfall';
 import { readLocalStorage, writeLocalStorage } from './localStorage';
 
@@ -106,7 +107,12 @@ export function recentDeckSnapshot(
   return entry;
 }
 
-export function recentDeckArtUrl(deck: RecentDeck): string | null {
+export function recentDeckArtUrl(deck: RecentDeck, packs: ArtPackIndex | undefined = peekArtPacks()): string | null {
+  // ART-PACKS: a banner or commander pinned to a pack printing shows the pack's art.
+  const packArt = artPackUrl(deck.bannerCard ? deck.bannerCardProviderId : deck.commanderScryfallId, packs);
+  if (packArt) {
+    return packArt;
+  }
   if (deck.bannerCard) {
     return deck.bannerCardProviderId && SCRYFALL_ID.test(deck.bannerCardProviderId)
       ? getScryfallUrlById(deck.bannerCardProviderId, ScryfallImageSize.ArtCrop)

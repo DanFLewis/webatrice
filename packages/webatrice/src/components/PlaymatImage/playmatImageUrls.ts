@@ -1,5 +1,5 @@
 import { ScryfallImageSize } from '@cockatrice/datatrice';
-import { getScryfallUrl, getScryfallUrlById, getScryfallUrlByName } from '@app/services';
+import { artPackUrl, getScryfallUrl, getScryfallUrlById, getScryfallUrlByName, peekArtPacks } from '@app/services';
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -10,7 +10,11 @@ export function isScryfallId(id: string | undefined): id is string {
 export function playmatArtCropUrls(cardName: string, printingIds: readonly (string | undefined)[]): string[] {
   const id = printingIds.find(isScryfallId);
   const name = cardName.trim();
+  // ART-PACKS: a printing from one of the deployment's art packs shows the pack's art first.
+  const packs = peekArtPacks();
+  const packArt = printingIds.map((printingId) => artPackUrl(printingId, packs)).find(Boolean);
   return [
+    ...(packArt ? [packArt] : []),
     ...(id ? [getScryfallUrlById(id, ScryfallImageSize.ArtCrop)] : []),
     ...(name ? [getScryfallUrlByName(name, ScryfallImageSize.ArtCrop)] : []),
   ];

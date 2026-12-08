@@ -1,4 +1,4 @@
-import { cleanScryfallName, fetchCardById, fetchNamedCard } from './client';
+import { cleanScryfallName, fetchCardById, fetchNamedCard, isScryfallId } from './client';
 
 export interface ScryfallImageUris {
   small?: string;
@@ -57,7 +57,8 @@ export async function fetchScryfallDetail(
   name: string,
   signal?: AbortSignal,
 ): Promise<ScryfallDetail | null> {
-  return scryfallId ? fetchCardById(scryfallId, signal) : fetchNamedCard(name, signal);
+  // ART-PACKS: an art pack's printing id is unknown to Scryfall; the card's text comes by name.
+  return scryfallId && isScryfallId(scryfallId) ? fetchCardById(scryfallId, signal) : fetchNamedCard(name, signal);
 }
 
 export function selectCardFace<F extends Pick<ScryfallDetailFace, 'name'>>(

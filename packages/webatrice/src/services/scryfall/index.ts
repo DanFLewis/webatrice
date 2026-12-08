@@ -11,7 +11,7 @@ export {
   type ScryfallDetailFace,
   type ScryfallImageUris,
 } from './cardDetail';
-export { cleanScryfallName } from './client';
+export { cleanScryfallName, isScryfallId } from './client';
 export {
   CARD_BACK_URL,
   getScryfallUrl,

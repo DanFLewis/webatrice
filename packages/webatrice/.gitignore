@@ -14,3 +14,5 @@
 .env.development.local
 .env.test.local
 .env.production.local
+# ART-PACKS: a deployment's own art packs (docs/private-server.md §4)
+/public/art-packs/
