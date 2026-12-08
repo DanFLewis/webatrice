@@ -105,8 +105,10 @@ export function safeHttpUrl(value: string): string | null {
 export interface SubmissionsExport {
   exportedAt: string;
   total: number;
+  nextCursor: string | null;
   items: Array<{
     id: string;
+    cursor: string;
     kind: SubmissionKind;
     created: number;
     status: string;
@@ -118,12 +120,19 @@ export interface SubmissionsExport {
 }
 
 /** The list as shown: only what the server sent, payloads parsed, no identity the server withheld. */
-export function buildSubmissionsExport(items: readonly SubmissionItem[], total: number, now = new Date()): SubmissionsExport {
+export function buildSubmissionsExport(
+  items: readonly SubmissionItem[],
+  total: number,
+  nextCursor: string | null = null,
+  now = new Date(),
+): SubmissionsExport {
   return {
     exportedAt: now.toISOString(),
     total,
+    nextCursor,
     items: items.map((item) => ({
       id: item.id,
+      cursor: item.cursor,
       kind: item.kind,
       created: item.created,
       status: item.status,

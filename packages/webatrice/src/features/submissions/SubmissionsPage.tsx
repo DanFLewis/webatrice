@@ -1,10 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, Download, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Copy, Download, RefreshCw } from 'lucide-react';
 
 import type { SubmissionItem, SubmissionKind, SubmissionStatusFilter } from '@cockatrice/sockatrice';
 import { IconButton } from '@app/components';
 import { StaffDrawer, StaffHeader } from '@app/feature-wrappers/staff';
+import { Images } from '@app/images';
+import { RouteEnum } from '@app/types';
 import { downloadBlob } from '@app/utils';
 
 import { buildSubmissionsExport, describeSubmission, safeHttpUrl, type SubmissionField } from './submissionPayload';
@@ -94,6 +97,10 @@ function SubmissionDetail({ item, state, onClose }: { item: SubmissionItem; stat
           <dt className="text-[11px] uppercase text-text-muted">{t('Submissions.col.status')}</dt>
           <dd className="text-[13px]">{submissionStatusLabel(t, item.status)}</dd>
         </div>
+        <div>
+          <dt className="text-[11px] uppercase text-text-muted">{t('Submissions.cursor.label')}</dt>
+          <dd className="break-all font-mono text-[12px]" data-testid="submission-cursor">{item.cursor}</dd>
+        </div>
         {item.submitter && (
           <div>
             <dt className="text-[11px] uppercase text-text-muted">{t('Submissions.detail.submitter')}</dt>
@@ -137,16 +144,58 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
   const { t } = useTranslation();
   const state = useSubmissions(kinds);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [afterDraft, setAfterDraft] = useState(state.after);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setAfterDraft(state.after);
+  }, [state.after]);
+
   const selected = state.items.find((item) => item.id === selectedId) ?? null;
   const exportJson = () => {
-    const body = JSON.stringify(buildSubmissionsExport(state.items, state.total), null, 2);
+    const body = JSON.stringify(buildSubmissionsExport(state.items, state.total, state.nextCursor), null, 2);
     downloadBlob(body, `submissions-${page}-${state.page + 1}.json`, 'application/json');
+  };
+  const copyNextCursor = async (cursor: string) => {
+    await navigator.clipboard?.writeText(cursor);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   };
   const rangeStart = state.items.length === 0 ? 0 : state.page * SUBMISSIONS_PAGE_SIZE + 1;
   const message = statusMessage(t, state);
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg-base" data-testid={`submissions-${page}`}>
+      {!state.isConnected && (
+        <header
+          data-testid="submissions-public-nav"
+          className="flex flex-wrap items-center gap-4 border-b border-border-subtle bg-bg-surface px-4 py-2.5 text-[13px]"
+        >
+          <Link to={RouteEnum.LOGIN} className="flex items-center gap-2 font-display text-[15px] font-semibold text-text-primary">
+            <img src={Images.Logo} alt="" className="h-6 w-6 rounded-ui" />
+            {t('Login.header.brand')}
+          </Link>
+          <nav className="flex items-center gap-3">
+            <Link
+              to={RouteEnum.DECK_SUBMISSIONS}
+              aria-current={page === 'decks' ? 'page' : undefined}
+              className={page === 'decks' ? 'font-medium text-accent' : 'text-text-secondary hover:text-text-primary'}
+            >
+              {t('Submissions.nav.decks')}
+            </Link>
+            <Link
+              to={RouteEnum.REPORT_SUBMISSIONS}
+              aria-current={page === 'reports' ? 'page' : undefined}
+              className={page === 'reports' ? 'font-medium text-accent' : 'text-text-secondary hover:text-text-primary'}
+            >
+              {t('Submissions.nav.reports')}
+            </Link>
+          </nav>
+          <Link to={RouteEnum.LOGIN} className="ml-auto text-accent hover:underline">
+            {t('Submissions.nav.signIn')}
+          </Link>
+        </header>
+      )}
       <StaffHeader
         title={pageTitle(t, page)}
         subtitle={pageSubtitle(t, page)}
@@ -182,6 +231,40 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
                 ))}
               </select>
             </label>
+            <form
+              className="flex items-center gap-1.5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setSelectedId(null);
+                state.setAfter(afterDraft);
+              }}
+            >
+              <label className="flex items-center gap-1.5 text-[12px] text-text-secondary">
+                {t('Submissions.filter.after')}
+                <input
+                  type="text"
+                  className={`${SELECT} w-44`}
+                  value={afterDraft}
+                  placeholder={t('Submissions.filter.afterPlaceholder')}
+                  aria-label={t('Submissions.filter.after')}
+                  onChange={(event) => setAfterDraft(event.target.value)}
+                />
+              </label>
+              <button type="submit" className={BUTTON}>{t('Submissions.filter.apply')}</button>
+              {state.after && (
+                <button
+                  type="button"
+                  className={BUTTON}
+                  onClick={() => {
+                    setSelectedId(null);
+                    setAfterDraft('');
+                    state.setAfter('');
+                  }}
+                >
+                  {t('Submissions.filter.clearAfter')}
+                </button>
+              )}
+            </form>
             <button type="button" className={BUTTON} onClick={exportJson} disabled={state.items.length === 0}>
               <Download size={14} aria-hidden />
               {t('Submissions.downloadJson')}
@@ -277,6 +360,26 @@ export default function SubmissionsPage({ page, kinds, columns = 'report' }: Sub
             >
               <ChevronRight size={15} aria-hidden />
             </IconButton>
+            {state.nextCursor && (
+              <div className="ml-auto flex items-center gap-2">
+                <span className="text-text-muted">{t('Submissions.cursor.next')}</span>
+                <code
+                  data-testid="submissions-next-cursor"
+                  className="max-w-[260px] truncate rounded bg-bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-text-primary"
+                  title={state.nextCursor}
+                >
+                  {state.nextCursor}
+                </code>
+                <button
+                  type="button"
+                  className={BUTTON}
+                  onClick={() => void copyNextCursor(state.nextCursor!)}
+                >
+                  <Copy size={13} aria-hidden />
+                  {copied ? t('Submissions.cursor.copied') : t('Submissions.cursor.copy')}
+                </button>
+              </div>
+            )}
           </nav>
         </div>
         {selected && <SubmissionDetail item={selected} state={state} onClose={() => setSelectedId(null)} />}

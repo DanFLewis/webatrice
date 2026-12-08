@@ -14,7 +14,9 @@
     },
     "footer": {
       "version": "Webatrice {version}",
-      "debugLog": "Debug log"
+      "debugLog": "Debug log",
+      "deckSubmissions": "Deck submissions",
+      "reportSubmissions": "Bug & gap reports"
     },
     "toasts": {
       "accountActivationSuccess": "Account Activated Successfully",

@@ -24,7 +24,22 @@
     },
     "filter": {
       "kind": "Kind",
-      "status": "Status"
+      "status": "Status",
+      "after": "After cursor",
+      "afterPlaceholder": "created:id",
+      "apply": "Apply",
+      "clearAfter": "Clear"
+    },
+    "nav": {
+      "decks": "Deck submissions",
+      "reports": "Bug & gap reports",
+      "signIn": "Sign in"
+    },
+    "cursor": {
+      "label": "Cursor",
+      "next": "Next cursor:",
+      "copy": "Copy cursor",
+      "copied": "Copied"
     },
     "col": {
       "commander": "Commander",
