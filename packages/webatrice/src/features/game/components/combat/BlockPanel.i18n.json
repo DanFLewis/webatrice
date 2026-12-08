@@ -6,6 +6,7 @@
     "attackerFaceDown": "Face-down attacker",
     "power": "{power, plural, other {# power}}",
     "powerUnknown": "power unknown",
+    "deathtouch": "deathtouch",
     "unblocked": "unblocked",
     "addBlocker": "Add blocker",
     "pickedHint": "Click one of your creatures to block {name}",
