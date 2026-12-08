@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import Card from './SeatCard';
-import { CopyOfChip, EotBuffPill } from './CardBadges';
+import { CopyOfChip, EotBuffPill, SuspectedBadge } from './CardBadges';
 
 describe('CardBadges', () => {
   it('shows the end-of-turn buffs with the detail as hover title', () => {
@@ -51,5 +51,22 @@ describe('CardBadges', () => {
     expect(down.container.querySelector('[data-summoning-sick]')).toBeNull();
     const plain = render(<Card name="Grizzly Bears" />);
     expect(plain.container.querySelector('[data-summoning-sick]')).toBeNull();
+  });
+
+  it('shows the suspected badge only for a suspected, face-up permanent', () => {
+    const badge = render(<SuspectedBadge />);
+    expect(badge.container.querySelector('[data-suspected]')).toHaveAttribute('title');
+    const suspected = render(<Card name="Grizzly Bears" suspected />);
+    expect(suspected.container.querySelector('[data-suspected]')).toBeInTheDocument();
+    const down = render(<Card name="Grizzly Bears" suspected faceDown />);
+    expect(down.container.querySelector('[data-suspected]')).toBeNull();
+    const plain = render(<Card name="Grizzly Bears" />);
+    expect(plain.container.querySelector('[data-suspected]')).toBeNull();
+  });
+
+  it('keeps the summoning-sick marker beside the suspected badge', () => {
+    const { container } = render(<Card name="Grizzly Bears" suspected summoningSick />);
+    expect(container.querySelector('[data-suspected]')).toBeInTheDocument();
+    expect(container.querySelector('[data-summoning-sick]')).toBeInTheDocument();
   });
 });

@@ -101,6 +101,10 @@ export interface GameEntry {
   serverPrompt?: ServerPromptState;
   // The local player's own phase stops as a bitmask (bit n = phase n), from the server snapshot. Absent when none.
   phaseStops?: number;
+  // EXTRA-TURNS (server snapshot): players of the extra turns still to come, next first. Absent when none.
+  extraTurnPlayers?: number[];
+  // EXTRA-TURNS: one entry per turn a player will skip (a player skipping two turns appears twice). Absent when none.
+  skipTurnPlayers?: number[];
   // Cross-player arrival order for cards currently on any player's stack (bottom to top).
   stackOrder?: StackOrderRef[];
   // Active lethal condition alerts (life <= 0, 10+ poison, 21+ commander damage, empty library draw).

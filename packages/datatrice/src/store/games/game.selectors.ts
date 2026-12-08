@@ -13,6 +13,7 @@ const EMPTY_MESSAGES: Enriched.GameMessage[] = [];
 const EMPTY_OBJECT = {} as Record<string, never>;
 const EMPTY_COMMANDER_RETURNS: Enriched.CommanderReturnOffer[] = [];
 const EMPTY_SAGA_SACRIFICES: Enriched.SagaSacrificeOffer[] = [];
+const EMPTY_PLAYER_IDS: readonly number[] = [];
 const EMPTY_STACK_ORDER: readonly Enriched.StackOrderRef[] = [];
 const EMPTY_LETHAL_ALERTS: readonly Enriched.LethalAlert[] = [];
 const EMPTY_PINGS: { [playerId: number]: number } = {};
@@ -287,6 +288,12 @@ export const Selectors = {
 
   getPhaseStops: ({ games }: State, gameId: number): number =>
     games.games[gameId]?.phaseStops ?? 0,
+
+  getExtraTurnPlayers: ({ games }: State, gameId: number): readonly number[] =>
+    games.games[gameId]?.extraTurnPlayers ?? EMPTY_PLAYER_IDS,
+
+  getSkipTurnPlayers: ({ games }: State, gameId: number): readonly number[] =>
+    games.games[gameId]?.skipTurnPlayers ?? EMPTY_PLAYER_IDS,
 
   getStackOrder: ({ games }: State, gameId: number): readonly Enriched.StackOrderRef[] =>
     games.games[gameId]?.stackOrder ?? EMPTY_STACK_ORDER,
