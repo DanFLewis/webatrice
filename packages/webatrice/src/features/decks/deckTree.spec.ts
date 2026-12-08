@@ -6,7 +6,7 @@ import {
   type ServerInfo_DeckStorage_TreeItem,
 } from '@cockatrice/sockatrice/generated';
 
-import { deckVisibility, findDeckFile, flattenFolder, formatDeckAge } from './deckTree';
+import { deckVisibility, findDeckFile, flattenFolder, formatDeckAge, storedBannerProvider } from './deckTree';
 
 function file(id: number, name: string, creationTime: number): ServerInfo_DeckStorage_TreeItem {
   return create(ServerInfo_DeckStorage_TreeItemSchema, {
@@ -180,5 +180,30 @@ describe('flattenFolder stored preview', () => {
     expect(a).toMatchObject({ bannerCardName: 'Island', bannerCardProvider: 'abc', tags: ['Ramp'] });
     expect(b).not.toHaveProperty('bannerCardName');
     expect(b).not.toHaveProperty('tags');
+  });
+});
+
+describe('storedBannerProvider', () => {
+  it('puts the dashes back on a Scryfall id the server stored as 32 hex digits', () => {
+    expect(storedBannerProvider('6AB6E6C9FE2040D3997EFE3480081F03')).toBe('6ab6e6c9-fe20-40d3-997e-fe3480081f03');
+  });
+
+  it('returns any other id as stored', () => {
+    expect(storedBannerProvider('6ab6e6c9-fe20-40d3-997e-fe3480081f03')).toBe('6ab6e6c9-fe20-40d3-997e-fe3480081f03');
+    expect(storedBannerProvider('osrs-sol-ring')).toBe('osrs-sol-ring');
+    expect(storedBannerProvider('abc')).toBe('abc');
+  });
+
+  it('restores the dashes in the flattened deck preview', () => {
+    const root = create(ServerInfo_DeckStorage_FolderSchema, {
+      items: [
+        create(ServerInfo_DeckStorage_TreeItemSchema, {
+          id: 1, name: 'Miku', file: create(ServerInfo_DeckStorage_FileSchema, {
+            bannerCardName: 'Trostani', bannerCardProvider: '6ab6e6c9fe2040d3997efe3480081f03',
+          }),
+        }),
+      ],
+    });
+    expect(flattenFolder(root, '')[0].bannerCardProvider).toBe('6ab6e6c9-fe20-40d3-997e-fe3480081f03');
   });
 });
