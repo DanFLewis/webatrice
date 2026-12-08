@@ -19,6 +19,8 @@
     "phasedOutBadge": "Phased out",
     "phasedOutTitle": "Phased out: treated as though it does not exist until it phases in",
     "phasedOut": "phased out",
+    "suspectedBadge": "Suspected",
+    "suspectedTitle": "Suspected: has menace and can't block",
     "summoningSickBadge": "zz",
     "summoningSickTitle": "Summoning sick: cannot attack or use tap abilities yet",
     "abilityChip": "Ability: {name}",

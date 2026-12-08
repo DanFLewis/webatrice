@@ -502,6 +502,10 @@ export interface GameInfoUpdate {
   pendingPrompt?: ServerInfo_Prompt | null;
   /** The local player's phase stops bitmask; 0 = the server reports none (a full-state sync without phase_stops). */
   phaseStops?: number;
+  /** EXTRA-TURNS: players of the extra turns still to come, next first; [] = none (every rules-state sync reports it). */
+  extraTurnPlayers?: number[];
+  /** EXTRA-TURNS: one entry per turn a player will skip; [] = none. */
+  skipTurnPlayers?: number[];
 }
 
 export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate | null {
@@ -547,6 +551,15 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
   } else if (data.playerList?.length > 0) {
     // A full-state sync lists the players; absent phase_stops there means the recipient has none.
     update.phaseStops = 0;
+  }
+  // The server fills both lists on every rules-state sync (turn_order_reversed is set alongside), so an
+  // absent list there means the queue is empty; a bare partial event carries neither and leaves it alone.
+  const rulesStateSync = isFieldSet(data, field.turnOrderReversed);
+  if (data.extraTurnPlayers?.length > 0 || rulesStateSync) {
+    update.extraTurnPlayers = [...(data.extraTurnPlayers ?? [])];
+  }
+  if (data.skipTurnPlayers?.length > 0 || rulesStateSync) {
+    update.skipTurnPlayers = [...(data.skipTurnPlayers ?? [])];
   }
   return Object.keys(update).length > 0 ? update : null;
 }

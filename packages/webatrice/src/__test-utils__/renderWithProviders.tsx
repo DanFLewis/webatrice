@@ -48,6 +48,8 @@ import zoneViewTitles from '../features/game/dialogs/ZoneViewDialog/useZoneViewD
 import incomingRevealTitles from '../features/game/dialogs/IncomingRevealDialog/IncomingRevealDialog.i18n.json';
 import playerInfoLabels from '../features/game/components/right-sidebar/PlayerInfoPanel/PlayerInfoPanel.i18n.json';
 import commanderCountersText from '../features/game/components/right-sidebar/PlayerInfoPanel/CommanderCounters.i18n.json';
+import mechanicIndicatorsText from '../features/game/components/right-sidebar/PlayerInfoPanel/MechanicIndicators.i18n.json';
+import turnQueueStatusText from '../features/game/components/TurnBar/TurnQueueStatus.i18n.json';
 import commanderStatusText from '../features/game/components/TurnBar/CommanderStatus.i18n.json';
 import rollOffOverlayText from '../features/game/components/RollOffOverlay/RollOffOverlay.i18n.json';
 import combatBarText from '../features/game/components/combat/CombatBar.i18n.json';
@@ -152,6 +154,8 @@ testI18n.use(ICU).use(initReactI18next).init({
         ...incomingRevealTitles,
         ...playerInfoLabels,
         ...commanderCountersText,
+        ...mechanicIndicatorsText,
+        ...turnQueueStatusText,
         ...commanderStatusText,
         ...rollOffOverlayText,
         ...sharedStackText,

@@ -3368,6 +3368,14 @@
     "switchToGrid": "Switch to grid layout",
     "switchToFocus": "Switch to focus layout"
   },
+  "TurnQueueStatus": {
+    "label": "Turn queue",
+    "extra": "Extra turn:",
+    "skip": "Skipped turn:",
+    "extraTitle": "Extra turns to come, next first: {names}",
+    "skipTitle": "Turns that will be skipped: {names}",
+    "skipCount": "{name} x{count}"
+  },
   "UndoResolveBanner": {
     "label": "Undo last resolve",
     "undo": "Undo resolve: {card}",
@@ -3613,6 +3621,15 @@
     "decrement": "Remove one from {counter}",
     "set": "Set {counter} (currently {count})",
     "hint": "{counter} — click to set, Shift-click ± for 5"
+  },
+  "MechanicIndicators": {
+    "label": "Ring and dungeon progress",
+    "ring": "Ring {level}",
+    "ringTitle": "Ring level {level}",
+    "bearer": "Bearer: {name}",
+    "bearerTitle": "Ring-bearer: {name}",
+    "dungeon": "Room {room}",
+    "dungeonTitle": "{name}: room {room}"
   },
   "PlayerInfoPanel": {
     "life": "{name}'s life",
@@ -3976,6 +3993,8 @@
     "phasedOutBadge": "Phased out",
     "phasedOutTitle": "Phased out: treated as though it does not exist until it phases in",
     "phasedOut": "phased out",
+    "suspectedBadge": "Suspected",
+    "suspectedTitle": "Suspected: has menace and can't block",
     "summoningSickBadge": "zz",
     "summoningSickTitle": "Summoning sick: cannot attack or use tap abilities yet",
     "abilityChip": "Ability: {name}",

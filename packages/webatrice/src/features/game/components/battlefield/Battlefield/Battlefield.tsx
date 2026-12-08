@@ -605,6 +605,7 @@ export default function Battlefield() {
                     eotBuffs={c.eotBuffs}
                     copyOf={c.copyOf}
                     summoningSick={automateCardEffects && c.summoningSick}
+                    suspected={c.suspected}
                     phasedOut={c.phasedOut}
 
                     landMana={resolveBattlefieldMana(c, cardMetaByName.get(c.name), landManaContext)}

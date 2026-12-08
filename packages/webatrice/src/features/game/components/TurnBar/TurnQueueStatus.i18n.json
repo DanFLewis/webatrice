@@ -1,0 +1,10 @@
+{
+  "TurnQueueStatus": {
+    "label": "Turn queue",
+    "extra": "Extra turn:",
+    "skip": "Skipped turn:",
+    "extraTitle": "Extra turns to come, next first: {names}",
+    "skipTitle": "Turns that will be skipped: {names}",
+    "skipCount": "{name} x{count}"
+  }
+}
