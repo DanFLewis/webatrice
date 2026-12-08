@@ -89,7 +89,7 @@ describe('fetchNamedCard', () => {
 });
 
 describe('fetchCollection', () => {
-  it.each([{ scryfallId: 'wanted' }, { set: 'xln', collectorNumber: '65' }, { set: 'xln' }])(
+  it.each([{ scryfallId: '00000000-0000-4000-8000-000000000001' }, { set: 'xln', collectorNumber: '65' }, { set: 'xln' }])(
     'does not substitute a different printing for a hinted miss: %j', async (hint) => {
       fetchMock.mockImplementation(() => respond({ data: [{ id: 'other', name: 'Opt', set: 'dom', collector_number: '60' }] }));
       await expect(fetchCollection([{ name: 'Opt', ...hint }])).resolves.toEqual(new Map());
@@ -100,9 +100,9 @@ describe('fetchCollection', () => {
     'matches the set-hinted name %s using NFC and the front face', async (requested, name) => {
       fetchMock.mockImplementation(() => respond({ data: [
         { id: 'wrong-set', name, set: 'dom' },
-        { id: 'wanted', name, set: 'mh2' },
+        { id: '00000000-0000-4000-8000-000000000001', name, set: 'mh2' },
       ] }));
-      expect((await fetchCollection([{ name: requested, set: 'MH2' }])).get(requested)?.id).toBe('wanted');
+      expect((await fetchCollection([{ name: requested, set: 'MH2' }])).get(requested)?.id).toBe('00000000-0000-4000-8000-000000000001');
     },
   );
 
@@ -110,6 +110,26 @@ describe('fetchCollection', () => {
     const sword = { id: 'sword', name: 'Sword of War and Peace', set: '2xm', collector_number: '300' };
     fetchMock.mockImplementation(() => respond({ data: [sword] }));
     await expect(fetchCollection([{ name: 'Sol Ring', set: '2XM', collectorNumber: '300' }])).resolves.toEqual(new Map());
+  });
+
+  it('asks for an art pack printing by name, so it neither fails the batch nor loses the card', async () => {
+    fetchMock.mockImplementation(() => respond({ data: [
+      { id: '00000000-0000-4000-8000-0000000000a1', name: 'Sol Ring', set: 'c21', collector_number: '263' },
+      { id: '00000000-0000-4000-8000-0000000000a2', name: 'Opt', set: 'xln', collector_number: '65' },
+    ] }));
+
+    const result = await fetchCollection([
+      { name: 'Sol Ring', scryfallId: 'osrs-sol-ring', set: 'OSRS', collectorNumber: 'sol-ring' },
+      { name: 'Opt', scryfallId: '00000000-0000-4000-8000-0000000000a2' },
+    ]);
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string).identifiers).toEqual([
+      { name: 'Sol Ring' },
+      { id: '00000000-0000-4000-8000-0000000000a2' },
+    ]);
+    expect(result.get('Sol Ring')?.id).toBe('00000000-0000-4000-8000-0000000000a1');
+    expect(result.get('Opt')?.id).toBe('00000000-0000-4000-8000-0000000000a2');
   });
 
   it('makes no request for no hints', async () => {

@@ -4,7 +4,7 @@ import { generatePath, useNavigate } from 'react-router-dom';
 
 import { server } from '@cockatrice/datatrice';
 import { Button, Chip, ColorPips } from '@app/components';
-import { useRecentDecks } from '@app/hooks';
+import { useArtPacks, useRecentDecks } from '@app/hooks';
 import { recentDeckArtUrl, type RecentDeck } from '@app/services';
 import { useAppSelector } from '@app/store';
 import { RouteEnum } from '@app/types';
@@ -22,7 +22,8 @@ function DeckTile({ deck, onOpen, onPrefetch }: {
   onPrefetch: () => void;
 }) {
   const { t } = useTranslation();
-  const art = recentDeckArtUrl(deck);
+  const artPacks = useArtPacks();
+  const art = recentDeckArtUrl(deck, artPacks);
   const format = deck.format ? deckFormatLabel(deck.format, t) : null;
   return (
     <li className="flex min-w-0">

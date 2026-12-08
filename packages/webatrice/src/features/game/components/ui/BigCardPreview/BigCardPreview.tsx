@@ -9,10 +9,12 @@ import {
   detailTargetKey,
   faceImageUrl,
   fetchScryfallDetail,
-  getScryfallUrlById,
+  artPackUrl,
+  cardImageUrlById,
   getScryfallUrlByName,
   type ScryfallDetail,
 } from '@app/services';
+import { useArtPacks } from '@app/hooks';
 
 import { useBigPreviewAnchor, useBigPreviewCard, useCardPreviewActions } from '../CardPreviewContext';
 
@@ -25,6 +27,7 @@ export const ZOOM_CHROME = { x: 24, y: 24, textWidth: 292 } as const;
 
 export function BigCardPreview() {
   const { t } = useTranslation();
+  const artPacks = useArtPacks();
   const card = useBigPreviewCard();
   const anchor = useBigPreviewAnchor();
   const layout = useFloatingPreviewLayout(anchor, ZOOM_CHROME);
@@ -66,9 +69,10 @@ export function BigCardPreview() {
   const imageUrl = card && !card.generated
     ? card.imageUri
       ? card.imageUri
-      : faceImageUrl(face, 'large')
+      : artPackUrl(card.scryfallId, artPacks)
+        ?? faceImageUrl(face, 'large')
         ?? (card.scryfallId
-          ? getScryfallUrlById(card.scryfallId, ScryfallImageSize.Large)
+          ? cardImageUrlById(card.scryfallId, ScryfallImageSize.Large, card.name, artPacks)
           : getScryfallUrlByName(card.name, ScryfallImageSize.Large))
     : null;
   const displayName = face?.name ?? detail?.name ?? card?.name ?? '';

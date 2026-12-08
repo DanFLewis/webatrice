@@ -11,6 +11,7 @@ import { extensions } from '@app/store';
 import { loadTimingMiddleware } from './store/loadTimingMiddleware';
 import { AppThemeProvider, UserAvatarProvider } from '@app/components';
 import { bootColorScheme, debugLog, followBootColorScheme, initAnalytics, installConsoleCapture } from '@app/services';
+import { preloadArtPacks } from '@app/hooks';
 import { CLIENT_CONFIG, CLIENT_OPTIONS } from './clientConfig';
 import AppShell from './AppShell';
 import CardPreviewPopupPage from './features/game/components/CardPreviewPopup/CardPreviewPopupPage';
@@ -79,5 +80,6 @@ initAnalytics();
 const container = document.getElementById('root');
 const root = createRoot(container!);
 
+preloadArtPacks();
 root.render(isCardPreviewPopup ? <CardPreviewPopupPage /> : <App preparation={prepareBootSession()} />);
 registerAfterPaint();

@@ -48,3 +48,25 @@ When enabled:
 - The **Create an account** button and registration dialog are hidden on the Sign In screen.
 - Rejected guest logins instruct the user to contact the server administrator rather than create an account.
 - Even without the build flag, if a user attempts to register on a server that returns `RespRegistrationDisabled`, Webatrice remembers that registration is closed on that host and hides **Create an account** for it.
+
+## 4. Serve custom card art (art packs)
+
+A deployment can serve custom art (proxies, alters) that every player sees, without changing anyone's own cards.
+
+1. Put the images and a Cockatrice card XML next to the app, under `art-packs/`. When the deployment builds webatrice from its checkout, `packages/webatrice/public/art-packs/` is the place: it is git-ignored, so a sync's clean-checkout check doesn't see it, and every build copies it next to the app:
+
+   ```
+   art-packs/index.json        {"packs": ["osrs/OSRS.xml"]}
+   art-packs/osrs/OSRS.xml
+   art-packs/osrs/sol-ring.jpg
+   ```
+
+2. In the XML, give each printing a `uuid` that is not a Scryfall id and a `picURL` (relative to the XML file, or absolute):
+
+   ```xml
+   <card><name>Sol Ring</name><set picURL="sol-ring.jpg" uuid="osrs-sol-ring">OSRS</set></card>
+   ```
+
+3. Players pin that printing in their deck: `<card number="1" name="Sol Ring" setShortName="OSRS" uuid="osrs-sol-ring"/>`.
+
+Servatrice sends each card's `uuid` to everyone at the table. Webatrice loads the packs at startup and draws a card whose printing id is in a pack with the pack image: on the battlefield, in hand, on piles and in every preview. Scryfall ids still come from Scryfall. A pack printing id that no pack here knows (an opponent on another deployment, a pack that failed to load) falls back to the card's Scryfall art by name. Packs never take part in set priority, so nobody else's cards change. The card's text still comes from Scryfall by name. The deck editor's printing picker lists a card's pack printings first, with nothing to import, and a deck banner or commander pinned to a pack printing shows the pack art.

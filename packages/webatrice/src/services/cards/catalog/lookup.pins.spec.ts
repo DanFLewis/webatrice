@@ -5,6 +5,10 @@ import { dexieService } from '../../dexie';
 import { lookupCard, lookupCards, lookupCardsCached, lookupCardsForHydration, printingKey } from './lookup';
 import type { LookupResult } from './types';
 
+const PIN_OPT = '00000000-0000-4000-8000-000000000002';
+const PIN_PONDER = '00000000-0000-4000-8000-000000000003';
+const OTHER_ID = '00000000-0000-4000-8000-000000000006';
+
 const state = vi.hoisted(() => ({ preferences: {
   cardOverrides: {} as Record<string, string>, setPreferences: new Map(), setLongNames: new Map(), pictureUrlTemplates: [],
 } }));
@@ -27,7 +31,7 @@ function cached(name: string, id = `default-${name}`): LookupResult {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.preferences = { ...state.preferences, cardOverrides: { Opt: 'pin-opt', Ponder: 'pin-ponder' } };
+  state.preferences = { ...state.preferences, cardOverrides: { Opt: PIN_OPT, Ponder: PIN_PONDER } };
   stored = new Map(['Opt', 'Ponder'].map((name) => [name, cached(name)]));
   cards.get.mockImplementation(async (name: string) => ({ name: { value: name }, set: { value: 'old', uuid: `xml-${name}` } }));
   cards.bulkGet.mockImplementation(async (names: string[]) => Promise.all(names.map((name) => cards.get(name))));
@@ -40,8 +44,8 @@ beforeEach(() => {
     rows.forEach((row) => stored.set(row.name, row));
   });
   fetchMock = vi.fn<typeof fetch>(async () => ({ ok: true, json: async () => ({ data: [
-    { name: 'Opt', id: 'pin-opt', set: 'pin', collector_number: '1' },
-    { name: 'Ponder', id: 'pin-ponder', set: 'pin', collector_number: '2' },
+    { name: 'Opt', id: PIN_OPT, set: 'pin', collector_number: '1' },
+    { name: 'Ponder', id: PIN_PONDER, set: 'pin', collector_number: '2' },
   ] }) } as Response));
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -52,50 +56,50 @@ afterEach(() => {
 it('fetches missing pins in one collection request and reuses persistent cached printings', async () => {
   const found = await lookupCards(['Opt', 'Ponder']);
   expect(found.get('Opt')).toMatchObject({
-    pinnedPrintingId: 'pin-opt',
-    printings: expect.arrayContaining([{ set: 'pin', collectorNumber: '1', scryfallId: 'pin-opt', imageUri: undefined }]),
+    pinnedPrintingId: PIN_OPT,
+    printings: expect.arrayContaining([{ set: 'pin', collectorNumber: '1', scryfallId: PIN_OPT, imageUri: undefined }]),
   });
-  expect(found.get('Ponder')).toMatchObject({ pinnedPrintingId: 'pin-ponder' });
+  expect(found.get('Ponder')).toMatchObject({ pinnedPrintingId: PIN_PONDER });
   expect(fetchMock).toHaveBeenCalledOnce();
-  expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string)).toEqual({ identifiers: [{ id: 'pin-opt' }, { id: 'pin-ponder' }] });
+  expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string)).toEqual({ identifiers: [{ id: PIN_OPT }, { id: PIN_PONDER }] });
   fetchMock.mockClear();
   await lookupCards(['Opt', 'Ponder']);
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
 it('finds a pin in the existing cache even when XML hides that printing', async () => {
-  stored.set('Opt', cached('Opt', 'pin-opt'));
+  stored.set('Opt', cached('Opt', PIN_OPT));
   expect((await lookupCards(['Opt'])).get('Opt')).toMatchObject({
-    pinnedPrintingId: 'pin-opt', printings: expect.arrayContaining([{ scryfallId: 'pin-opt' }]),
+    pinnedPrintingId: PIN_OPT, printings: expect.arrayContaining([{ scryfallId: PIN_OPT }]),
   });
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
 it('applies pins to single lookups and invalidates session results when preferences change', async () => {
-  stored.set('Opt', cached('Opt', 'pin-opt'));
-  expect(await lookupCard('Opt')).toMatchObject({ pinnedPrintingId: 'pin-opt' });
-  expect((await lookupCardsCached(['Opt'])).get('Opt')).toMatchObject({ pinnedPrintingId: 'pin-opt' });
+  stored.set('Opt', cached('Opt', PIN_OPT));
+  expect(await lookupCard('Opt')).toMatchObject({ pinnedPrintingId: PIN_OPT });
+  expect((await lookupCardsCached(['Opt'])).get('Opt')).toMatchObject({ pinnedPrintingId: PIN_OPT });
   state.preferences = { ...state.preferences, cardOverrides: {} };
   expect((await lookupCardsCached(['Opt'])).get('Opt')).not.toHaveProperty('pinnedPrintingId');
 });
 
 it('carries a cached pin through hydration and its background refresh', async () => {
-  stored.set('Opt', { ...cached('Opt', 'pin-opt'), fetchedAt: 0 });
-  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: [{ name: 'Opt', id: 'other', set: 'new' }] }) } as Response);
+  stored.set('Opt', { ...cached('Opt', PIN_OPT), fetchedAt: 0 });
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: [{ name: 'Opt', id: OTHER_ID, set: 'new' }] }) } as Response);
   const hydration = await lookupCardsForHydration(['Opt']);
   const key = printingKey({ name: 'Opt' });
-  expect(hydration.lookups.get(key)).toMatchObject({ pinnedPrintingId: 'pin-opt' });
+  expect(hydration.lookups.get(key)).toMatchObject({ pinnedPrintingId: PIN_OPT });
   expect((await hydration.refreshed).get(key)).toMatchObject({
-    pinnedPrintingId: 'pin-opt', printings: expect.arrayContaining([{ scryfallId: 'pin-opt' }]),
+    pinnedPrintingId: PIN_OPT, printings: expect.arrayContaining([{ scryfallId: PIN_OPT }]),
   });
-  expect(stored.get('Opt')?.printings).toContainEqual({ scryfallId: 'pin-opt' });
+  expect(stored.get('Opt')?.printings).toContainEqual({ scryfallId: PIN_OPT });
 });
 
 it('keeps a missing pin as a pin and rejects a different card returned for its id', async () => {
-  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: [{ name: 'Ponder', id: 'pin-opt' }] }) } as Response);
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: [{ name: 'Ponder', id: PIN_OPT }] }) } as Response);
   const card = (await lookupCards(['Opt'])).get('Opt');
-  expect(card).toMatchObject({ pinnedPrintingId: 'pin-opt' });
-  expect(card?.printings.some((printing) => printing.scryfallId === 'pin-opt')).toBe(false);
+  expect(card).toMatchObject({ pinnedPrintingId: PIN_OPT });
+  expect(card?.printings.some((printing) => printing.scryfallId === PIN_OPT)).toBe(false);
 });
 
 it('preserves the unpinned default in the cache when adding a missing pin', async () => {
@@ -115,8 +119,8 @@ it.each(['batch', 'hydration'] as const)('applies canonical-name pins after an u
   const card = path === 'batch'
     ? (await lookupCards(['opt'])).get('opt')
     : (await lookupCardsForHydration(['opt'])).lookups.get(printingKey({ name: 'opt' }));
-  expect(card).toMatchObject({ name: 'Opt', pinnedPrintingId: 'pin-opt' });
-  expect(card?.printings).toContainEqual(expect.objectContaining({ scryfallId: 'pin-opt' }));
+  expect(card).toMatchObject({ name: 'Opt', pinnedPrintingId: PIN_OPT });
+  expect(card?.printings).toContainEqual(expect.objectContaining({ scryfallId: PIN_OPT }));
 });
 
 it('returns local hydration before fetching missing pins together in the background', async () => {
@@ -130,18 +134,18 @@ it('returns local hydration before fetching missing pins together in the backgro
   });
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   try {
-    expect(initial?.lookups.get(printingKey({ name: 'Opt' }))).toMatchObject({ pinnedPrintingId: 'pin-opt' });
+    expect(initial?.lookups.get(printingKey({ name: 'Opt' }))).toMatchObject({ pinnedPrintingId: PIN_OPT });
   } finally {
     release({ ok: true, json: async () => ({ data: [
-      { name: 'Opt', id: 'pin-opt' }, { name: 'Ponder', id: 'pin-ponder' },
+      { name: 'Opt', id: PIN_OPT }, { name: 'Ponder', id: PIN_PONDER },
     ] }) } as Response);
     const result = await task;
     await result.refreshed;
   }
   expect(fetchMock).toHaveBeenCalledOnce();
-  expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string)).toEqual({ identifiers: [{ id: 'pin-opt' }, { id: 'pin-ponder' }] });
+  expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string)).toEqual({ identifiers: [{ id: PIN_OPT }, { id: PIN_PONDER }] });
   expect((await initial!.refreshed).get(printingKey({ name: 'Opt' }))?.printings)
-    .toContainEqual(expect.objectContaining({ scryfallId: 'pin-opt' }));
+    .toContainEqual(expect.objectContaining({ scryfallId: PIN_OPT }));
 });
 
 it('batches known names and newly resolved canonical names in the same pin request', async () => {
@@ -150,17 +154,17 @@ it('batches known names and newly resolved canonical names in the same pin reque
   fetchMock.mockImplementation(async (_url, options) => {
     const { identifiers } = JSON.parse(options!.body as string) as { identifiers: Array<{ id?: string }> };
     const data = identifiers[0].id
-      ? identifiers.map(({ id }) => ({ name: id === 'pin-opt' ? 'Opt' : 'Ponder', id }))
+      ? identifiers.map(({ id }) => ({ name: id === PIN_OPT ? 'Opt' : 'Ponder', id }))
       : [{ name: 'Ponder', id: 'default-Ponder' }];
     return { ok: true, json: async () => ({ data }) } as Response;
   });
   const cardsByName = await lookupCards(['Opt', 'ponder']);
-  expect(cardsByName.get('Opt')?.pinnedPrintingId).toBe('pin-opt');
-  expect(cardsByName.get('ponder')?.pinnedPrintingId).toBe('pin-ponder');
+  expect(cardsByName.get('Opt')?.pinnedPrintingId).toBe(PIN_OPT);
+  expect(cardsByName.get('ponder')?.pinnedPrintingId).toBe(PIN_PONDER);
   const pinRequests = fetchMock.mock.calls.map(([, options]) => JSON.parse(options!.body as string) as {
     identifiers: Array<{ id?: string }>;
   }).filter(({ identifiers }) => identifiers[0].id);
-  expect(pinRequests).toEqual([{ identifiers: [{ id: 'pin-opt' }, { id: 'pin-ponder' }] }]);
+  expect(pinRequests).toEqual([{ identifiers: [{ id: PIN_OPT }, { id: PIN_PONDER }] }]);
 });
 
 it.each([

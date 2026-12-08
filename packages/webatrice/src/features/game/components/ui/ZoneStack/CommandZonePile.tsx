@@ -5,7 +5,8 @@ import { Crown } from 'lucide-react';
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { CardImage, isContextMenuKey, type MenuAnchor } from '@app/components';
-import { getScryfallUrlByIdOrExactName } from '@app/services';
+import { cardImageUrlByIdOrExactName } from '@app/services';
+import { useArtPacks } from '@app/hooks';
 import { cx } from '@app/utils';
 
 import { SEAT_DROP_PRIORITY, type SeatDropTarget, type SeatZone } from '../../../hooks/seatDropPlan';
@@ -43,6 +44,7 @@ const RAIL_TILE_HEIGHT = `clamp(2.05em, calc(${CARD_WIDTH} * 0.42), 3.4em)`;
  */
 export default function CommandZonePile({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
+  const artPacks = useArtPacks();
   const readOnly = useGameReadOnly();
   const canActFor = useCanActFor();
   const {
@@ -236,7 +238,7 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
           >
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
               <CardImage
-                src={getScryfallUrlByIdOrExactName(card, ScryfallImageSize.ArtCrop)}
+                src={cardImageUrlByIdOrExactName(card, ScryfallImageSize.ArtCrop, artPacks)}
                 name={card.name}
                 draggable={false}
                 className="h-full w-full object-cover select-none"

@@ -2,7 +2,7 @@ import { ArrowRight, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@app/components';
-import { useRecentDecks } from '@app/hooks';
+import { useArtPacks, useRecentDecks } from '@app/hooks';
 import { recentDeckArtUrl } from '@app/services';
 
 import type { HomeData } from '../useHome';
@@ -10,7 +10,8 @@ import type { HomeData } from '../useHome';
 export default function HomeHero({ home }: { home: HomeData }) {
   const { t } = useTranslation();
   const recent = useRecentDecks();
-  const art = recent.map(recentDeckArtUrl).find(Boolean) ?? null;
+  const artPacks = useArtPacks();
+  const art = recent.map((deck) => recentDeckArtUrl(deck, artPacks)).find(Boolean) ?? null;
   const room = home.usualRoom;
 
   const status = [

@@ -1,9 +1,9 @@
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePreference } from '@app/hooks';
+import { useArtPacks, usePreference } from '@app/hooks';
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 import { CardImage } from '@app/components';
-import { cleanScryfallName, getScryfallUrlByIdOrExactName } from '@app/services';
+import { cardImageUrlByIdOrExactName, cleanScryfallName } from '@app/services';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './cardSize';
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { counterLetter } from './cardLabel';
@@ -95,6 +95,7 @@ function Card({
   name, scryfallId, pt, basePT, annotation, originalOwnerName, id, faceDown,
   counters, eotBuffs, copyOf, summoningSick, suspected, phasedOut, abilityToken, abilitySource, damage, imageUri, generated, landMana, saga,
 }: Props) {
+  const artPacks = useArtPacks();
   const sourcePlayerId = abilitySource?.playerId;
   const sourceCardId = abilitySource?.cardId;
   useEffect(() => () => {
@@ -128,7 +129,7 @@ function Card({
       ? undefined
       : imageUri
         ? imageUri
-        : getScryfallUrlByIdOrExactName({ scryfallId, name: scryfallLookupName }, ScryfallImageSize.Large);
+        : cardImageUrlByIdOrExactName({ scryfallId, name: scryfallLookupName }, ScryfallImageSize.Large, artPacks);
 
   // Cockatrice paints a face-down card's label as `"# {id}"` (see
   // `AbstractCardItem::paintPicture`). We use the same "# " prefix so

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Heart, MoreVertical, Play, Skull, WifiOff } from 'lucide-react';
-import { useAnimationPreference } from '@app/hooks';
+import { useAnimationPreference, useArtPacks } from '@app/hooks';
 import { useAppSelector } from '@app/store';
 
 import { isContextMenuKey, ManaSymbols, type MenuAnchor } from '@app/components';
@@ -12,7 +12,7 @@ import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import CommanderCounters from './CommanderCounters';
 import MechanicIndicators from './MechanicIndicators';
 import { useCardPreviewActions } from '../../ui/CardPreviewContext';
-import { getScryfallUrlByIdOrExactName } from '@app/services';
+import { cardImageUrlByIdOrExactName } from '@app/services';
 import { cx } from '@app/utils';
 import { games, ScryfallImageSize, type Enriched } from '@cockatrice/datatrice';
 import { useGameId } from '../../ui/GameIdContext';
@@ -237,9 +237,10 @@ export default function PlayerInfoPanel() {
     return games.Selectors.getLethalAlerts(state, gameId).find((alert) => alert.playerId === playerId)?.reason;
   });
   const { setHoveredCard } = useCardPreviewActions();
+  const artPacks = useArtPacks();
   const commander = deck.find((c) => c.commander);
   const backdrop = seat.avatarUrl
-    ?? (commander ? getScryfallUrlByIdOrExactName(commander, ScryfallImageSize.ArtCrop) : null);
+    ?? (commander ? cardImageUrlByIdOrExactName(commander, ScryfallImageSize.ArtCrop, artPacks) : null);
   const { pending, pickArrowAt } = usePendingTargetContext();
   const arrowPicking = pending?.kind === 'arrow';
   const registry = useCardRegistry();
