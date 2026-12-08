@@ -92,7 +92,10 @@ export const SuspectedBadge = memo(function SuspectedBadge() {
       title={t('SeatCard.suspectedTitle')}
       aria-label={t('SeatCard.suspectedTitle')}
       role="img"
-      className="inline-block rounded border border-status-warning bg-over-art-backdrop px-1 py-[1px] font-bold leading-none text-over-art-text shadow"
+      className={
+        'inline-block rounded border border-status-warning bg-over-art-backdrop px-1 py-[1px] '
+        + 'font-bold leading-none text-over-art-text shadow'
+      }
       style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)' }}
     >
       {t('SeatCard.suspectedBadge')}
