@@ -80,7 +80,16 @@ interface PendingCard {
   reject: (error: unknown) => void;
 }
 
-function identifier(hint: ScryfallCardHint): ScryfallIdentifier {
+/**
+ * ART-PACKS: a printing id Scryfall can't know (an art pack's, a custom set's) is asked for by name alone. Sent as
+ * an id it would fail the whole batch, and its set and number name no Scryfall printing either.
+ */
+function scryfallHint(hint: ScryfallCardHint): ScryfallCardHint {
+  return hint.scryfallId && !isScryfallId(hint.scryfallId) ? { name: hint.name } : hint;
+}
+
+function identifier(requested: ScryfallCardHint): ScryfallIdentifier {
+  const hint = scryfallHint(requested);
   if (hint.scryfallId) {
     return { id: hint.scryfallId };
   }
@@ -107,7 +116,8 @@ async function fetchChunk(chunk: PendingCard[]): Promise<void> {
       console.warn(`Scryfall /cards/collection returned ${response.status} for ${chunk.length} identifiers`);
     }
     const body = response.ok ? await response.json() as { data?: ScryfallCard[] } : {};
-    for (const { hint, resolve } of chunk) {
+    for (const { hint: requested, resolve } of chunk) {
+      const hint = scryfallHint(requested);
       const cards = body.data ?? [];
       const matchesName = (card: ScryfallCard) => {
         const name = card.name.normalize('NFC').toLowerCase();
