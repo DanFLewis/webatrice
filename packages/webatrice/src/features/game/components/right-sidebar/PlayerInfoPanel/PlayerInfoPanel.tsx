@@ -10,6 +10,7 @@ import { usePendingTargetContext } from '../../ui/PendingTargetContext';
 import { makeCardKey, useCardRegistry } from '../../../utils/CardRegistry/CardRegistryContext';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import CommanderCounters from './CommanderCounters';
+import MechanicIndicators from './MechanicIndicators';
 import { useCardPreviewActions } from '../../ui/CardPreviewContext';
 import { getScryfallUrlByIdOrExactName } from '@app/services';
 import { cx } from '@app/utils';
@@ -501,6 +502,7 @@ export default function PlayerInfoPanel() {
           })}
         </div>
         <CommanderCounters />
+        <MechanicIndicators />
         <ZoneStack />
       </div>
     </div>

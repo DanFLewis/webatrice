@@ -14,6 +14,7 @@ import { useGameId } from '../ui/GameIdContext';
 import { useGameReadOnly } from '../ui/GameReadOnlyContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 import CommanderStatus from './CommanderStatus';
+import TurnQueueStatus from './TurnQueueStatus';
 import { useTurnBar } from './useTurnBar';
 
 export default function TurnBar() {
@@ -70,6 +71,7 @@ export default function TurnBar() {
       </div>
       <PhaseTrack />
       <CommanderStatus />
+      <TurnQueueStatus />
       {boardLayout?.canToggleFocus && (
         <button
           type="button"

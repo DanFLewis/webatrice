@@ -54,6 +54,8 @@ export interface BattlefieldCardViewModel extends PlayerCardViewModel {
   copyOf?: string;
   /** Server `summoning_sick` without `has_haste`: cannot attack or tap for a cost yet; undefined otherwise. */
   summoningSick?: boolean;
+  /** Server `suspected`: a suspected permanent (menace, can't block); undefined otherwise. */
+  suspected?: boolean;
   /** FREEFORM: server free position in thousandths of the battlefield's free area; undefined when none. */
   freeX?: number;
   freeY?: number;

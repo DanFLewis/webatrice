@@ -83,6 +83,26 @@ export const PhasedOutBadge = memo(function PhasedOutBadge() {
   );
 });
 
+/** "Suspected" badge for a permanent the server reports as `suspected` (menace, can't block). Informational only. */
+export const SuspectedBadge = memo(function SuspectedBadge() {
+  const { t } = useTranslation();
+  return (
+    <span
+      data-suspected="true"
+      title={t('SeatCard.suspectedTitle')}
+      aria-label={t('SeatCard.suspectedTitle')}
+      role="img"
+      className={
+        'inline-block rounded border border-status-warning bg-over-art-backdrop px-1 py-[1px] '
+        + 'font-bold leading-none text-over-art-text shadow'
+      }
+      style={{ fontSize: 'calc(var(--card-width, 72px) * 0.13)' }}
+    >
+      {t('SeatCard.suspectedBadge')}
+    </span>
+  );
+});
+
 /** Small "zz" marker for a creature that is summoning sick (server `summoning_sick`, no haste). Informational only. */
 export const SummoningSickMarker = memo(function SummoningSickMarker() {
   const { t } = useTranslation();

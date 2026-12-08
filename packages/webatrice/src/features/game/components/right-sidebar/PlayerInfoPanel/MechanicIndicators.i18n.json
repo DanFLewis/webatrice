@@ -1,0 +1,11 @@
+{
+  "MechanicIndicators": {
+    "label": "Ring and dungeon progress",
+    "ring": "Ring {level}",
+    "ringTitle": "Ring level {level}",
+    "bearer": "Bearer: {name}",
+    "bearerTitle": "Ring-bearer: {name}",
+    "dungeon": "Room {room}",
+    "dungeonTitle": "{name}: room {room}"
+  }
+}
