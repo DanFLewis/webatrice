@@ -29,12 +29,26 @@ export interface FlatDeck {
   visibility: DeckVisibility;
 }
 
+const COMPACT_UUID = /^[0-9a-f]{32}$/i;
+
+/**
+ * Servatrice keeps the banner's provider id in a 32-character column, so it stores a Scryfall card id (a UUID) as its
+ * 32 hex digits without dashes. Put the dashes back; any other id is returned as stored.
+ */
+export function storedBannerProvider(stored: string): string {
+  if (!COMPACT_UUID.test(stored)) {
+    return stored;
+  }
+  const hex = stored.toLowerCase();
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function storedPreview(file: ServerInfo_DeckStorage_File): Pick<FlatDeck, 'bannerCardName' | 'bannerCardProvider' | 'tags'> {
   const preview: Pick<FlatDeck, 'bannerCardName' | 'bannerCardProvider' | 'tags'> = {};
   if (file.bannerCardName) {
     preview.bannerCardName = file.bannerCardName;
     if (file.bannerCardProvider) {
-      preview.bannerCardProvider = file.bannerCardProvider;
+      preview.bannerCardProvider = storedBannerProvider(file.bannerCardProvider);
     }
   }
   if (file.tags.length > 0) {
