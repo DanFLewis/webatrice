@@ -1,8 +1,11 @@
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 
+import { artPackStore } from '@app/hooks';
 import {
+  artPackUrl,
   getScryfallUrlById,
   imageCandidatesOf,
+  isScryfallId,
   lookupCardsForHydration,
   printingKey,
   parseCod,
@@ -83,10 +86,15 @@ export function assembleDeckCard(
 
   const chosen = pickPrinting(row, lookup);
 
-  const fallbackImageUri = row.scryfallId
+  // ART-PACKS: a printing from one of the deployment's art packs draws its pack image first.
+  const packImageUri = artPackUrl(row.scryfallId, artPackStore.peek());
+  const fallbackImageUri = row.scryfallId && isScryfallId(row.scryfallId)
     ? getScryfallUrlById(row.scryfallId, ScryfallImageSize.Normal)
     : undefined;
-  const imageUris = imageCandidatesOf({ imageUris: imageCandidatesOf(chosen), imageUri: fallbackImageUri });
+  const imageUris = imageCandidatesOf({
+    imageUris: [...(packImageUri ? [packImageUri] : []), ...imageCandidatesOf(chosen)],
+    imageUri: fallbackImageUri,
+  });
 
   return {
     name: row.name,

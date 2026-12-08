@@ -1,0 +1,114 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ScryfallImageSize } from '@cockatrice/datatrice';
+
+import { artPackUrl, cardImageUrlById, cardImageUrlByIdOrExactName, loadArtPacks, parseArtPack } from './artPacks';
+
+const SCRYFALL_ID = '83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca';
+
+const packXml = `<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_carddatabase version="4">
+  <sets><set><name>OSRS</name></set></sets>
+  <cards>
+    <card><name>Sol Ring</name>
+      <set picURL="sol-ring.jpg" uuid="osrs-sol-ring">OSRS</set>
+    </card>
+    <card><name>Island</name>
+      <set picURL="https://cdn.example/island.jpg" uuid="osrs-island">OSRS</set>
+      <set uuid="osrs-island-2">OSRS</set>
+      <set picURL="island-scry.jpg" uuid="${SCRYFALL_ID}">OSRS</set>
+    </card>
+  </cards>
+</cockatrice_carddatabase>`;
+
+describe('parseArtPack', () => {
+  it('maps each printing id to its image, relative to the XML file', () => {
+    const pack = parseArtPack(packXml, 'https://play.example/art-packs/osrs/OSRS.xml');
+    expect(pack.get('osrs-sol-ring')).toBe('https://play.example/art-packs/osrs/sol-ring.jpg');
+    expect(pack.get('osrs-island')).toBe('https://cdn.example/island.jpg');
+  });
+
+  it('skips printings without a picURL and never redraws a Scryfall printing', () => {
+    const pack = parseArtPack(packXml, 'https://play.example/art-packs/osrs/OSRS.xml');
+    expect(pack.has('osrs-island-2')).toBe(false);
+    expect(pack.has(SCRYFALL_ID)).toBe(false);
+  });
+
+  it('reads nothing from malformed XML', () => {
+    expect(parseArtPack('<cockatrice_carddatabase', 'https://play.example/a.xml').size).toBe(0);
+  });
+});
+
+describe('loadArtPacks', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubFetch(files: Record<string, string>) {
+    const fetchMock = vi.fn(async (url: string) => (url in files
+      ? new Response(files[url], { status: 200 })
+      : new Response('', { status: 404 })));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it('loads every pack the index lists, the first listed winning a shared id', async () => {
+    stubFetch({
+      'https://play.example/app/art-packs/index.json': JSON.stringify({ packs: ['osrs/OSRS.xml', 'other.xml'] }),
+      'https://play.example/app/art-packs/osrs/OSRS.xml': packXml,
+      'https://play.example/app/art-packs/other.xml':
+        '<cockatrice_carddatabase version="4"><cards><card><name>Sol Ring</name>'
+        + '<set picURL="other.jpg" uuid="osrs-sol-ring">X</set></card></cards></cockatrice_carddatabase>',
+    });
+    const packs = await loadArtPacks('https://play.example/app/');
+    expect(packs.get('osrs-sol-ring')).toBe('https://play.example/app/art-packs/osrs/sol-ring.jpg');
+    expect(packs.get('osrs-island')).toBe('https://cdn.example/island.jpg');
+  });
+
+  it('is empty when the deployment serves no packs', async () => {
+    stubFetch({});
+    expect((await loadArtPacks('https://play.example/')).size).toBe(0);
+  });
+
+  it('is empty for an index that is not a pack list, and skips a pack that is missing', async () => {
+    stubFetch({ 'https://play.example/art-packs/index.json': '{"packs": "nope"}' });
+    expect((await loadArtPacks('https://play.example/')).size).toBe(0);
+    stubFetch({ 'https://play.example/art-packs/index.json': '{"packs": ["gone.xml"]}' });
+    expect((await loadArtPacks('https://play.example/')).size).toBe(0);
+  });
+
+  it('is empty when the network fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('offline');
+    }));
+    expect((await loadArtPacks('https://play.example/')).size).toBe(0);
+  });
+});
+
+describe('card image URLs', () => {
+  const packs = new Map([['osrs-sol-ring', 'https://play.example/art-packs/osrs/sol-ring.jpg']]);
+
+  it('draws a pack printing from its pack', () => {
+    expect(cardImageUrlByIdOrExactName({ scryfallId: 'osrs-sol-ring', name: 'Sol Ring' }, ScryfallImageSize.Large, packs))
+      .toBe('https://play.example/art-packs/osrs/sol-ring.jpg');
+    expect(artPackUrl('osrs-sol-ring', packs)).toBe('https://play.example/art-packs/osrs/sol-ring.jpg');
+  });
+
+  it('draws a Scryfall printing from Scryfall, as before', () => {
+    expect(cardImageUrlByIdOrExactName({ scryfallId: SCRYFALL_ID, name: 'Sol Ring' }, ScryfallImageSize.Large, packs))
+      .toContain(SCRYFALL_ID);
+  });
+
+  it('falls back to the name for a printing id no pack here knows', () => {
+    const url = cardImageUrlByIdOrExactName({ scryfallId: 'osrs-unknown', name: 'Sol Ring' }, ScryfallImageSize.Large, packs);
+    expect(url).not.toContain('osrs-unknown');
+    expect(url).toContain('Sol');
+    expect(cardImageUrlById('osrs-unknown', ScryfallImageSize.Large, 'Sol Ring')).toBe(url);
+  });
+
+  it('uses the name when there is no id, and before the packs have loaded', () => {
+    expect(cardImageUrlByIdOrExactName({ name: 'Sol Ring' }, ScryfallImageSize.Large, packs)).toContain('Sol');
+    expect(cardImageUrlByIdOrExactName({ scryfallId: 'osrs-sol-ring', name: 'Sol Ring' }, ScryfallImageSize.Large))
+      .toContain('Sol');
+    expect(artPackUrl(undefined, packs)).toBeUndefined();
+  });
+});

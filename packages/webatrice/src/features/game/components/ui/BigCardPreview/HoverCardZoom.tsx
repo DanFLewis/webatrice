@@ -1,7 +1,8 @@
 import { createPortal } from 'react-dom';
 
 import { ScryfallImageSize } from '@cockatrice/datatrice';
-import { getScryfallUrlByIdOrExactName } from '@app/services';
+import { cardImageUrlByIdOrExactName } from '@app/services';
+import { useArtPacks } from '@app/hooks';
 
 import { useHoverZoom } from '../CardPreviewContext';
 import { CARD_CORNER_RADIUS } from '../SeatCard/cardSize';
@@ -12,11 +13,12 @@ export const HOVER_ZOOM_CHROME = { x: 0, y: 0, textWidth: 0 } as const;
 
 export function HoverCardZoom() {
   const zoom = useHoverZoomTarget(useHoverZoom());
+  const artPacks = useArtPacks();
   const layout = useFloatingPreviewLayout(zoom?.anchor ?? null, HOVER_ZOOM_CHROME);
   if (!zoom) {
     return null;
   }
-  const src = zoom.card.imageUri ?? getScryfallUrlByIdOrExactName(zoom.card, ScryfallImageSize.Png);
+  const src = zoom.card.imageUri ?? cardImageUrlByIdOrExactName(zoom.card, ScryfallImageSize.Png, artPacks);
   return createPortal(
     <div
       data-testid="hover-card-zoom"

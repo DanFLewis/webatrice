@@ -1,4 +1,5 @@
 export * from './analytics';
+export * from './artPacks';
 export * from './avatars';
 export * from './cards';
 export * from './decks';

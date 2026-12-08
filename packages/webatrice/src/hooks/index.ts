@@ -38,6 +38,7 @@ export * from './useDocumentTitle';
 export * from './useWatchReplay';
 
 export * from './useActionFeed';
+export * from './useArtPacks';
 export * from './useCardDataPreferences';
 export * from './useCardOverride';
 export * from './usePlaymatSettings';

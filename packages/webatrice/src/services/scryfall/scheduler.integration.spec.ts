@@ -27,7 +27,7 @@ it('uses one queue for catalogue, collection, metadata, printings, both searches
   const requests = [
     fetchNamedCard('Named'),
     fetchCollection([{ name: 'Collected' }]),
-    fetchScryfallDetail('detail', 'Detail'),
+    fetchScryfallDetail('0000aaaa-1111-2222-3333-444455556666', 'Detail'),
     fetchPrintings('Printed'),
     searchScryfallPage(scryfallSearchUrl('advanced')),
     searchCards('auto'),
@@ -39,7 +39,7 @@ it('uses one queue for catalogue, collection, metadata, printings, both searches
   expect(started).toEqual([
     ['/cards/named?exact=Named', 0],
     ['/cards/collection', 100],
-    ['/cards/detail', 200],
+    ['/cards/0000aaaa-1111-2222-3333-444455556666', 200],
     ['/cards/search?q=!%22Printed%22&unique=prints&order=released&dir=desc', 300],
     ['/cards/search?q=advanced&unique=cards&order=name', 400],
     ['/cards/autocomplete?q=auto', 500],

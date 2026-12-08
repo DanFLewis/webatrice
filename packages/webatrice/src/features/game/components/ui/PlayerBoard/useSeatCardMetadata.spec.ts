@@ -13,6 +13,7 @@ const catalog = vi.hoisted(() => ({
 
 vi.mock('@app/hooks', () => ({
   useCardDataPreferences: () => ({ value: catalog.preferences }),
+  useArtPacks: () => undefined,
 }));
 
 vi.mock('@app/services', async (importOriginal) => ({
@@ -121,13 +122,13 @@ describe('useSeatCardMetadata', () => {
     } as unknown as () => HTMLImageElement);
     renderMetadata({
       deckCards: [
-        { name: 'Bear', scryfallId: 'b', sideboard: false, commander: false },
+        { name: 'Bear', scryfallId: 'be4a0000-0000-4000-8000-00000000000b', sideboard: false, commander: false },
         { name: 'Maker', scryfallId: '', sideboard: false, commander: false },
         { name: 'Delver', scryfallId: 'd', sideboard: true, commander: false },
       ],
     });
     expect(images).toEqual([
-      'https://api.scryfall.com/cards/b?format=image&version=large',
+      'https://api.scryfall.com/cards/be4a0000-0000-4000-8000-00000000000b?format=image&version=large',
       'https://api.scryfall.com/cards/named?exact=Maker&format=image&version=large',
     ]);
     ImageSpy.mockRestore();
