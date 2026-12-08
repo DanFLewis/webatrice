@@ -1,8 +1,8 @@
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 
-import { artPackStore } from '@app/hooks';
 import {
   artPackUrl,
+  peekArtPacks,
   getScryfallUrlById,
   imageCandidatesOf,
   isScryfallId,
@@ -87,7 +87,7 @@ export function assembleDeckCard(
   const chosen = pickPrinting(row, lookup);
 
   // ART-PACKS: a printing from one of the deployment's art packs draws its pack image first.
-  const packImageUri = artPackUrl(row.scryfallId, artPackStore.peek());
+  const packImageUri = artPackUrl(row.scryfallId, peekArtPacks());
   const fallbackImageUri = row.scryfallId && isScryfallId(row.scryfallId)
     ? getScryfallUrlById(row.scryfallId, ScryfallImageSize.Normal)
     : undefined;

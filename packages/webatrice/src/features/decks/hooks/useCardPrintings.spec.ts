@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { fetchAllPrintings, lookupCard } from '@app/services';
+import { artPackIndex, fetchAllPrintings, getArtPacks, lookupCard } from '@app/services';
 
 import { emptyPriceLookup, fetchPricesForCards } from '../pricing';
 import { useCardPrintings } from './useCardPrintings';
@@ -9,6 +9,7 @@ vi.mock('@app/services', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@app/services')>()),
   fetchAllPrintings: vi.fn(),
   lookupCard: vi.fn(),
+  getArtPacks: vi.fn(),
 }));
 vi.mock('../pricing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../pricing')>()),
@@ -18,6 +19,23 @@ vi.mock('../pricing', async (importOriginal) => ({
 describe('useCardPrintings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getArtPacks).mockResolvedValue(artPackIndex());
+  });
+
+  it('lists the deployment\'s art pack printings first, unpriced', async () => {
+    vi.mocked(fetchAllPrintings).mockResolvedValue([{ set: 'lea', collectorNumber: '161', scryfallId: 'id-lea' }]);
+    vi.mocked(fetchPricesForCards).mockResolvedValue(emptyPriceLookup());
+    const packUrl = 'https://play.example/art-packs/osrs/sol-ring.jpg';
+    vi.mocked(getArtPacks).mockResolvedValue(artPackIndex([{
+      images: new Map([['osrs-sol-ring', packUrl]]),
+      printings: [{ name: 'Sol Ring', set: 'OSRS', scryfallId: 'osrs-sol-ring', imageUri: packUrl, imageUris: [packUrl] }],
+    }]));
+
+    const { result } = renderHook(() => useCardPrintings('Sol Ring'));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.printings.map((p) => p.set)).toEqual(['OSRS', 'lea']);
+    expect(fetchPricesForCards).toHaveBeenCalledWith([{ scryfallId: 'id-lea', name: 'Sol Ring' }]);
   });
 
   it('loads nothing without a card', () => {

@@ -1,5 +1,6 @@
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 
+import type { PrintingSummary } from '../cards/catalog/types';
 import { getScryfallUrlByExactName, getScryfallUrlById, isScryfallId } from '../scryfall';
 
 /**
@@ -9,30 +10,80 @@ import { getScryfallUrlByExactName, getScryfallUrlById, isScryfallId } from '../
  * Scryfall printing, as before. Any other id is looked up in the art packs listed by `art-packs/index.json` next to
  * the app: Cockatrice card XML files whose `<set uuid="…" picURL="…">` printings name the image for that id. So a
  * player who pins a pack printing in their deck is seen with that art by everyone, and nobody else's cards change:
- * a pack never takes part in set priority.
+ * a pack never takes part in set priority. Pack printings are also offered wherever a card's printings are listed
+ * (the deck editor), with nothing to import.
  */
-export type ArtPackIndex = ReadonlyMap<string, string>;
+export interface ArtPackIndex extends ReadonlyMap<string, string> {
+  /** Each card's pack printings, by lower-cased card name. */
+  readonly printingsByName: ReadonlyMap<string, readonly PrintingSummary[]>;
+}
 
-/** The printing ids and absolute image URLs of one pack's XML; a relative picURL is relative to the XML file. */
-export function parseArtPack(xml: string, xmlUrl: string): Map<string, string> {
+export interface ArtPack {
+  /** Printing id → absolute image URL. */
+  images: Map<string, string>;
+  printings: PrintingSummary[];
+}
+
+function indexOf(packs: readonly ArtPack[]): ArtPackIndex {
+  const images = new Map<string, string>();
+  const printingsByName = new Map<string, PrintingSummary[]>();
+  for (const pack of packs) {
+    for (const [id, url] of pack.images) {
+      if (!images.has(id)) {
+        images.set(id, url); // the first pack listed wins
+      }
+    }
+    for (const printing of pack.printings) {
+      const key = printing.name?.toLowerCase() ?? '';
+      const list = printingsByName.get(key) ?? [];
+      if (key && !list.some((p) => p.scryfallId === printing.scryfallId)) {
+        list.push(printing);
+        printingsByName.set(key, list);
+      }
+    }
+  }
+  return Object.assign(images, { printingsByName });
+}
+
+/** An index of the given packs, in order (the first listed wins a shared printing id). */
+export function artPackIndex(packs: readonly ArtPack[] = []): ArtPackIndex {
+  return indexOf(packs);
+}
+
+/** One pack's printings; a relative picURL is relative to the XML file. */
+export function parseArtPack(xml: string, xmlUrl: string): ArtPack {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  const out = new Map<string, string>();
+  const pack: ArtPack = { images: new Map(), printings: [] };
   if (doc.getElementsByTagName('parsererror').length) {
-    return out;
+    return pack;
   }
-  for (const printing of Array.from(doc.getElementsByTagName('set'))) {
-    const id = printing.getAttribute('uuid')?.trim();
-    const pic = printing.getAttribute('picURL')?.trim() || printing.getAttribute('picurl')?.trim();
-    if (!id || !pic || isScryfallId(id)) {
-      continue; // a pack can't redraw a real Scryfall printing
-    }
-    try {
-      out.set(id, new URL(pic, xmlUrl).href);
-    } catch {
-      // an unusable picURL leaves that printing out
+  for (const card of Array.from(doc.getElementsByTagName('card'))) {
+    const name = Array.from(card.children).find((el) => el.tagName === 'name')?.textContent?.trim();
+    for (const printing of Array.from(card.children).filter((el) => el.tagName === 'set')) {
+      const id = printing.getAttribute('uuid')?.trim();
+      const pic = printing.getAttribute('picURL')?.trim() || printing.getAttribute('picurl')?.trim();
+      if (!name || !id || !pic || isScryfallId(id) || pack.images.has(id)) {
+        continue; // a pack can't redraw a real Scryfall printing
+      }
+      let url: string;
+      try {
+        url = new URL(pic, xmlUrl).href;
+      } catch {
+        continue; // an unusable picURL leaves that printing out
+      }
+      pack.images.set(id, url);
+      const collectorNumber = printing.getAttribute('num')?.trim();
+      pack.printings.push({
+        name,
+        set: printing.textContent?.trim() || undefined,
+        ...(collectorNumber ? { collectorNumber } : {}),
+        scryfallId: id,
+        imageUri: url,
+        imageUris: [url],
+      });
     }
   }
-  return out;
+  return pack;
 }
 
 async function fetchText(url: string): Promise<string | null> {
@@ -48,38 +99,57 @@ async function fetchText(url: string): Promise<string | null> {
 export async function loadArtPacks(baseUrl: string): Promise<ArtPackIndex> {
   const indexUrl = new URL('art-packs/index.json', baseUrl).href;
   const index = await fetchText(indexUrl);
-  const out = new Map<string, string>();
   if (!index) {
-    return out;
+    return artPackIndex();
   }
-  let packs: unknown;
+  let files: unknown;
   try {
-    packs = (JSON.parse(index) as { packs?: unknown }).packs;
+    files = (JSON.parse(index) as { packs?: unknown }).packs;
   } catch {
-    return out;
+    return artPackIndex();
   }
-  if (!Array.isArray(packs)) {
-    return out;
+  if (!Array.isArray(files)) {
+    return artPackIndex();
   }
-  const files = packs.filter((p): p is string => typeof p === 'string');
-  const loaded = await Promise.all(files.map(async (file) => {
+  const packs = await Promise.all(files.filter((p): p is string => typeof p === 'string').map(async (file) => {
     const xmlUrl = new URL(file, indexUrl).href;
     const xml = await fetchText(xmlUrl);
-    return xml ? parseArtPack(xml, xmlUrl) : new Map<string, string>();
+    return xml ? parseArtPack(xml, xmlUrl) : { images: new Map<string, string>(), printings: [] };
   }));
-  for (const pack of loaded) {
-    for (const [id, url] of pack) {
-      if (!out.has(id)) {
-        out.set(id, url); // the first pack listed wins
-      }
-    }
-  }
-  return out;
+  return artPackIndex(packs);
+}
+
+let loading: Promise<ArtPackIndex> | null = null;
+let loaded: ArtPackIndex | undefined;
+
+/** The deployment's packs, loaded once per page. */
+export function getArtPacks(): Promise<ArtPackIndex> {
+  loading ??= loadArtPacks(new URL(import.meta.env.BASE_URL, window.location.href).href).then((packs) => {
+    loaded = packs;
+    return packs;
+  });
+  return loading;
+}
+
+/** The packs if they have loaded. */
+export function peekArtPacks(): ArtPackIndex | undefined {
+  return loaded;
+}
+
+/** Test seam: forget the loaded packs. */
+export function resetArtPacksForTests(): void {
+  loading = null;
+  loaded = undefined;
 }
 
 /** The pack image for a printing id. */
-export function artPackUrl(id: string | undefined, packs: ArtPackIndex | undefined): string | undefined {
+export function artPackUrl(id: string | undefined, packs: ReadonlyMap<string, string> | undefined): string | undefined {
   return id ? packs?.get(id) : undefined;
+}
+
+/** A card's printings from the art packs (none for a card no pack has). */
+export function artPackPrintingsOf(name: string, packs: ArtPackIndex | undefined): PrintingSummary[] {
+  return [...(packs?.printingsByName.get(name.toLowerCase()) ?? [])];
 }
 
 /**
@@ -89,7 +159,7 @@ export function artPackUrl(id: string | undefined, packs: ArtPackIndex | undefin
 export function cardImageUrlByIdOrExactName(
   card: { scryfallId?: string; name: string },
   size: ScryfallImageSize,
-  packs?: ArtPackIndex,
+  packs?: ReadonlyMap<string, string>,
 ): string {
   const id = card.scryfallId?.trim();
   if (id) {
@@ -109,7 +179,7 @@ export function cardImageUrlById(
   id: string,
   size: ScryfallImageSize,
   name?: string,
-  packs?: ArtPackIndex,
+  packs?: ReadonlyMap<string, string>,
 ): string {
   return cardImageUrlByIdOrExactName({ scryfallId: id, name: name ?? '' }, size, packs);
 }

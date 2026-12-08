@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchAllPrintings, lookupCard, type PrintingSummary } from '@app/services';
+import { artPackPrintingsOf, fetchAllPrintings, getArtPacks, lookupCard, type PrintingSummary } from '@app/services';
 
 import { emptyPriceLookup, fetchPricesForCards, type PriceLookup } from '../pricing';
 
@@ -49,11 +49,19 @@ export function useCardPrintings(cardName: string | undefined): CardPrintings {
           resolved = local.printings;
           setCanonicalName(local.name);
         }
+        // ART-PACKS: the deployment's pack printings of this card come first, with nothing to import.
+        const packs = await getArtPacks();
+        if (controller.signal.aborted) {
+          return;
+        }
+        const packPrintings = artPackPrintingsOf(cardName, packs)
+          .filter((p) => !resolved.some((known) => known.scryfallId === p.scryfallId));
+        resolved = [...packPrintings, ...resolved];
         setPrintings(resolved);
         setLoading(false);
 
         const cards = resolved
-          .filter((p) => p.scryfallId)
+          .filter((p) => p.scryfallId && !packs.has(p.scryfallId)) // a pack printing has no price
           .map((p) => ({ scryfallId: p.scryfallId!, name: cardName }));
         if (cards.length > 0) {
           fetchPricesForCards(cards)

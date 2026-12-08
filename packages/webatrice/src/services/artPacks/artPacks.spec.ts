@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 
-import { artPackUrl, cardImageUrlById, cardImageUrlByIdOrExactName, loadArtPacks, parseArtPack } from './artPacks';
+import {
+  artPackIndex,
+  artPackPrintingsOf,
+  artPackUrl,
+  cardImageUrlById,
+  cardImageUrlByIdOrExactName,
+  loadArtPacks,
+  parseArtPack,
+} from './artPacks';
 
 const SCRYFALL_ID = '83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca';
 
@@ -22,19 +30,35 @@ const packXml = `<?xml version="1.0" encoding="UTF-8"?>
 
 describe('parseArtPack', () => {
   it('maps each printing id to its image, relative to the XML file', () => {
-    const pack = parseArtPack(packXml, 'https://play.example/art-packs/osrs/OSRS.xml');
+    const pack = parseArtPack(packXml, 'https://play.example/art-packs/osrs/OSRS.xml').images;
     expect(pack.get('osrs-sol-ring')).toBe('https://play.example/art-packs/osrs/sol-ring.jpg');
     expect(pack.get('osrs-island')).toBe('https://cdn.example/island.jpg');
   });
 
   it('skips printings without a picURL and never redraws a Scryfall printing', () => {
-    const pack = parseArtPack(packXml, 'https://play.example/art-packs/osrs/OSRS.xml');
+    const pack = parseArtPack(packXml, 'https://play.example/art-packs/osrs/OSRS.xml').images;
     expect(pack.has('osrs-island-2')).toBe(false);
     expect(pack.has(SCRYFALL_ID)).toBe(false);
   });
 
   it('reads nothing from malformed XML', () => {
-    expect(parseArtPack('<cockatrice_carddatabase', 'https://play.example/a.xml').size).toBe(0);
+    expect(parseArtPack('<cockatrice_carddatabase', 'https://play.example/a.xml').images.size).toBe(0);
+  });
+});
+
+describe('pack printings', () => {
+  it('lists each card\'s pack printings by name, for the printing picker', () => {
+    const packs = artPackIndex([parseArtPack(packXml, 'https://play.example/art-packs/osrs/OSRS.xml')]);
+    expect(artPackPrintingsOf('sol ring', packs)).toEqual([{
+      name: 'Sol Ring',
+      set: 'OSRS',
+      scryfallId: 'osrs-sol-ring',
+      imageUri: 'https://play.example/art-packs/osrs/sol-ring.jpg',
+      imageUris: ['https://play.example/art-packs/osrs/sol-ring.jpg'],
+    }]);
+    expect(artPackPrintingsOf('Island', packs).map((p) => p.scryfallId)).toEqual(['osrs-island']);
+    expect(artPackPrintingsOf('Lightning Bolt', packs)).toEqual([]);
+    expect(artPackPrintingsOf('Sol Ring', undefined)).toEqual([]);
   });
 });
 

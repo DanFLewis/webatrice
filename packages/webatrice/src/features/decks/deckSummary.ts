@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 
-import { getScryfallUrlByExactName, getScryfallUrlById } from '@app/services';
+import { artPackUrl, getScryfallUrlByExactName, getScryfallUrlById, peekArtPacks } from '@app/services';
 import { MTG_FORMAT_LABELS, MTG_FORMATS, normalizeFormat, type ParsedDeck } from '@app/types';
 
 import { readDeckTags } from './deckTags';
@@ -69,13 +69,18 @@ export function deckArtUrl(s: DeckSummary | undefined): string | null {
   if (!s) {
     return null;
   }
+  // ART-PACKS: a banner or commander pinned to a pack printing shows the pack's art.
+  const packArt = artPackUrl(s.bannerCard?.trim() ? s.bannerCardProviderId : s.commanderScryfallId, peekArtPacks());
+  if (packArt) {
+    return packArt;
+  }
   if (s.bannerCard && s.bannerCard.trim()) {
     if (s.bannerCardProviderId && SCRYFALL_ID.test(s.bannerCardProviderId)) {
       return getScryfallUrlById(s.bannerCardProviderId, ScryfallImageSize.ArtCrop);
     }
     return getScryfallUrlByExactName(s.bannerCard.trim(), ScryfallImageSize.ArtCrop);
   }
-  if (s.commanderScryfallId) {
+  if (s.commanderScryfallId && SCRYFALL_ID.test(s.commanderScryfallId)) {
     return getScryfallUrlById(s.commanderScryfallId, ScryfallImageSize.ArtCrop);
   }
   if (s.commanderName && s.commanderName.trim()) {
