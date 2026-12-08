@@ -1,10 +1,12 @@
 import type { ReactElement } from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ListSubmissionsResult, SubmissionItem, WebClient } from '@cockatrice/sockatrice';
 import { ServerInfo_User_UserLevelFlag as Level } from '@cockatrice/sockatrice/generated';
 import { makeUser } from '@cockatrice/datatrice/testing';
+import { RouteEnum } from '@app/types';
 
-import { connectedState, renderWithProviders } from '../../__test-utils__';
+import { connectedState, disconnectedState, renderWithProviders } from '../../__test-utils__';
+import { makeHost, makeKnownHostsHook } from '../../feature-widgets/known-hosts/__mocks__/useKnownHosts';
 import { createMockWebClient } from '../../__test-utils__/mockWebClient';
 import { buildSubmissionsExport } from './submissionPayload';
 import DeckSubmissions from './DeckSubmissions';
@@ -12,9 +14,14 @@ import ReportSubmissions from './ReportSubmissions';
 
 const downloadBlob = vi.hoisted(() => vi.fn());
 vi.mock('@app/utils', async (orig) => ({ ...(await orig<object>()), downloadBlob }));
+const knownHostsHook = vi.hoisted(() => vi.fn());
+vi.mock('@app/feature-widgets/known-hosts', () => ({
+  useKnownHosts: knownHostsHook,
+}));
 
 const item = (over: Partial<SubmissionItem> = {}): SubmissionItem => ({
-  id: 'deck-1', kind: 'deck', created: 1700000000, submitter: null, status: 'pending', handledBy: null, handledAt: null,
+  id: 'deck-1', kind: 'deck', created: 1700000000, cursor: '1700000000:deck-1',
+  submitter: null, status: 'pending', handledBy: null, handledAt: null,
   payloadJson: JSON.stringify({
     deck_name: 'Dragons', commander: 'Atla', url: 'https://example.com/d', decklist: '1 Sol Ring', submitter: 'secret',
   }),
@@ -27,16 +34,42 @@ function stateFor(userLevel: number) {
   return { ...connectedState, server } as unknown as typeof connectedState;
 }
 
-function render(ui: ReactElement, result: ListSubmissionsResult, userLevel = Level.IsUser | Level.IsRegistered) {
+function render(
+  ui: ReactElement,
+  result: ListSubmissionsResult,
+  userLevel = Level.IsUser | Level.IsRegistered,
+  route = '/',
+) {
   const client = createMockWebClient();
   vi.mocked(client.request.session.listSubmissions).mockResolvedValue(result);
-  renderWithProviders(ui, { preloadedState: stateFor(userLevel), webClient: client as unknown as WebClient });
+  renderWithProviders(ui, { preloadedState: stateFor(userLevel), route, webClient: client as unknown as WebClient });
   return client;
 }
-const ok = (items: SubmissionItem[], more = 0, total = items.length): ListSubmissionsResult => ({ kind: 'ok', items, more, total });
+
+function renderPublic(ui: ReactElement, result: ListSubmissionsResult, route = '/submissions/decks') {
+  const client = createMockWebClient();
+  vi.mocked(client.request.session.listSubmissionsPublic).mockResolvedValue(result);
+  renderWithProviders(ui, {
+    preloadedState: disconnectedState as unknown as typeof connectedState,
+    route,
+    webClient: client as unknown as WebClient,
+  });
+  return client;
+}
+
+const ok = (
+  items: SubmissionItem[],
+  more = 0,
+  total = items.length,
+  nextCursor: string | null = items.length > 0 ? items[items.length - 1].cursor : null,
+): ListSubmissionsResult => ({ kind: 'ok', items, more, total, nextCursor });
 
 describe('submissions pages', () => {
-  beforeEach(() => downloadBlob.mockReset());
+  beforeEach(() => {
+    downloadBlob.mockReset();
+    const host = makeHost({ host: 'public.example', port: '4748' });
+    knownHostsHook.mockReturnValue(makeKnownHostsHook({ value: { hosts: [host], selectedHost: host } }));
+  });
 
   it('lists decks with commander, status and date, and requests the deck kind', async () => {
     const client = render(<DeckSubmissions />, ok([item()]));
@@ -87,14 +120,71 @@ describe('submissions pages', () => {
     expect(name).toMatch(/\.json$/);
     const parsed = JSON.parse(body as string);
     expect(parsed.items).toHaveLength(1);
-    expect(parsed.items[0]).toMatchObject({ id: 'deck-1', kind: 'deck' });
+    expect(parsed.nextCursor).toBe('1700000000:deck-1');
+    expect(parsed.items[0]).toMatchObject({ id: 'deck-1', cursor: '1700000000:deck-1', kind: 'deck' });
     expect(parsed.items[0]).not.toHaveProperty('submitter');
     expect(parsed.items[0].payload).not.toHaveProperty('submitter');
   });
 
   it('export keeps the submitter only when the server sent it', () => {
-    const exp = buildSubmissionsExport([item({ submitter: 'alice' })], 1);
+    const exp = buildSubmissionsExport([item({ submitter: 'alice' })], 1, '1700000000:deck-1');
+    expect(exp.nextCursor).toBe('1700000000:deck-1');
     expect(exp.items[0].submitter).toBe('alice');
+    expect(exp.items[0].cursor).toBe('1700000000:deck-1');
+  });
+
+  it('renders decks and reports publicly while disconnected without redirecting or showing Ack', async () => {
+    const decksClient = renderPublic(<DeckSubmissions />, ok([item()]), RouteEnum.DECK_SUBMISSIONS);
+    expect(await screen.findByText('Atla')).toBeInTheDocument();
+    expect(decksClient.request.session.listSubmissions).not.toHaveBeenCalled();
+    expect(decksClient.request.session.listSubmissionsPublic).toHaveBeenCalledWith(
+      { host: 'public.example', port: '4748' },
+      expect.objectContaining({ kind: 'deck', status: 'pending', limit: 25, offset: 0 }),
+    );
+    const nav = screen.getByTestId('submissions-public-nav');
+    expect(within(nav).getByRole('link', { name: 'Submissions.nav.decks' })).toHaveAttribute('href', RouteEnum.DECK_SUBMISSIONS);
+    expect(within(nav).getByRole('link', { name: 'Submissions.nav.reports' })).toHaveAttribute('href', RouteEnum.REPORT_SUBMISSIONS);
+    expect(within(nav).getByRole('link', { name: 'Submissions.nav.signIn' })).toHaveAttribute('href', RouteEnum.LOGIN);
+    expect(screen.queryByRole('button', { name: /Submissions.ackItem/ })).toBeNull();
+
+    const reportsClient = renderPublic(
+      <ReportSubmissions />,
+      ok([item({ id: 'gap-1', kind: 'gap', cursor: '1700000005:gap-1', payloadJson: '{"title":"Gap","card":"Sol Ring"}' })]),
+      RouteEnum.REPORT_SUBMISSIONS,
+    );
+    expect(await screen.findByText('Gap')).toBeInTheDocument();
+    expect(reportsClient.request.session.listSubmissionsPublic).toHaveBeenCalledWith(
+      { host: 'public.example', port: '4748' },
+      expect.objectContaining({ kind: 'issue', status: 'pending' }),
+    );
+  });
+
+  it('reads ?after= from URL, updates cursor filter in UI, and shows item & next cursors', async () => {
+    const client = renderPublic(
+      <DeckSubmissions />,
+      ok([item({ id: 'deck-2', created: 1700000010, cursor: '1700000010:deck-2' })], 0, 1, '1700000010:deck-2'),
+      `${RouteEnum.DECK_SUBMISSIONS}?after=1700000000:deck-1`,
+    );
+    expect(await screen.findByText('Atla')).toBeInTheDocument();
+    expect(client.request.session.listSubmissionsPublic).toHaveBeenCalledWith(
+      { host: 'public.example', port: '4748' },
+      expect.objectContaining({ after: '1700000000:deck-1', offset: 0 }),
+    );
+    expect(screen.getByTestId('submissions-next-cursor')).toHaveTextContent('1700000010:deck-2');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Atla' }));
+    expect(await screen.findByTestId('submission-cursor')).toHaveTextContent('1700000010:deck-2');
+
+    fireEvent.change(screen.getByLabelText('Submissions.filter.after'), { target: { value: '1700000010:deck-2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submissions.filter.apply' }));
+    await waitFor(() => expect(
+      vi.mocked(client.request.session.listSubmissionsPublic).mock.calls.at(-1)![1],
+    ).toMatchObject({ after: '1700000010:deck-2', offset: 0 }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submissions.filter.clearAfter' }));
+    await waitFor(() => expect(
+      vi.mocked(client.request.session.listSubmissionsPublic).mock.calls.at(-1)![1],
+    ).not.toHaveProperty('after'));
   });
 
   it('filters reports by kind', async () => {

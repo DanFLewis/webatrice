@@ -491,3 +491,11 @@ test('hides Sign Up and directs users to the admin when registration is disabled
   expect(queryByRole('button', { name: /Login\.action\.register/ })).not.toBeInTheDocument();
   expect(await findByText('Login.status.registrationRequiredClosed')).toBeVisible();
 });
+
+test('shows footer links to the public submission pages', async () => {
+  const { getByRole } = renderWithProviders(<Login />, { preloadedState: disconnectedState });
+  await flushEffects();
+
+  expect(getByRole('link', { name: 'Login.footer.deckSubmissions' })).toHaveAttribute('href', RouteEnum.DECK_SUBMISSIONS);
+  expect(getByRole('link', { name: 'Login.footer.reportSubmissions' })).toHaveAttribute('href', RouteEnum.REPORT_SUBMISSIONS);
+});

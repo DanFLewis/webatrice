@@ -214,6 +214,12 @@ const Login = () => {
               >
                 {t('Login.footer.debugLog')}
               </Button>
+              <Link to={RouteEnum.DECK_SUBMISSIONS} className="px-1.5 py-1 hover:text-text-primary hover:underline">
+                {t('Login.footer.deckSubmissions')}
+              </Link>
+              <Link to={RouteEnum.REPORT_SUBMISSIONS} className="px-1.5 py-1 hover:text-text-primary hover:underline">
+                {t('Login.footer.reportSubmissions')}
+              </Link>
               {version && (
                 <span className="ml-auto tabular-nums" title={version}>
                   {t('Login.footer.version', { version: shortVersion(version) })}
