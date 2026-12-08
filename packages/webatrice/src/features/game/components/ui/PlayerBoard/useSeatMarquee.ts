@@ -197,8 +197,9 @@ export function useSeatMarquee({ playerId, handRef, stackRef, setSelection, clea
       return;
     }
     const target = e.target as HTMLElement | null;
-    // Card wrappers, library, graveyard, and exile all have their own
-    // pointerdown; let them handle it (they'll manage selection state).
+    // Card wrappers, library, graveyard, exile and the command zone pile all
+    // have their own pointerdown; let them handle it (they'll manage
+    // selection state, or drag a commander out of the command zone).
     // Also skip clicks that land inside a floating context menu —
     // React events on portal-rendered menus bubble through the React
     // tree back to this seat, and treating a menu-item click as
@@ -208,6 +209,7 @@ export function useSeatMarquee({ playerId, handRef, stackRef, setSelection, clea
     if (
       target?.closest('[data-card]') ||
       target?.closest('[data-drag-source]') ||
+      target?.closest('[data-command-zone]') ||
       target?.closest('[role="menu"]')
     ) {
       return;
