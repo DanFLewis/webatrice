@@ -1350,6 +1350,27 @@ export function resolveTapManaEntries(
  * that the client's tables do not model at all. The client then sends the tap to the server and trusts
  * the answer instead of guessing a colour wheel.
  */
+/**
+ * MANA-SAC: the card has a mana ability whose cost sacrifices a permanent the player picks
+ * (`Sacrifice a creature: Add {C}{C}.`, `{T}, Sacrifice a creature: Add {B}{B}.`). The server asks which.
+ */
+export function hasSacrificeManaAbility(card: LandBoardCard, meta: SeatCardMeta | undefined): boolean {
+  const text = getActiveFaceMeta(card.name, meta)?.text;
+  if (!text) {
+    return false;
+  }
+  return stripReminderAndQuotedText(text).split('\n').some((rawLine) => {
+    const line = rawLine.trim();
+    const colon = line.indexOf(':');
+    if (colon <= 0) {
+      return false;
+    }
+    const cost = line.slice(0, colon).trim();
+    const effect = line.slice(colon + 1);
+    return /\bAdd\b/i.test(effect) && /^(\{T\},\s*)?sacrifice (a|an|another) [^,{}]+$/i.test(cost);
+  });
+}
+
 export function hasUnmodelledTapMana(
   card: LandBoardCard,
   meta: SeatCardMeta | undefined,

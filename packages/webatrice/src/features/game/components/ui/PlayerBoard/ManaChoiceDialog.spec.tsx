@@ -89,4 +89,31 @@ describe('ManaChoiceDialog', () => {
     expect(screen.getByRole('button', { name: 'PlayerInfoPanel.mana.U' })).toHaveTextContent('ManaChoiceDialog.triggersDamage');
     expect(screen.getByRole('button', { name: 'PlayerInfoPanel.mana.B' })).toHaveTextContent('ManaChoiceDialog.sacrificesSelf');
   });
+
+  it('lists the sacrifice candidates and picks one by click or number key', () => {
+    const onChooseSacrifice = vi.fn();
+    render(
+      <ManaChoiceDialog
+        choice={{
+          cardId: '9',
+          cardName: 'Ashnod\'s Altar',
+          options: [],
+          amount: 2,
+          sacrifice: {
+            candidates: [{ cardId: 12, name: 'Grizzly Bears' }, { cardId: 13, name: 'Llanowar Elves' }],
+            cost: 'Creature',
+          },
+        }}
+        remainingCount={1}
+        onChoose={vi.fn()}
+        onChooseSacrifice={onChooseSacrifice}
+        onDismiss={vi.fn()}
+        onDismissAll={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Llanowar Elves/ }));
+    expect(onChooseSacrifice).toHaveBeenCalledWith(13);
+    fireEvent.keyDown(window, { key: '1' });
+    expect(onChooseSacrifice).toHaveBeenCalledWith(12);
+  });
 });

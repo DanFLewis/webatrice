@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SeatCardMeta } from '../PlayerBoard/useSeatCardMetadata';
 import {
   deriveCommanderColorIdentity,
+  hasSacrificeManaAbility,
   parseChosenColorAnnotation,
   parseManaCostPips,
   resolveBattlefieldMana,
@@ -643,5 +644,22 @@ describe('reminder text and quoted abilities are not own mana abilities', () => 
     const rock: SeatCardMeta = { typeLine: 'Artifact', text: '{T}: Add {C}{C}. (Two colorless.)' };
     const ctx = makeCtx([['Rock', rock]]);
     expect(resolveTapManaProduction({ name: 'Rock' }, rock, ctx)?.options).toEqual(['C']);
+  });
+});
+
+describe('hasSacrificeManaAbility', () => {
+  it('finds "Sacrifice a creature: Add" with or without {T}', () => {
+    const altar = { typeLine: 'Artifact', text: 'Sacrifice a creature: Add {C}{C}.' };
+    expect(hasSacrificeManaAbility({ name: 'Ashnod\'s Altar' }, altar)).toBe(true);
+    expect(hasSacrificeManaAbility(
+      { name: 'Phyrexian Tower' },
+      { typeLine: 'Land', text: '{T}: Add {C}.\n{T}, Sacrifice a creature: Add {B}{B}.' },
+    )).toBe(true);
+  });
+
+  it('ignores other costs and non-mana sacrifice abilities', () => {
+    expect(hasSacrificeManaAbility({ name: 'Viscera Seer' }, { typeLine: 'Creature', text: 'Sacrifice a creature: Scry 1.' })).toBe(false);
+    expect(hasSacrificeManaAbility({ name: 'Forest' }, { typeLine: 'Basic Land — Forest', text: '{T}: Add {G}.' })).toBe(false);
+    expect(hasSacrificeManaAbility({ name: 'X' }, { typeLine: 'Artifact', text: '{1}, Sacrifice an artifact: Add {C}.' })).toBe(false);
   });
 });

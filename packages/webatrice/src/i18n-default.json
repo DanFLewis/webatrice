@@ -3909,7 +3909,10 @@
     "triggersDamage": "Triggers {amount} damage",
     "sacrificesSelf": "Sacrifices permanent",
     "skip": "Skip",
-    "skipAll": "Skip all"
+    "skipAll": "Skip all",
+    "sacrificesOther": "Sacrifice: {what}",
+    "chooseSacrifice": "Choose what to sacrifice ({what})",
+    "permanent": "permanent"
   },
   "MobileSelectionActionBar": {
     "label": "Selected card actions",

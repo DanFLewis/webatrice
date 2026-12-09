@@ -43,6 +43,9 @@ function optionSecondaryEffects(
     if (detail.sacrificesSelf) {
       effects.push(t('ManaChoiceDialog.sacrificesSelf'));
     }
+    if (detail.sacrificeCost) {
+      effects.push(t('ManaChoiceDialog.sacrificesOther', { what: detail.sacrificeCost }));
+    }
     return effects;
   }
   if (sideEffect?.lifeLossAmount && sideEffect.lifeLossAmount > 0) {
@@ -59,6 +62,8 @@ export interface ManaChoiceDialogProps {
   choice: ManaChoiceRequest;
   remainingCount: number;
   onChoose: (color: ManaColorCode) => void;
+  /** MANA-SAC: the permanent picked for a sacrifice cost (choice.sacrifice). */
+  onChooseSacrifice?: (cardId: number) => void;
   onDismiss: () => void;
   onDismissAll: () => void;
 }
@@ -67,9 +72,11 @@ export default function ManaChoiceDialog({
   choice,
   remainingCount,
   onChoose,
+  onChooseSacrifice,
   onDismiss,
   onDismissAll,
 }: ManaChoiceDialogProps) {
+  const sacrifice = choice.sacrifice;
   const { t } = useTranslation();
   const firstBtnRef = useRef<HTMLButtonElement | null>(null);
   const { onDragHandlePointerDown, dragging } = useFloatingPromptDragHandle();
@@ -89,6 +96,15 @@ export default function ManaChoiceDialog({
         onDismiss();
         return;
       }
+      if (sacrifice) {
+        const num = Number(e.key);
+        if (Number.isInteger(num) && num >= 1 && num <= sacrifice.candidates.length) {
+          e.preventDefault();
+          e.stopPropagation();
+          onChooseSacrifice?.(sacrifice.candidates[num - 1].cardId);
+        }
+        return;
+      }
       const upper = e.key.toUpperCase();
       if (choice.options.includes(upper as ManaColorCode)) {
         e.preventDefault();
@@ -105,14 +121,16 @@ export default function ManaChoiceDialog({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [choice, onChoose, onDismiss]);
+  }, [choice, sacrifice, onChoose, onChooseSacrifice, onDismiss]);
 
   const title = choice.amount > 1
     ? t('ManaChoiceDialog.titleMany', { card: choice.cardName, amount: choice.amount })
     : t('ManaChoiceDialog.title', { card: choice.cardName });
-  const subtitle = choice.amount > 1
-    ? t('ManaChoiceDialog.chooseMany', { amount: choice.amount })
-    : t('ManaChoiceDialog.choose');
+  const subtitle = sacrifice
+    ? t('ManaChoiceDialog.chooseSacrifice', { what: sacrifice.cost ?? t('ManaChoiceDialog.permanent') })
+    : choice.amount > 1
+      ? t('ManaChoiceDialog.chooseMany', { amount: choice.amount })
+      : t('ManaChoiceDialog.choose');
 
   return (
     <FloatingPromptItem
@@ -147,6 +165,31 @@ export default function ManaChoiceDialog({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto" data-testid="prompt-dialog-scroll">
+          {sacrifice && (
+            <div className="mt-4 flex flex-col gap-1.5">
+              {sacrifice.candidates.map((candidate, idx) => (
+                <button
+                  key={candidate.cardId}
+                  ref={idx === 0 ? firstBtnRef : undefined}
+                  type="button"
+                  onClick={() => onChooseSacrifice?.(candidate.cardId)}
+                  className={
+                    'flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-bg-base '
+                  + 'px-3 py-2 text-left text-sm font-semibold text-text-primary board-motion transition-colors '
+                  + 'hover:border-accent hover:bg-bg-elevated '
+                  + GAME_FOCUS_RING
+                  }
+                >
+                  <span>{candidate.name}</span>
+                  {idx < 9 && (
+                    <kbd className="rounded bg-bg-sunken px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+                      {idx + 1}
+                    </kbd>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap items-stretch justify-center gap-2.5">
             {choice.options.map((color, idx) => {
               const label = manaColorLabel(t, color);

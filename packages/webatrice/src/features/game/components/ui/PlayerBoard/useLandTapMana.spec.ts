@@ -45,6 +45,7 @@ describe('useLandTapMana', () => {
     ['Hallowed Fountain', fountainMeta],
     ['Grizzly Bears', bearMeta],
     ['Reliquary Tower', reliquaryMeta],
+    ['Ashnod\'s Altar', { typeLine: 'Artifact', text: 'Sacrifice a creature: Add {C}{C}.' }],
   ]);
 
   it('immediately increments the mana pool for single-color and colorless lands', () => {
@@ -555,6 +556,72 @@ describe('useLandTapMana', () => {
       // Does not loop if ability 0 also returns the same refusal
       answer(server, 1, { status: 'refused', reason: 'no such mana ability' });
       expect(server.tapForMana).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('sacrifice mana costs (MANA-SAC)', () => {
+    function makeServer() {
+      return { tapForMana: vi.fn(), undoMana: vi.fn(), tapByHand: vi.fn() } satisfies ServerManaCommands;
+    }
+
+    it('sends a sacrifice mana ability to the server, asks which permanent, and resends the pick', () => {
+      const server = makeServer();
+      const { result } = renderHook(() => useLandTapMana({
+        isSelf: true,
+        manaCounters: MANA_COUNTERS,
+        counterCommands: makeCounterCommands(),
+        landManaContext: {
+          cardMetaByName,
+          ownBattlefield: [{ id: '9', name: 'Ashnod\'s Altar' }, { id: '12', name: 'Grizzly Bears' }],
+        },
+        serverMana: server,
+      }));
+      let claimed: readonly string[] = [];
+      act(() => {
+        claimed = result.current.onTapCards([makeCard('9', 'Ashnod\'s Altar')]);
+      });
+      expect(claimed).toEqual(['9']);
+      expect(server.tapForMana).toHaveBeenCalledWith(9, -1, undefined, expect.any(Function));
+
+      const onResult = server.tapForMana.mock.calls[0][3] as Parameters<ServerManaCommands['tapForMana']>[3];
+      act(() => onResult({
+        status: 'needsChoice',
+        abilityIndex: 0,
+        options: ['C'],
+        amount: 2,
+        detailedOptions: [{
+          abilityIndex: 0, mana: 'C', amount: 2, selfDamage: 0, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0,
+          sacrificeCost: 'Creature',
+        }],
+        sacrificeCandidates: [12],
+      }));
+      expect(result.current.activeManaChoice?.sacrifice).toEqual({
+        candidates: [{ cardId: 12, name: 'Grizzly Bears' }],
+        cost: 'Creature',
+      });
+
+      act(() => result.current.chooseSacrifice(12));
+      expect(server.tapForMana).toHaveBeenLastCalledWith(9, 0, undefined, expect.any(Function), 12);
+      expect(result.current.activeManaChoice).toBeNull();
+    });
+
+    it('skipping the sacrifice pick taps nothing by hand', () => {
+      const server = makeServer();
+      const { result } = renderHook(() => useLandTapMana({
+        isSelf: true,
+        manaCounters: MANA_COUNTERS,
+        counterCommands: makeCounterCommands(),
+        landManaContext: { cardMetaByName, ownBattlefield: [] },
+        serverMana: server,
+      }));
+      act(() => {
+        result.current.onTapCards([makeCard('9', 'Ashnod\'s Altar')]);
+      });
+      const onResult = server.tapForMana.mock.calls[0][3] as Parameters<ServerManaCommands['tapForMana']>[3];
+      act(() => onResult({ status: 'needsChoice', abilityIndex: 0, options: ['C'], amount: 2, sacrificeCandidates: [5] }));
+      expect(result.current.activeManaChoice?.sacrifice?.candidates).toEqual([{ cardId: 5, name: '#5' }]);
+      act(() => result.current.dismissManaChoice());
+      expect(server.tapByHand).not.toHaveBeenCalled();
     });
   });
 });

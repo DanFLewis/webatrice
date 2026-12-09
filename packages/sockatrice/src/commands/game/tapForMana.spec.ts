@@ -100,6 +100,37 @@ describe('tapForMana', () => {
     }]);
   });
 
+  it('sends the sacrifice pick and reports sacrifice candidates', () => {
+    const results = tapAndCapture({ cardId: 7, abilityIndex: 1, sacrificeCardId: 42 });
+    expect(send).toHaveBeenCalledWith(
+      gameId,
+      Command_TapForMana_ext,
+      expect.objectContaining({ cardId: 7, abilityIndex: 1, sacrificeCardId: 42 }),
+      expect.anything(),
+    );
+    getLastSendOpts().onSuccess(create(Response_TapForManaSchema, {
+      needsChoice: true,
+      amount: 2,
+      abilityIndex: 1,
+      options: ['B'],
+      sacrificeCandidates: [42, 43],
+      detailedOptions: [create(Response_TapForMana_OptionSchema, {
+        abilityIndex: 1, mana: 'B', amount: 2, sacrificeCost: 'Creature',
+      })],
+    }));
+    expect(results).toEqual([{
+      status: 'needsChoice',
+      abilityIndex: 1,
+      options: ['B'],
+      amount: 2,
+      detailedOptions: [{
+        abilityIndex: 1, mana: 'B', amount: 2, selfDamage: 0, lifeCost: 0, sacrificesSelf: false, triggerDamage: 0,
+        sacrificeCost: 'Creature',
+      }],
+      sacrificeCandidates: [42, 43],
+    }]);
+  });
+
   it('reports a FunctionNotAllowed refusal as unsupported, with the reason', () => {
     const results = tapAndCapture({ cardId: 3 });
     const raw = refusal(Response_ResponseCode.RespFunctionNotAllowed, 'no card script for this card');
