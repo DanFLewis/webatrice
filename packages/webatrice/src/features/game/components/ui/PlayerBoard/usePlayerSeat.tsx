@@ -249,6 +249,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     activeManaChoice,
     pendingManaChoiceCount,
     chooseManaColor,
+    chooseSacrifice,
     dismissManaChoice,
     dismissAllManaChoices,
   } = useLandTapMana({
@@ -774,6 +775,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardMetaByName,
     cardOps,
     chooseManaColor,
+    chooseSacrifice,
     closeSeatCardMenu,
     commanderCounters,
     counterCommands,

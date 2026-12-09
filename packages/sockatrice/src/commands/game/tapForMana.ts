@@ -19,12 +19,15 @@ export interface TapForManaOption {
   lifeCost: number;
   sacrificesSelf: boolean;
   triggerDamage: number;
+  /** MANA-SAC: the option's cost also sacrifices another permanent (the cost's words, e.g. "Creature"). */
+  sacrificeCost?: string;
 }
 
 /**
  * What the server did with a tap for mana:
  * - `done`: the server tapped the permanent and added the mana through ordinary counter events.
- * - `needsChoice`: nothing changed; resend with `choice` picked from `options` (`amount` letters).
+ * - `needsChoice`: nothing changed; resend with `choice` picked from `options` (`amount` letters), or, when
+ *   `sacrificeCandidates` is set, with `sacrificeCardId` picked from them (and the same `choice`).
  * - `unsupported`: the server does not model this ability (or lacks the command); tap by hand.
  * - `refused`: the server understood but refused (already tapped, bad choice, ...); its notice says why.
  */
@@ -36,6 +39,8 @@ export type TapForManaResult =
     options: string[];
     amount: number;
     detailedOptions?: TapForManaOption[];
+    /** MANA-SAC: ids of the permanents the ability's sacrifice cost may take; resend one as `sacrificeCardId`. */
+    sacrificeCandidates?: number[];
   }
   | { status: 'unsupported'; reason: string }
   | { status: 'refused'; reason: string; failure?: CommandFailure };
@@ -70,6 +75,7 @@ export function tapForMana(
               lifeCost: opt.lifeCost ?? 0,
               sacrificesSelf: opt.sacrificesSelf ?? false,
               triggerDamage: opt.triggerDamage ?? 0,
+              ...(opt.sacrificeCost ? { sacrificeCost: opt.sacrificeCost } : {}),
             }))
             : undefined;
           onResult({
@@ -78,6 +84,7 @@ export function tapForMana(
             options: [...resp.options],
             amount: resp.amount ?? 1,
             ...(detailedOptions ? { detailedOptions } : {}),
+            ...(resp.sacrificeCandidates?.length ? { sacrificeCandidates: [...resp.sacrificeCandidates] } : {}),
           });
           return;
         }
