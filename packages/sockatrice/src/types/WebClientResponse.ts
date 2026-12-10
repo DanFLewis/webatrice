@@ -59,6 +59,9 @@ import type {
   ServerInfo_UserAlt,
   ServerInfo_UserSession,
   DeckSetVisibilityParams,
+  Event_MatchScore,
+  Event_PrereleasePairings,
+  Event_PrereleaseStandings,
 } from '../generated';
 
 import type { StatusEnum } from './StatusEnum';
@@ -242,6 +245,16 @@ export interface IGameResponse {
   replayGameTimeSynced?(gameId: number, secondsElapsed: number): void;
   deckSelected?(gameId: number, deckList: string, requestId?: RequestId): void;
   deckSelectFailed?(gameId: number, responseCode: number, failure?: CommandFailure, requestId?: RequestId): void;
+  /** A prerelease game refused the deck: one readable line per problem (before deckSelectFailed). */
+  deckRejected?(gameId: number, problems: string[]): void;
+  /** A prerelease event lobby: a round was paired. */
+  prereleasePairings?(gameId: number, pairings: Event_PrereleasePairings): void;
+  /** A prerelease event lobby: the standings changed. */
+  prereleaseStandings?(gameId: number, standings: Event_PrereleaseStandings): void;
+  /** A prerelease match game: `playerId` offered a draw, or -1 when the offer was withdrawn or taken. */
+  drawOffer?(gameId: number, playerId: number): void;
+  /** A prerelease match game: the best-of-3 score after a game, or the match result. */
+  matchScore?(gameId: number, score: Event_MatchScore): void;
   nextTurnAnswered?(gameId: number, requestId?: RequestId): void;
   nextTurnFailed?(gameId: number, responseCode: number, failure?: CommandFailure, requestId?: RequestId): void;
 }

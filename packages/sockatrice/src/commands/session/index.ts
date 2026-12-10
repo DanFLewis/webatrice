@@ -50,3 +50,4 @@ export * from './submitIssueReport';
 export * from './listSubmissions';
 export * from './updateStatus';
 export * from './fetchExternalDeck';
+export * from './prereleasePool';

@@ -35,6 +35,10 @@ import {
   Event_ReverseTurn_ext,
   Event_GameLogNotice_ext,
   Event_CombatChanged_ext,
+  Event_DrawOffer_ext,
+  Event_MatchScore_ext,
+  Event_PrereleasePairings_ext,
+  Event_PrereleaseStandings_ext,
   Event_PromptRequest_ext,
   Event_PromptClosed_ext,
 } from '../../generated';
@@ -56,6 +60,7 @@ import { gameClosed } from './gameClosed';
 import { gameHostChanged } from './gameHostChanged';
 import { gameLogNotice } from './gameLogNotice';
 import { combatChanged } from './combatChanged';
+import { drawOffer, matchScore, prereleasePairings, prereleaseStandings } from './prereleaseEvents';
 import { promptClosed } from './promptClosed';
 import { promptRequest } from './promptRequest';
 import { gameSay } from './gameSay';
@@ -117,6 +122,10 @@ export const GameEvents: GameExtensionRegistry = [
   makeGameEntry(Event_ReverseTurn_ext, reverseTurn),
   makeGameEntry(Event_GameLogNotice_ext, gameLogNotice),
   makeGameEntry(Event_CombatChanged_ext, combatChanged),
+  makeGameEntry(Event_PrereleasePairings_ext, prereleasePairings),
+  makeGameEntry(Event_PrereleaseStandings_ext, prereleaseStandings),
+  makeGameEntry(Event_DrawOffer_ext, drawOffer),
+  makeGameEntry(Event_MatchScore_ext, matchScore),
   makeGameEntry(Event_PromptRequest_ext, promptRequest),
   makeGameEntry(Event_PromptClosed_ext, promptClosed),
 ];
