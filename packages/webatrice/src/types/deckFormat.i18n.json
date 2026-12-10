@@ -18,6 +18,7 @@
     "historic": "Historic",
     "timeless": "Timeless",
     "gladiator": "Gladiator",
-    "future": "Future"
+    "future": "Future",
+    "prerelease": "Prerelease (sealed)"
   }
 }

@@ -31,6 +31,7 @@ describe('initialDockFilters', () => {
   it('falls back to plain colour matching without an identity and drops legality for unknown formats', () => {
     expect(initialDockFilters([], 'house rules')).toMatchObject({ colorMode: 'includes', legalOnly: false });
     expect(initialDockFilters(undefined, undefined)).toMatchObject({ colorMode: 'includes', legalOnly: false });
+    expect(initialDockFilters([], 'prerelease')).toMatchObject({ legalOnly: false });
   });
 });
 

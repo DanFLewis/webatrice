@@ -1,5 +1,5 @@
 import { matchesEvent } from '@app/feature-widgets/shortcuts';
-import { isCommanderFormat, isMtgFormat } from '@app/types';
+import { hasScryfallLegality, isCommanderFormat } from '@app/types';
 
 import { EDHPL_MAXES } from '../../bracketData';
 import { EMPTY_FILTERS, hasActiveFilters, toggleFilter, type SearchFiltersState } from '../../cardSearchQuery';
@@ -13,7 +13,7 @@ export function initialDockFilters(colorIdentity: readonly string[] | undefined,
   return {
     ...EMPTY_FILTERS,
     colorMode: colorIdentity && colorIdentity.length > 0 ? 'withinIdentity' : 'includes',
-    legalOnly: isMtgFormat(format),
+    legalOnly: hasScryfallLegality(format),
   };
 }
 

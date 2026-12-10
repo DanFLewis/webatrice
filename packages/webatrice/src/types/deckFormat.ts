@@ -38,6 +38,7 @@ export const MTG_FORMAT_LABELS: ReadonlyArray<{ value: string; label: (t: TFunct
   { value: 'timeless', label: (t) => t('DeckFormat.timeless') },
   { value: 'gladiator', label: (t) => t('DeckFormat.gladiator') },
   { value: 'future', label: (t) => t('DeckFormat.future') },
+  { value: 'prerelease', label: (t) => t('DeckFormat.prerelease') },
 ];
 
 /** Value-only list, derived from `MTG_FORMAT_LABELS`. Used for the
@@ -50,6 +51,10 @@ export const MTG_FORMATS: readonly string[] = MTG_FORMAT_LABELS.map((f) => f.val
  *  touching `isCommanderFormat` logic. */
 export const COMMANDER_FORMATS: readonly string[] = ['commander', 'paupercommander'];
 
+/** Limited formats: the deck is built from an opened pool, so there is
+ *  no Scryfall `legalities` key and no `f:` search filter for them. */
+export const LIMITED_FORMATS: readonly string[] = ['prerelease'];
+
 export function normalizeFormat(f: string | undefined | null): string {
   return (f ?? '').trim().toLowerCase();
 }
@@ -60,4 +65,13 @@ export function isMtgFormat(f: string | undefined | null): boolean {
 
 export function isCommanderFormat(f: string | undefined | null): boolean {
   return COMMANDER_FORMATS.includes(normalizeFormat(f));
+}
+
+export function isLimitedFormat(f: string | undefined | null): boolean {
+  return LIMITED_FORMATS.includes(normalizeFormat(f));
+}
+
+/** Whether Scryfall knows the format as a constructed legality (`f:<format>`, `legalities[format]`). */
+export function hasScryfallLegality(f: string | undefined | null): boolean {
+  return isMtgFormat(f) && !isLimitedFormat(f);
 }

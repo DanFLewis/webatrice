@@ -1,0 +1,38 @@
+import { parseCod } from '@app/services';
+
+import type { OpenedCard, PrereleaseKit } from './collation';
+import { poolRows, PRERELEASE_FORMAT, sealedPoolCod } from './sealedCod';
+
+function opened(name: string, id: string, extra: Partial<OpenedCard> = {}): OpenedCard {
+  return { name, rarity: 'common', set: 'dsk', collectorNumber: '7', scryfallId: id, foil: false, ...extra };
+}
+
+const kit: PrereleaseKit = {
+  packs: [
+    [opened('Grunt', 'g'), opened('Forest', 'f')],
+    [opened('Grunt', 'g'), opened('Grunt', 'g', { foil: true })],
+  ],
+  promo: opened('Dragon', 'd', { set: 'pdsk', collectorNumber: '12s', rarity: 'mythic', foil: true }),
+};
+
+describe('poolRows', () => {
+  it('counts each printing once, all in the sideboard', () => {
+    expect(poolRows(kit)).toEqual([
+      { name: 'Grunt', quantity: 3, category: 'sideboard', set: 'DSK', collectorNumber: '7', scryfallId: 'g' },
+      { name: 'Forest', quantity: 1, category: 'sideboard', set: 'DSK', collectorNumber: '7', scryfallId: 'f' },
+      { name: 'Dragon', quantity: 1, category: 'sideboard', set: 'PDSK', collectorNumber: '12s', scryfallId: 'd' },
+    ]);
+  });
+});
+
+describe('sealedPoolCod', () => {
+  it('round-trips as a prerelease deck with the pool in the sideboard', () => {
+    const deck = parseCod(sealedPoolCod('Duskmourn prerelease', 'Pool note', kit));
+    expect(deck.name).toBe('Duskmourn prerelease');
+    expect(deck.format).toBe(PRERELEASE_FORMAT);
+    expect(deck.meta.description).toBe('Pool note');
+    expect(deck.cards.every((c) => c.category === 'sideboard')).toBe(true);
+    expect(deck.cards.reduce((n, c) => n + c.quantity, 0)).toBe(5);
+    expect(deck.cards.find((c) => c.name === 'Dragon')).toMatchObject({ set: 'PDSK', collectorNumber: '12s' });
+  });
+});

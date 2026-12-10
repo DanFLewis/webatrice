@@ -1,4 +1,4 @@
-import { isMtgFormat, normalizeFormat } from '@app/types';
+import { hasScryfallLegality, normalizeFormat } from '@app/types';
 
 import type { ManaColor } from './manaSymbols';
 
@@ -105,7 +105,7 @@ export function buildScryfallQuery(typed: string, f: SearchFiltersState, scope: 
     parts.push(clauses.length > 1 ? `(${clauses.join(' or ')})` : clauses[0]);
   }
 
-  if (f.legalOnly && isMtgFormat(scope.format)) {
+  if (f.legalOnly && hasScryfallLegality(scope.format)) {
     parts.push(`f:${normalizeFormat(scope.format)}`);
   }
 

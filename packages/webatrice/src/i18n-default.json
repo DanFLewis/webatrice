@@ -2200,6 +2200,7 @@
       },
       "refreshLabel": "Refresh deck list",
       "newDeck": "New deck",
+      "newPrereleaseDeck": "New prerelease deck",
       "defaultDeckName": "New Deck",
       "loading": "Loading decks…",
       "emptyTitle": "No decks yet",
@@ -2839,6 +2840,38 @@
     "howItWorks": "The deck is copied into the folder and keeps its visibility; the original is deleted once the copy is saved. The copy gets a new deck id. Share links you already made keep working: they hold a copy of the deck from when they were made.",
     "move": "Move",
     "cancel": "Cancel"
+  },
+  "PrereleaseDeckDialog": {
+    "title": "New prerelease deck",
+    "revealTitle": "Your {set} prerelease pool",
+    "intro": "Pick a set to open a prerelease kit: {packs} booster packs and a foil promo. The whole pool goes into the deck's sideboard; build your 40-card deck by moving cards to the main deck.",
+    "set": "Set",
+    "loadingSets": "Loading sets…",
+    "open": "Open packs",
+    "opening": "Opening…",
+    "packs": "Packs",
+    "pack": "Pack {number}",
+    "promo": "Promo",
+    "wholePool": "Whole pool",
+    "cards": "Opened cards",
+    "foil": "Foil",
+    "rarity": {
+      "common": "Common",
+      "uncommon": "Uncommon",
+      "rare": "Rare",
+      "mythic": "Mythic rare"
+    },
+    "deckName": "Deck name",
+    "defaultName": "{set} prerelease",
+    "description": "Prerelease pool: {set} ({code}), {packs} packs and a promo.",
+    "poolHint": "The pool is saved in the sideboard. Basic lands aren't limited in sealed.",
+    "createDeck": "Save deck",
+    "error": {
+      "sets": "Couldn't load the set list from Scryfall. Close this and try again.",
+      "pool": "Couldn't load that set's cards from Scryfall.",
+      "empty": "Scryfall lists no booster cards for that set, so it can't be opened.",
+      "save": "Not connected to the server, so the deck wasn't saved. Reconnect and save again; your pool is kept."
+    }
   },
   "PrintingPicker": {
     "title": "Choose printing",
@@ -6156,7 +6189,8 @@
     "historic": "Historic",
     "timeless": "Timeless",
     "gladiator": "Gladiator",
-    "future": "Future"
+    "future": "Future",
+    "prerelease": "Prerelease (sealed)"
   },
   "GameInfo": {
     "restriction": {
