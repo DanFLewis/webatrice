@@ -260,6 +260,9 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed, event }: P
     }
   };
 
+  // A restored pool can arrive before the set list: name the set once the list knows it.
+  const shownSetName = step.kind === 'reveal' ? (sets?.find((s) => s.code === step.set.code)?.name ?? step.set.name) : '';
+
   return (
     <DeckDialogFrame onClose={onClose} titleId={titleId}>
       <div
@@ -273,8 +276,8 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed, event }: P
             {step.kind !== 'reveal'
               ? t('PrereleaseDeckDialog.title')
               : step.phase === 'packs'
-                ? t('PrereleaseDeckDialog.revealTitle', { set: step.set.name })
-                : t('PrereleaseDeckDialog.buildTitle', { set: step.set.name })}
+                ? t('PrereleaseDeckDialog.revealTitle', { set: shownSetName })
+                : t('PrereleaseDeckDialog.buildTitle', { set: shownSetName })}
           </h2>
           <button
             type="button"

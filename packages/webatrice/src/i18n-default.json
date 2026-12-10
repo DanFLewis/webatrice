@@ -3226,7 +3226,8 @@
       "sideboard": "Sideboard: {count}",
       "moveToSideboard": "Move {name} to the sideboard",
       "moveToMaindeck": "Move {name} to the maindeck",
-      "lockedHint": "Unlock the sideboard to change which cards you play this game."
+      "lockedHint": "Unlock the sideboard to change which cards you play this game.",
+      "rejected": "The server refused this deck for this event:"
     },
     "forceStart": {
       "title": "Are you sure you want to force start?",
@@ -4511,6 +4512,35 @@
       "oneOrMore": "Enter 1 or more"
     }
   },
+  "PrereleaseEventPanel": {
+    "heading": "Prerelease event",
+    "notStarted": "Waiting for the host to start round 1. Open your kit and build your deck meanwhile.",
+    "round": "Round {round} of {max}",
+    "finished": "The event is over. Final standings below.",
+    "openKit": "Open your kit",
+    "startRound": "Start round {round}",
+    "startFailed": "The server didn't start the round. Every player needs a submitted pool, and the last round's results must be in.",
+    "goToTable": "Go to table {table}",
+    "bye": "You have a bye this round: it counts as a win.",
+    "pairings": "Round {round} pairings",
+    "table": "Table",
+    "players": "Players",
+    "versus": "{a} vs {b}",
+    "byeFor": "{name} (bye)",
+    "watch": "Watch",
+    "watchTable": "Watch table {table}",
+    "standings": "Standings",
+    "player": "Player",
+    "points": "Points",
+    "played": "Played",
+    "omwTitle": "Opponents' match-win percentage",
+    "gwTitle": "Game-win percentage",
+    "ogwTitle": "Opponents' game-win percentage",
+    "dropped": "(dropped)",
+    "omw": "OMW",
+    "gw": "GW",
+    "ogw": "OGW"
+  },
   "GameReplay": {
     "missing": "This replay is no longer open. Replays are kept only until the page is reloaded.",
     "backToReplays": "Back to replays",
@@ -5361,7 +5391,10 @@
         "name": "Duel Commander"
       },
       "needsAccount": "Needs a registered account",
-      "customised": "Customised"
+      "customised": "Customised",
+      "prereleaseEvent": {
+        "name": "Prerelease event"
+      }
     },
     "label": {
       "description": "Description",
@@ -5399,7 +5432,8 @@
       "commanderRules": "The server tracks the command zone, commander tax and commander damage.",
       "automateCardEffects": "The server runs supported spells when you resolve them.",
       "hostWatches": "You host without taking a seat.",
-      "hostJudges": "You join as judge."
+      "hostJudges": "You join as judge.",
+      "prereleaseEvent": "A prerelease event lobby: everyone opens a kit and builds a 40-card deck, then you start each Swiss round and the server pairs best-of-3 matches at 20 life."
     },
     "advanced": {
       "title": "Advanced",

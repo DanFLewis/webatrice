@@ -3,6 +3,7 @@ import {
   FORCE_ON,
   applyPreset,
   defaultCreateGameForm,
+  findPreset,
   findCommanderGameType,
   findOtherGameType,
   invalidCreateGameField,
@@ -43,8 +44,20 @@ describe('findOtherGameType', () => {
 });
 
 describe('CREATE_GAME_PRESETS', () => {
-  it('offers Commander pod, Competitive 1v1, Friends only and Duel Commander, in that order', () => {
-    expect(CREATE_GAME_PRESETS.map((p) => p.id)).toEqual(['commanderPod', 'oneVsOne', 'friendsOnly', 'duelCommander']);
+  it('offers Commander pod, Competitive 1v1, Friends only, Duel Commander and Prerelease event, in that order', () => {
+    expect(CREATE_GAME_PRESETS.map((p) => p.id)).toEqual(['commanderPod', 'oneVsOne', 'friendsOnly', 'duelCommander', 'prereleaseEvent']);
+  });
+
+  it('Prerelease event asks the server for an event lobby, guests included, and every other preset turns it off', () => {
+    const ctx = { gametypeMap: {}, isRegistered: true };
+    const event = findPreset('prereleaseEvent')!;
+    expect(event.needsRegistration).toBe(false);
+    const form = applyPreset(defaultCreateGameForm(true), event, ctx);
+    expect(toCreateGameParams(form, false)).toMatchObject({ prereleaseEvent: true, onlyRegistered: true });
+    for (const preset of CREATE_GAME_PRESETS.filter((p) => p.id !== 'prereleaseEvent')) {
+      expect(applyPreset(form, preset, ctx).prereleaseEvent).toBe(false);
+    }
+    expect(toCreateGameParams(defaultCreateGameForm(true), false).prereleaseEvent).toBe(false);
   });
 
   it('Duel Commander is Competitive 1v1 with 30 life and the Other format', () => {

@@ -18,6 +18,9 @@ export function createMockWebClient() {
         testConnection: vi.fn(),
       },
       session: {
+        prereleasePoolGet: vi.fn(() => Promise.resolve({ kind: 'no-pool', message: '' })),
+        prereleasePoolSubmit: vi.fn(() => Promise.resolve({ kind: 'ok', cards: [] })),
+        prereleasePoolClear: vi.fn(() => Promise.resolve({ kind: 'ok', cards: [] })),
         addToBuddyList: vi.fn(),
         removeFromBuddyList: vi.fn(),
         addToIgnoreList: vi.fn(),
@@ -66,9 +69,13 @@ export function createMockWebClient() {
         roomSay: vi.fn(),
         createGame: vi.fn(),
         joinGame: vi.fn(),
+        prereleaseNextRound: vi.fn(() => Promise.resolve({ ok: true, responseCode: 0 })),
+        prereleaseSetResult: vi.fn(() => Promise.resolve({ ok: true, responseCode: 0 })),
       },
       game: {
         leaveGame: vi.fn(),
+        offerDraw: vi.fn(),
+        acceptDraw: vi.fn(),
         kickFromGame: vi.fn(),
         gameSay: vi.fn(),
         readyStart: vi.fn(),
