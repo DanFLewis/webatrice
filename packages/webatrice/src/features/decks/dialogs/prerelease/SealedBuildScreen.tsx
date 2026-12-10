@@ -19,7 +19,8 @@ export interface SealedBuildScreenProps {
   basicPrintings: Partial<Record<BasicLandName, SealedCard>>;
   onToggle: (index: number) => void;
   onBasic: (name: BasicLandName, delta: number) => void;
-  onBack: () => void;
+  /** Back to the packs; left out when there are none to go back to (a pool restored from the event). */
+  onBack?: () => void;
   /** Name field, save button and status, rendered in the footer. */
   footer: React.ReactNode;
 }
@@ -82,14 +83,16 @@ export function SealedBuildScreen({
     <div className="flex min-h-0 flex-1 flex-col">
       <section className="flex min-h-0 flex-[1.1] flex-col border-b border-border-subtle" aria-label={t('SealedBuildScreen.deck')}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className={BACK_CLASS}
-          >
-            <ArrowLeft size={13} />
-            {t('SealedBuildScreen.backToPacks')}
-          </button>
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className={BACK_CLASS}
+            >
+              <ArrowLeft size={13} />
+              {t('SealedBuildScreen.backToPacks')}
+            </button>
+          )}
           <span role="status" className={`text-sm font-semibold ${count >= SEALED_MIN_MAIN ? 'text-success' : 'text-text-primary'}`}>
             {t('SealedBuildScreen.count', { count, min: SEALED_MIN_MAIN })}
           </span>

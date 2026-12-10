@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PackageOpen, X } from 'lucide-react';
+import type { PrereleasePoolEntry, PrereleasePoolResult } from '@cockatrice/sockatrice';
 
 import { BASIC_LANDS, type BasicLandName } from '../prerelease/basicPrintings';
 import {
   boosterKindFor, kitCards, openPrereleaseKit, PACKS_PER_KIT, seededRng, type PrereleaseKit, type SealedCard,
 } from '../prerelease/collation';
+import { eventSetCode, kitFromPoolEntries, kitToPoolEntries } from '../prerelease/eventPool';
 import { defaultBasicPrintings, NO_BASICS, packArt, type BasicCounts } from '../prerelease/sealedBuild';
 import { sealedPoolCod } from '../prerelease/sealedCod';
 import { fetchPrereleaseSets, fetchSetPool, poolSize, type PrereleaseSet } from '../prerelease/setPool';
@@ -21,12 +23,25 @@ export interface PrereleaseDeckDialogProps {
   onCreate: (xml: string) => boolean;
   /** Seed for the pack RNG; tests pin it, the app leaves it random. */
   seed?: number;
+  /**
+   * A prerelease event (webatrice#267): the server keeps the opened pool. An existing pool is restored instead of
+   * opening a new kit, and a new kit is submitted the moment it is opened, so it can't be rerolled.
+   */
+  event?: PrereleaseEventPool;
+}
+
+export interface PrereleaseEventPool {
+  /** The caller's pool for the event, if one was opened already. */
+  fetch: () => Promise<PrereleasePoolResult>;
+  /** Hands a freshly opened pool to the server, which keeps the first one. */
+  submit: (entries: PrereleasePoolEntry[]) => Promise<PrereleasePoolResult>;
 }
 
 type Step =
   | { kind: 'pick' }
+  | { kind: 'checking' }
   | { kind: 'opening' }
-  | { kind: 'error'; reason: 'sets' | 'pool' | 'empty' }
+  | { kind: 'error'; reason: 'sets' | 'pool' | 'empty' | 'event' | 'submit' }
   | {
     kind: 'reveal';
     /** Opening packs, then building the deck from what they held. */
@@ -47,6 +62,8 @@ const ERROR_TEXT_KEYS = {
   sets: 'PrereleaseDeckDialog.error.sets',
   pool: 'PrereleaseDeckDialog.error.pool',
   empty: 'PrereleaseDeckDialog.error.empty',
+  event: 'PrereleaseDeckDialog.error.event',
+  submit: 'PrereleaseDeckDialog.error.submit',
 } as const;
 
 const LABEL_CLASS = 'text-xs font-medium text-text-secondary uppercase tracking-wider';
@@ -60,7 +77,7 @@ function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
 
-export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: PrereleaseDeckDialogProps) {
+export function PrereleaseDeckDialog({ open, onClose, onCreate, seed, event }: PrereleaseDeckDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const [sets, setSets] = useState<PrereleaseSet[] | null>(null);
@@ -71,6 +88,9 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
   const [basics, setBasics] = useState<BasicCounts>(NO_BASICS);
   const [name, setName] = useState('');
   const [saveFailed, setSaveFailed] = useState(false);
+  /** The pool came back from the event's server copy rather than from opening packs here. */
+  const [restored, setRestored] = useState(false);
+  const knownSets = useRef<PrereleaseSet[]>([]);
   /** Bumped on every open and close so a pool fetch from an earlier opening is ignored. */
   const session = useRef(0);
   const poolFetch = useRef<AbortController | null>(null);
@@ -85,18 +105,35 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
     setSaveFailed(false);
     const controller = new AbortController();
     fetchPrereleaseSets(controller.signal).then((list) => {
+      knownSets.current = list;
       setSets(list);
       setSetCode((code) => code || list[0]?.code || '');
     }, (error: unknown) => {
       if (!controller.signal.aborted && (error as { name?: string })?.name !== 'AbortError') {
-        setStep({ kind: 'error', reason: 'sets' });
+        setStep((current) => (current.kind === 'checking' || current.kind === 'reveal' ? current : { kind: 'error', reason: 'sets' }));
       }
     });
+    if (event) {
+      const mine = session.current;
+      setStep((current) => (current.kind === 'reveal' ? current : { kind: 'checking' }));
+      void event.fetch().then((result) => {
+        if (mine !== session.current) {
+          return;
+        }
+        if (result.kind === 'ok') {
+          void restore(result.cards, mine);
+        } else {
+          const next: Step = result.kind === 'no-pool' ? { kind: 'pick' } : { kind: 'error', reason: 'event' };
+          setStep((current) => (current.kind === 'reveal' ? current : next));
+        }
+      });
+    }
     return () => {
       controller.abort();
       poolFetch.current?.abort();
       session.current += 1;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per opening; `event` and `restore` are read then
   }, [open]);
 
   if (!open) {
@@ -112,6 +149,38 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
     }
     return next;
   });
+
+  /** Shows the event pool the server kept: straight to building, nothing to reopen. */
+  const restore = async (entries: PrereleasePoolEntry[], mine: number) => {
+    const code = eventSetCode(entries);
+    const set = knownSets.current.find((s) => s.code === code) ?? { code, name: code.toUpperCase(), releasedAt: '' };
+    const controller = new AbortController();
+    poolFetch.current = controller;
+    try {
+      const pool = await fetchSetPool(code, controller.signal);
+      if (mine !== session.current) {
+        return;
+      }
+      const kit = kitFromPoolEntries(entries, pool);
+      setName(t('PrereleaseDeckDialog.defaultName', { set: set.name }));
+      setOpened(new Set([0]));
+      setInDeck(new Set());
+      setBasics(NO_BASICS);
+      setRestored(true);
+      setStep({
+        kind: 'reveal',
+        phase: 'build',
+        set,
+        kit,
+        art: packArt(pool, kit.packs.length, seededRng(seed ?? randomSeed())),
+        basicPrintings: defaultBasicPrintings(pool),
+      });
+    } catch {
+      if (mine === session.current) {
+        setStep({ kind: 'error', reason: 'pool' });
+      }
+    }
+  };
 
   const openKit = async () => {
     if (!chosen) {
@@ -132,6 +201,28 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
       }
       const rng = seededRng(seed ?? randomSeed());
       const kit = openPrereleaseKit(pool, boosterKindFor(chosen.releasedAt), rng);
+      if (event) {
+        // The server keeps the first pool: hand it over before showing a single card.
+        const submitted = await event.submit(kitToPoolEntries(kit));
+        if (mine !== session.current) {
+          return;
+        }
+        if (submitted.kind === 'already-submitted') {
+          const kept = await event.fetch();
+          if (mine !== session.current) {
+            return;
+          }
+          if (kept.kind === 'ok') {
+            await restore(kept.cards, mine);
+            return;
+          }
+        }
+        if (submitted.kind !== 'ok') {
+          setStep({ kind: 'error', reason: 'submit' });
+          return;
+        }
+      }
+      setRestored(false);
       setName(t('PrereleaseDeckDialog.defaultName', { set: chosen.name }));
       setOpened(new Set());
       setInDeck(new Set());
@@ -213,7 +304,7 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
             basicPrintings={step.basicPrintings}
             onToggle={toggleCard}
             onBasic={(land, delta) => setBasics((b) => ({ ...b, [land]: Math.max(0, b[land] + delta) }))}
-            onBack={() => setStep({ ...step, phase: 'packs' })}
+            onBack={restored ? undefined : () => setStep({ ...step, phase: 'packs' })}
             footer={(
               <div className="px-5 py-3 border-t border-border-subtle flex flex-wrap items-end gap-3">
                 <label className="block min-w-[240px] flex-1">
@@ -236,7 +327,9 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
                     {t('PrereleaseDeckDialog.error.save')}
                   </p>
                 ) : (
-                  <p className="text-xs text-text-muted basis-full sm:basis-auto sm:max-w-xs">{t('PrereleaseDeckDialog.poolHint')}</p>
+                  <p className="text-xs text-text-muted basis-full sm:basis-auto sm:max-w-xs">
+                    {restored ? t('PrereleaseDeckDialog.restored') : t('PrereleaseDeckDialog.poolHint')}
+                  </p>
                 )}
                 <button
                   type="button"
@@ -256,9 +349,13 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
           <>
             <div className="px-5 py-4 space-y-3">
               <p className="text-sm text-text-secondary">{t('PrereleaseDeckDialog.intro', { packs: PACKS_PER_KIT })}</p>
-              {step.kind === 'error' ? (
+              {step.kind === 'error' && (
                 <p role="alert" className="text-sm text-danger">{t(ERROR_TEXT_KEYS[step.reason])}</p>
-              ) : (
+              )}
+              {step.kind === 'checking' && (
+                <p role="status" className="text-sm text-text-muted">{t('PrereleaseDeckDialog.checking')}</p>
+              )}
+              {step.kind !== 'error' && step.kind !== 'checking' && (
                 <label className="block">
                   <span className={LABEL_CLASS}>{t('PrereleaseDeckDialog.set')}</span>
                   <select

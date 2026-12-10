@@ -19,6 +19,8 @@ export type {
 } from './commands/session/listSubmissions';
 export type { AckSubmissionsResult } from './commands/moderator/ackSubmissions';
 export type { FetchExternalDeckResult } from './commands/session/fetchExternalDeck';
+export type { PrereleasePoolEntry, PrereleasePoolResult } from './commands/session/prereleasePool';
+export type { PrereleaseCommandResult } from './commands/room/prereleaseEvent';
 
 export { PROTOCOL_VERSION, SOCKATRICE_FEATURES } from './protocol';
 
