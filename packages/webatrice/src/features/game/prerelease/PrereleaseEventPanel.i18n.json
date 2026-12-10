@@ -1,0 +1,31 @@
+{
+  "PrereleaseEventPanel": {
+    "heading": "Prerelease event",
+    "notStarted": "Waiting for the host to start round 1. Open your kit and build your deck meanwhile.",
+    "round": "Round {round} of {max}",
+    "finished": "The event is over. Final standings below.",
+    "openKit": "Open your kit",
+    "startRound": "Start round {round}",
+    "startFailed": "The server didn't start the round. Every player needs a submitted pool, and the last round's results must be in.",
+    "goToTable": "Go to table {table}",
+    "bye": "You have a bye this round: it counts as a win.",
+    "pairings": "Round {round} pairings",
+    "table": "Table",
+    "players": "Players",
+    "versus": "{a} vs {b}",
+    "byeFor": "{name} (bye)",
+    "watch": "Watch",
+    "watchTable": "Watch table {table}",
+    "standings": "Standings",
+    "player": "Player",
+    "points": "Points",
+    "played": "Played",
+    "omwTitle": "Opponents' match-win percentage",
+    "gwTitle": "Game-win percentage",
+    "ogwTitle": "Opponents' game-win percentage",
+    "dropped": "(dropped)",
+    "omw": "OMW",
+    "gw": "GW",
+    "ogw": "OGW"
+  }
+}

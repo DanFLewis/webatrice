@@ -37,6 +37,7 @@ import LobbyDeckView from './components/lobby/LobbyDeckView';
 import { useLobbyDeckView } from './components/lobby/useLobbyDeckView';
 import { lobbyGameFacts } from './components/lobby/lobbyGameInfo';
 import LobbyGameInfoDialog from './dialogs/LobbyGameInfoDialog/LobbyGameInfoDialog';
+import { PrereleaseEventPanel } from './prerelease/PrereleaseEventPanel';
 import { playerName } from './utils/playerName';
 
 export default function GameLobby({ gameId }: { gameId: number }) {
@@ -113,8 +114,10 @@ export default function GameLobby({ gameId }: { gameId: number }) {
     );
   }
 
+  // A prerelease event's lobby never starts: it seats the whole event, so no empty seats, decks or ready.
+  const eventLobby = game.info.prereleaseEvent;
   const totalSeats = game.info.maxPlayers || seatedPlayers.length;
-  const emptySeats = Math.max(0, totalSeats - seatedPlayers.length);
+  const emptySeats = eventLobby ? 0 : Math.max(0, totalSeats - seatedPlayers.length);
   const iAmSeated = !!localPlayer && !isSpectator && !isJudge;
   const host = game.players[game.hostId];
   const title = game.info.description || t('GameLobby.gameNumber', { id: gameId });
@@ -174,7 +177,9 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                 ))}
               </div>
 
-              {iAmSeated && !deckView.deckLoaded && (
+              {eventLobby && <PrereleaseEventPanel gameId={gameId} />}
+
+              {iAmSeated && !eventLobby && !deckView.deckLoaded && (
                 <div className="border-t border-border-strong pt-6 space-y-3">
                   <div className="text-xs font-semibold uppercase tracking-widest text-text-muted text-center">
                     {t('GameLobby.deck.heading')}
@@ -189,6 +194,14 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                     >
                       <AlertTriangle size={12} className="shrink-0 mt-0.5" />
                       <span>{deckSelectError}</span>
+                    </div>
+                  )}
+                  {game.deckRejection && game.deckRejection.length > 0 && (
+                    <div className="text-xs text-danger space-y-1" data-testid="deck-rejection">
+                      <p>{t('GameLobby.deck.rejected')}</p>
+                      <ul className="list-disc pl-5">
+                        {game.deckRejection.map((problem) => <li key={problem}>{problem}</li>)}
+                      </ul>
                     </div>
                   )}
 
@@ -294,7 +307,7 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                 </div>
               )}
 
-              {iAmSeated && deckView.deckLoaded && deckView.view && (
+              {iAmSeated && !eventLobby && deckView.deckLoaded && deckView.view && (
                 <div className="border-t border-border-strong pt-6 space-y-3">
                   <div className="text-xs font-semibold uppercase tracking-widest text-text-muted text-center">
                     {t('GameLobby.deck.heading')}

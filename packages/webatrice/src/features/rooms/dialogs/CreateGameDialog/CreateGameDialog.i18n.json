@@ -16,7 +16,10 @@
         "name": "Duel Commander"
       },
       "needsAccount": "Needs a registered account",
-      "customised": "Customised"
+      "customised": "Customised",
+      "prereleaseEvent": {
+        "name": "Prerelease event"
+      }
     },
     "label": {
       "description": "Description",
@@ -54,7 +57,8 @@
       "commanderRules": "The server tracks the command zone, commander tax and commander damage.",
       "automateCardEffects": "The server runs supported spells when you resolve them.",
       "hostWatches": "You host without taking a seat.",
-      "hostJudges": "You join as judge."
+      "hostJudges": "You join as judge.",
+      "prereleaseEvent": "A prerelease event lobby: everyone opens a kit and builds a 40-card deck, then you start each Swiss round and the server pairs best-of-3 matches at 20 life."
     },
     "advanced": {
       "title": "Advanced",

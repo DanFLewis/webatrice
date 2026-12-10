@@ -244,4 +244,16 @@ describe('Decks delete focus', () => {
     expect(screen.getAllByRole('button', { name: 'DeckActionsMenu.more' })).toHaveLength(1);
     expect(document.activeElement?.closest('[data-deck-id]')).toHaveAttribute('data-deck-id', '5');
   });
+
+  it('opens the event kit when an event lobby links here, asking the server for the pool first', async () => {
+    const { webClient } = renderWithProviders(<Decks />, { preloadedState: connectedState, route: '/decks?prereleaseEvent=5&game=1' });
+    expect(await screen.findByRole('heading', { name: 'PrereleaseDeckDialog.title' })).toBeInTheDocument();
+    expect(webClient.request.session.prereleasePoolGet).toHaveBeenCalledWith(5);
+  });
+
+  it('ignores a malformed event link', () => {
+    const { webClient } = renderWithProviders(<Decks />, { preloadedState: connectedState, route: '/decks?prereleaseEvent=x' });
+    expect(screen.queryByRole('heading', { name: 'PrereleaseDeckDialog.title' })).toBeNull();
+    expect(webClient.request.session.prereleasePoolGet).not.toHaveBeenCalled();
+  });
 });

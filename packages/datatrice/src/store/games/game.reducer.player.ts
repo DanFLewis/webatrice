@@ -45,6 +45,7 @@ export const playerReducers = {
       return;
     }
     player.deckList = deckList;
+    delete game.deckRejection;
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; deckList: string; requestId?: string }>>,
 
   deckSelectFailed: (() => {}) as CaseReducer<GamesState, PayloadAction<GameCommandFailedPayload>>,
