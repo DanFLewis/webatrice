@@ -1,4 +1,4 @@
-import { parseCod } from '@app/services';
+import { parseCod, serializeCod } from '@app/services';
 
 import type { OpenedCard, PrereleaseKit } from './collation';
 import { poolRows, PRERELEASE_FORMAT, sealedPoolCod } from './sealedCod';
@@ -37,3 +37,20 @@ describe('sealedPoolCod', () => {
     expect(deck.meta.prerelease).toEqual({ set: 'dsk', pool: { Grunt: 3, Forest: 1, Dragon: 1 } });
   });
 });
+
+describe('basic land printings', () => {
+  it('keep the chosen printing through a save and reload', () => {
+    const deck = parseCod(sealedPoolCod('Pool', '', kit, 'dsk'));
+    const saved = serializeCod({
+      ...deck,
+      cards: [
+        ...deck.cards,
+        { name: 'Plains', quantity: 3, category: 'main', set: 'DSK', collectorNumber: '262', scryfallId: 'full-art-plains' },
+      ],
+    });
+    expect(parseCod(saved).cards.find((c) => c.name === 'Plains')).toMatchObject({
+      quantity: 3, category: 'main', set: 'DSK', collectorNumber: '262',
+    });
+  });
+});
+
