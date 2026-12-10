@@ -1,0 +1,17 @@
+{
+  "PackShelf": {
+    "packs": "Your packs",
+    "pack": "Pack {number}",
+    "promo": "Promo",
+    "boosterTag": "Play Booster",
+    "promoTag": "Prerelease promo",
+    "openOne": "Open {pack}",
+    "show": "Show {pack}",
+    "cardsOf": "Cards in {pack}",
+    "progress": "{opened} of {total} opened. Click a pack to tear it open.",
+    "allOpen": "Every pack is open. Click one to look at it again, or start building.",
+    "openAll": "Open all",
+    "openFirst": "Open every pack first",
+    "build": "Build your deck"
+  }
+}

@@ -1,0 +1,218 @@
+/* Prerelease packs: a foil wrapper with crimped ends, a tear-open animation and cards dealt out of it. */
+
+.sealed-pack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  aspect-ratio: 5 / 8.4;
+  border-radius: 6px;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.45));
+  transition: transform 160ms ease, filter 160ms ease;
+  cursor: pointer;
+}
+
+.sealed-pack:hover:not([data-state='open']),
+.sealed-pack:focus-visible {
+  transform: translateY(-4px) rotate(-1deg);
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.55));
+}
+
+.sealed-pack__crimp {
+  height: 7%;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.22) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, var(--pack-edge, #6b6f86), var(--pack-edge-dark, #3b3e52));
+}
+
+.sealed-pack__crimp--top {
+  border-radius: 6px 6px 0 0;
+  transform-origin: 8% 100%;
+}
+
+.sealed-pack__crimp--bottom {
+  border-radius: 0 0 6px 6px;
+}
+
+.sealed-pack__body {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: linear-gradient(160deg, #2b2f45 0%, #151726 55%, #2a2238 100%);
+}
+
+/* Foil sheen that sweeps across on hover. */
+.sealed-pack__body::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.28) 45%, transparent 60%);
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  transition: background-position 600ms ease;
+  pointer-events: none;
+}
+
+.sealed-pack:hover .sealed-pack__body::after {
+  background-position: -40% 0;
+}
+
+.sealed-pack__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 62%, transparent 92%);
+}
+
+.sealed-pack__brand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+
+.sealed-pack__icon {
+  width: 26%;
+  aspect-ratio: 1;
+  filter: invert(1) drop-shadow(0 1px 2px rgb(0 0 0 / 0.8));
+}
+
+.sealed-pack__label {
+  position: absolute;
+  top: 5%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.85);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+}
+
+.sealed-pack[data-kind='promo'] .sealed-pack__body {
+  background: linear-gradient(150deg, #5b4314 0%, #2a1d07 50%, #6d5220 100%);
+}
+
+.sealed-pack[data-kind='promo'] {
+  --pack-edge: #b38a3a;
+  --pack-edge-dark: #6d5220;
+}
+
+/* Tearing: the top strip rips off and the pack gives a shake. */
+.sealed-pack[data-state='tearing'] {
+  animation: sealed-pack-shake 420ms ease-in-out;
+}
+
+.sealed-pack[data-state='tearing'] .sealed-pack__crimp--top {
+  animation: sealed-pack-tear 520ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+.sealed-pack[data-state='open'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sealed-pack[data-state='open'] .sealed-pack__crimp--top {
+  visibility: hidden;
+}
+
+.sealed-pack[data-active='true'] {
+  opacity: 0.8;
+  outline: 2px solid var(--color-accent, #8b5cf6);
+  outline-offset: 3px;
+}
+
+@keyframes sealed-pack-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-3deg); }
+  45% { transform: rotate(2.5deg); }
+  70% { transform: rotate(-1.5deg); }
+}
+
+@keyframes sealed-pack-tear {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  40% { transform: translate(6px, -6px) rotate(-6deg); opacity: 1; }
+  100% { transform: translate(60px, -70px) rotate(-38deg); opacity: 0; }
+}
+
+/* Cards dealt out of the pack, one after another; rares land last with a glow. */
+.sealed-dealt {
+  animation: sealed-deal 460ms cubic-bezier(0.2, 0.8, 0.3, 1.1) both;
+}
+
+.sealed-dealt[data-rarity='rare'] img,
+.sealed-dealt[data-rarity='mythic'] img {
+  box-shadow: 0 0 0 1px rgb(251 191 36 / 0.7), 0 0 18px rgb(251 191 36 / 0.45);
+}
+
+.sealed-dealt[data-rarity='mythic'] img {
+  box-shadow: 0 0 0 1px rgb(249 115 22 / 0.8), 0 0 22px rgb(249 115 22 / 0.55);
+}
+
+@keyframes sealed-deal {
+  0% { transform: translateY(-60px) rotateY(90deg) scale(0.85); opacity: 0; }
+  60% { transform: translateY(4px) rotateY(0) scale(1.02); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Foil cards: a slow rainbow sheen over the image. */
+.sealed-foil {
+  position: relative;
+}
+
+.sealed-foil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: linear-gradient(125deg, rgb(255 0 128 / 0.18), rgb(0 200 255 / 0.18), rgb(255 230 0 / 0.18), rgb(0 255 140 / 0.18));
+  background-size: 300% 300%;
+  mix-blend-mode: color-dodge;
+  animation: sealed-foil 5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes sealed-foil {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 300% 50%; }
+}
+
+/* Stacked deck columns: each card shows its title bar, hovering lifts it to the front. */
+.sealed-stack > li + li {
+  margin-top: -118%;
+}
+
+.sealed-stack > li {
+  position: relative;
+  transition: transform 120ms ease;
+}
+
+.sealed-stack > li:hover,
+.sealed-stack > li:focus-within {
+  z-index: 10;
+  transform: translateY(-6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sealed-pack,
+  .sealed-pack[data-state='tearing'],
+  .sealed-pack[data-state='tearing'] .sealed-pack__crimp--top,
+  .sealed-dealt,
+  .sealed-foil::after,
+  .sealed-stack > li {
+    animation: none;
+    transition: none;
+  }
+}

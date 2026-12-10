@@ -1,0 +1,31 @@
+{
+  "SealedBuildScreen": {
+    "deck": "Your deck",
+    "pool": "Your pool",
+    "backToPacks": "Back to the packs",
+    "count": "{count} of {min} cards",
+    "shape": "{creatures} creatures, {lands} lands. A usual sealed deck runs about 15–17 creatures and 17 lands.",
+    "basics": "Basic lands",
+    "basicCount": "{count} {name}",
+    "addBasic": "Add a {name}",
+    "removeBasic": "Remove a {name}",
+    "lands": "Lands",
+    "column": "Deck column {column}",
+    "remove": "Move {name} back to the pool",
+    "add": "Add {name} to the deck",
+    "poolCount": "{count, plural, one {# card left in the pool} other {# cards left in the pool}}",
+    "filterBy": "Show pool cards by colour",
+    "poolEmpty": "No pool cards left here.",
+    "filter": {
+      "all": "All",
+      "W": "White",
+      "U": "Blue",
+      "B": "Black",
+      "R": "Red",
+      "G": "Green",
+      "M": "Multicolour",
+      "C": "Colourless",
+      "L": "Lands"
+    }
+  }
+}
