@@ -3,6 +3,7 @@ import { generatePath, useLocation, useNavigate, useSearchParams } from 'react-r
 import { useTranslation } from 'react-i18next';
 
 import { server } from '@cockatrice/datatrice';
+import { useWebClient } from '@cockatrice/datatrice/react';
 import { AuthGuard, Button } from '@app/components';
 import { AlertDialog } from '@app/dialogs';
 import { ShortcutScope, useShortcut } from '@app/feature-widgets/shortcuts';
@@ -30,7 +31,7 @@ import { DeleteFolderDialog } from './dialogs/DeleteFolderDialog';
 import { ImportDeckDialog } from './dialogs/ImportDeckDialog';
 import { MoveDeckDialog } from './dialogs/MoveDeckDialog';
 import { OpenShareLinkDialog } from './dialogs/OpenShareLinkDialog';
-import { PrereleaseDeckDialog } from './dialogs/PrereleaseDeckDialog';
+import { PrereleaseDeckDialog, type PrereleaseEventPool } from './dialogs/PrereleaseDeckDialog';
 import { ShareDeckDialog } from './dialogs/ShareDeckDialog';
 import { DECK_LIST_ROW_ATTRIBUTE, useDeckDeleteFocus } from './hooks/useDeckDeleteFocus';
 import { useDeckFileDownloads } from './hooks/useDeckFileDownloads';
@@ -43,6 +44,9 @@ import { dragHasFiles, fromDataTransfer, type SourceFile } from './migration/fil
 import { MigrationDialog } from './migration/MigrationDialog';
 
 const FOLDER_PARAM = 'folder';
+/** A prerelease event lobby links here to open its kit: the event's id, and the lobby game to return to once saved. */
+export const PRERELEASE_EVENT_PARAM = 'prereleaseEvent';
+export const RETURN_GAME_PARAM = 'game';
 
 function Decks() {
   const navigate = useNavigate();
@@ -52,8 +56,23 @@ function Decks() {
   const requestedPath = searchParams.get(FOLDER_PARAM) ?? '';
   const userName = useAppSelector(server.Selectors.getUser)?.name;
 
+  const webClient = useWebClient();
+  const eventParam = searchParams.get(PRERELEASE_EVENT_PARAM);
+  const eventId = eventParam != null && /^\d+$/.test(eventParam) ? Number(eventParam) : null;
+  const returnGame = searchParams.get(RETURN_GAME_PARAM);
+  const returnGameRef = useRef<string | null>(null);
+  returnGameRef.current = eventId != null && returnGame && /^\d+$/.test(returnGame) ? returnGame : null;
+  const eventPool = useMemo<PrereleaseEventPool | undefined>(() => (eventId == null ? undefined : {
+    fetch: () => webClient.request.session.prereleasePoolGet(eventId),
+    submit: (entries) => webClient.request.session.prereleasePoolSubmit(eventId, entries),
+  }), [eventId, webClient]);
+
   const openDeckById = useCallback(
-    (deckId: number) => navigate(generatePath(RouteEnum.DECK, { deckId: String(deckId) })),
+    (deckId: number) => {
+      // A deck built for an event goes back to that event's lobby, where it is picked for each match.
+      const gameId = returnGameRef.current;
+      navigate(gameId ? generatePath(RouteEnum.GAME, { gameId }) : generatePath(RouteEnum.DECK, { deckId: String(deckId) }));
+    },
     [navigate],
   );
   const list = useDeckList({ onDeckCreated: openDeckById, folderPath: requestedPath });
@@ -64,6 +83,21 @@ function Decks() {
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [prereleaseOpen, setPrereleaseOpen] = useState(false);
+  useEffect(() => {
+    if (eventId != null) {
+      setPrereleaseOpen(true);
+    }
+  }, [eventId]);
+  const closePrerelease = () => {
+    setPrereleaseOpen(false);
+    if (eventId != null) {
+      setSearchParams((params) => {
+        params.delete(PRERELEASE_EVENT_PARAM);
+        params.delete(RETURN_GAME_PARAM);
+        return params;
+      }, { replace: true });
+    }
+  };
   const [migrateOpen, setMigrateOpen] = useState(false);
   const [droppedFiles, setDroppedFiles] = useState<SourceFile[] | undefined>(undefined);
   const [dragging, setDragging] = useState(false);
@@ -380,8 +414,9 @@ function Decks() {
       />
       <PrereleaseDeckDialog
         open={prereleaseOpen}
-        onClose={() => setPrereleaseOpen(false)}
+        onClose={closePrerelease}
         onCreate={handlePrereleaseCreate}
+        event={eventPool}
       />
 
       <ShareDeckDialog

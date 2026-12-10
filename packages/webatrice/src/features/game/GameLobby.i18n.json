@@ -40,7 +40,8 @@
       "sideboard": "Sideboard: {count}",
       "moveToSideboard": "Move {name} to the sideboard",
       "moveToMaindeck": "Move {name} to the maindeck",
-      "lockedHint": "Unlock the sideboard to change which cards you play this game."
+      "lockedHint": "Unlock the sideboard to change which cards you play this game.",
+      "rejected": "The server refused this deck for this event:"
     },
     "forceStart": {
       "title": "Are you sure you want to force start?",

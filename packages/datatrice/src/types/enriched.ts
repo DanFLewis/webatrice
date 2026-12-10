@@ -3,6 +3,9 @@ import type {
   ServerInfo_Arrow,
   ServerInfo_Card,
   ServerInfo_ChatMessage,
+  Event_MatchScore,
+  Event_PrereleasePairings,
+  Event_PrereleaseStandings,
   ServerInfo_Combat,
   ServerInfo_Counter,
   ServerInfo_Game,
@@ -90,6 +93,14 @@ export interface GameEntry {
   partialReminder?: PartialResolveReminder;
   // Automated card effects: the server's combat tracking (declared attackers, confirmations). Absent when there is no combat.
   combat?: ServerInfo_Combat;
+  // Prerelease event lobby: the latest round's pairings and the standings, as the server last sent them.
+  prereleasePairings?: Event_PrereleasePairings;
+  prereleaseStandings?: Event_PrereleaseStandings;
+  // Prerelease match game: the best-of-3 score after the latest game, and who has a draw offer pending.
+  matchScore?: Event_MatchScore;
+  drawOfferedBy?: number;
+  // Prerelease games: why the server refused the local player's last deck (one line per problem).
+  deckRejection?: string[];
   // Automated card effects: the server's last COMBAT_REFUSED notice for the local player's own
   // combat command. Cleared by the next combat change or when dismissed.
   combatRefusal?: CombatRefusal;

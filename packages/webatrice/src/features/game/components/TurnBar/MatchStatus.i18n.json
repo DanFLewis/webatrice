@@ -1,0 +1,13 @@
+{
+  "MatchStatus": {
+    "label": "Match",
+    "game": "Game {game} of {of}",
+    "score": "{a} {winsA}–{winsB} {b}",
+    "over": "Match over: {score}",
+    "drawn": "Match drawn",
+    "offerDraw": "Offer draw",
+    "acceptDraw": "Accept draw",
+    "youOffered": "You offered a draw",
+    "theyOffer": "{name} offers a draw"
+  }
+}

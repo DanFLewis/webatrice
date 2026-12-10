@@ -25,6 +25,9 @@ import {
   ServerInfo_Game,
   ServerInfo_PlayerProperties,
   ServerInfo_Prompt,
+  Event_MatchScore,
+  Event_PrereleasePairings,
+  Event_PrereleaseStandings,
 } from '@cockatrice/sockatrice/generated';
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
@@ -189,6 +192,26 @@ export class GameResponseImpl implements WebsocketTypes.IGameResponse {
 
   combatChanged(gameId: number, combat: ServerInfo_Combat | undefined): void {
     this.store.dispatch(GameActions.combatChanged({ gameId, combat }));
+  }
+
+  prereleasePairings(gameId: number, pairings: Event_PrereleasePairings): void {
+    this.store.dispatch(GameActions.prereleasePairings({ gameId, pairings }));
+  }
+
+  prereleaseStandings(gameId: number, standings: Event_PrereleaseStandings): void {
+    this.store.dispatch(GameActions.prereleaseStandings({ gameId, standings }));
+  }
+
+  matchScore(gameId: number, score: Event_MatchScore): void {
+    this.store.dispatch(GameActions.matchScore({ gameId, score }));
+  }
+
+  drawOffer(gameId: number, playerId: number): void {
+    this.store.dispatch(GameActions.drawOffer({ gameId, playerId }));
+  }
+
+  deckRejected(gameId: number, problems: string[]): void {
+    this.store.dispatch(GameActions.deckRejected({ gameId, problems }));
   }
 
   promptRequest(gameId: number, prompt: ServerInfo_Prompt): void {

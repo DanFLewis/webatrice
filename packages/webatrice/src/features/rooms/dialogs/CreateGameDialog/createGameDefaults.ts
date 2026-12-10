@@ -15,9 +15,10 @@ import {
 export const CREATE_GAME_DEFAULTS_KEY = 'createGame:defaults';
 
 // commanderRules and automateCardEffects are absent from defaults saved before the toggles existed.
+// A prerelease event is a one-off, so it is never remembered.
 type RememberedFields = Omit<
   CreateGameForm,
-  'password' | 'joinAsJudge' | 'gameTypeId' | 'commanderRules' | 'automateCardEffects'
+  'password' | 'joinAsJudge' | 'gameTypeId' | 'commanderRules' | 'automateCardEffects' | 'prereleaseEvent'
 > & {
   commanderRules?: boolean;
   automateCardEffects?: boolean;
@@ -114,7 +115,7 @@ export function writeCreateGameDefaults(
         automateCardEffects: form.automateCardEffects,
       },
       gameTypeName: form.gameTypeId != null ? (gametypeMap[form.gameTypeId] ?? null) : null,
-      presetId,
+      presetId: presetId === 'prereleaseEvent' ? null : presetId,
     }
     : { remember };
   try {

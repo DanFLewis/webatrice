@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Check, ChevronDown, ChevronRight, Crown, Eye, Heart, Lock, Swords, UsersRound } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Crown, Eye, Heart, Lock, PackageOpen, Swords, UsersRound } from 'lucide-react';
 
 import { server, type GametypeMap } from '@cockatrice/datatrice';
 import type { CreateGameParams } from '@cockatrice/sockatrice/generated';
@@ -39,6 +39,7 @@ const PRESET_ICONS: Record<PresetId, ReactNode> = {
   oneVsOne: <Swords size={18} aria-hidden />,
   friendsOnly: <Heart size={18} aria-hidden />,
   duelCommander: <Crown size={18} aria-hidden />,
+  prereleaseEvent: <PackageOpen size={18} aria-hidden />,
 };
 
 function presetName(t: TFunction, id: PresetId): string {
@@ -51,10 +52,15 @@ function presetName(t: TFunction, id: PresetId): string {
       return t('CreateGameDialog.preset.friendsOnly.name');
     case 'duelCommander':
       return t('CreateGameDialog.preset.duelCommander.name');
+    case 'prereleaseEvent':
+      return t('CreateGameDialog.preset.prereleaseEvent.name');
   }
 }
 
 function summaryText(t: TFunction, summary: CreateGameSummary): string {
+  if (summary.prereleaseEvent) {
+    return t('CreateGameDialog.summary.prereleaseEvent');
+  }
   const yesNo = (value: boolean) => (value ? 'yes' : 'no');
   const parts = [
     t('CreateGameDialog.summary.game', {
