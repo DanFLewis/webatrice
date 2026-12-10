@@ -24,26 +24,28 @@ describe('prereleaseSets', () => {
     code, name: code.toUpperCase(), set_type, released_at, card_count: 100, ...extra,
   });
 
-  it('keeps released paper expansion and core sets, newest first', () => {
+  it('keeps released paper expansion and core sets from Final Fantasy on, newest first', () => {
     const list = prereleaseSets([
-      set('m21', 'core', '2020-07-03'),
-      set('dsk', 'expansion', '2024-09-27'),
+      set('m30', 'core', '2026-07-03'),
+      set('tla', 'expansion', '2025-11-21'),
+      set('fin', 'expansion', '2025-06-13'),
+      set('tdm', 'expansion', '2025-04-11'),
       set('ydsk', 'alchemy', '2024-10-01'),
       set('dmu', 'expansion', '2022-09-09', { digital: true }),
       set('fut', 'expansion', '2099-01-01'),
       set('cmm', 'masters', '2023-08-04'),
       set('emp', 'expansion', '2023-01-01', { card_count: 0 }),
     ], '2026-12-10');
-    expect(list.map((s) => s.code)).toEqual(['dsk', 'm21']);
+    expect(list.map((s) => s.code)).toEqual(['m30', 'tla', 'fin']);
   });
 });
 
 describe('fetchPrereleaseSets', () => {
   it('reads Scryfall /sets', async () => {
-    const dsk = { code: 'dsk', name: 'Duskmourn', set_type: 'expansion', released_at: '2024-09-27', card_count: 1 };
-    request.mockResolvedValueOnce(json({ data: [dsk] }));
+    const tla = { code: 'tla', name: 'Avatar', set_type: 'expansion', released_at: '2025-11-21', card_count: 1 };
+    request.mockResolvedValueOnce(json({ data: [tla] }));
     await expect(fetchPrereleaseSets(undefined, '2026-01-01'))
-      .resolves.toEqual([{ code: 'dsk', name: 'Duskmourn', releasedAt: '2024-09-27' }]);
+      .resolves.toEqual([{ code: 'tla', name: 'Avatar', releasedAt: '2025-11-21' }]);
     expect(request).toHaveBeenCalledWith('https://api.scryfall.com/sets', { signal: undefined });
   });
 
