@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, useNavigate } from 'react-router-dom';
 import { create } from '@bufbuild/protobuf';
-import { ArrowRight, Eye, Loader2, PackageOpen, Play } from 'lucide-react';
+import { ArrowRight, Eye, Loader2, PackageOpen, Pencil, Play } from 'lucide-react';
 
 import { Button } from '@app/components';
 import { useWebClient } from '@cockatrice/datatrice/react';
@@ -21,6 +21,56 @@ const CELL = 'px-2 py-1.5';
 
 const percent = (value: number) => `${Math.round(value * 1000) / 10}%`;
 
+const NUMBER_INPUT = 'w-12 rounded-md border border-border-subtle bg-bg-elevated px-1.5 py-0.5 text-sm text-text-primary';
+
+interface ResultDraft { table: number; winsA: number; winsB: number; draws: number }
+const RESULT_FIELDS = ['winsA', 'winsB', 'draws'] as const;
+type ResultField = typeof RESULT_FIELDS[number];
+
+/** Host only: records or corrects one table's result for the current round (webatrice#269). */
+function ResultEditor({
+  draft, playerA, playerB, saving, onChange, onSave, onCancel,
+}: {
+  draft: ResultDraft;
+  playerA: string;
+  playerB: string;
+  saving: boolean;
+  onChange: (draft: ResultDraft) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const labels: Record<ResultField, string> = {
+    winsA: t('PrereleaseEventPanel.result.wins', { name: playerA }),
+    winsB: t('PrereleaseEventPanel.result.wins', { name: playerB }),
+    draws: t('PrereleaseEventPanel.result.draws'),
+  };
+  const field = (key: ResultField, label: string) => (
+    <label key={key} className="flex items-center gap-1 text-xs text-text-muted">
+      {label}
+      <input
+        type="number"
+        min={0}
+        max={3}
+        value={draft[key]}
+        onChange={(e) => onChange({ ...draft, [key]: Math.max(0, Math.min(3, Number(e.target.value) || 0)) })}
+        className={NUMBER_INPUT}
+      />
+    </label>
+  );
+  return (
+    <div
+      className="flex flex-wrap items-center gap-2 py-1"
+      role="group"
+      aria-label={t('PrereleaseEventPanel.result.label', { table: draft.table })}
+    >
+      {RESULT_FIELDS.map((key) => field(key, labels[key]))}
+      <Button size="sm" onClick={onSave} disabled={saving}>{t('PrereleaseEventPanel.result.save')}</Button>
+      <Button size="sm" onClick={onCancel}>{t('Common.action.cancel')}</Button>
+    </div>
+  );
+}
+
 /**
  * The lobby of a prerelease event (webatrice#268). The event lobby never starts: players open their kit and build a
  * deck from here, the host starts each round, and every player is sent on to their own match table.
@@ -35,6 +85,9 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
   const [starting, setStarting] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
   const joinedRound = useRef(0);
+  const [draft, setDraft] = useState<ResultDraft | null>(null);
+  const [savingResult, setSavingResult] = useState(false);
+  const [resultFailed, setResultFailed] = useState(false);
 
   const roomId = game?.info.roomId ?? -1;
   // The server names an event by its lobby's game id (match games carry it as prereleaseEventId).
@@ -69,6 +122,30 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
     void webClient.request.rooms.prereleaseNextRound(roomId, eventId).then((result) => {
       setStarting(false);
       setStartFailed(!result.ok);
+    });
+  };
+
+  const saveResult = () => {
+    if (!draft || !pairings) {
+      return;
+    }
+    setSavingResult(true);
+    setResultFailed(false);
+    void webClient.request.rooms.prereleaseSetResult(roomId, {
+      eventId,
+      round: pairings.round,
+      table: draft.table,
+      winsA: draft.winsA,
+      winsB: draft.winsB,
+      draws: draft.draws,
+      agreedDraw: false,
+    }).then((result) => {
+      setSavingResult(false);
+      if (result.ok) {
+        setDraft(null);
+      } else {
+        setResultFailed(true);
+      }
     });
   };
 
@@ -141,7 +218,20 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
                       ? t('PrereleaseEventPanel.versus', { a: table.playerA, b: table.playerB })
                       : t('PrereleaseEventPanel.byeFor', { name: table.playerA })}
                   </td>
-                  <td className={`${CELL} text-right`}>
+                  <td className={`${CELL} text-right whitespace-nowrap`}>
+                    {isHost && !finished && table.playerB !== '' && (
+                      <Button
+                        size="sm"
+                        icon={<Pencil size={12} aria-hidden />}
+                        onClick={() => {
+                          setResultFailed(false);
+                          setDraft({ table: table.table, winsA: 0, winsB: 0, draws: 0 });
+                        }}
+                        aria-label={t('PrereleaseEventPanel.result.edit', { table: table.table })}
+                      >
+                        {t('PrereleaseEventPanel.result.open')}
+                      </Button>
+                    )}
                     {table.gameId > 0 && table !== myTable && (
                       <Button
                         size="sm"
@@ -157,6 +247,23 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
               ))}
             </tbody>
           </table>
+          {draft && (() => {
+            const table = pairings.tables.find((row) => row.table === draft.table);
+            return table && (
+              <ResultEditor
+                draft={draft}
+                playerA={table.playerA}
+                playerB={table.playerB}
+                saving={savingResult}
+                onChange={setDraft}
+                onSave={saveResult}
+                onCancel={() => setDraft(null)}
+              />
+            );
+          })()}
+          {resultFailed && (
+            <p role="alert" className="text-xs text-danger">{t('PrereleaseEventPanel.result.failed')}</p>
+          )}
         </div>
       )}
 

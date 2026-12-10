@@ -3440,6 +3440,17 @@
       "emptyLibrary": "{name} drew from an empty library."
     }
   },
+  "MatchStatus": {
+    "label": "Match",
+    "game": "Game {game} of {of}",
+    "score": "{a} {winsA}–{winsB} {b}",
+    "over": "Match over: {score}",
+    "drawn": "Match drawn",
+    "offerDraw": "Offer draw",
+    "acceptDraw": "Accept draw",
+    "youOffered": "You offered a draw",
+    "theyOffer": "{name} offers a draw"
+  },
   "ReconnectBanner": {
     "reconnecting": "Connection lost — reconnecting to resume game…"
   },
@@ -4539,7 +4550,16 @@
     "dropped": "(dropped)",
     "omw": "OMW",
     "gw": "GW",
-    "ogw": "OGW"
+    "ogw": "OGW",
+    "result": {
+      "open": "Result",
+      "edit": "Set the result for table {table}",
+      "label": "Result for table {table}",
+      "wins": "{name} won",
+      "draws": "Drawn games",
+      "save": "Save result",
+      "failed": "The server didn't take that result. A player needs 2 wins, or the games must add up to a finished match."
+    }
   },
   "GameReplay": {
     "missing": "This replay is no longer open. Replays are kept only until the page is reloaded.",

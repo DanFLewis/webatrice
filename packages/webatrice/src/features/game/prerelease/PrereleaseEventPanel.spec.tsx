@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { games } from '@cockatrice/datatrice';
 import { makeGameEntry, makePlayerEntry, makePlayerProperties } from '@cockatrice/datatrice/testing';
@@ -132,5 +132,35 @@ describe('GameLobby — prerelease event', () => {
     renderEvent(2);
     fireEvent.click(screen.getByRole('button', { name: 'PrereleaseEventPanel.openKit' }));
     expect(navigateSpy).toHaveBeenLastCalledWith('/decks?prereleaseEvent=1&game=1');
+  });
+
+  it('lets the host set a table result, and says when the server refuses it', async () => {
+    const { store, webClient } = renderEvent();
+    act(() => {
+      store.dispatch(pairings(2));
+    });
+    const edits = screen.getAllByRole('button', { name: 'PrereleaseEventPanel.result.edit' });
+    expect(edits).toHaveLength(2); // not for the bye
+    fireEvent.click(edits[1]);
+    const editor = screen.getByRole('group', { name: 'PrereleaseEventPanel.result.label' });
+    const [winsA, winsB] = within(editor).getAllByRole('spinbutton');
+    fireEvent.change(winsA, { target: { value: '2' } });
+    fireEvent.change(winsB, { target: { value: '1' } });
+    vi.mocked(webClient.request.rooms.prereleaseSetResult).mockResolvedValueOnce({ ok: false, responseCode: 3 });
+    fireEvent.click(within(editor).getByRole('button', { name: 'PrereleaseEventPanel.result.save' }));
+    expect(webClient.request.rooms.prereleaseSetResult).toHaveBeenCalledWith(1, {
+      eventId: 1, round: 2, table: 2, winsA: 2, winsB: 1, draws: 0, agreedDraw: false,
+    });
+    expect(await screen.findByText('PrereleaseEventPanel.result.failed')).toBeInTheDocument();
+    fireEvent.click(within(editor).getByRole('button', { name: 'PrereleaseEventPanel.result.save' }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'PrereleaseEventPanel.result.label' })).toBeNull());
+  });
+
+  it('gives other players no result editing', () => {
+    const { store } = renderEvent(2);
+    act(() => {
+      store.dispatch(pairings(1));
+    });
+    expect(screen.queryByRole('button', { name: 'PrereleaseEventPanel.result.edit' })).toBeNull();
   });
 });
