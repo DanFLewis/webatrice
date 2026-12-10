@@ -180,4 +180,19 @@ describe('GameLobby — prerelease event', () => {
     });
     expect(screen.queryByRole('button', { name: 'PrereleaseEventPanel.result.edit' })).toBeNull();
   });
+
+  it('does not send a player who is already at their table there again', async () => {
+    const state = eventState();
+    state.games.games[41] = makeGameEntry({ localPlayerId: 1, started: false });
+    const webClient = createMockWebClient() as unknown as WebClient;
+    const { store } = renderWithProviders(<GameLobby gameId={1} />, { preloadedState: state, webClient });
+    navigateSpy.mockClear();
+    act(() => {
+      store.dispatch(pairings(1));
+    });
+    await Promise.resolve();
+    expect(webClient.request.rooms.joinGame).not.toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalledWith('/game/41');
+    expect(screen.getByRole('button', { name: 'PrereleaseEventPanel.goToTable' })).toBeInTheDocument();
+  });
 });

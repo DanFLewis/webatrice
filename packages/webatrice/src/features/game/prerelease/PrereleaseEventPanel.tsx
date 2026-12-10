@@ -5,9 +5,11 @@ import { create } from '@bufbuild/protobuf';
 import { ArrowRight, Eye, Loader2, PackageOpen, Pencil, Play } from 'lucide-react';
 
 import { Button } from '@app/components';
+import { games } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import { Response_ResponseCode, ServerInfo_GameSchema } from '@cockatrice/sockatrice/generated';
 import { useJoinGame, useNavigateOnGameJoined } from '@app/hooks';
+import { useAppSelector } from '@app/store';
 import { RouteEnum } from '@app/types';
 
 import { useCurrentGame } from '../hooks/useCurrentGame';
@@ -85,6 +87,7 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
   const [starting, setStarting] = useState(false);
   const [startRefusal, setStartRefusal] = useState<number | null>(null);
   const joinedRound = useRef(0);
+  const activeGameIds = useAppSelector(games.Selectors.getActiveGameIds);
   const [draft, setDraft] = useState<ResultDraft | null>(null);
   const [savingResult, setSavingResult] = useState(false);
   const [resultFailed, setResultFailed] = useState(false);
@@ -102,9 +105,15 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
     join.beginJoin(roomId, create(ServerInfo_GameSchema, { gameId: tableGameId, roomId, maxPlayers: 2 }), asSpectator, false);
   };
 
-  // A new round sends every paired player to their table once; a bye has no game to go to.
+  // A new round sends every paired player to their table once; a bye has no game to go to. The server seats players
+  // at their table itself, so this only joins someone who isn't there yet: coming back to the lobby, or reconnecting
+  // into it, mustn't bounce them off to the table again.
   useEffect(() => {
     if (!pairings || !myTable || myTable.gameId <= 0 || joinedRound.current >= pairings.round) {
+      return;
+    }
+    if (activeGameIds.includes(myTable.gameId)) {
+      joinedRound.current = pairings.round;
       return;
     }
     joinedRound.current = pairings.round;
