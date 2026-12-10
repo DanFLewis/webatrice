@@ -51,6 +51,17 @@ describe('first-player roll-off', () => {
     expect(finished(firstTurn(roll(start(commanderGame(false)), 1, 9), 1))).toBeUndefined();
   });
 
+  it('runs in prerelease match games, which have no Commander rules, for every game of the match', () => {
+    const match = () => makeState({
+      games: { 1: makeGameEntry({ info: { ...makeGameInfo(), commanderRules: false, prereleaseEventId: 4 } }) },
+    });
+    let state = firstTurn(roll(roll(start(match()), 1, 7), 2, 15), 2);
+    expect(finished(state)?.winnerId).toBe(2);
+    state = gamesReducer(state, Actions.gameInfoUpdated({ gameId: 1, gameStarted: false }));
+    state = firstTurn(roll(roll(start(state), 1, 19), 2, 3), 1);
+    expect(finished(state)).toEqual({ rolls: [{ playerId: 1, value: 19 }, { playerId: 2, value: 3 }], winnerId: 1 });
+  });
+
   it('is cleared when dismissed or when the game stops', () => {
     const done = firstTurn(roll(start(commanderGame()), 1, 9), 1);
     expect(finished(gamesReducer(done, Actions.rollOffDismissed({ gameId: 1 })))).toBeUndefined();

@@ -23,7 +23,8 @@ export const prereleaseReducers = {
     const game = state.games[action.payload.gameId];
     if (game) {
       game.matchScore = action.payload.score;
-      delete game.drawOfferedBy; // a finished game or match ends any offer
+      // A finished game or match ends any offer.
+      delete game.drawOfferedBy;
     }
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; score: Event_MatchScore }>>,
 

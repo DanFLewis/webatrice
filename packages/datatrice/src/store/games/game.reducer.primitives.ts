@@ -105,8 +105,8 @@ export const primitiveReducers = {
       return;
     }
     if (gameStarted !== undefined) {
-      if (gameStarted && !game.started && game.info.commanderRules) {
-        // The server rolls for the first turn right after the start (Commander rules).
+      if (gameStarted && !game.started && (game.info.commanderRules || game.info.prereleaseEventId >= 0)) {
+        // The server rolls for the first turn right after the start (Commander rules, and prerelease matches).
         game.rollOff = { rolls: [] };
       }
       game.started = gameStarted;

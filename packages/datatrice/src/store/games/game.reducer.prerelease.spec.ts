@@ -15,7 +15,9 @@ describe('prerelease reducers', () => {
   it('keeps the latest pairings and standings snapshots', () => {
     let state = gamesReducer(stateWith(), Actions.prereleasePairings({
       gameId: 1,
-      pairings: create(Event_PrereleasePairingsSchema, { round: 1, maxRounds: 3, tables: [{ table: 1, playerA: 'a', playerB: 'b', gameId: 7 }] }),
+      pairings: create(Event_PrereleasePairingsSchema, {
+        round: 1, maxRounds: 3, tables: [{ table: 1, playerA: 'a', playerB: 'b', gameId: 7 }],
+      }),
     }));
     state = gamesReducer(state, Actions.prereleasePairings({
       gameId: 1, pairings: create(Event_PrereleasePairingsSchema, { round: 2, maxRounds: 3 }),
