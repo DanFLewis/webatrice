@@ -94,6 +94,18 @@ describe('fetchSetPool', () => {
     expect(decodeURIComponent(request.mock.calls[2][0])).toContain('q=e:pdsk is:prerelease');
   });
 
+  it('falls back to the main set printings when Scryfall flags no booster cards', async () => {
+    request
+      .mockResolvedValueOnce(json({ object: 'error', code: 'not_found' }, 404))
+      .mockResolvedValueOnce(json({ data: [card('A', 'common'), card('B', 'mythic')], has_more: false }))
+      .mockResolvedValueOnce(json({ object: 'error', code: 'not_found' }, 404));
+    const pool = await fetchSetPool('trk');
+    expect(poolSize(pool)).toBe(2);
+    expect(pool.mythic.map((c) => c.name)).toEqual(['B']);
+    expect(decodeURIComponent(request.mock.calls[1][0])).toContain('q=e:trk -is:promo -is:boosterfun');
+    expect(decodeURIComponent(request.mock.calls[2][0])).toContain('q=e:ptrk is:prerelease');
+  });
+
   it('rejects with PrereleaseDataError on a server error', async () => {
     request.mockResolvedValueOnce(json({}, 503));
     await expect(fetchSetPool('dsk')).rejects.toBeInstanceOf(PrereleaseDataError);

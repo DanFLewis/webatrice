@@ -135,11 +135,23 @@ export function poolSize(pool: SetPool): number {
   return pool.common.length + pool.uncommon.length + pool.rare.length + pool.mythic.length;
 }
 
-/** The set's booster cards (Scryfall `is:booster`) and its datestamped prerelease promos. */
+/**
+ * Used when Scryfall has not flagged a set's booster cards yet (every set from early 2026 on, as of 2026-12): the
+ * set's own printings minus promos and Booster Fun treatments, which is within a few cards of `is:booster` on sets
+ * that have both.
+ */
+export function mainSetQuery(code: string): string {
+  return `e:${code} -is:promo -is:boosterfun`;
+}
+
+/** The set's booster cards (Scryfall `is:booster`, else mainSetQuery) and its datestamped prerelease promos. */
 export async function fetchSetPool(setCode: string, signal?: AbortSignal): Promise<SetPool> {
   const code = setCode.toLowerCase();
   try {
-    const booster = await searchAll(`e:${code} is:booster`, signal);
+    let booster = await searchAll(`e:${code} is:booster`, signal);
+    if (poolSize(buildSetPool(booster, [])) === 0) {
+      booster = await searchAll(mainSetQuery(code), signal);
+    }
     const promos = await searchAll(`e:p${code} is:prerelease`, signal);
     return buildSetPool(booster, promos);
   } catch (error) {
