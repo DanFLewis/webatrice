@@ -4,7 +4,7 @@ import { parseCod } from '@app/services';
 
 import type { SealedCard, SetPool } from '../prerelease/collation';
 import { fetchPrereleaseSets, fetchSetPool } from '../prerelease/setPool';
-import { PrereleaseDeckDialog } from './PrereleaseDeckDialog';
+import { PrereleaseDeckDialog, type PrereleaseEventPool } from './PrereleaseDeckDialog';
 
 vi.mock('../prerelease/setPool', async (importOriginal) => ({
   ...await importOriginal<typeof import('../prerelease/setPool')>(),
@@ -154,5 +154,77 @@ describe('PrereleaseDeckDialog', () => {
     rerender(<PrereleaseDeckDialog open onClose={() => {}} onCreate={onCreate} seed={3} />);
     expect(await screen.findByRole('heading', { name: 'PrereleaseDeckDialog.buildTitle' })).toBeInTheDocument();
     expect(setPool).toHaveBeenCalledTimes(1);
+  });
+
+  describe('in a prerelease event', () => {
+    const pooled = [
+      { name: 'common 1', set: 'dsk', providerId: 'common-1', count: 2 },
+      { name: 'rare 0', set: 'dsk', providerId: 'rare-0', foil: true },
+      { name: 'Promo', set: 'pdsk', providerId: 'promo' },
+    ];
+    const eventPool = (over: Partial<PrereleaseEventPool> = {}): PrereleaseEventPool => ({
+      fetch: vi.fn(() => Promise.resolve({ kind: 'no-pool' as const, message: '' })),
+      submit: vi.fn((entries) => Promise.resolve({ kind: 'ok' as const, cards: entries })),
+      ...over,
+    });
+
+    it('submits a freshly opened kit before showing it, then builds as usual', async () => {
+      const event = eventPool();
+      render(<PrereleaseDeckDialog open onClose={() => {}} onCreate={() => true} seed={42} event={event} />);
+      const open = await screen.findByRole('button', { name: /PrereleaseDeckDialog.open/ });
+      await waitFor(() => expect(open).toBeEnabled());
+      fireEvent.click(open);
+      expect(await screen.findByRole('heading', { name: 'PrereleaseDeckDialog.revealTitle' })).toBeInTheDocument();
+      expect(event.fetch).toHaveBeenCalledTimes(1);
+      expect(event.submit).toHaveBeenCalledTimes(1);
+      const entries = vi.mocked(event.submit).mock.calls[0][0];
+      expect(entries).toHaveLength(6 * 13 + 1); // every opened card, one entry each
+      expect(entries.every((e) => e.providerId && e.count === 1)).toBe(true);
+    });
+
+    it('restores the pool the server kept: no opening, straight to building, saved from that pool', async () => {
+      const onCreate = vi.fn((_xml: string) => true);
+      const event = eventPool({ fetch: vi.fn(() => Promise.resolve({ kind: 'ok' as const, cards: pooled })) });
+      render(<PrereleaseDeckDialog open onClose={() => {}} onCreate={onCreate} seed={1} event={event} />);
+      expect(await screen.findByRole('heading', { name: 'PrereleaseDeckDialog.buildTitle' })).toBeInTheDocument();
+      expect(setPool).toHaveBeenCalledWith('dsk', expect.any(AbortSignal));
+      expect(event.submit).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'SealedBuildScreen.backToPacks' })).toBeNull();
+      expect(screen.getByText('PrereleaseDeckDialog.restored')).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'SealedBuildScreen.add' })).toHaveLength(4);
+      fireEvent.click(screen.getByRole('button', { name: 'PrereleaseDeckDialog.createDeck' }));
+      const deck = parseCod(onCreate.mock.calls[0][0]);
+      const names = deck.cards.filter((c) => c.category === 'sideboard').map((c) => [c.name, c.quantity]);
+      expect(names).toEqual(expect.arrayContaining([['common 1', 2], ['rare 0', 1], ['Promo', 1]]));
+    });
+
+    it('shows the kept pool when the server already had one for this player', async () => {
+      const fetch = vi.fn()
+        .mockResolvedValueOnce({ kind: 'no-pool', message: '' })
+        .mockResolvedValueOnce({ kind: 'ok', cards: pooled });
+      const event = eventPool({ fetch, submit: vi.fn(() => Promise.resolve({ kind: 'already-submitted' as const, message: '' })) });
+      render(<PrereleaseDeckDialog open onClose={() => {}} onCreate={() => true} seed={42} event={event} />);
+      const open = await screen.findByRole('button', { name: /PrereleaseDeckDialog.open/ });
+      await waitFor(() => expect(open).toBeEnabled());
+      fireEvent.click(open);
+      expect(await screen.findByText('PrereleaseDeckDialog.restored')).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'SealedBuildScreen.add' })).toHaveLength(4);
+    });
+
+    it('says so when the server refuses the opened pool, and opens nothing', async () => {
+      const event = eventPool({ submit: vi.fn(() => Promise.resolve({ kind: 'invalid' as const, message: 'too big' })) });
+      render(<PrereleaseDeckDialog open onClose={() => {}} onCreate={() => true} seed={42} event={event} />);
+      const open = await screen.findByRole('button', { name: /PrereleaseDeckDialog.open/ });
+      await waitFor(() => expect(open).toBeEnabled());
+      fireEvent.click(open);
+      expect(await screen.findByRole('alert')).toHaveTextContent('PrereleaseDeckDialog.error.submit');
+      expect(screen.queryByRole('heading', { name: 'PrereleaseDeckDialog.revealTitle' })).toBeNull();
+    });
+
+    it('says so when the event pool can\'t be reached', async () => {
+      const event = eventPool({ fetch: vi.fn(() => Promise.resolve({ kind: 'unavailable' as const })) });
+      render(<PrereleaseDeckDialog open onClose={() => {}} onCreate={() => true} event={event} />);
+      expect(await screen.findByRole('alert')).toHaveTextContent('PrereleaseDeckDialog.error.event');
+    });
   });
 });
