@@ -506,6 +506,8 @@ export interface GameInfoUpdate {
   extraTurnPlayers?: number[];
   /** EXTRA-TURNS: one entry per turn a player will skip; [] = none. */
   skipTurnPlayers?: number[];
+  /** EXTRA-PHASES: additional queued startPhase numbers for the current turn; [] = none. */
+  extraPhases?: number[];
 }
 
 export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate | null {
@@ -560,6 +562,9 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
   }
   if (data.skipTurnPlayers?.length > 0 || rulesStateSync) {
     update.skipTurnPlayers = [...(data.skipTurnPlayers ?? [])];
+  }
+  if (data.extraPhases?.length > 0 || rulesStateSync) {
+    update.extraPhases = [...(data.extraPhases ?? [])];
   }
   return Object.keys(update).length > 0 ? update : null;
 }

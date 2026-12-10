@@ -40,4 +40,23 @@ describe('extra-turn and skip-turn queues', () => {
     expect(state.games[1].extraTurnPlayers).toBeUndefined();
     expect(state.games[1].skipTurnPlayers).toBeUndefined();
   });
+
+  it('stores and clears extraPhases from rules-state sync and resets when the game stops', () => {
+    let state = apply(stateWith(), { turnOrderReversed: false, extraPhases: [4, 4] });
+    expect(Selectors.getExtraPhases({ games: state }, 1)).toEqual([4, 4]);
+
+    state = apply(state, { activePhase: 5 });
+    expect(Selectors.getExtraPhases({ games: state }, 1)).toEqual([4, 4]);
+
+    state = apply(state, { turnOrderReversed: false, extraPhases: [4] });
+    expect(Selectors.getExtraPhases({ games: state }, 1)).toEqual([4]);
+
+    state = apply(state, { turnOrderReversed: false });
+    expect(Selectors.getExtraPhases({ games: state }, 1)).toEqual([]);
+
+    state = apply(state, { turnOrderReversed: false, extraPhases: [1] });
+    state = gamesReducer(state, Actions.gameInfoUpdated({ gameId: 1, gameStarted: false, timeReceived: 2 }));
+    expect(state.games[1].extraPhases).toBeUndefined();
+    expect(Selectors.getExtraPhases({ games: state }, 1)).toEqual([]);
+  });
 });

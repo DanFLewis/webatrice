@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   RotateCcw,
@@ -15,7 +15,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { Phase } from '@cockatrice/datatrice';
+import { Phase, games } from '@cockatrice/datatrice';
+import { useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
 
 import { useGameId } from '../ui/GameIdContext';
@@ -57,6 +58,8 @@ const COMBAT_PHASES: ReadonlyArray<Phase> = [
   Phase.EndCombat,
 ];
 
+const EMPTY_EXTRA_PHASES: readonly number[] = [];
+
 const ACTIVE_TONE: Record<PhaseTone, string> = {
   success: 'bg-success text-bg-base',
   info: 'bg-info text-bg-base',
@@ -75,6 +78,20 @@ export default function PhaseTrack() {
   } = usePhaseBar(gameId);
 
   const stops = usePhaseStops(gameId);
+  const extraPhases = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getExtraPhases(state, gameId) : EMPTY_EXTRA_PHASES,
+  );
+  const extraCountByPhase = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const p of extraPhases) {
+      counts.set(p, (counts.get(p) ?? 0) + 1);
+    }
+    return counts;
+  }, [extraPhases]);
+  const combatExtraCount = useMemo(
+    () => COMBAT_PHASES.reduce((sum, p) => sum + (extraCountByPhase.get(p) ?? 0), 0),
+    [extraCountByPhase],
+  );
 
   const [endStepFlashSeq, setEndStepFlashSeq] = useState(0);
   const previousPhaseRef = useRef<Phase | undefined>(undefined);
@@ -121,6 +138,7 @@ export default function PhaseTrack() {
     const isPast = activePhase !== undefined && phase < activePhase;
     const isEndStep = phase === Phase.EndCleanup;
     const stopSet = stops.isStop(phase);
+    const extraCount = extraCountByPhase.get(phase) ?? 0;
     return (
       <span
         key={isEndStep ? `endstep-${endStepFlashSeq}` : `phase-${phase}`}
@@ -168,6 +186,15 @@ export default function PhaseTrack() {
           >
             {label}
           </span>
+          {extraCount > 0 && (
+            <span
+              aria-hidden
+              data-phase-extra={phase}
+              className="rounded bg-accent px-1 text-[9.5px] font-bold tabular-nums leading-tight text-text-on-accent"
+            >
+              +{extraCount}
+            </span>
+          )}
         </button>
         {(stops.canSet || stopSet) && (
           <button
@@ -263,6 +290,15 @@ export default function PhaseTrack() {
           >
             <Swords size={13} aria-hidden />
             <span className="hidden [@container(min-width:520px)]:inline">{t('PhaseTrack.combat')}</span>
+            {combatExtraCount > 0 && (
+              <span
+                aria-hidden
+                data-phase-extra-combat
+                className="rounded bg-accent px-1 text-[9.5px] font-bold tabular-nums leading-tight text-text-on-accent"
+              >
+                +{combatExtraCount}
+              </span>
+            )}
           </button>
           {combatStopSet && (
             <span
@@ -314,6 +350,22 @@ export default function PhaseTrack() {
           return renderPhase(entry);
         })}
       </nav>
+      {extraPhases.length > 0 && (
+        <span
+          data-testid="extra-phases-indicator"
+          title={t('PhaseTrack.extraPhasesTitle', {
+            phases: [...extraCountByPhase.entries()]
+              .map(([phase, n]) => `${phaseLabel(t, phase as Phase, 'short')} ×${n}`)
+              .join(', '),
+          })}
+          className={cx(
+            'ml-1.5 inline-flex h-[22px] shrink-0 items-center rounded-ui-sm border',
+            'border-accent/60 bg-accent/15 px-1.5 text-[11px] font-semibold tabular-nums text-accent',
+          )}
+        >
+          {t('PhaseTrack.extraPhasesChip', { count: extraPhases.length })}
+        </span>
+      )}
     </div>
   );
 }

@@ -116,6 +116,8 @@ export interface GameEntry {
   extraTurnPlayers?: number[];
   // EXTRA-TURNS: one entry per turn a player will skip (a player skipping two turns appears twice). Absent when none.
   skipTurnPlayers?: number[];
+  // EXTRA-PHASES (server snapshot): additional queued startPhase numbers for the current turn. Absent when none.
+  extraPhases?: number[];
   // Cross-player arrival order for cards currently on any player's stack (bottom to top).
   stackOrder?: StackOrderRef[];
   // Active lethal condition alerts (life <= 0, 10+ poison, 21+ commander damage, empty library draw).

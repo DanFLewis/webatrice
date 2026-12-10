@@ -1,12 +1,15 @@
-import { Layers, LayoutGrid, PanelBottom, PanelRightOpen, Play } from 'lucide-react';
+import { Layers, LayoutGrid, PanelBottom, PanelRightOpen, Play, StepForward } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { games } from '@cockatrice/datatrice';
 import { Button } from '@app/components';
 import { useMenuShortcut } from '@app/feature-widgets/shortcuts';
+import { useAppSelector } from '@app/store';
 import { cx } from '@app/utils';
 
 import { formatElapsed } from '../ChatLog/useGameLog';
 import PhaseTrack from '../PhaseTrack/PhaseTrack';
+import { useNextPhaseAction } from '../PhaseTrack/useNextPhaseAction';
 import { useCardPreviewActions } from '../ui/CardPreviewContext';
 import { useBoardLayoutControls } from '../ui/BoardLayoutContext';
 import { useGameViewportContext } from '../ui/GameViewportContext';
@@ -27,6 +30,11 @@ export default function TurnBar() {
   const { isCompact, dockDrawerOpen, toggleDockDrawer } = useGameViewportContext();
   const boardLayout = useBoardLayoutControls();
   const passKeys = useMenuShortcut()('game.endTurn');
+  const nextPhaseKeys = useMenuShortcut()('game.nextPhaseAction');
+  const nextPhase = useNextPhaseAction(gameId ?? undefined);
+  const extraPhaseCount = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getExtraPhases(state, gameId).length : 0,
+  );
 
   return (
     <div
@@ -171,18 +179,42 @@ export default function TurnBar() {
         </button>
       )}
       {!readOnly && (
-        <Button
-          size="sm"
-          variant="primary"
-          onClick={handlePass}
-          disabled={!canPassTurn}
-          title={canPassTurn ? t('PhaseTrack.passTitle') : t('TurnBar.passDisabled')}
-          aria-keyshortcuts={passKeys.keyShortcuts || undefined}
-          className="shrink-0 board-motion"
-        >
-          {t('TurnBar.pass')}
-          {passKeys.shortcut && <span className="font-mono text-[10px] opacity-80">{passKeys.shortcut}</span>}
-        </Button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="secondary"
+            data-testid="next-phase-button"
+            onClick={nextPhase.run}
+            disabled={!nextPhase.canRun}
+            title={
+              !nextPhase.canRun
+                ? t('TurnBar.nextPhaseDisabled')
+                : extraPhaseCount > 0
+                  ? t('TurnBar.nextPhaseExtraTitle', { count: extraPhaseCount })
+                  : t('TurnBar.nextPhaseTitle')
+            }
+            aria-keyshortcuts={nextPhaseKeys.keyShortcuts || undefined}
+            className="shrink-0 board-motion"
+          >
+            <StepForward className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t('TurnBar.nextPhase')}</span>
+            {nextPhaseKeys.shortcut && (
+              <span className="font-mono text-[10px] opacity-80">{nextPhaseKeys.shortcut}</span>
+            )}
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={handlePass}
+            disabled={!canPassTurn}
+            title={canPassTurn ? t('PhaseTrack.passTitle') : t('TurnBar.passDisabled')}
+            aria-keyshortcuts={passKeys.keyShortcuts || undefined}
+            className="shrink-0 board-motion"
+          >
+            {t('TurnBar.pass')}
+            {passKeys.shortcut && <span className="font-mono text-[10px] opacity-80">{passKeys.shortcut}</span>}
+          </Button>
+        </div>
       )}
     </div>
   );

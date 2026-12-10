@@ -24,7 +24,7 @@ function renderWithCommandZone(
   seatId: number,
   { commanderRules = true, cards = [{ id: 99, name: 'Atraxa' }], openZoneView, canAct = true }: {
     commanderRules?: boolean;
-    cards?: { id: number; name: string }[];
+    cards?: { id: number; name: string; annotation?: string }[];
     openZoneView?: GameDialogs['openZoneView'];
     canAct?: boolean;
   } = {},
@@ -37,7 +37,12 @@ function renderWithCommandZone(
       game.info.commanderRules = commanderRules;
       const byId: Record<number, ReturnType<typeof create<typeof ServerInfo_CardSchema>>> = {};
       for (const c of cards) {
-        byId[c.id] = create(ServerInfo_CardSchema, { id: c.id, name: c.name, providerId: '' });
+        byId[c.id] = create(ServerInfo_CardSchema, {
+          id: c.id,
+          name: c.name,
+          providerId: '',
+          ...(c.annotation ? { annotation: c.annotation } : {}),
+        });
       }
       const target = game.players[seatId];
       target.zones.command = {
@@ -117,5 +122,22 @@ describe('CommandZonePile', () => {
     expect(game.moveCard).not.toHaveBeenCalled();
     fireEvent.click(tile);
     expect(openZoneView).toHaveBeenCalledWith({ playerId: 1, zoneName: 'command' });
+  });
+
+  it('filters Undercity out of commander tax tiles and renders per-player UndercityTracker', () => {
+    renderWithCommandZone(1, {
+      cards: [
+        { id: 99, name: 'Atraxa' },
+        { id: 100, name: 'Undercity', annotation: 'Room: Forge' },
+      ],
+    });
+    expect(screen.getByRole('button', { name: 'Atraxa, commander tax 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Undercity, commander tax/ })).not.toBeInTheDocument();
+    expect(screen.getByTestId('undercity-tracker-1')).toBeInTheDocument();
+  });
+
+  it('hides UndercityTracker when the player has no Undercity, initiative, or completed dungeons', () => {
+    renderWithCommandZone(2, { cards: [{ id: 99, name: 'Atraxa' }] });
+    expect(screen.queryByTestId('undercity-tracker-2')).not.toBeInTheDocument();
   });
 });

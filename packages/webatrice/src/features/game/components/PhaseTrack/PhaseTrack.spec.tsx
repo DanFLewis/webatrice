@@ -11,7 +11,8 @@ function renderTrack({
   activePlayerId = 1,
   phaseStops,
   activePhase = Phase.Upkeep,
-}: { activePlayerId?: number; phaseStops?: number; activePhase?: Phase } = {}) {
+  extraPhases,
+}: { activePlayerId?: number; phaseStops?: number; activePhase?: Phase; extraPhases?: number[] } = {}) {
   const preloadedState = buildSeatGameState({
     localPlayerId: 1,
     activePlayerId,
@@ -20,6 +21,9 @@ function renderTrack({
   preloadedState.games!.games![1]!.activePhase = activePhase;
   if (phaseStops !== undefined) {
     preloadedState.games!.games![1]!.phaseStops = phaseStops;
+  }
+  if (extraPhases !== undefined) {
+    preloadedState.games!.games![1]!.extraPhases = extraPhases;
   }
   const webClient = createMockWebClient();
   renderWithProviders(<PhaseTrack />, { preloadedState, webClient });
@@ -224,6 +228,31 @@ describe('PhaseTrack', () => {
       const { game, track } = renderTrack({ activePlayerId: 2 });
       await user.click(track.querySelector(`[data-stop-phase="${Phase.EndCleanup}"]`)!);
       expect(game.setPhaseStops).toHaveBeenCalledWith(1, { phaseMask: 1 << Phase.EndCleanup }, expect.anything());
+    });
+  });
+
+  describe('extra phases indicator', () => {
+    it('omits extra phase badges and summary indicator when extraPhases is empty', () => {
+      const { track } = renderTrack({ extraPhases: [] });
+      expect(screen.queryByTestId('extra-phases-indicator')).not.toBeInTheDocument();
+      expect(track.querySelector('[data-phase-extra-combat]')).not.toBeInTheDocument();
+    });
+
+    it('shows combat/phase badges and total extra-phase indicator without altering accessible button labels', () => {
+      const { track } = renderTrack({ extraPhases: [Phase.BeginCombat, Phase.BeginCombat] });
+      const indicator = screen.getByTestId('extra-phases-indicator');
+      expect(indicator).toHaveTextContent('PhaseTrack.extraPhasesChip');
+      expect(track.querySelector('[data-phase-extra-combat]')).toHaveTextContent('+2');
+      expect(track.querySelector(`[data-phase-extra="${Phase.BeginCombat}"]`)).toBeNull();
+    });
+
+    it('renders per-phase extra badge when expanded inside combat', () => {
+      const { track } = renderTrack({
+        activePhase: Phase.BeginCombat,
+        extraPhases: [Phase.BeginCombat],
+      });
+      expect(screen.getByTestId('extra-phases-indicator')).toHaveTextContent('PhaseTrack.extraPhasesChip');
+      expect(track.querySelector(`[data-phase-extra="${Phase.BeginCombat}"]`)).toHaveTextContent('+1');
     });
   });
 });
