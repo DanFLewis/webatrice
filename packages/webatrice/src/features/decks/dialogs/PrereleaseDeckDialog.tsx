@@ -171,7 +171,7 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
     const description = t('PrereleaseDeckDialog.description', {
       set: step.set.name, code: step.set.code.toUpperCase(), packs: step.kit.packs.length,
     });
-    const sent = onCreate(sealedPoolCod(deckName, description, step.kit));
+    const sent = onCreate(sealedPoolCod(deckName, description, step.kit, step.set.code));
     setSaveFailed(!sent);
     if (sent) {
       setStep({ kind: 'pick' });

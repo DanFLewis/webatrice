@@ -1,0 +1,59 @@
+import type { DeckCard } from '../types';
+
+import { isBasicLand, SEALED_MIN_MAIN, sealedLegality } from './sealedValidation';
+
+function card(name: string, quantity: number, category: DeckCard['category'] = 'main', extra: Partial<DeckCard> = {}): DeckCard {
+  return { name, quantity, category, lookupSource: 'scryfall', ...extra };
+}
+
+const pool = { set: 'eoe', pool: { Grunt: 2, Dragon: 1, Forest: 1 } };
+
+describe('isBasicLand', () => {
+  it('knows basics by name or type line', () => {
+    expect(isBasicLand(card('Plains', 1))).toBe(true);
+    expect(isBasicLand(card('Snow-Covered Island', 1))).toBe(true);
+    expect(isBasicLand(card('Odd Basic', 1, 'main', { typeLine: 'Basic Land — Forest' }))).toBe(true);
+    expect(isBasicLand(card('Breeding Pool', 1, 'main', { typeLine: 'Land — Forest Island' }))).toBe(false);
+  });
+});
+
+describe('sealedLegality', () => {
+  it('is legal with 40 main cards, pool cards within what was opened and any number of basics', () => {
+    const result = sealedLegality([card('Grunt', 2), card('Dragon', 1), card('Plains', 37)], pool);
+    expect(result.status).toBe('legal');
+    expect(result.mainCount).toBe(40);
+    expect(result.illegalCount).toBe(0);
+  });
+
+  it('is illegal below the 40-card minimum even when every card is from the pool', () => {
+    const result = sealedLegality([card('Grunt', 2), card('Plains', SEALED_MIN_MAIN - 3)], pool);
+    expect(result.status).toBe('illegal');
+    expect(result.mainCount).toBe(39);
+    expect(result.illegalCount).toBe(0);
+  });
+
+  it('flags a card that was not opened and more copies than were opened', () => {
+    const result = sealedLegality([card('Lightning Bolt', 1), card('Grunt', 3), card('Plains', 40)], pool);
+    expect(result.rows[0]).toEqual({ status: 'illegal', reason: 'notInPool' });
+    expect(result.rows[1]).toEqual({ status: 'illegal', reason: 'tooMany', max: 2 });
+    expect(result.rows[2]).toEqual({ status: 'legal' });
+    expect(result.status).toBe('illegal');
+  });
+
+  it('counts copies across rows of different printings and leaves the sideboard alone', () => {
+    const result = sealedLegality([
+      card('Grunt', 1, 'main', { set: 'EOE' }), card('Grunt', 2, 'main', { set: 'PEOE' }), card('Mystery', 4, 'sideboard'),
+      card('Plains', 37),
+    ], pool);
+    expect(result.rows.map((r) => r.status)).toEqual(['illegal', 'illegal', 'legal', 'legal']);
+  });
+
+  it('without a saved pool, checks only the minimum against what the deck holds', () => {
+    const result = sealedLegality([card('Grunt', 3), card('Grunt', 1, 'sideboard'), card('Plains', 37)], undefined);
+    expect(result.status).toBe('legal');
+  });
+
+  it('has no verdict for an empty deck', () => {
+    expect(sealedLegality([], pool).status).toBe('none');
+  });
+});

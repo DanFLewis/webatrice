@@ -163,7 +163,7 @@ const DeckEditor = () => {
     });
   };
 
-  const { setCategory, addCard: editorAddCard } = editor;
+  const { setCategory, moveOne, addCard: editorAddCard } = editor;
   const { enter: enterPreview, leave: leavePreview } = preview;
   const { collapsedGroups, setGroupsCollapsed } = paneLayout;
   const selectCard = useCallback((card: DeckCard) => setSelected(inspectedRow(card)), []);
@@ -422,6 +422,7 @@ const DeckEditor = () => {
                   illegalCount={legality.illegalCount}
                   unknownCount={legality.unknownCount}
                   loading={frame.readOnly || legality.loading}
+                  sealedMainCount={legality.sealedMainCount}
                 />
               )}
               prices={pricing.prices}
@@ -470,6 +471,7 @@ const DeckEditor = () => {
             onInc={editor.incQuantity}
             onDelete={editor.deleteCard}
             onSetCategory={moveCard}
+            onMoveOne={moveOne}
             onSetCommander={editor.setCommander}
             onAssignCommander={isMtg ? editor.assignCommander : undefined}
             onChangePrinting={changePrinting}

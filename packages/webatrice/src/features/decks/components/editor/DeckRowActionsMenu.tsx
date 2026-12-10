@@ -17,6 +17,8 @@ export interface DeckRowActionsMenuProps {
   onDec: () => void;
   onDelete: () => void;
   onSetCategory: (category: DeckCategory) => void;
+  /** Moves one copy instead of the whole row; offered when the row has more than one copy. */
+  onMoveOne?: (category: DeckCategory) => void;
   onSetCommander: (isCommander: boolean) => void;
   onChangePrinting: () => void;
   onShowDetails?: () => void;
@@ -37,6 +39,7 @@ export function DeckRowActionsMenu({
   onDec,
   onDelete,
   onSetCategory,
+  onMoveOne,
   onSetCommander,
   onChangePrinting,
   onShowDetails,
@@ -111,6 +114,16 @@ export function DeckRowActionsMenu({
           onSelect={() => onSetCommander(!cardIsCommander)}
         >
           {t(cardIsCommander ? 'DeckEditor.rowActions.unmarkCommander' : 'DeckEditor.rowActions.markCommander')}
+        </MenuItem>
+      )}
+      {onMoveOne && card.quantity > 1 && (
+        <MenuItem
+          icon={isSideboard ? <PackageOpen size={13} /> : <Archive size={13} />}
+          onSelect={() => onMoveOne(isSideboard ? 'main' : 'sideboard')}
+          disabled={!isSideboard && cardIsCommander}
+          disabledReason={t('DeckEditor.rowActions.commanderStaysMain')}
+        >
+          {t(isSideboard ? 'DeckEditor.rowActions.moveOneToMain' : 'DeckEditor.rowActions.moveOneToSideboard')}
         </MenuItem>
       )}
       {isSideboard ? (

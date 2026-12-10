@@ -1,5 +1,5 @@
 import { defaultMeta, serializeCod } from '@app/services';
-import type { ParsedCard } from '@app/types';
+import type { ParsedCard, PrereleasePoolMeta } from '@app/types';
 
 import { kitCards, type PrereleaseKit } from './collation';
 
@@ -26,14 +26,23 @@ export function poolRows(kit: PrereleaseKit): ParsedCard[] {
   return [...rows.values()];
 }
 
+/** What the kit held, by card name, for checking the deck against later (sealed validation). */
+export function poolMeta(setCode: string, kit: PrereleaseKit): PrereleasePoolMeta {
+  const pool: Record<string, number> = {};
+  for (const card of kitCards(kit)) {
+    pool[card.name] = (pool[card.name] ?? 0) + 1;
+  }
+  return { set: setCode.toLowerCase(), pool };
+}
+
 /**
  * A `.cod` holding the whole opened pool in the sideboard, the way desktop
  * Cockatrice stores a sealed pool: the player builds by moving cards to main.
  */
-export function sealedPoolCod(name: string, description: string, kit: PrereleaseKit): string {
+export function sealedPoolCod(name: string, description: string, kit: PrereleaseKit, setCode: string): string {
   return serializeCod({
     name,
-    meta: { ...defaultMeta(), description },
+    meta: { ...defaultMeta(), description, prerelease: poolMeta(setCode, kit) },
     cards: poolRows(kit),
     format: PRERELEASE_FORMAT,
   });

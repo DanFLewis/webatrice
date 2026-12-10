@@ -2070,6 +2070,8 @@
       "unmarkCommander": "Unmark as commander",
       "moveToMain": "Move to main",
       "moveToSideboard": "Move to sideboard",
+      "moveOneToMain": "Move one to main",
+      "moveOneToSideboard": "Move one to sideboard",
       "details": "Card details",
       "commanderStaysMain": "The commander stays in the main deck",
       "quantityNow": "Quantity {count}"
@@ -2572,7 +2574,13 @@
     "reason": {
       "banned": "Banned in this format",
       "notLegal": "Not legal in this format",
-      "tooMany": "Too many copies (at most {max})"
+      "tooMany": "Too many copies (at most {max})",
+      "notInPool": "Not in your sealed pool"
+    },
+    "sealed": {
+      "legal": "Sealed deck: {count} cards, all from your pool",
+      "short": "Sealed deck: {count} of at least {min} cards",
+      "notFromPool": "{count, plural, one {# card isn't} other {# cards aren't}} from your pool, or more copies than you opened"
     }
   },
   "DeckTools": {

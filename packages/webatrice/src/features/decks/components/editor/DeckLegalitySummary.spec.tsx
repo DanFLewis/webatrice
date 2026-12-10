@@ -29,4 +29,14 @@ describe('DeckLegalitySummary', () => {
     const { container } = renderSummary({ status: 'none' });
     expect(container).toBeEmptyDOMElement();
   });
+
+  it.each([
+    [{ status: 'legal' as const, sealedMainCount: 40 }, 'DeckLegality.sealed.legal'],
+    [{ status: 'illegal' as const, sealedMainCount: 38 }, 'DeckLegality.sealed.short'],
+    [{ status: 'illegal' as const, sealedMainCount: 40, illegalCount: 1 }, 'DeckLegality.sealed.notFromPool'],
+  ])('sealed %o shows %s', (overrides, text) => {
+    renderSummary({ format: 'prerelease', ...overrides });
+    expect(screen.getByRole('status')).toHaveTextContent(text);
+  });
 });
+

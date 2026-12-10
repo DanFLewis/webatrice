@@ -35,6 +35,7 @@ export interface DeckCardGroupProps {
   onInc: (index: number, delta: number) => void;
   onDelete: (index: number) => void;
   onSetCategory: (index: number, category: DeckCategory) => void;
+  onMoveOne?: (index: number, category: DeckCategory) => void;
   onSetCommander: (index: number, isCommander: boolean) => void;
   onChangePrinting: (index: number, card: DeckCard) => void;
   onShowDetails?: (card: DeckCard) => void;
@@ -73,6 +74,7 @@ export function DeckCardGroup({
   onInc,
   onDelete,
   onSetCategory,
+  onMoveOne,
   onSetCommander,
   onChangePrinting,
   onShowDetails,
@@ -141,6 +143,7 @@ export function DeckCardGroup({
               onInc={(delta) => (delta < 0 && grid ? grid.decrementRow(i) : onInc(i, delta))}
               onDelete={() => (grid ? grid.removeRow(i) : onDelete(i))}
               onSetCategory={(c) => (grid ? grid.moveRow(i, c) : onSetCategory(i, c))}
+              onMoveOne={onMoveOne ? (c) => onMoveOne(i, c) : undefined}
               onSetCommander={(v) => onSetCommander(i, v)}
               onChangePrinting={() => onChangePrinting(i, deck[i])}
               onShowDetails={onShowDetails ? () => onShowDetails(deck[i]) : undefined}

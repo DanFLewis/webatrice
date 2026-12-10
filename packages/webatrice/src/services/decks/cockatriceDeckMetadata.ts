@@ -1,4 +1,4 @@
-import type { DeckMeta, DeckSource } from '@app/types';
+import type { DeckMeta, DeckSource, PrereleasePoolMeta } from '@app/types';
 
 const CURRENT_VERSION = 1 as const;
 
@@ -57,6 +57,9 @@ export function serializeMeta(meta: DeckMeta): string {
   if (meta.source) {
     machine.source = meta.source;
   }
+  if (meta.prerelease) {
+    machine.prerelease = meta.prerelease;
+  }
   if (Object.keys(machine).length === 0) {
     return description;
   }
@@ -98,6 +101,19 @@ function readSource(raw: unknown): DeckSource | undefined {
   };
 }
 
+function readPrerelease(raw: unknown): PrereleasePoolMeta | undefined {
+  if (!isRecord(raw) || typeof raw.set !== 'string' || !raw.set || !isRecord(raw.pool)) {
+    return undefined;
+  }
+  const pool: Record<string, number> = {};
+  for (const [name, count] of Object.entries(raw.pool)) {
+    if (name && typeof count === 'number' && Number.isInteger(count) && count > 0) {
+      pool[name] = count;
+    }
+  }
+  return { set: raw.set, pool };
+}
+
 function migrate(raw: unknown): DeckMeta | null {
   if (!isRecord(raw) || typeof raw.v !== 'number') {
     return null;
@@ -136,6 +152,10 @@ function migrate(raw: unknown): DeckMeta | null {
     const source = readSource(raw.source);
     if (source) {
       out.source = source;
+    }
+    const prerelease = readPrerelease(raw.prerelease);
+    if (prerelease) {
+      out.prerelease = prerelease;
     }
     return out;
   }

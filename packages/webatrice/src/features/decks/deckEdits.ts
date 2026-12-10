@@ -146,6 +146,23 @@ export function setCardCategory(deck: HydratedDeck, index: number, category: Dec
   return deck.cards[index]?.category === category ? deck : mergeIntoTwin(patchCard(deck, index, { category }), index);
 }
 
+/** Moves one copy of the row at @p index to @p category (sealed: pool to deck and back), joining a matching row there. */
+export function moveOneCopy(deck: HydratedDeck, index: number, category: DeckCategory): HydratedDeck {
+  const card = deck.cards[index];
+  if (!card || card.category === category) {
+    return deck;
+  }
+  if (card.quantity <= 1) {
+    return setCardCategory(deck, index, category);
+  }
+  const { isCommander: _commander, ...copy } = card;
+  const moved = withCards(deck, (cards) => {
+    cards[index] = { ...card, quantity: card.quantity - 1 };
+    cards.push({ ...copy, quantity: 1, category });
+  });
+  return mergeIntoTwin(moved, moved.cards.length - 1);
+}
+
 export interface CardPrinting {
   set?: string;
   collectorNumber?: string;

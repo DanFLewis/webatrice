@@ -5,6 +5,7 @@ import { Chip } from '@app/components';
 
 import { formatDisplayLabel } from '../../deckSummary';
 import type { DeckLegalityStatus } from '../../deckLegality';
+import { SEALED_MIN_MAIN } from '../../prerelease/sealedValidation';
 
 export interface DeckLegalitySummaryProps {
   format: string;
@@ -12,10 +13,34 @@ export interface DeckLegalitySummaryProps {
   illegalCount: number;
   unknownCount: number;
   loading: boolean;
+  /** Prerelease decks: cards in the main deck; shows the sealed summary instead of format legality. */
+  sealedMainCount?: number;
 }
 
-export function DeckLegalitySummary({ format, status, illegalCount, unknownCount, loading }: DeckLegalitySummaryProps) {
+export function DeckLegalitySummary({
+  format, status, illegalCount, unknownCount, loading, sealedMainCount,
+}: DeckLegalitySummaryProps) {
   const { t } = useTranslation();
+  if (sealedMainCount !== undefined && status !== 'none') {
+    const short = sealedMainCount < SEALED_MIN_MAIN;
+    const text = illegalCount > 0
+      ? t('DeckLegality.sealed.notFromPool', { count: illegalCount })
+      : short
+        ? t('DeckLegality.sealed.short', { count: sealedMainCount, min: SEALED_MIN_MAIN })
+        : t('DeckLegality.sealed.legal', { count: sealedMainCount });
+    return (
+      <span role="status" className="inline-flex items-center gap-1.5">
+        <Chip tone={status === 'legal' ? 'success' : 'danger'} icon={status === 'legal' ? <CircleCheck size={12} /> : <Ban size={12} />}>
+          {text}
+        </Chip>
+        {illegalCount > 0 && short && (
+          <span className="text-[11px] text-text-muted">
+            {t('DeckLegality.sealed.short', { count: sealedMainCount, min: SEALED_MIN_MAIN })}
+          </span>
+        )}
+      </span>
+    );
+  }
   if (status === 'none' && !loading) {
     return null;
   }
