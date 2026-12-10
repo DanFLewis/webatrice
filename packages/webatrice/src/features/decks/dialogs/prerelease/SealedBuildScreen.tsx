@@ -9,6 +9,7 @@ import {
 } from '../../prerelease/sealedBuild';
 import { SEALED_MIN_MAIN } from '../../prerelease/sealedValidation';
 import { SealedCardImage } from './SealedCardImage';
+import { SealedCardZoom, useSealedCardZoom } from './SealedCardZoom';
 import './PackOpening.css';
 
 export interface SealedBuildScreenProps {
@@ -79,6 +80,8 @@ export function SealedBuildScreen({
   const lands = columns.lands.length + BASIC_LANDS.reduce((n, b) => n + basics[b], 0);
   const columnLabel = (key: (typeof CURVE_COLUMNS)[number]) => (key === 'lands' ? t('SealedBuildScreen.lands') : key);
 
+  const zoom = useSealedCardZoom();
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <section className="flex min-h-0 flex-[1.1] flex-col border-b border-border-subtle" aria-label={t('SealedBuildScreen.deck')}>
@@ -141,7 +144,11 @@ export function SealedBuildScreen({
                         type="button"
                         className="block w-full rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         aria-label={t('SealedBuildScreen.remove', { name: cards[i].name })}
-                        onClick={() => onToggle(i)}
+                        onClick={() => {
+                          zoom.clear();
+                          onToggle(i);
+                        }}
+                        {...zoom.bind(cards[i])}
                       >
                         <SealedCardImage card={cards[i]} />
                       </button>
@@ -156,6 +163,7 @@ export function SealedBuildScreen({
                           className="relative block w-full rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                           aria-label={t('SealedBuildScreen.removeBasic', { name })}
                           onClick={() => onBasic(name, -1)}
+                          {...zoom.bind({ name, imageUri: printing?.imageUri, foil: false })}
                         >
                           <SealedCardImage card={{ name, imageUri: printing?.imageUri, foil: false }} />
                           <span className="absolute right-1 top-1 rounded bg-black/75 px-1.5 text-[11px] font-bold text-white">
@@ -203,7 +211,11 @@ export function SealedBuildScreen({
                 type="button"
                 className={POOL_CARD_CLASS}
                 aria-label={t('SealedBuildScreen.add', { name: cards[i].name })}
-                onClick={() => onToggle(i)}
+                onClick={() => {
+                  zoom.clear();
+                  onToggle(i);
+                }}
+                {...zoom.bind(cards[i])}
               >
                 <SealedCardImage card={cards[i]} />
               </button>
@@ -215,6 +227,7 @@ export function SealedBuildScreen({
         </ul>
       </section>
       {footer}
+      <SealedCardZoom zoom={zoom.zoom} />
     </div>
   );
 }
