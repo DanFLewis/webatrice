@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { server } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import type { ServerInfo_DeckStorage_Folder } from '@cockatrice/sockatrice/generated';
 import { useAppSelector } from '@app/store';
+
+import { useReduxEffect } from './useReduxEffect';
 
 export interface BackendDeck { id: number; name: string }
 
@@ -16,10 +18,14 @@ export function useBackendDeckList({ beforeRequest }: { beforeRequest?: () => vo
   const client = useWebClient();
   const backendDecks = useAppSelector(server.Selectors.getBackendDecks);
   const isConnected = useAppSelector(server.Selectors.getIsConnected);
+  // The server refused the list (a guest has no deck storage, or the database is down): stop showing it as loading.
+  const [failed, setFailed] = useState(false);
+  useReduxEffect(() => setFailed(true), server.Types.DECK_LIST_FAILED, []);
   const refresh = useCallback(() => {
     if (!isConnected) {
       return;
     }
+    setFailed(false);
     beforeRequest?.();
     client.request.session.deckList();
   }, [client, isConnected, beforeRequest]);
@@ -29,5 +35,5 @@ export function useBackendDeckList({ beforeRequest }: { beforeRequest?: () => vo
     }
   }, [backendDecks, refresh]);
   const decks = useMemo(() => flattenBackendDecks(backendDecks?.root), [backendDecks]);
-  return { backendDecks, isConnected, decks, loading: !backendDecks, refresh };
+  return { backendDecks, isConnected, decks, loading: !backendDecks && !failed, failed: !backendDecks && failed, refresh };
 }

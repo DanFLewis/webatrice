@@ -18,7 +18,7 @@ import {
 import { AuthGuard, Button } from '@app/components';
 import { ConfirmDialog } from '@app/dialogs';
 import { Layout } from '@app/feature-wrappers/layout';
-import { rooms } from '@cockatrice/datatrice';
+import { rooms, server } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
 import { useBackendDeckList, useLeaveGame } from '@app/hooks';
 import { normalizeFormat } from '@app/types';
@@ -44,7 +44,8 @@ export default function GameLobby({ gameId }: { gameId: number }) {
   const { t } = useTranslation();
   const leaveGame = useLeaveGame();
   const { game, localPlayer, isHost, isSpectator, isJudge } = useCurrentGame(gameId);
-  const { backendDecks, isConnected, decks: myDecks } = useBackendDeckList();
+  const { backendDecks, isConnected, decks: myDecks, failed: deckListFailed, refresh: refreshDecks } = useBackendDeckList();
+  const isRegistered = useAppSelector(server.Selectors.getIsUserRegistered);
 
   // Room format lookup — first game type in the room's gametypeMap.
   // Cockatrice games can have multiple game types; we prioritise the
@@ -218,7 +219,16 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                         <Loader2 size={11} className="board-motion animate-spin text-text-muted ml-auto" />
                       )}
                     </div>
-                    {!backendDecks ? (
+                    {!backendDecks && !isRegistered ? (
+                      <div className="px-4 py-6 text-sm text-text-muted text-center" data-testid="lobby-decks-guest">
+                        {t('GameLobby.decks.guest')}
+                      </div>
+                    ) : !backendDecks && deckListFailed ? (
+                      <div className="px-4 py-6 flex flex-col items-center gap-2 text-sm text-text-muted text-center">
+                        <span role="alert">{t('GameLobby.decks.failed')}</span>
+                        <Button size="sm" onClick={refreshDecks}>{t('GameLobby.decks.retry')}</Button>
+                      </div>
+                    ) : !backendDecks ? (
                       <div className="px-4 py-6 flex items-center gap-2 text-sm text-text-muted justify-center">
                         <Loader2 size={14} className="board-motion animate-spin" /> {t('GameLobby.loadingDecks')}
                       </div>
