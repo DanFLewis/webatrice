@@ -20,6 +20,15 @@ export interface SealedCard {
   imageUri?: string;
   /** Scryfall `full_art` (full-art basics). */
   fullArt?: boolean;
+  /** Mana value, for the build screen's curve columns. */
+  cmc?: number;
+  /** Colour letters (WUBRG), front face for double-faced cards; empty for colourless. */
+  colors?: string[];
+  manaCost?: string;
+  /** Scryfall `art_crop`: the illustration alone, used as pack art. */
+  artUri?: string;
+  /** Scryfall `watermark`; `echoverse` marks the Echoverse half of a Reality Fracture echoed pair. */
+  watermark?: string;
 }
 
 export interface OpenedCard extends SealedCard {
@@ -147,22 +156,91 @@ class PackBuilder {
 }
 
 /**
+ * Echoed pairs (Reality Fracture, 2026-10): every Play Booster holds both versions of one legend, the Multiverse
+ * card and its colour-shifted Echoverse card (Scryfall watermark `echoverse`). Scryfall doesn't link the halves, so
+ * they are matched by the legend's first name among the set's legendary cards, plus the few pairs whose names
+ * differ. The "Way of the…" enchantments and Codie have no partner we can name, so they never pair.
+ * Wizards hasn't published the slot layout; this model keeps the pack's rarities: a pack whose card has a partner
+ * gets the partner in place of an uncommon, and otherwise two uncommons become an uncommon pair.
+ */
+const ECHOED_ALIASES: Readonly<Record<string, string>> = {
+  'Rescue Girl, First Responder': 'Massacre Girl, Most Wanted',
+  'Titanbones, Towering Heart': 'Tinybones, Pocket Nuisance',
+  'Geist of Saint Thalia': 'Thalia, the Survivor',
+};
+
+function legendKey(name: string): string {
+  return name.split(/[ ,]/)[0].replace(/'s$/, '').toLowerCase();
+}
+
+export type EchoedPair = readonly [echoverse: SealedCard, multiverse: SealedCard];
+
+export function echoedPairs(pool: SetPool): EchoedPair[] {
+  const all = [...pool.common, ...pool.uncommon, ...pool.rare, ...pool.mythic];
+  const legends = all.filter((c) => c.watermark !== 'echoverse' && /\bLegendary\b/.test(c.typeLine ?? ''));
+  const pairs: EchoedPair[] = [];
+  for (const echo of all.filter((c) => c.watermark === 'echoverse')) {
+    const alias = ECHOED_ALIASES[echo.name];
+    const matches = alias
+      ? legends.filter((c) => c.name === alias)
+      : /^Way of the /.test(echo.name) ? [] : legends.filter((c) => legendKey(c.name) === legendKey(echo.name));
+    if (matches.length === 1) {
+      pairs.push([echo, matches[0]]);
+    }
+  }
+  return pairs;
+}
+
+function ensureEchoedPair(cards: OpenedCard[], uncommonSlots: readonly number[], pairs: readonly EchoedPair[], rng: Rng): void {
+  const partner = new Map<string, SealedCard>();
+  for (const [a, b] of pairs) {
+    partner.set(a.name, b);
+    partner.set(b.name, a);
+  }
+  const names = new Set(cards.filter((c) => !c.foil).map((c) => c.name));
+  if ([...names].some((n) => names.has(partner.get(n)?.name ?? ''))) {
+    return;
+  }
+  const slots = uncommonSlots.filter((i) => i < cards.length);
+  const paired = [...cards.keys()].reverse().find((i) => !cards[i].foil && partner.has(cards[i].name));
+  if (paired !== undefined) {
+    const slot = slots.find((i) => i !== paired);
+    if (slot !== undefined) {
+      cards[slot] = { ...partner.get(cards[paired].name)!, foil: false };
+    }
+    return;
+  }
+  const uncommonPairs = pairs.filter(([a, b]) => a.rarity === 'uncommon' && b.rarity === 'uncommon');
+  if (uncommonPairs.length === 0 || slots.length < 2) {
+    return;
+  }
+  const [echo, multi] = uncommonPairs[pickIndex(rng, uncommonPairs.length)];
+  cards[slots[0]] = { ...multi, foil: false };
+  cards[slots[1]] = { ...echo, foil: false };
+}
+
+/**
  * Play Booster (14 cards): 6 commons, a common-or-uncommon slot, 3 uncommons,
  * a non-foil wildcard, a rare or mythic, a foil wildcard and a basic land.
  */
-function openPlayBooster(pool: SetPool, rng: Rng): OpenedCard[] {
+function openPlayBooster(pool: SetPool, rng: Rng, pairs: readonly EchoedPair[] = []): OpenedCard[] {
   const pack = new PackBuilder(pool, rng);
   for (let i = 0; i < 6; i++) {
     pack.add('common');
   }
   pack.add(rng() < PLAY_SLOT7_UNCOMMON ? 'uncommon' : 'common');
+  const firstUncommon = pack.cards.length;
   for (let i = 0; i < 3; i++) {
     pack.add('uncommon');
   }
+  const uncommonSlots = Array.from({ length: pack.cards.length - firstUncommon }, (_, i) => firstUncommon + i);
   pack.add(weightedRarity(rng, WILDCARD));
   pack.addRareSlot('play');
   pack.add(weightedRarity(rng, FOIL), true);
   pack.addBasic();
+  if (pairs.length > 0) {
+    ensureEchoedPair(pack.cards, uncommonSlots, pairs, rng);
+  }
   return pack.cards;
 }
 
@@ -187,8 +265,8 @@ function openDraftBooster(pool: SetPool, rng: Rng): OpenedCard[] {
   return pack.cards;
 }
 
-export function openPack(pool: SetPool, kind: BoosterKind, rng: Rng): OpenedCard[] {
-  return kind === 'play' ? openPlayBooster(pool, rng) : openDraftBooster(pool, rng);
+export function openPack(pool: SetPool, kind: BoosterKind, rng: Rng, pairs: readonly EchoedPair[] = []): OpenedCard[] {
+  return kind === 'play' ? openPlayBooster(pool, rng, pairs) : openDraftBooster(pool, rng);
 }
 
 /**
@@ -204,8 +282,9 @@ export function openPromo(pool: SetPool, rng: Rng): OpenedCard | null {
 }
 
 export function openPrereleaseKit(pool: SetPool, kind: BoosterKind, rng: Rng, packs = PACKS_PER_KIT): PrereleaseKit {
+  const pairs = echoedPairs(pool);
   return {
-    packs: Array.from({ length: packs }, () => openPack(pool, kind, rng)),
+    packs: Array.from({ length: packs }, () => openPack(pool, kind, rng, pairs)),
     promo: openPromo(pool, rng),
   };
 }

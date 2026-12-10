@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { parseCod } from '@app/services';
 
@@ -40,6 +40,12 @@ beforeEach(() => {
 
 afterEach(() => vi.clearAllMocks());
 
+/** From the opened kit: open every pack and go to the build screen. */
+async function buildAll() {
+  fireEvent.click(await screen.findByRole('button', { name: 'PackShelf.openAll' }));
+  fireEvent.click(screen.getByRole('button', { name: 'PackShelf.build' }));
+}
+
 describe('PrereleaseDeckDialog', () => {
   it('renders nothing while closed', () => {
     render(<PrereleaseDeckDialog open={false} onClose={() => {}} onCreate={() => true} />);
@@ -47,7 +53,7 @@ describe('PrereleaseDeckDialog', () => {
     expect(sets).not.toHaveBeenCalled();
   });
 
-  it('opens a kit for the chosen set and saves the pool as a prerelease deck', async () => {
+  it('opens a kit pack by pack, then builds and saves the deck with the rest in the sideboard', async () => {
     const onCreate = vi.fn((_xml: string) => true);
     render(<PrereleaseDeckDialog open onClose={() => {}} onCreate={onCreate} seed={42} />);
 
@@ -58,12 +64,24 @@ describe('PrereleaseDeckDialog', () => {
 
     expect(await screen.findByRole('heading', { name: 'PrereleaseDeckDialog.revealTitle' })).toBeInTheDocument();
     expect(setPool).toHaveBeenCalledWith('mkm', expect.any(AbortSignal));
-    expect(screen.getAllByRole('listitem')).toHaveLength(13);
+    const shelf = screen.getByRole('list', { name: 'PackShelf.packs' });
+    expect(within(shelf).getAllByRole('button', { name: 'PackShelf.openOne' })).toHaveLength(7);
+    const build = screen.getByRole('button', { name: 'PackShelf.build' });
+    expect(build).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'PrereleaseDeckDialog.promo' }));
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'PrereleaseDeckDialog.wholePool' }));
-    expect(screen.getAllByRole('listitem')).toHaveLength(6 * 13 + 1);
+    fireEvent.click(within(shelf).getAllByRole('button', { name: 'PackShelf.openOne' })[0]);
+    expect(within(screen.getByRole('list', { name: 'PackShelf.cardsOf' })).getAllByRole('listitem')).toHaveLength(13);
+    fireEvent.click(screen.getByRole('button', { name: 'PackShelf.openAll' }));
+    expect(build).toBeEnabled();
+    fireEvent.click(build);
+
+    expect(screen.getByRole('heading', { name: 'PrereleaseDeckDialog.buildTitle' })).toBeInTheDocument();
+    const adds = screen.getAllByRole('button', { name: 'SealedBuildScreen.add' });
+    expect(adds).toHaveLength(6 * 13 + 1);
+    fireEvent.click(adds[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'SealedBuildScreen.add' })[0]);
+    expect(screen.getAllByRole('button', { name: 'SealedBuildScreen.remove' })).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole('button', { name: 'SealedBuildScreen.addBasic' })[0]);
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: ' My pool ' } });
     fireEvent.click(screen.getByRole('button', { name: 'PrereleaseDeckDialog.createDeck' }));
@@ -71,8 +89,10 @@ describe('PrereleaseDeckDialog', () => {
     const deck = parseCod(onCreate.mock.calls[0][0]);
     expect(deck.name).toBe('My pool');
     expect(deck.format).toBe('prerelease');
-    expect(deck.cards.reduce((n, c) => n + c.quantity, 0)).toBe(6 * 13 + 1);
-    expect(deck.cards.every((c) => c.category === 'sideboard')).toBe(true);
+    const count = (category: string) => deck.cards.filter((c) => c.category === category).reduce((n, c) => n + c.quantity, 0);
+    expect(count('main')).toBe(3);
+    expect(count('sideboard')).toBe(6 * 13 + 1 - 2);
+    expect(deck.cards.find((c) => c.name === 'Plains')).toMatchObject({ quantity: 1, category: 'main' });
   });
 
   it('opens the same packs for the same seed', async () => {
@@ -82,7 +102,8 @@ describe('PrereleaseDeckDialog', () => {
       const { unmount } = render(<PrereleaseDeckDialog open onClose={() => {}} onCreate={onCreate} seed={7} />);
       await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('dsk'));
       fireEvent.click(screen.getByRole('button', { name: /PrereleaseDeckDialog.open/ }));
-      fireEvent.click(await screen.findByRole('button', { name: 'PrereleaseDeckDialog.createDeck' }));
+      await buildAll();
+      fireEvent.click(screen.getByRole('button', { name: 'PrereleaseDeckDialog.createDeck' }));
       pools.push(JSON.stringify(parseCod(onCreate.mock.calls[0][0]).cards));
       unmount();
     }
@@ -125,12 +146,13 @@ describe('PrereleaseDeckDialog', () => {
     const { rerender } = render(<PrereleaseDeckDialog open onClose={() => {}} onCreate={onCreate} seed={3} />);
     await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('dsk'));
     fireEvent.click(screen.getByRole('button', { name: /PrereleaseDeckDialog.open/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'PrereleaseDeckDialog.createDeck' }));
+    await buildAll();
+    fireEvent.click(screen.getByRole('button', { name: 'PrereleaseDeckDialog.createDeck' }));
     expect(screen.getByRole('alert')).toHaveTextContent('PrereleaseDeckDialog.error.save');
 
     rerender(<PrereleaseDeckDialog open={false} onClose={() => {}} onCreate={onCreate} seed={3} />);
     rerender(<PrereleaseDeckDialog open onClose={() => {}} onCreate={onCreate} seed={3} />);
-    expect(await screen.findByRole('heading', { name: 'PrereleaseDeckDialog.revealTitle' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'PrereleaseDeckDialog.buildTitle' })).toBeInTheDocument();
     expect(setPool).toHaveBeenCalledTimes(1);
   });
 });
