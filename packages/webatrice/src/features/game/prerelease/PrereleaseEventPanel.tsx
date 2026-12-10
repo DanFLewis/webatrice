@@ -6,7 +6,7 @@ import { ArrowRight, Eye, Loader2, PackageOpen, Pencil, Play } from 'lucide-reac
 
 import { Button } from '@app/components';
 import { useWebClient } from '@cockatrice/datatrice/react';
-import { ServerInfo_GameSchema } from '@cockatrice/sockatrice/generated';
+import { Response_ResponseCode, ServerInfo_GameSchema } from '@cockatrice/sockatrice/generated';
 import { useJoinGame, useNavigateOnGameJoined } from '@app/hooks';
 import { RouteEnum } from '@app/types';
 
@@ -83,7 +83,7 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
   const join = useJoinGame();
   useNavigateOnGameJoined();
   const [starting, setStarting] = useState(false);
-  const [startFailed, setStartFailed] = useState(false);
+  const [startRefusal, setStartRefusal] = useState<number | null>(null);
   const joinedRound = useRef(0);
   const [draft, setDraft] = useState<ResultDraft | null>(null);
   const [savingResult, setSavingResult] = useState(false);
@@ -118,10 +118,10 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
 
   const startNextRound = () => {
     setStarting(true);
-    setStartFailed(false);
+    setStartRefusal(null);
     void webClient.request.rooms.prereleaseNextRound(roomId, eventId).then((result) => {
       setStarting(false);
-      setStartFailed(!result.ok);
+      setStartRefusal(result.ok ? null : result.responseCode);
     });
   };
 
@@ -156,6 +156,19 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
 
   const round = pairings?.round ?? 0;
   const maxRounds = pairings?.maxRounds ?? 0;
+  // The server pairs whoever is seated in this lobby; round 1 needs at least two of them.
+  const seatedCount = game.seatOrder.filter((id) => {
+    const player = game.players[id];
+    return player && !player.properties.spectator && !player.properties.judge;
+  }).length;
+  const needsPlayers = round === 0 && seatedCount < 2;
+  const refusalText = startRefusal == null
+    ? null
+    : startRefusal === Response_ResponseCode.RespFunctionNotAllowed
+      ? t('PrereleaseEventPanel.refused.notHost')
+      : round === 0
+        ? t('PrereleaseEventPanel.refused.players')
+        : t('PrereleaseEventPanel.refused.roundOpen');
 
   return (
     <section className="border-t border-border-strong pt-6 space-y-6" aria-label={t('PrereleaseEventPanel.heading')}>
@@ -179,15 +192,16 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
               size="sm"
               icon={starting ? <Loader2 size={13} className="board-motion animate-spin" aria-hidden /> : <Play size={13} aria-hidden />}
               onClick={startNextRound}
-              disabled={starting}
+              disabled={starting || needsPlayers}
             >
               {t('PrereleaseEventPanel.startRound', { round: round + 1 })}
             </Button>
           )}
         </div>
-        {startFailed && (
-          <p role="alert" className="text-xs text-danger">{t('PrereleaseEventPanel.startFailed')}</p>
+        {isHost && needsPlayers && (
+          <p className="text-xs text-text-muted">{t('PrereleaseEventPanel.needsPlayers', { count: seatedCount })}</p>
         )}
+        {refusalText && <p role="alert" className="text-xs text-danger">{refusalText}</p>}
         {myTable && myTable.gameId > 0 && (
           <Button size="sm" icon={<ArrowRight size={13} aria-hidden />} onClick={() => goToTable(myTable.gameId, false)}>
             {t('PrereleaseEventPanel.goToTable', { table: myTable.table })}

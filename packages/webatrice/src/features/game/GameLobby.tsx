@@ -167,6 +167,7 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                       deckName={
                         isLocalPlayer && !!p.properties.deckHash ? myDeckName : undefined
                       }
+                      status={eventLobby ? t('GameLobby.player.inEvent') : undefined}
                       showKick={isHost && !isLocalPlayer}
                       onKick={() => kickPlayer(p.properties.playerId)}
                     />

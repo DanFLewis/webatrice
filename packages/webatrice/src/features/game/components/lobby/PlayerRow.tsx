@@ -10,6 +10,7 @@ export default function PlayerRow({
   hasDeck,
   bracket,
   deckName,
+  status,
   showKick,
   onKick,
 }: {
@@ -26,6 +27,8 @@ export default function PlayerRow({
    *  for the local player; remote players fall back to the generic
    *  "Deck submitted" text. */
   deckName?: string;
+  /** Replaces the deck and ready line, for lobbies where decks aren't chosen (a prerelease event lobby). */
+  status?: string;
   showKick: boolean;
   onKick: () => void;
 }) {
@@ -53,7 +56,9 @@ export default function PlayerRow({
           )}
         </div>
         <div className="text-xs text-text-muted mt-0.5 truncate flex items-center gap-1.5">
-          {ready ? (
+          {status != null ? (
+            <span>{status}</span>
+          ) : ready ? (
             deckName ? (
               <>
                 <span className="text-text-secondary truncate">
