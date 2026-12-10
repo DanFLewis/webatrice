@@ -48,6 +48,11 @@
       "title": "Are you sure you want to force start?",
       "message": "This will kick all non-ready players from the game."
     },
-    "deckSelectFailed": "The server did not accept this deck."
+    "deckSelectFailed": "The server did not accept this deck.",
+    "decks": {
+      "guest": "Guests have no saved decks on this server. Upload a .cod file below, or sign in with a registered account to pick from your decks.",
+      "failed": "Couldn't load your decks from the server. You can still upload a .cod file below.",
+      "retry": "Try again"
+    }
   }
 }
