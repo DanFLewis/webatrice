@@ -31,6 +31,7 @@ import {
   removeCard,
   renameDeck,
   setCardCategory,
+  moveOneCopy,
   setCardCommander,
   setCardPrinting,
   setDeckBanner,
@@ -103,6 +104,8 @@ export interface UseDeckEditor {
   deleteCard: (index: number) => void;
   incQuantity: (index: number, delta: number) => void;
   setCategory: (index: number, category: DeckCard['category']) => void;
+  /** Moves one copy of a row between main and sideboard (sealed pool building). */
+  moveOne: (index: number, category: DeckCard['category']) => void;
   /** Toggle the commander marker on a card. Independent of category.
    *  See DeckCard.isCommander for the full rationale. */
   setCommander: (index: number, isCommander: boolean) => void;
@@ -573,6 +576,14 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     ),
     [editCard],
   );
+  const moveOne = useCallback(
+    (index: number, category: DeckCard['category']) => editCard(
+      index,
+      (d) => moveOneCopy(d, index, category),
+      (card) => ({ kind: 'moveCard', count: 1, name: card.name, zone: category }),
+    ),
+    [editCard],
+  );
   const applySourceRefresh = useCallback(
     (edit: (current: HydratedDeck) => HydratedDeck, provider: string) => applyEdit(edit, { kind: 'refreshFromSource', provider }),
     [applyEdit],
@@ -659,6 +670,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     deleteCard,
     incQuantity,
     setCategory,
+    moveOne,
     setCommander,
     addCard,
     assignCommander: assignCommanderCard,

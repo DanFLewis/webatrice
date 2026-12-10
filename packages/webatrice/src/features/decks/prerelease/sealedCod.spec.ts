@@ -27,12 +27,13 @@ describe('poolRows', () => {
 
 describe('sealedPoolCod', () => {
   it('round-trips as a prerelease deck with the pool in the sideboard', () => {
-    const deck = parseCod(sealedPoolCod('Duskmourn prerelease', 'Pool note', kit));
+    const deck = parseCod(sealedPoolCod('Duskmourn prerelease', 'Pool note', kit, 'DSK'));
     expect(deck.name).toBe('Duskmourn prerelease');
     expect(deck.format).toBe(PRERELEASE_FORMAT);
     expect(deck.meta.description).toBe('Pool note');
     expect(deck.cards.every((c) => c.category === 'sideboard')).toBe(true);
     expect(deck.cards.reduce((n, c) => n + c.quantity, 0)).toBe(5);
     expect(deck.cards.find((c) => c.name === 'Dragon')).toMatchObject({ set: 'PDSK', collectorNumber: '12s' });
+    expect(deck.meta.prerelease).toEqual({ set: 'dsk', pool: { Grunt: 3, Forest: 1, Dragon: 1 } });
   });
 });

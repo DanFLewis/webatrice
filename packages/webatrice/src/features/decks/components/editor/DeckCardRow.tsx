@@ -19,6 +19,7 @@ export interface DeckCardRowProps {
   onInc: (delta: number) => void;
   onDelete: () => void;
   onSetCategory: (category: DeckCategory) => void;
+  onMoveOne?: (category: DeckCategory) => void;
   onSetCommander: (isCommander: boolean) => void;
   onChangePrinting: () => void;
   onShowDetails?: () => void;
@@ -38,6 +39,7 @@ export function DeckCardRow({
   onInc,
   onDelete,
   onSetCategory,
+  onMoveOne,
   onSetCommander,
   onChangePrinting,
   onShowDetails,
@@ -185,6 +187,7 @@ export function DeckCardRow({
           onDec={() => onInc(-1)}
           onDelete={onDelete}
           onSetCategory={onSetCategory}
+          onMoveOne={onMoveOne}
           onSetCommander={onSetCommander}
           onChangePrinting={onChangePrinting}
           onShowDetails={onShowDetails}

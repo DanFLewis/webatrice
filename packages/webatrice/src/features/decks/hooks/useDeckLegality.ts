@@ -3,10 +3,14 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { cardLookupRevision, getFormatRules, lookupCardsCached, subscribeCardLookups } from '@app/services';
 
 import { deckLegality, legalityFacts, toFormatRules, type DeckLegality, type FormatRules, type LegalityFacts } from '../deckLegality';
+import { PRERELEASE_FORMAT } from '../prerelease/sealedCod';
+import { sealedLegality } from '../prerelease/sealedValidation';
 import type { HydratedDeck } from '../types';
 
 export interface UseDeckLegality extends DeckLegality {
   loading: boolean;
+  /** Prerelease decks: cards in the main deck, for the sealed summary (CR 100.2b minimum). */
+  sealedMainCount?: number;
 }
 
 const EMPTY_FACTS: ReadonlyMap<string, LegalityFacts | undefined> = new Map();
@@ -66,10 +70,18 @@ export function useDeckLegality(deck: HydratedDeck | null): UseDeckLegality {
     };
   }, [format]);
 
-  const loading = facts?.key !== namesKey || rules?.format !== format;
+  const sealed = format === PRERELEASE_FORMAT;
+  const loading = !sealed && (facts?.key !== namesKey || rules?.format !== format);
+  const prerelease = deck?.meta.prerelease;
   const result = useMemo(
-    () => deckLegality(deck?.cards ?? [], loading ? '' : format, facts?.byName ?? EMPTY_FACTS, rules?.rules),
-    [deck?.cards, format, facts, rules, loading],
+    () => {
+      if (sealed) {
+        const { mainCount, ...rest } = sealedLegality(deck?.cards ?? [], prerelease);
+        return { ...rest, sealedMainCount: mainCount };
+      }
+      return deckLegality(deck?.cards ?? [], loading ? '' : format, facts?.byName ?? EMPTY_FACTS, rules?.rules);
+    },
+    [deck?.cards, format, facts, rules, loading, sealed, prerelease],
   );
   return { ...result, loading };
 }

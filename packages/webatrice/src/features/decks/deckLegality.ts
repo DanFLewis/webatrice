@@ -68,7 +68,7 @@ export function cardMatchesCondition(card: LegalityFacts, cond: CardCondition): 
   }
 }
 
-export type IllegalReason = 'banned' | 'notLegal' | 'tooMany';
+export type IllegalReason = 'banned' | 'notLegal' | 'tooMany' | 'notInPool';
 
 export type CardLegality =
   | { status: 'legal' }

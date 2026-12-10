@@ -62,6 +62,16 @@ export interface DeckMeta {
   commanders?: string[];
   /** Where an imported deck came from, so it can be refreshed from there later. */
   source?: DeckSource;
+  /** Sealed pool of a prerelease deck: the set it was opened from and how many of each card were opened. */
+  prerelease?: PrereleasePoolMeta;
+}
+
+/** What a prerelease kit contained, so the deck can be checked against it after cards move between main and side. */
+export interface PrereleasePoolMeta {
+  /** Set code the kit was opened from (lower case, e.g. `eoe`). */
+  set: string;
+  /** Card name to copies opened, basics included. */
+  pool: Record<string, number>;
 }
 
 /** Online deck a deck was imported from (kept in the `<comments>` JSON; the .cod itself is unchanged). */

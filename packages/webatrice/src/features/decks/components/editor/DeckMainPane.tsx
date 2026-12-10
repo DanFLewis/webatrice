@@ -24,6 +24,8 @@ export interface DeckMainPaneProps {
   onInc: (index: number, delta: number) => void;
   onDelete: (index: number) => void;
   onSetCategory: (index: number, category: DeckCategory) => void;
+  /** Moves one copy between main and sideboard; offered on rows with more than one copy. */
+  onMoveOne?: (index: number, category: DeckCategory) => void;
   onSetCommander: (index: number, isCommander: boolean) => void;
   /** Enables the pinned commander slots (commander formats, editable decks only). */
   onAssignCommander?: (name: string, replaceIndex?: number) => void;
@@ -52,6 +54,7 @@ export const DeckMainPane = memo(function DeckMainPane({
   onInc,
   onDelete,
   onSetCategory,
+  onMoveOne,
   onSetCommander,
   onAssignCommander,
   onChangePrinting,
@@ -131,6 +134,7 @@ export const DeckMainPane = memo(function DeckMainPane({
               onInc={onInc}
               onDelete={onDelete}
               onSetCategory={onSetCategory}
+              onMoveOne={onMoveOne}
               onSetCommander={onSetCommander}
               onChangePrinting={onChangePrinting}
               onShowDetails={onShowDetails}

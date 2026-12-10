@@ -129,4 +129,18 @@ describe('DeckRowActionsMenu', () => {
     await user.keyboard('{Escape}');
     expect(handlers.onClose).toHaveBeenCalled();
   });
+
+  it('offers moving one copy from the sideboard when the row has several', async () => {
+    const user = userEvent.setup();
+    const onMoveOne = vi.fn();
+    renderMenu({ ...atraxa, category: 'sideboard' }, { isMtg: true, isCommander: false }, { onMoveOne });
+    await user.click(screen.getByRole('menuitem', { name: /DeckEditor.rowActions.moveOneToMain/ }));
+    expect(onMoveOne).toHaveBeenCalledWith('main');
+  });
+
+  it('has no move-one item for a single copy or without the handler', () => {
+    renderMenu({ ...atraxa, quantity: 1 }, { isMtg: true, isCommander: false }, { onMoveOne: vi.fn() });
+    expect(screen.queryByRole('menuitem', { name: /moveOneTo/ })).toBeNull();
+  });
 });
+

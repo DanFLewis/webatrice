@@ -12,6 +12,7 @@ import {
   mergeDuplicateRows,
   renameDeck,
   setCardCategory,
+  moveOneCopy,
   setCardCommander,
   setCardPrinting,
   setDeckBanner,
@@ -240,5 +241,28 @@ describe('assignCommander', () => {
   it('ignores a swap target that no longer exists', () => {
     const next = assignCommander(base, 'Edgar Markov', fallback, 'gone');
     expect(next.cards.map((c) => c.isCommander === true)).toEqual([true, true]);
+  });
+});
+
+describe('moveOneCopy', () => {
+  it('moves one copy into a new row on the other side, keeping the printing', () => {
+    const next = moveOneCopy(deck([card('Grunt', { quantity: 3, category: 'sideboard', set: 'EOE' })]), 0, 'main');
+    expect(next.cards).toEqual([
+      card('Grunt', { quantity: 2, category: 'sideboard', set: 'EOE' }),
+      card('Grunt', { quantity: 1, category: 'main', set: 'EOE' }),
+    ]);
+  });
+
+  it('joins a matching row on the other side and moves the last copy as a whole row', () => {
+    const start = deck([card('Grunt', { quantity: 2, category: 'sideboard' }), card('Grunt', { quantity: 1 })]);
+    const once = moveOneCopy(start, 0, 'main');
+    expect(once.cards).toEqual([card('Grunt', { quantity: 1, category: 'sideboard' }), card('Grunt', { quantity: 2 })]);
+    const twice = moveOneCopy(once, 0, 'main');
+    expect(twice.cards).toEqual([card('Grunt', { quantity: 3 })]);
+  });
+
+  it('changes nothing when the row is already on that side', () => {
+    const base = deck([card('Grunt', { quantity: 2 })]);
+    expect(moveOneCopy(base, 0, 'main')).toBe(base);
   });
 });

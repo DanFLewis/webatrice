@@ -119,3 +119,12 @@ describe('touchMeta', () => {
     expect(new Date(after.updatedAt).getTime()).toBeGreaterThan(new Date(before.updatedAt).getTime());
   });
 });
+
+describe('prerelease pool meta', () => {
+  it('round-trips the set and opened counts and drops malformed entries', () => {
+    const meta = { ...defaultMeta(), prerelease: { set: 'eoe', pool: { Grunt: 2, Dragon: 1 } } };
+    expect(parseMeta(serializeMeta(meta)).prerelease).toEqual({ set: 'eoe', pool: { Grunt: 2, Dragon: 1 } });
+    const trailer = '[webatrice] ' + JSON.stringify({ v: 1, updatedAt: 'x', prerelease: { set: 'eoe', pool: { A: 0, B: 'x', C: 2 } } });
+    expect(parseMeta(trailer).prerelease).toEqual({ set: 'eoe', pool: { C: 2 } });
+  });
+});
