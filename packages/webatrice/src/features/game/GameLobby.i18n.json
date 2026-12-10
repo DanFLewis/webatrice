@@ -25,7 +25,8 @@
       "waiting": "Waiting for player…",
       "bracketTitle": "Commander Bracket {level} (from the deck's cached assessment)",
       "bracketBadge": "B{level}",
-      "ready": "Ready"
+      "ready": "Ready",
+      "inEvent": "In the event. Decks are chosen at each match table."
     },
     "action": {
       "unloadDeck": "Unload deck",

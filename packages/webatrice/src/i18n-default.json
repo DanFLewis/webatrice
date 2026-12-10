@@ -3211,7 +3211,8 @@
       "waiting": "Waiting for player…",
       "bracketTitle": "Commander Bracket {level} (from the deck's cached assessment)",
       "bracketBadge": "B{level}",
-      "ready": "Ready"
+      "ready": "Ready",
+      "inEvent": "In the event. Decks are chosen at each match table."
     },
     "action": {
       "unloadDeck": "Unload deck",
@@ -4530,7 +4531,6 @@
     "finished": "The event is over. Final standings below.",
     "openKit": "Open your kit",
     "startRound": "Start round {round}",
-    "startFailed": "The server didn't start the round. Every player needs a submitted pool, and the last round's results must be in.",
     "goToTable": "Go to table {table}",
     "bye": "You have a bye this round: it counts as a win.",
     "pairings": "Round {round} pairings",
@@ -4559,6 +4559,12 @@
       "draws": "Drawn games",
       "save": "Save result",
       "failed": "The server didn't take that result. A player needs 2 wins, or the games must add up to a finished match."
+    },
+    "needsPlayers": "Round 1 needs at least two players in this lobby ({count} so far). Invite players or share the game, then start.",
+    "refused": {
+      "notHost": "Only the host can start a round.",
+      "players": "The server didn't start round 1: it needs at least two players in this lobby.",
+      "roundOpen": "The server didn't start the next round: every table's result must be in first, and the event may already be on its last round."
     }
   },
   "GameReplay": {

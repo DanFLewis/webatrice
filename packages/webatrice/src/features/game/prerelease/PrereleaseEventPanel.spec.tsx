@@ -69,7 +69,24 @@ describe('GameLobby — prerelease event', () => {
     vi.mocked(webClient.request.rooms.prereleaseNextRound).mockResolvedValueOnce({ ok: false, responseCode: 3 });
     fireEvent.click(screen.getByRole('button', { name: 'PrereleaseEventPanel.startRound' }));
     expect(webClient.request.rooms.prereleaseNextRound).toHaveBeenCalledWith(1, 1);
-    expect(await screen.findByRole('alert')).toHaveTextContent('PrereleaseEventPanel.startFailed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('PrereleaseEventPanel.refused.players');
+  });
+
+  it('keeps a host alone in the lobby from starting, and says why', () => {
+    const state = eventState();
+    const game = state.games.games[1];
+    delete game.players[2];
+    game.seatOrder = [1];
+    const webClient = createMockWebClient() as unknown as WebClient;
+    renderWithProviders(<GameLobby gameId={1} />, { preloadedState: state, webClient });
+    expect(screen.getByRole('button', { name: 'PrereleaseEventPanel.startRound' })).toBeDisabled();
+    expect(screen.getByText('PrereleaseEventPanel.needsPlayers')).toBeInTheDocument();
+  });
+
+  it('shows players as in the event, not choosing a deck', () => {
+    renderEvent();
+    expect(screen.getAllByText('GameLobby.player.inEvent')).toHaveLength(2);
+    expect(screen.queryByText('GameLobby.player.choosingDeck')).toBeNull();
   });
 
   it('does not offer starting a round to other players', () => {
