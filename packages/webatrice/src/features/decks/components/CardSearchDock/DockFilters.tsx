@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, FilterX, SlidersHorizontal } from 'lucide-react';
 
 import { Checkbox, IconButton } from '@app/components';
-import { isMtgFormat, MTG_FORMAT_LABELS, normalizeFormat } from '@app/types';
+import { hasScryfallLegality, MTG_FORMAT_LABELS, normalizeFormat } from '@app/types';
 import { cx } from '@app/utils';
 
 import {
@@ -203,7 +203,7 @@ export function DockFilters({
       </div>
 
       <div className="flex items-center gap-2 whitespace-nowrap">
-        {isMtgFormat(format) && formatLabel && (
+        {hasScryfallLegality(format) && formatLabel && (
           <Checkbox
             checked={value.legalOnly === true}
             onChange={(on) => set('legalOnly', on)}

@@ -1,5 +1,5 @@
 import type { CardCondition, Format, LookupResult } from '@app/services';
-import { isMtgFormat } from '@app/types';
+import { isLimitedFormat, isMtgFormat } from '@app/types';
 
 import type { DeckCard } from './types';
 
@@ -143,7 +143,7 @@ export function deckLegality(
   factsByName: ReadonlyMap<string, LegalityFacts | undefined>,
   rules: FormatRules | undefined,
 ): DeckLegality {
-  if (!format.trim() || cards.length === 0) {
+  if (!format.trim() || cards.length === 0 || isLimitedFormat(format)) {
     return { rows: cards.map(() => LEGAL), status: 'none', illegalCount: 0, unknownCount: 0 };
   }
   const rows = cards.map((card) => cardLegality(format, factsByName.get(card.name), card.quantity, rules));

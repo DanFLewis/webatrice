@@ -30,6 +30,7 @@ import { DeleteFolderDialog } from './dialogs/DeleteFolderDialog';
 import { ImportDeckDialog } from './dialogs/ImportDeckDialog';
 import { MoveDeckDialog } from './dialogs/MoveDeckDialog';
 import { OpenShareLinkDialog } from './dialogs/OpenShareLinkDialog';
+import { PrereleaseDeckDialog } from './dialogs/PrereleaseDeckDialog';
 import { ShareDeckDialog } from './dialogs/ShareDeckDialog';
 import { DECK_LIST_ROW_ATTRIBUTE, useDeckDeleteFocus } from './hooks/useDeckDeleteFocus';
 import { useDeckFileDownloads } from './hooks/useDeckFileDownloads';
@@ -62,6 +63,7 @@ function Decks() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [prereleaseOpen, setPrereleaseOpen] = useState(false);
   const [migrateOpen, setMigrateOpen] = useState(false);
   const [droppedFiles, setDroppedFiles] = useState<SourceFile[] | undefined>(undefined);
   const [dragging, setDragging] = useState(false);
@@ -121,6 +123,14 @@ function Decks() {
     if (list.createDeck(name, format)) {
       setCreateOpen(false);
     }
+  };
+
+  const handlePrereleaseCreate = (xml: string): boolean => {
+    const sent = list.importDeck(xml);
+    if (sent) {
+      setPrereleaseOpen(false);
+    }
+    return sent;
   };
 
   const openMigration = (files?: SourceFile[]) => {
@@ -193,6 +203,7 @@ function Decks() {
           isConnected={list.isConnected}
           onSelect={openFolder}
           onCreate={() => setCreateOpen(true)}
+          onCreatePrerelease={() => setPrereleaseOpen(true)}
           onImport={() => setImportOpen(true)}
           onMigrate={() => openMigration()}
           onNewFolder={() => setNewFolderOpen(true)}
@@ -366,6 +377,11 @@ function Decks() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreate}
+      />
+      <PrereleaseDeckDialog
+        open={prereleaseOpen}
+        onClose={() => setPrereleaseOpen(false)}
+        onCreate={handlePrereleaseCreate}
       />
 
       <ShareDeckDialog

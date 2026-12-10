@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Folder, FolderOpen, FolderPlus, Globe, HardDrive, Link2, Plus } from 'lucide-react';
+import { ChevronDown, Folder, FolderOpen, FolderPlus, Globe, HardDrive, Link2, PackageOpen, Plus } from 'lucide-react';
 
 import { Button, IconButton, SectionLabel } from '@app/components';
 import { cx } from '@app/utils';
@@ -16,6 +16,8 @@ export interface DeckStorageSidebarProps {
   isConnected: boolean;
   onSelect: (path: string) => void;
   onCreate: () => void;
+  /** Opens the prerelease kit flow; the button is hidden without it. */
+  onCreatePrerelease?: () => void;
   onImport: () => void;
   onMigrate: () => void;
   onNewFolder: () => void;
@@ -106,7 +108,7 @@ function FolderBranch({ node, depth, activePath, onSelect }: {
 }
 
 export function DeckStorageSidebar({
-  loading, deckTotal, folders, activePath, isConnected, onSelect, onCreate, onImport, onMigrate, onNewFolder,
+  loading, deckTotal, folders, activePath, isConnected, onSelect, onCreate, onCreatePrerelease, onImport, onMigrate, onNewFolder,
   publicDeckCount, onPublicDecks, onShareLinks, onOpenShareLink,
 }: DeckStorageSidebarProps) {
   const { t } = useTranslation();
@@ -125,6 +127,11 @@ export function DeckStorageSidebar({
         </Button>
         <ImportMenuButton className="flex-1 !px-3" onMigrate={onMigrate} onImport={onImport} isConnected={isConnected} />
       </div>
+      {onCreatePrerelease && (
+        <Button className="-mt-2 !px-3" icon={<PackageOpen size={15} />} onClick={onCreatePrerelease} disabled={!isConnected}>
+          {t('Decks.list.newPrereleaseDeck')}
+        </Button>
+      )}
       <nav aria-label={t('DeckStorageSidebar.folders')} className="flex flex-col gap-1">
         <div className="flex items-center pb-1 pl-2">
           <SectionLabel>{t('DeckStorageSidebar.folders')}</SectionLabel>

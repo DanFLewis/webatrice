@@ -110,6 +110,12 @@ describe('deckLegality', () => {
     ['Lightning Bolt', bolt], ['Sol Ring', ring], ['Forest', forest], ['Mystery', undefined],
   ]);
 
+  it('skips constructed legality for a prerelease (sealed) deck', () => {
+    const result = deckLegality([card('Lightning Bolt', 9), card('Mystery')], 'prerelease', facts, undefined);
+    expect(result.status).toBe('none');
+    expect(result.rows.every((row) => row.status === 'legal')).toBe(true);
+  });
+
   it('checks each row against its own quantity and summarizes', () => {
     const result = deckLegality(
       [card('Lightning Bolt', 4), card('Lightning Bolt', 2, 'sideboard'), card('Sol Ring'), card('Mystery')],

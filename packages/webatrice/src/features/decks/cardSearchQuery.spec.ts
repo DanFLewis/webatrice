@@ -50,6 +50,7 @@ describe('buildScryfallQuery with a deck scope', () => {
     const f = filters({ legalOnly: true, types: ['Creature'] });
     expect(buildScryfallQuery('elf', f, { format: ' Commander ' })).toBe('elf t:creature f:commander');
     expect(buildScryfallQuery('elf', f, { format: 'house rules' })).toBe('elf t:creature');
+    expect(buildScryfallQuery('elf', f, { format: 'prerelease' })).toBe('elf t:creature');
     expect(buildScryfallQuery('elf', filters({ legalOnly: false }), { format: 'modern' })).toBe('elf');
   });
 });

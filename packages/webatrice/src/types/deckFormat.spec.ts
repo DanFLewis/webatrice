@@ -1,4 +1,6 @@
-import { COMMANDER_FORMATS, MTG_FORMATS, MTG_FORMAT_LABELS, isCommanderFormat, isMtgFormat, normalizeFormat } from './deckFormat';
+import {
+  COMMANDER_FORMATS, MTG_FORMATS, MTG_FORMAT_LABELS, hasScryfallLegality, isCommanderFormat, isLimitedFormat, isMtgFormat, normalizeFormat,
+} from './deckFormat';
 import type { TFunction } from 'i18next';
 
 describe('deck formats', () => {
@@ -35,5 +37,18 @@ describe('deck formats', () => {
   ])('%j: MTG %s, commander %s', (format, mtg, commander) => {
     expect(isMtgFormat(format)).toBe(mtg);
     expect(isCommanderFormat(format)).toBe(commander);
+  });
+});
+
+describe('limited formats', () => {
+  it.each([
+    ['prerelease', true, true, false],
+    [' Prerelease ', true, true, false],
+    ['modern', true, false, true],
+    ['cube', false, false, false],
+  ])('%j: MTG %s, limited %s, Scryfall legality %s', (format, mtg, limited, legality) => {
+    expect(isMtgFormat(format)).toBe(mtg);
+    expect(isLimitedFormat(format)).toBe(limited);
+    expect(hasScryfallLegality(format)).toBe(legality);
   });
 });
