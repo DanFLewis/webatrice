@@ -18,6 +18,8 @@ export interface SealedCard {
   scryfallId: string;
   typeLine?: string;
   imageUri?: string;
+  /** Scryfall `full_art` (full-art basics). */
+  fullArt?: boolean;
 }
 
 export interface OpenedCard extends SealedCard {

@@ -27,12 +27,13 @@ interface ScryfallSet {
   icon_svg_uri?: string;
 }
 
-interface ScryfallPoolCard {
+export interface ScryfallPoolCard {
   id: string;
   name: string;
   set: string;
   collector_number: string;
   rarity: string;
+  full_art?: boolean;
   type_line?: string;
   image_uris?: { normal?: string; small?: string };
   card_faces?: Array<{ image_uris?: { normal?: string; small?: string } }>;
@@ -70,9 +71,9 @@ export async function fetchPrereleaseSets(signal?: AbortSignal, today = new Date
 }
 
 /** Every page of a Scryfall search; a 404 (no cards match) is an empty list. */
-async function searchAll(q: string, signal?: AbortSignal): Promise<ScryfallPoolCard[]> {
+export async function searchAll(q: string, signal?: AbortSignal, unique: 'cards' | 'prints' = 'cards'): Promise<ScryfallPoolCard[]> {
   const cards: ScryfallPoolCard[] = [];
-  let url: string | undefined = `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=cards&order=set`;
+  let url: string | undefined = `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=${unique}&order=set`;
   while (url) {
     const response = await scheduleScryfallRequest(url, { signal });
     if (response.status === 404) {
@@ -88,7 +89,7 @@ async function searchAll(q: string, signal?: AbortSignal): Promise<ScryfallPoolC
   return cards;
 }
 
-function toSealedCard(card: ScryfallPoolCard): SealedCard | null {
+export function toSealedCard(card: ScryfallPoolCard): SealedCard | null {
   const rarity = card.rarity === 'special' || card.rarity === 'bonus' ? 'rare' : card.rarity;
   if (rarity !== 'common' && rarity !== 'uncommon' && rarity !== 'rare' && rarity !== 'mythic') {
     return null;
@@ -101,6 +102,7 @@ function toSealedCard(card: ScryfallPoolCard): SealedCard | null {
     collectorNumber: card.collector_number,
     scryfallId: card.id,
     ...(card.type_line ? { typeLine: card.type_line } : {}),
+    ...(card.full_art ? { fullArt: true } : {}),
     ...(image?.normal ?? image?.small ? { imageUri: image?.normal ?? image?.small } : {}),
   };
 }

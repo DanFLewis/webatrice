@@ -34,6 +34,8 @@ import {
 } from './components/editor/editorSelection';
 import { PlainAddCard } from './components/editor/PlainCardList';
 import { SampleHandPanel } from './components/editor/SampleHandPanel';
+import { SealedPanel } from './components/editor/SealedPanel';
+import { PRERELEASE_FORMAT } from './prerelease/sealedCod';
 import { groupDeckCards } from './deckGrouping';
 import { deckColorIdentity, serializeDeckForSave } from './deckPersistence';
 import { isBlankDeck } from './deckSharing';
@@ -281,6 +283,19 @@ const DeckEditor = () => {
             onShowDetails={setDetailSnapshot}
             onAdd={addCard}
           />
+          {deck.format === PRERELEASE_FORMAT && (
+            <SealedPanel
+              cards={deck.cards}
+              prerelease={deck.meta.prerelease}
+              onAddBasic={(name, scryfallId) => void editor.addCard(name, { zone: 'main', scryfallId })}
+              onRemoveBasic={(name) => {
+                const index = deck.cards.findLastIndex((c) => c.category === 'main' && c.name === name);
+                if (index >= 0) {
+                  editor.incQuantity(index, -1);
+                }
+              }}
+            />
+          )}
           <section className="flex flex-col gap-3 border-t border-border-subtle pt-4" aria-label={t('DeckEditor.inspector.stats')}>
             <SectionLabel>{t('DeckEditor.inspector.stats')}</SectionLabel>
             <DeckBreakdown

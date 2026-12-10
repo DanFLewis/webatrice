@@ -1,0 +1,25 @@
+{
+  "SealedPanel": {
+    "title": "Sealed deck",
+    "shape": "Deck shape",
+    "curve": "Mana curve",
+    "target": "(aim {min}–{max})",
+    "verdict": {
+      "under": "under",
+      "over": "over"
+    },
+    "total": {
+      "lands": "Lands",
+      "spells": "Spells",
+      "creatures": "Creatures"
+    },
+    "manaValue": "Mana value {value}",
+    "adviceOnly": "The usual 40-card sealed shape. Advice only; it never blocks saving.",
+    "basics": "Basic lands",
+    "addBasic": "Add a {name}",
+    "removeBasic": "Remove a {name}",
+    "basicCount": "{count} {name} in the deck",
+    "printing": "{name} printing",
+    "fullArtPrinting": "#{number} (full art)"
+  }
+}
