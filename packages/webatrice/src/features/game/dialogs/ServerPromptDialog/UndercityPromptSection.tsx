@@ -34,6 +34,7 @@ export interface UndercityPromptSectionProps {
   prompt: ServerInfo_Prompt;
   selected: readonly number[];
   hoveredOption: number | null;
+  hoveredRoom?: UndercityRoomId | null;
   onToggleOption: (index: number) => void;
   onHoverRoom: (roomId: UndercityRoomId | null) => void;
 }
@@ -42,6 +43,7 @@ export default function UndercityPromptSection({
   prompt,
   selected,
   hoveredOption,
+  hoveredRoom = null,
   onToggleOption,
   onHoverRoom,
 }: UndercityPromptSectionProps) {
@@ -95,7 +97,7 @@ export default function UndercityPromptSection({
     return mapped;
   }, [prompt.options, selected]);
 
-  const hoveredRoom = useMemo(() => {
+  const hoveredOptionRoom = useMemo(() => {
     if (hoveredOption == null || hoveredOption < 0 || hoveredOption >= prompt.options.length) {
       return null;
     }
@@ -129,7 +131,7 @@ export default function UndercityPromptSection({
             variant="full"
             currentRoom={currentRoom}
             choices={choices}
-            hoveredChoiceRoom={hoveredRoom}
+            hoveredChoiceRoom={hoveredOptionRoom ?? hoveredRoom}
             onSelectChoice={onToggleOption}
             onHoverChoice={onHoverRoom}
           />

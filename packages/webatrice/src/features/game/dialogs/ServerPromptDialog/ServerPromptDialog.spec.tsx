@@ -415,5 +415,71 @@ describe('ServerPromptDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
       expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [1] });
     });
+
+    it('previews downstream path and highlights the matching option when hovering a room on the map or list', () => {
+      renderPrompt(
+        {
+          kind: ServerInfo_Prompt_Kind.PICK_MODE,
+          min: 1,
+          max: 1,
+          text: 'Venture into the Undercity',
+          options: [
+            { label: 'Forge \u2014 Put two +1/+1 counters on target creature.', group: 'dungeon:undercity' },
+            { label: 'Lost Well \u2014 Scry 2.', group: 'dungeon:undercity' },
+          ],
+        },
+        {
+          mutateState: (state) => {
+            const seat1 = state.games.games[1].players[1];
+            seat1.zones.command = {
+              name: 'command',
+              type: ServerInfo_Zone_ZoneType.PublicZone,
+              withCoords: false,
+              cardCount: 1,
+              order: [901],
+              byId: {
+                901: create(ServerInfo_CardSchema, {
+                  id: 901,
+                  name: 'Undercity',
+                  providerId: '',
+                  annotation: 'Room: Secret Entrance',
+                }),
+              },
+              alwaysRevealTopCard: false,
+              alwaysLookAtTopCard: false,
+            };
+          },
+        },
+      );
+
+      const trapRoom = screen.getByTestId('undercity-map-room-4');
+      const stashRoom = screen.getByTestId('undercity-map-room-6');
+      const mapChoiceForge = screen.getByTestId('undercity-map-choice-2');
+      const mapChoiceWell = screen.getByTestId('undercity-map-choice-3');
+      const wellOptionItem = screen.getByRole('radio', { name: /Lost Well/ }).closest('li')!;
+      const forgeOptionItem = screen.getByRole('radio', { name: /Forge/ }).closest('li')!;
+
+      // Before hovering, both branches from Secret Entrance are reachable.
+      expect(trapRoom).toHaveClass('border-accent/45');
+      expect(stashRoom).toHaveClass('border-accent/45');
+      expect(wellOptionItem).not.toHaveAttribute('data-hovered', 'true');
+
+      // Hovering Lost Well (room 3) on the map highlights its option and narrows the path to Lost Well's branch.
+      fireEvent.mouseEnter(mapChoiceWell);
+      expect(wellOptionItem).toHaveAttribute('data-hovered', 'true');
+      expect(forgeOptionItem).not.toHaveAttribute('data-hovered', 'true');
+      expect(stashRoom).toHaveClass('border-accent/45');
+      expect(trapRoom).toHaveClass('opacity-75');
+
+      fireEvent.mouseLeave(mapChoiceWell);
+      expect(wellOptionItem).not.toHaveAttribute('data-hovered', 'true');
+      expect(trapRoom).toHaveClass('border-accent/45');
+
+      // Hovering Forge (option 0) in the list highlights the Forge map button and narrows the path to Forge's branch.
+      fireEvent.mouseEnter(forgeOptionItem);
+      expect(mapChoiceForge).toHaveClass('border-accent', 'bg-accent/15');
+      expect(trapRoom).toHaveClass('border-accent/45');
+      expect(stashRoom).toHaveClass('opacity-75');
+    });
   });
 });

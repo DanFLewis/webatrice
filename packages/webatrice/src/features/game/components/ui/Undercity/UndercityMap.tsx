@@ -49,12 +49,15 @@ function getFullRoomCardClass(
   room: (typeof UNDERCITY_ROOMS)[number],
   choice: UndercityChoiceRoom | undefined,
   isCurrent: boolean,
+  isHoveredChoice: boolean,
   onPath: boolean,
 ): string {
   const toneClass = choice?.selected
     ? 'border-accent bg-accent/20 shadow-sm ring-1 ring-accent'
     : choice
-      ? 'border-accent/70 bg-bg-elevated hover:border-accent hover:bg-accent/15 cursor-pointer'
+      ? isHoveredChoice
+        ? 'border-accent bg-accent/15 cursor-pointer'
+        : 'border-accent/70 bg-bg-elevated hover:border-accent hover:bg-accent/15 cursor-pointer'
       : isCurrent
         ? 'border-accent bg-accent/15 ring-1 ring-accent'
         : onPath
@@ -203,11 +206,12 @@ export default function UndercityMap({
         {UNDERCITY_ROOMS.map((room) => {
           const isCurrent = currentRoom === room.id;
           const choice = choiceByRoom.get(room.id);
+          const isHoveredChoice = hoveredChoiceRoom === room.id;
           const onPath = highlightedPath.has(room.id);
           const roomName = t(UNDERCITY_ROOM_NAME_KEYS[room.id]);
           const effectText = choice?.description || t(UNDERCITY_ROOM_EFFECT_KEYS[room.id]);
 
-          const cardClass = getFullRoomCardClass(room, choice, isCurrent, onPath);
+          const cardClass = getFullRoomCardClass(room, choice, isCurrent, isHoveredChoice, onPath);
 
           const body = (
             <>

@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { ServerInfo_Prompt } from '@cockatrice/sockatrice/generated';
 
-import { parseDungeonOptionLabel, type UndercityRoomId } from '../../components/ui/Undercity/undercityData';
+import { cx } from '@app/utils';
+
+import { parseDungeonOptionLabel, roomIdFromName, type UndercityRoomId } from '../../components/ui/Undercity/undercityData';
 import { usePromptSelection } from './promptSelection';
 import PromptActions from './PromptActions';
 import { PROMPT_PRIMARY_BUTTON } from './promptStyles';
@@ -22,7 +24,7 @@ export default function OptionListBody({ prompt, onAnswer }: {
   const single = limits.max === 1;
   const [filter, setFilter] = useState('');
   const [hoveredOption, setHoveredOption] = useState<number | null>(null);
-  const [, setHoveredRoom] = useState<UndercityRoomId | null>(null);
+  const [hoveredRoom, setHoveredRoom] = useState<UndercityRoomId | null>(null);
   const undercity = isUndercityPrompt(prompt);
   const filterable = prompt.options.length > FILTER_THRESHOLD;
   const needle = filter.trim().toLowerCase();
@@ -50,6 +52,7 @@ export default function OptionListBody({ prompt, onAnswer }: {
           prompt={prompt}
           selected={selected}
           hoveredOption={hoveredOption}
+          hoveredRoom={hoveredRoom}
           onToggleOption={toggle}
           onHoverRoom={setHoveredRoom}
         />
@@ -78,13 +81,21 @@ export default function OptionListBody({ prompt, onAnswer }: {
       <ul className="flex flex-col gap-1" role={single ? 'radiogroup' : 'group'}>
         {visible.map(({ option, index }) => {
           const parsed = option.group?.startsWith('dungeon:') ? parseDungeonOptionLabel(option.label) : null;
+          const optionRoomId = parsed ? roomIdFromName(parsed.roomName) : null;
+          const isMapHovered = hoveredRoom != null && optionRoomId === hoveredRoom;
           return (
             <li
               key={index}
+              data-hovered={isMapHovered ? 'true' : undefined}
               onMouseEnter={() => setHoveredOption(index)}
               onMouseLeave={() => setHoveredOption((prev) => (prev === index ? null : prev))}
             >
-              <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-bg-elevated">
+              <label
+                className={cx(
+                  'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-bg-elevated',
+                  isMapHovered && 'bg-bg-elevated ring-1 ring-accent/50',
+                )}
+              >
                 <input
                   type={single ? 'radio' : 'checkbox'}
                   name="server-prompt-option"
