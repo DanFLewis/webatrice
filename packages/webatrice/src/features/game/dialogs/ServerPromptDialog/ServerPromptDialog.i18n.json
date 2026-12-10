@@ -31,6 +31,7 @@
     "amountsMax": "Max",
     "amountsClear": "Clear",
     "amountsAll": "All",
+    "undercityMapHint": "Hover or click a room to preview your path through The Undercity",
     "unsupported": "This effect asks for a choice this client cannot show. Cancel it and resolve the card by hand."
   }
 }

@@ -295,6 +295,9 @@ export const Selectors = {
   getSkipTurnPlayers: ({ games }: State, gameId: number): readonly number[] =>
     games.games[gameId]?.skipTurnPlayers ?? EMPTY_PLAYER_IDS,
 
+  getExtraPhases: ({ games }: State, gameId: number): readonly number[] =>
+    games.games[gameId]?.extraPhases ?? EMPTY_PLAYER_IDS,
+
   getStackOrder: ({ games }: State, gameId: number): readonly Enriched.StackOrderRef[] =>
     games.games[gameId]?.stackOrder ?? EMPTY_STACK_ORDER,
 

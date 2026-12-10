@@ -83,6 +83,8 @@ export interface PlayerSeatViewModel {
   commanderRules?: boolean;
   monarch?: boolean;
   initiative?: boolean;
+  dungeonsCompletedCount?: number;
+  completedDungeons?: readonly string[];
   /** Present on the local seat when the most recent server-resolved spell can be undone. */
   undoResolve?: { cardName: string };
 }

@@ -98,7 +98,7 @@ export const primitiveReducers = {
   gameInfoUpdated: withEventTime(((state, action) => {
     const {
       gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, lastResolve, combat, pendingPrompt, phaseStops,
-      extraTurnPlayers, skipTurnPlayers,
+      extraTurnPlayers, skipTurnPlayers, extraPhases,
     } = action.payload;
     const game = state.games[gameId];
     if (!game) {
@@ -119,6 +119,7 @@ export const primitiveReducers = {
         delete game.phaseStops;
         delete game.extraTurnPlayers;
         delete game.skipTurnPlayers;
+        delete game.extraPhases;
         delete game.lethalAlerts;
         delete game.handSizeAlert;
       }
@@ -172,6 +173,13 @@ export const primitiveReducers = {
         game.skipTurnPlayers = skipTurnPlayers;
       }
     }
+    if (extraPhases !== undefined) {
+      if (extraPhases.length === 0) {
+        delete game.extraPhases;
+      } else {
+        game.extraPhases = extraPhases;
+      }
+    }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
     gameStarted?: boolean;
@@ -185,6 +193,7 @@ export const primitiveReducers = {
     phaseStops?: number;
     extraTurnPlayers?: number[];
     skipTurnPlayers?: number[];
+    extraPhases?: number[];
   } & EventTime>>),
 
   gameTimeSynced: withEventTime(((state, action) => {
@@ -477,6 +486,10 @@ export const primitiveReducers = {
     // stored protobuf-es message. Merge into a fresh clone, then reassign.
     const next = clone(ServerInfo_PlayerPropertiesSchema, player.properties);
     mergeSetFields(ServerInfo_PlayerPropertiesSchema, next, properties);
+    if (isFieldSet(properties, ServerInfo_PlayerPropertiesSchema.field.dungeonsCompletedCount)
+      && properties.dungeonsCompletedCount === 0) {
+      next.completedDungeons = [];
+    }
     player.properties = next;
     if (next.conceded) {
       removeStackOrder(game, playerId);

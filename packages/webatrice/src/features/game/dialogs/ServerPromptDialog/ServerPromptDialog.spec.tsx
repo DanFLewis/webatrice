@@ -1,6 +1,11 @@
 import { create } from '@bufbuild/protobuf';
 import { fireEvent, screen } from '@testing-library/react';
-import { ServerInfo_Prompt_Kind, ServerInfo_PromptSchema } from '@cockatrice/sockatrice/generated';
+import {
+  ServerInfo_CardSchema,
+  ServerInfo_Prompt_Kind,
+  ServerInfo_PromptSchema,
+  ServerInfo_Zone_ZoneType,
+} from '@cockatrice/sockatrice/generated';
 
 import { createMockWebClient, renderWithProviders } from '../../../../__test-utils__';
 import { buildSeatGameState } from '../../__test-utils__/seatFixtures';
@@ -10,11 +15,19 @@ import ServerPromptDialog from './ServerPromptDialog';
 
 type PromptInit = Parameters<typeof create<typeof ServerInfo_PromptSchema>>[1];
 
-function renderPrompt(init: PromptInit, options: { localPlayerId?: number; judge?: boolean } = {}) {
+function renderPrompt(
+  init: PromptInit,
+  options: {
+    localPlayerId?: number;
+    judge?: boolean;
+    mutateState?: (state: ReturnType<typeof buildSeatGameState>) => void;
+  } = {},
+) {
   const preloadedState = buildSeatGameState({
     localPlayerId: options.localPlayerId ?? 1,
     seats: [{ playerId: 1, name: 'Alice' }, { playerId: 2, name: 'Bob' }],
   });
+  options.mutateState?.(preloadedState);
   const game = preloadedState.games.games[1];
   game.judge = options.judge ?? false;
   game.serverPrompt = {
@@ -351,6 +364,56 @@ describe('ServerPromptDialog', () => {
       expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [0] });
       seat.remove();
       other.remove();
+    });
+  });
+
+  describe('Undercity room choice prompt', () => {
+    it('shows rich room descriptions, current room badge, and syncs map clicks with confirmation', () => {
+      const game = renderPrompt(
+        {
+          kind: ServerInfo_Prompt_Kind.PICK_MODE,
+          min: 1,
+          max: 1,
+          text: 'Venture into the Undercity',
+          options: [
+            { label: 'Forge \u2014 Put two +1/+1 counters on target creature.', group: 'dungeon:undercity' },
+            { label: 'Lost Well \u2014 Scry 2.', group: 'dungeon:undercity' },
+          ],
+        },
+        {
+          mutateState: (state) => {
+            const seat1 = state.games.games[1].players[1];
+            seat1.zones.command = {
+              name: 'command',
+              type: ServerInfo_Zone_ZoneType.PublicZone,
+              withCoords: false,
+              cardCount: 1,
+              order: [901],
+              byId: {
+                901: create(ServerInfo_CardSchema, {
+                  id: 901,
+                  name: 'Undercity',
+                  providerId: '',
+                  annotation: 'Room: Secret Entrance',
+                }),
+              },
+              alwaysRevealTopCard: false,
+              alwaysLookAtTopCard: false,
+            };
+          },
+        },
+      );
+
+      expect(screen.getByTestId('undercity-prompt-section')).toBeInTheDocument();
+      expect(screen.getByTestId('undercity-current-1')).toBeInTheDocument();
+      expect(screen.getAllByText('Put two +1/+1 counters on target creature.')).toHaveLength(2);
+
+      const mapChoice3 = screen.getByTestId('undercity-map-choice-3');
+      fireEvent.click(mapChoice3);
+      expect(mapChoice3).toHaveAttribute('aria-pressed', 'true');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(game.promptResponse).toHaveBeenCalledWith(1, { promptId: 7, option: [1] });
     });
   });
 });

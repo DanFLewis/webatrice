@@ -1,0 +1,27 @@
+{
+  "Undercity": {
+    "title": "The Undercity",
+    "badgeLabel": "The Undercity: {status}",
+    "completedBadge": "x{count}",
+    "completedRuns": "Completed {count, plural, one {# time} other {# times}}",
+    "betweenRuns": "Initiated ({count, plural, one {# completed} other {# completed}})",
+    "notEntered": "Hold The Initiative",
+    "currentRoomTag": "You are here",
+    "choiceTag": "Choice",
+    "closeMap": "Close Undercity map",
+    "openMap": "Inspect Undercity map",
+    "showCard": "Show card",
+    "hideCard": "Hide card",
+    "rooms": {
+      "1": { "name": "Secret Entrance", "effect": "Search your library for a basic land, put it in hand, shuffle." },
+      "2": { "name": "Forge", "effect": "Put two +1/+1 counters on target creature." },
+      "3": { "name": "Lost Well", "effect": "Scry 2." },
+      "4": { "name": "Trap!", "effect": "Target player loses 5 life." },
+      "5": { "name": "Arena", "effect": "Goad target creature." },
+      "6": { "name": "Stash", "effect": "Create a Treasure token." },
+      "7": { "name": "Archive", "effect": "Draw a card." },
+      "8": { "name": "Catacombs", "effect": "Create a 4/1 black Skeleton token with menace." },
+      "9": { "name": "Throne of the Dead Three", "effect": "Reveal top 10, put a creature onto the battlefield with +1/+1 counters and hexproof." }
+    }
+  }
+}

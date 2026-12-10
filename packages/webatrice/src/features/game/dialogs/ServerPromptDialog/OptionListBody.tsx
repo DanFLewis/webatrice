@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import type { ServerInfo_Prompt } from '@cockatrice/sockatrice/generated';
 
+import { parseDungeonOptionLabel, type UndercityRoomId } from '../../components/ui/Undercity/undercityData';
 import { usePromptSelection } from './promptSelection';
 import PromptActions from './PromptActions';
 import { PROMPT_PRIMARY_BUTTON } from './promptStyles';
+import UndercityPromptSection, { isUndercityPrompt } from './UndercityPromptSection';
 
 /** Lists longer than this get a filter box. */
 export const FILTER_THRESHOLD = 8;
@@ -19,6 +21,9 @@ export default function OptionListBody({ prompt, onAnswer }: {
   const { selected, toggle, valid, limits } = usePromptSelection(prompt.min, prompt.max);
   const single = limits.max === 1;
   const [filter, setFilter] = useState('');
+  const [hoveredOption, setHoveredOption] = useState<number | null>(null);
+  const [, setHoveredRoom] = useState<UndercityRoomId | null>(null);
+  const undercity = isUndercityPrompt(prompt);
   const filterable = prompt.options.length > FILTER_THRESHOLD;
   const needle = filter.trim().toLowerCase();
   const visible = prompt.options
@@ -40,6 +45,15 @@ export default function OptionListBody({ prompt, onAnswer }: {
 
   return (
     <div className="flex flex-col gap-3" data-testid="server-prompt-options">
+      {undercity && (
+        <UndercityPromptSection
+          prompt={prompt}
+          selected={selected}
+          hoveredOption={hoveredOption}
+          onToggleOption={toggle}
+          onHoverRoom={setHoveredRoom}
+        />
+      )}
       {!single && (
         <p className="text-xs text-text-muted">
           {t('ServerPromptDialog.chooseRange', { min: limits.min, max: limits.max, count: selected.length })}
@@ -62,19 +76,36 @@ export default function OptionListBody({ prompt, onAnswer }: {
         <p className="text-sm text-text-muted">{t('ServerPromptDialog.optionNoMatch')}</p>
       )}
       <ul className="flex flex-col gap-1" role={single ? 'radiogroup' : 'group'}>
-        {visible.map(({ option, index }) => (
-          <li key={index}>
-            <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-bg-elevated">
-              <input
-                type={single ? 'radio' : 'checkbox'}
-                name="server-prompt-option"
-                checked={selected.includes(index)}
-                onChange={() => toggle(index)}
-              />
-              <span className="text-sm text-text-primary">{option.label}</span>
-            </label>
-          </li>
-        ))}
+        {visible.map(({ option, index }) => {
+          const parsed = option.group?.startsWith('dungeon:') ? parseDungeonOptionLabel(option.label) : null;
+          return (
+            <li
+              key={index}
+              onMouseEnter={() => setHoveredOption(index)}
+              onMouseLeave={() => setHoveredOption((prev) => (prev === index ? null : prev))}
+            >
+              <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-bg-elevated">
+                <input
+                  type={single ? 'radio' : 'checkbox'}
+                  name="server-prompt-option"
+                  checked={selected.includes(index)}
+                  onChange={() => toggle(index)}
+                />
+                <span className="text-sm text-text-primary">
+                  {parsed?.description ? (
+                    <>
+                      <span className="font-semibold">{parsed.roomName}</span>
+                      {' \u2014 '}
+                      <span className="text-text-secondary">{parsed.description}</span>
+                    </>
+                  ) : (
+                    option.label
+                  )}
+                </span>
+              </label>
+            </li>
+          );
+        })}
       </ul>
       <PromptActions>
         <button type="button" className={PROMPT_PRIMARY_BUTTON} disabled={!valid} onClick={() => onAnswer([...selected])}>

@@ -7,6 +7,8 @@
     "passTitle": "Pass to the next turn",
     "stopAt": "Stop at {phase}",
     "stopOff": "Stop here: {phase} (off)",
-    "stopOn": "Stop here: {phase} (on)"
+    "stopOn": "Stop here: {phase} (on)",
+    "extraPhasesChip": "+{count, plural, one {# extra} other {# extra}}",
+    "extraPhasesTitle": "Queued extra phases: {phases}"
   }
 }

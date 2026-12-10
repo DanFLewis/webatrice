@@ -22,6 +22,8 @@ import { CARD_WIDTH } from '../SeatCard/cardSize';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { OVER_ART_SHADOW } from '../seatColors/seatColors';
 import { INFO_GAP_EM } from '../seatFit';
+import UndercityTracker from '../Undercity/UndercityTracker';
+import { getPlayerUndercityState, isDungeonCommandCard } from '../Undercity/undercityData';
 
 const COMMAND_SEAT_ZONE: SeatZone = { kind: 'custom', name: COMMAND_ZONE };
 const COMMAND_DROP_TARGET: SeatDropTarget = { zone: 'custom', name: COMMAND_ZONE };
@@ -94,7 +96,8 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
     return null;
   }
 
-  const cards = commandZone.cards;
+  const cards = commandZone.cards.filter((c) => !isDungeonCommandCard(c));
+  const showUndercity = getPlayerUndercityState(commandZone.cards, seat).visible;
   const zoneLabel = t('ZoneStack.commandZone');
   const viewZone = () => openZoneView({ playerId, zoneName: COMMAND_ZONE });
   const moveTo = (card: PlayerCardViewModel, zone: typeof ZoneName.STACK | typeof ZoneName.TABLE) =>
@@ -163,7 +166,7 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
     />
   );
 
-  const empty = cards.length === 0 && (
+  const empty = cards.length === 0 && !showUndercity && (
     <div
       role="button"
       tabIndex={0}
@@ -208,6 +211,7 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
             <span className="font-semibold tabular-nums text-text-primary">+{taxFor(card.name)}</span>
           </div>
         ))}
+        <UndercityTracker compact />
         {popup}
       </div>
     );
@@ -220,7 +224,10 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
       aria-label={zoneLabel}
       data-command-zone={playerId}
       className="grid shrink-0"
-      style={{ gap: `${INFO_GAP_EM}em`, gridTemplateColumns: `repeat(${Math.max(1, cards.length)}, minmax(0, 1fr))` }}
+      style={{
+        gap: `${INFO_GAP_EM}em`,
+        gridTemplateColumns: `repeat(${Math.max(1, cards.length + (showUndercity ? 1 : 0))}, minmax(0, 1fr))`,
+      }}
     >
       {empty}
       {cards.map((card) => {
@@ -273,6 +280,7 @@ export default function CommandZonePile({ compact = false }: { compact?: boolean
           </div>
         );
       })}
+      <UndercityTracker />
       {popup}
     </div>
   );

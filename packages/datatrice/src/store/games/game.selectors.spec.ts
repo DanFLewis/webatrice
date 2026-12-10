@@ -125,6 +125,22 @@ describe('Selectors', () => {
       state = update(state, { freeformBattlefield: false });
       expect(Selectors.getPlayerFreeform(rootState(state), 1, 7)).toBe(false);
     });
+
+    it('merges completedDungeons on partial property updates and clears them when count drops to zero', () => {
+      let state = update(withPlayer(false), { dungeonsCompletedCount: 1, completedDungeons: ['Undercity'] });
+      expect(state.games[1].players[7].properties.dungeonsCompletedCount).toBe(1);
+      expect(state.games[1].players[7].properties.completedDungeons).toEqual(['Undercity']);
+
+      // Unrelated update leaves completedDungeons intact.
+      state = update(state, { monarch: true });
+      expect(state.games[1].players[7].properties.dungeonsCompletedCount).toBe(1);
+      expect(state.games[1].players[7].properties.completedDungeons).toEqual(['Undercity']);
+
+      // Undo reset sends dungeonsCompletedCount: 0 without repeating names.
+      state = update(state, { dungeonsCompletedCount: 0 });
+      expect(state.games[1].players[7].properties.dungeonsCompletedCount).toBe(0);
+      expect(state.games[1].players[7].properties.completedDungeons).toEqual([]);
+    });
   });
 
   describe('getPlayerPlaymat', () => {

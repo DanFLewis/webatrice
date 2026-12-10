@@ -838,6 +838,7 @@ describe('game listeners: scripted event stream', () => {
               "playerPropertiesUpdated": {
                 "playerId": 2,
                 "properties": {
+                  "completedDungeons": [],
                   "conceded": true,
                   "deckHash": "",
                   "judge": false,
