@@ -119,4 +119,18 @@ describe('PrereleaseDeckDialog', () => {
     await waitFor(() => expect(screen.getByRole('combobox')).toBeInTheDocument());
     expect(screen.queryByRole('heading', { name: 'PrereleaseDeckDialog.revealTitle' })).toBeNull();
   });
+
+  it('keeps an unsaved pool when closed and reopened, and says when saving failed', async () => {
+    const onCreate = vi.fn((_xml: string) => false);
+    const { rerender } = render(<PrereleaseDeckDialog open onClose={() => {}} onCreate={onCreate} seed={3} />);
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('dsk'));
+    fireEvent.click(screen.getByRole('button', { name: /PrereleaseDeckDialog.open/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'PrereleaseDeckDialog.createDeck' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('PrereleaseDeckDialog.error.save');
+
+    rerender(<PrereleaseDeckDialog open={false} onClose={() => {}} onCreate={onCreate} seed={3} />);
+    rerender(<PrereleaseDeckDialog open onClose={() => {}} onCreate={onCreate} seed={3} />);
+    expect(await screen.findByRole('heading', { name: 'PrereleaseDeckDialog.revealTitle' })).toBeInTheDocument();
+    expect(setPool).toHaveBeenCalledTimes(1);
+  });
 });

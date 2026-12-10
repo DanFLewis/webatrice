@@ -100,6 +100,7 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
   const [step, setStep] = useState<Step>({ kind: 'pick' });
   const [shown, setShown] = useState<Shown>(0);
   const [name, setName] = useState('');
+  const [saveFailed, setSaveFailed] = useState(false);
   /** Bumped on every open and close so a pool fetch from an earlier opening is ignored. */
   const session = useRef(0);
   const poolFetch = useRef<AbortController | null>(null);
@@ -109,9 +110,9 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
     if (!open) {
       return;
     }
-    setStep({ kind: 'pick' });
-    setShown(0);
-    setName('');
+    // An opened but unsaved kit survives closing, so a pool can't be rerolled by reopening.
+    setStep((current) => (current.kind === 'reveal' ? current : { kind: 'pick' }));
+    setSaveFailed(false);
     const controller = new AbortController();
     fetchPrereleaseSets(controller.signal).then((list) => {
       setSets(list);
@@ -170,7 +171,11 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
     const description = t('PrereleaseDeckDialog.description', {
       set: step.set.name, code: step.set.code.toUpperCase(), packs: step.kit.packs.length,
     });
-    onCreate(sealedPoolCod(deckName, description, step.kit));
+    const sent = onCreate(sealedPoolCod(deckName, description, step.kit));
+    setSaveFailed(!sent);
+    if (sent) {
+      setStep({ kind: 'pick' });
+    }
   };
 
   const shownCards = (kit: PrereleaseKit): OpenedCard[] => {
@@ -256,7 +261,13 @@ export function PrereleaseDeckDialog({ open, onClose, onCreate, seed }: Prerelea
                   className={inputClass}
                 />
               </label>
-              <p className="text-xs text-text-muted basis-full sm:basis-auto sm:max-w-xs">{t('PrereleaseDeckDialog.poolHint')}</p>
+              {saveFailed ? (
+                <p role="alert" className="text-xs text-danger basis-full sm:basis-auto sm:max-w-xs">
+                  {t('PrereleaseDeckDialog.error.save')}
+                </p>
+              ) : (
+                <p className="text-xs text-text-muted basis-full sm:basis-auto sm:max-w-xs">{t('PrereleaseDeckDialog.poolHint')}</p>
+              )}
               <button
                 type="button"
                 onClick={create}
