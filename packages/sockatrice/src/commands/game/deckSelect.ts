@@ -1,8 +1,9 @@
-import { create } from '@bufbuild/protobuf';
+import { create, getExtension, hasExtension } from '@bufbuild/protobuf';
 import {
   Command_DeckSelect_ext,
   Command_DeckSelectSchema,
   Response_DeckDownload_ext,
+  Response_DeckValidation_ext,
   type DeckSelectParams,
 } from '../../generated';
 import { WebClient } from '../../WebClient';
@@ -16,7 +17,11 @@ export function deckSelect(gameId: number, params: DeckSelectParams, ...correlat
     {
       responseExt: Response_DeckDownload_ext,
       onSuccess: (resp) => WebClient.instance.response.game.deckSelected?.(gameId, resp.deck, ...correlation),
-      onError: (responseCode, _raw, failure) => {
+      onError: (responseCode, raw, failure) => {
+        // A prerelease game names what's wrong with the deck (cockatrice-commander#722).
+        if (raw && hasExtension(raw, Response_DeckValidation_ext)) {
+          WebClient.instance.response.game.deckRejected?.(gameId, [...getExtension(raw, Response_DeckValidation_ext).problems]);
+        }
         WebClient.instance.response.game.deckSelectFailed?.(gameId, responseCode, failure, ...correlation);
       },
     },
