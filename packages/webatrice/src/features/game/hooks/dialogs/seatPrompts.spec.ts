@@ -1,4 +1,5 @@
 import {
+  addCountersPrompt,
   annotationPrompt,
   cardCounterPrompt,
   expressionPrompt,
@@ -83,6 +84,21 @@ describe('cardCounterPrompt', () => {
     expect(prompt.validate?.('x')).toBe('Enter 0 or more');
     prompt.onSubmit('7');
     expect(onSubmit).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('addCountersPrompt', () => {
+  it('accepts 1 up to the cap and submits the amount to add', () => {
+    const onSubmit = vi.fn();
+    const prompt = addCountersPrompt(t, { cardName: 'Bear', counterName: '+1/+1', max: 999, onSubmit });
+
+    expect(prompt).toMatchObject({ title: 'Add +1/+1 counters', initialValue: '2', submitLabel: 'Add' });
+    expect(prompt.validate?.('1')).toBeNull();
+    expect(prompt.validate?.('999')).toBeNull();
+    expect(prompt.validate?.('0')).toBe('Enter 1 to 999');
+    expect(prompt.validate?.('1000')).toBe('Enter 1 to 999');
+    prompt.onSubmit('5');
+    expect(onSubmit).toHaveBeenCalledWith(5);
   });
 });
 

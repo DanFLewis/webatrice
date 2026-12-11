@@ -26,6 +26,12 @@
       "label": "Please enter the new annotation",
       "placeholder": "Leave blank to clear"
     },
+    "addCounters": {
+      "title": "Add {counter} counters",
+      "label": "How many",
+      "add": "Add",
+      "invalid": "Enter 1 to {max}"
+    },
     "counter": {
       "title": "Set counter {counter}",
       "label": "Counter value"

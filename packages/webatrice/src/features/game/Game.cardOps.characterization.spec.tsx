@@ -523,9 +523,17 @@ describe('battlefield card menu actions', () => {
     [['Reduce life by power'], { wire: [['incCounter', { counterId: LIFE_COUNTER_ID, delta: -3 }, 'options']] }],
     [['Select All'], { selected: ['battlefield:10', 'battlefield:11', 'battlefield:12'] }],
     [['Select Row'], { selected: ['battlefield:10', 'battlefield:11'] }],
-    [['Card counters', 'Add counter (A)'], { wire: [['bulkSetCardCounterEntries', counters([10, 0, 3], [11, 0, 1])]] }],
-    [['Card counters', 'Set counters (A)...'], { dialogs: ['Set counter A'] }],
-    [['Card counters', 'Add counter (F)'], { wire: [['bulkSetCardCounterEntries', counters([10, 5, 1], [11, 5, 1])]] }],
+    [['Card counters', 'Add +1/+1 counter'], { wire: [['bulkSetCardCounterEntries', expect.anything()]] }],
+    [['Card counters', 'Add several counters', '+1/+1 counters...'], { dialogs: ['Add +1/+1 counters'] }],
+    [
+      ['Card counters', 'Generic counters (A–F)', 'Add counter (A)'],
+      { wire: [['bulkSetCardCounterEntries', counters([10, 0, 3], [11, 0, 1])]] },
+    ],
+    [['Card counters', 'Generic counters (A–F)', 'Set counters (A)...'], { dialogs: ['Set counter A'] }],
+    [
+      ['Card counters', 'Generic counters (A–F)', 'Add counter (F)'],
+      { wire: [['bulkSetCardCounterEntries', counters([10, 5, 1], [11, 5, 1])]] },
+    ],
   ];
 
   it.each(OWN)('%j', (path, expected) => {

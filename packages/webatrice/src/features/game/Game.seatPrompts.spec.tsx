@@ -123,7 +123,7 @@ const CASES: Record<string, PromptCase> = {
   'set a card counter': {
     open: () => {
       openContextMenu(cardEl(BEAR.id, 'battlefield'));
-      chooseMenuPath('Card counters', 'Set counters (B)...');
+      chooseMenuPath('Card counters', 'Generic counters (A–F)', 'Set counters (B)...');
     },
     dialog: /^set counter b$/i,
     initial: '0',

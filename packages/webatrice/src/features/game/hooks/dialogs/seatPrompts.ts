@@ -92,6 +92,33 @@ export function cardCounterPrompt(t: TFunction, { cardName, counterLetter, curre
   };
 }
 
+export interface AddCountersPromptArgs {
+  cardName: string;
+  /** The counter's display name, e.g. "+1/+1" or "loyalty". */
+  counterName: string;
+  /** The most that may be added at once (the server's counter cap). */
+  max: number;
+  onSubmit: (amount: number) => void;
+}
+
+/** "Add several counters" (cockatrice-commander#742): how many of one counter type to add to the card(s). */
+export function addCountersPrompt(t: TFunction, { cardName, counterName, max, onSubmit }: AddCountersPromptArgs): PromptState {
+  return {
+    title: t('GamePrompt.addCounters.title', { counter: counterName }),
+    label: t('GamePrompt.addCounters.label'),
+    description: cardName,
+    initialValue: '2',
+    submitLabel: t('GamePrompt.addCounters.add'),
+    type: 'number',
+    selectOnFocus: true,
+    validate: (value) => {
+      const n = parseWhole(value);
+      return n == null || n < 1 || n > max ? t('GamePrompt.addCounters.invalid', { max }) : null;
+    },
+    onSubmit: (value) => onSubmit(parseWhole(value)!),
+  };
+}
+
 export interface LibraryCountPromptArgs {
   title: string;
   submitLabel: string;

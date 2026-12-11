@@ -276,6 +276,7 @@ export default function BattlefieldCardMenu() {
       onSelectRow: run((o) => o.selectRow()),
       onAddCardCounter: (counterId) => run((o) => o.stepCounter(counterId, 1))(),
       onSetCardCounter: (counterId) => run((o) => o.promptCounter(counterId))(),
+      onAddCardCounters: (counterId, counterName) => run((o) => o.promptAddCounters(counterId, counterName))(),
       onReportIssue: reportIssue,
       tokenItems,
       relatedViewItems,

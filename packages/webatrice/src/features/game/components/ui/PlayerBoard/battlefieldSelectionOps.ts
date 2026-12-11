@@ -83,6 +83,19 @@ export function counterStepEntries(
   });
 }
 
+/** Adds @p amount of counter @p counterId to each card, capped at the most a counter holds. */
+export function counterAddEntries(
+  cards: readonly BattlefieldCardViewModel[],
+  counterId: number,
+  amount: number,
+): { cardId: number; counterId: number; value: number }[] {
+  return withIds(cards).flatMap(([cardId, card]) => {
+    const current = counterValue(card, counterId);
+    const value = Math.min(MAX_COUNTER_VALUE, current + Math.max(0, amount));
+    return value === current ? [] : [{ cardId, counterId, value }];
+  });
+}
+
 export function incrementAllCounterEntries(
   cards: readonly BattlefieldCardViewModel[],
 ): { cardId: number; counterId: number; value: number }[] {
