@@ -37,6 +37,24 @@ describe('deckTileView', () => {
   });
 });
 
+describe('deckTileView art packs', () => {
+  const packs = Object.assign(new Map([['miku-pack-1', 'https://play.example/art-packs/miku/1.jpg']]), {
+    printingsByName: new Map(),
+  });
+
+  it('shows a commander pinned to a pack printing with the pack\'s art once the packs are in', () => {
+    const summary: DeckSummary = { commanderName: 'Hatsune Miku', commanderScryfallId: 'miku-pack-1' };
+    expect(deckTileView(deck(1, 'Miku'), summary, packs).artUrl).toBe('https://play.example/art-packs/miku/1.jpg');
+    // Before they load it can only fall back to Scryfall's art for the name (the tile is rebuilt when they arrive).
+    expect(deckTileView(deck(1, 'Miku'), summary, undefined).artUrl).toContain('Hatsune');
+  });
+
+  it('shows a banner pinned to a pack printing with the pack\'s art', () => {
+    const view = deckTileView(deck(1, 'Miku', { bannerCardName: 'Hatsune Miku', bannerCardProvider: 'miku-pack-1' }), undefined, packs);
+    expect(view.artUrl).toBe('https://play.example/art-packs/miku/1.jpg');
+  });
+});
+
 describe('matchesColours', () => {
   it.each([
     ['including', 'WUB', ['W', 'U'], true],
