@@ -51,3 +51,4 @@ export * from './listSubmissions';
 export * from './updateStatus';
 export * from './fetchExternalDeck';
 export * from './prereleasePool';
+export * from './queryCardSupportBatch';

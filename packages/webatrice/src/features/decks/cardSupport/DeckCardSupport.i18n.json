@@ -1,0 +1,10 @@
+{
+  "DeckCardSupport": {
+    "automated": "Automated",
+    "partial": "Partly automated",
+    "manual": "Manual",
+    "noScript": "The server has no script for this card, so you play it by hand.",
+    "summary": "{automated} automated · {partial} partly · {manual} manual",
+    "summaryHint": "How many different cards in this deck the server plays for you. Hover a card's dot for details."
+  }
+}

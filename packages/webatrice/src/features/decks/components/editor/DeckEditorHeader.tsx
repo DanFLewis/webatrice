@@ -45,6 +45,8 @@ export interface DeckEditorHeaderProps {
   openDeck: OpenDeckFlowProps;
   history: ReactNode;
   legality: ReactNode;
+  /** How far the server automates the deck's cards (cockatrice-commander#656); nothing when unknown. */
+  automation?: ReactNode;
   prices: PriceLookup;
   pricesLoading: boolean;
   isMtg: boolean;
@@ -75,6 +77,7 @@ export function DeckEditorHeader({
   openDeck,
   history,
   legality,
+  automation,
   prices,
   pricesLoading,
   isMtg,
@@ -178,6 +181,7 @@ export function DeckEditorHeader({
           <FormatPicker value={deck.format} onChange={onFormatChange} variant="sidebar" />
         </div>
         {legality}
+        {automation}
         {colors != null && <IdentityPips colours={colors} />}
         {bracketLevel != null && (
           <Chip tone={BRACKET_CHIP_TONE[bracketLevel] ?? 'neutral'} title={t('DeckHeader.bracketHint')}>

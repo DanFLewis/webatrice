@@ -19,6 +19,7 @@ export function createMockWebClient() {
       },
       session: {
         prereleasePoolGet: vi.fn(() => Promise.resolve({ kind: 'no-pool', message: '' })),
+        queryCardSupportBatch: vi.fn(() => Promise.resolve(null)),
         prereleasePoolSubmit: vi.fn(() => Promise.resolve({ kind: 'ok', cards: [] })),
         prereleasePoolClear: vi.fn(() => Promise.resolve({ kind: 'ok', cards: [] })),
         addToBuddyList: vi.fn(),

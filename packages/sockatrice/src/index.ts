@@ -20,6 +20,7 @@ export type {
 export type { AckSubmissionsResult } from './commands/moderator/ackSubmissions';
 export type { FetchExternalDeckResult } from './commands/session/fetchExternalDeck';
 export type { PrereleasePoolEntry, PrereleasePoolResult } from './commands/session/prereleasePool';
+export type { DeckCardSupport } from './commands/session/queryCardSupportBatch';
 export type { PrereleaseCommandResult } from './commands/room/prereleaseEvent';
 
 export { PROTOCOL_VERSION, SOCKATRICE_FEATURES } from './protocol';
