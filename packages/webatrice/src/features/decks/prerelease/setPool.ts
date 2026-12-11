@@ -1,3 +1,4 @@
+import { foilFinishOf } from '@app/components';
 import { rethrowCancellationOrRateLimit, scheduleScryfallRequest } from '../../../services/scryfall/scheduler';
 
 import type { Rarity, SealedCard, SetPool } from './collation';
@@ -35,6 +36,8 @@ export interface ScryfallPoolCard {
   rarity: string;
   full_art?: boolean;
   watermark?: string;
+  finishes?: string[];
+  promo_types?: string[];
   type_line?: string;
   cmc?: number;
   colors?: string[];
@@ -112,6 +115,7 @@ export function toSealedCard(card: ScryfallPoolCard): SealedCard | null {
     ...(image?.normal ?? image?.small ? { imageUri: image?.normal ?? image?.small } : {}),
     ...(image?.art_crop ? { artUri: image.art_crop } : {}),
     ...(card.watermark ? { watermark: card.watermark } : {}),
+    ...(foilFinishOf(card) !== 'traditional' ? { foilFinish: foilFinishOf(card) } : {}),
     ...(card.cmc !== undefined ? { cmc: card.cmc } : {}),
     ...(colors ? { colors } : {}),
     ...(manaCost ? { manaCost } : {}),

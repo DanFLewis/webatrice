@@ -3,7 +3,7 @@ import { useCallback, useState, type FocusEvent, type MouseEvent } from 'react';
 import type { OpenedCard } from '../../prerelease/collation';
 import { SealedCardImage } from './SealedCardImage';
 
-type ZoomCard = Pick<OpenedCard, 'name' | 'imageUri' | 'foil'>;
+type ZoomCard = Pick<OpenedCard, 'name' | 'imageUri' | 'foil' | 'foilFinish'>;
 
 /** Width of the zoomed card, in CSS pixels; its height follows the card's 488×680 shape. */
 const ZOOM_WIDTH = 300;

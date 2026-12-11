@@ -51,5 +51,6 @@ export { GameLinkButton, GameLinkJoinHost, renderGameLinks, requestGameLinkJoin 
 export { default as PlaymatCropEditor } from './PlaymatCropEditor/PlaymatCropEditor';
 
 export * from './ds';
+export * from './Foil';
 export { UserAvatarProvider } from './UserAvatarProvider/UserAvatarProvider';
 export * from './GameCard';

@@ -1,9 +1,13 @@
+import { FoilSurface } from '@app/components';
+
 import type { OpenedCard } from '../../prerelease/collation';
 
+type ImageCard = Pick<OpenedCard, 'name' | 'imageUri' | 'foil' | 'foilFinish'>;
+
 /** A card face for the pack reveal and the build screen: the Scryfall image, or the name on a blank card. */
-export function SealedCardImage({ card, className = '' }: { card: Pick<OpenedCard, 'name' | 'imageUri' | 'foil'>; className?: string }) {
+export function SealedCardImage({ card, className = '' }: { card: ImageCard; className?: string }) {
   return (
-    <span className={`block ${card.foil ? 'sealed-foil' : ''} ${className}`}>
+    <FoilSurface finish={card.foil ? (card.foilFinish ?? 'traditional') : undefined} className={className}>
       {card.imageUri ? (
         <img
           src={card.imageUri}
@@ -22,6 +26,6 @@ export function SealedCardImage({ card, className = '' }: { card: Pick<OpenedCar
           {card.name}
         </span>
       )}
-    </span>
+    </FoilSurface>
   );
 }

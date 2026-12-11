@@ -1,6 +1,6 @@
 import { scheduleScryfallRequest } from '../../../services/scryfall/scheduler';
 
-import { buildSetPool, fetchPrereleaseSets, fetchSetPool, PrereleaseDataError, prereleaseSets, poolSize } from './setPool';
+import { buildSetPool, fetchPrereleaseSets, fetchSetPool, PrereleaseDataError, prereleaseSets, poolSize, toSealedCard } from './setPool';
 
 vi.mock('../../../services/scryfall/scheduler', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../../services/scryfall/scheduler')>(),
@@ -109,5 +109,17 @@ describe('fetchSetPool', () => {
   it('rejects with PrereleaseDataError on a server error', async () => {
     request.mockResolvedValueOnce(json({}, 503));
     await expect(fetchSetPool('dsk')).rejects.toBeInstanceOf(PrereleaseDataError);
+  });
+});
+
+describe('toSealedCard foil finish', () => {
+  const base = { id: 'x', name: 'Card', set: 'tst', collector_number: '1', rarity: 'rare' };
+
+  it('keeps a special foil treatment for the card when it is opened foil', () => {
+    expect(toSealedCard({ ...base, finishes: ['foil'], promo_types: ['surgefoil'] })?.foilFinish).toBe('surge');
+  });
+
+  it('leaves traditional foil implicit', () => {
+    expect(toSealedCard({ ...base, finishes: ['nonfoil', 'foil'] })).not.toHaveProperty('foilFinish');
   });
 });
