@@ -80,7 +80,7 @@ export const cardReducers = {
 
   cardFlipped: ((state, action) => {
     const { gameId, playerId, data } = action.payload;
-    const { zoneName, cardId, cardName, faceDown, cardProviderId } = data;
+    const { zoneName, cardId, cardName, faceDown, cardProviderId, cardFoil } = data;
     const game = state.games[gameId];
     const zone = game?.players[playerId]?.zones[zoneName];
     const card = zone?.byId[cardId];
@@ -91,6 +91,7 @@ export const cardReducers = {
       faceDown,
       name: cardName || card.name,
       providerId: cardProviderId || card.providerId,
+      foil: faceDown ? '' : cardName ? cardFoil : card.foil,
     });
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; playerId: number; data: Event_FlipCard }>>,
 

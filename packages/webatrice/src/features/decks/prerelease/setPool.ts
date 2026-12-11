@@ -1,4 +1,4 @@
-import { foilFinishOf } from '@app/components';
+import { foilFinishOf } from '@app/utils';
 import { rethrowCancellationOrRateLimit, scheduleScryfallRequest } from '../../../services/scryfall/scheduler';
 
 import type { Rarity, SealedCard, SetPool } from './collation';

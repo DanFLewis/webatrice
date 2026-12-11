@@ -1,3 +1,5 @@
+import type { FoilFinish } from '@app/types';
+
 /**
  * Data-layer types for the My Decks feature. Kept flat (no nested
  * `card.printing.set`) so React components can render directly without
@@ -89,6 +91,8 @@ export interface DeckCard {
   set?: string; // set code, e.g. "C21"
   collectorNumber?: string; // "203"
   scryfallId?: string; // Scryfall UUID — Cockatrice's `set.uuid` for modern DBs
+  /** Foil copies, and their finish (webatrice#287); absent for non-foil. */
+  foil?: FoilFinish;
   imageUri?: string; // preferred picurl or Scryfall CDN URL
   imageUris?: string[];
   zonePath?: string[];

@@ -348,6 +348,32 @@
       "retry": "Try again"
     }
   },
+  "Foil": {
+    "label": "Foil",
+    "none": "Not foil",
+    "finish": {
+      "traditional": "Traditional foil",
+      "etched": "Etched foil",
+      "galaxy": "Galaxy foil",
+      "surge": "Surge foil",
+      "textured": "Textured foil",
+      "gilded": "Gilded foil",
+      "halo": "Halo foil",
+      "oilslick": "Oil slick",
+      "rainbow": "Rainbow foil",
+      "doublerainbow": "Double rainbow",
+      "confetti": "Confetti foil",
+      "stepandcompleat": "Step-and-compleat",
+      "neonink": "Neon ink",
+      "fracture": "Fracture foil",
+      "ripple": "Ripple foil",
+      "silver": "Silver foil",
+      "dragonscale": "Dragonscale foil",
+      "singularity": "Singularity foil",
+      "cosmic": "Cosmic foil",
+      "mana": "Mana foil"
+    }
+  },
   "GameCard": {
     "untitled": "Game #{id}, no description",
     "hostedBy": "Hosted by",
@@ -2545,7 +2571,9 @@
       "setCommander": "Set \"{name}\" as commander",
       "unsetCommander": "Unset \"{name}\" as commander",
       "changePrinting": "Changed printing of \"{name}\" to {set}",
-      "refreshFromSource": "Refreshed from {provider}"
+      "refreshFromSource": "Refreshed from {provider}",
+      "setFoil": "Made \"{name}\" foil",
+      "unsetFoil": "Made \"{name}\" non-foil"
     }
   },
   "DeckInspector": {

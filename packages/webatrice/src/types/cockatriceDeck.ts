@@ -1,3 +1,5 @@
+import type { FoilFinish } from './foil';
+
 
 // Commander is not a distinct category — there is no separate
 // command zone in webatrice, and every card lives in either the
@@ -26,6 +28,8 @@ export interface ParsedCard {
   set?: string;
   collectorNumber?: string;
   scryfallId?: string;
+  /** Foil copies, and their finish (webatrice#287); absent for non-foil. Written as the `foil` attribute. */
+  foil?: FoilFinish;
   zonePath?: string[];
 }
 

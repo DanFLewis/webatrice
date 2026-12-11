@@ -53,6 +53,7 @@ export function deckSaveSignature(deck: HydratedDeck): string {
       c.set ?? '',
       c.collectorNumber ?? '',
       c.scryfallId ?? '',
+      c.foil ?? '',
       c.zonePath ?? [],
     ]),
   });

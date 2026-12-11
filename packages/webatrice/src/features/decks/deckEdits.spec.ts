@@ -14,6 +14,7 @@ import {
   setCardCategory,
   moveOneCopy,
   setCardCommander,
+  setCardFoil,
   setCardPrinting,
   setDeckBanner,
   setDeckBracketAssessment,
@@ -112,6 +113,16 @@ describe('card edits', () => {
     expect(setCardCommander(base, 9, true)).toBe(base);
     expect(setCardCommander(base, 0, false)).toBe(base);
     expect(setCardCommander(marked, 0, true)).toBe(marked);
+  });
+
+  it('marks a row foil with a finish and drops the field when made non-foil', () => {
+    const foil = setCardFoil(base, 0, 'galaxy');
+    expect(foil.cards[0].foil).toBe('galaxy');
+    expect(setCardFoil(foil, 0, 'galaxy')).toBe(foil);
+    const plain = setCardFoil(foil, 0, undefined);
+    expect(plain.cards[0]).not.toHaveProperty('foil');
+    expect(setCardFoil(base, 0, undefined)).toBe(base);
+    expect(setCardFoil(base, 9, 'surge')).toBe(base);
   });
 
   it('moves a row between zones only when the zone changes', () => {

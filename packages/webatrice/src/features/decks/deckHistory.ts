@@ -16,6 +16,8 @@ export type DeckHistoryReason =
   | { kind: 'moveCard'; count: number; name: string; zone: DeckCategory }
   | { kind: 'setCommander'; name: string }
   | { kind: 'unsetCommander'; name: string }
+  | { kind: 'setFoil'; name: string }
+  | { kind: 'unsetFoil'; name: string }
   | { kind: 'changePrinting'; name: string; set: string }
   | { kind: 'refreshFromSource'; provider: string };
 

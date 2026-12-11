@@ -6,6 +6,7 @@
 //
 // Type-only: this module must not construct requests.
 
+import type { FoilFinish } from '@app/types';
 import type { ZoneNameValue } from '@cockatrice/sockatrice';
 import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
 import type { ColorRGBA } from '@app/types';
@@ -21,6 +22,8 @@ export interface PlayerCardViewModel {
   counters?: readonly { id: number; value: number; counterType?: string }[];
   /** True when the card is currently face down (e.g. cast face down onto the stack). */
   faceDown?: boolean;
+  /** DECK-FOIL: the card's foil finish (webatrice#287); absent for non-foil or face-down cards. */
+  foil?: FoilFinish;
   /** Face the server reports for a card on the stack or battlefield (ServerInfo_Card.active_face). */
   activeFace?: string;
   /** Original owner's display name when the card is controlled by another player. */
