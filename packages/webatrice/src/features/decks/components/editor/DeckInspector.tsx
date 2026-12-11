@@ -3,13 +3,14 @@ import { Archive, ImageOff, Info, Layers, Minus, PackageOpen, Plus, Trash2 } fro
 
 import { Button, ManaSymbols, SectionLabel } from '@app/components';
 import { imageCandidatesOf } from '@app/services';
-import type { DeckCategory } from '@app/types';
+import type { DeckCategory, FoilFinish } from '@app/types';
 
 import { priceForCard, type PriceLookup } from '../../pricing';
 import { upgradeScryfallImageSize } from '../../scryfallImage';
 import type { DeckCard } from '../../types';
 import type { InspectedCard } from './editorSelection';
 import { DeckCardImage } from './DeckCardImage';
+import { FoilSelect } from './FoilSelect';
 
 export interface DeckInspectorProps {
   selected: InspectedCard | null;
@@ -22,6 +23,8 @@ export interface DeckInspectorProps {
   onSetCategory: (index: number, category: DeckCategory) => void;
   onChangePrinting: (index: number, card: DeckCard) => void;
   onShowDetails: (card: DeckCard) => void;
+  /** Marks the row foil with a finish, or non-foil with undefined; omit to hide the foil control. */
+  onSetFoil?: (index: number, foil: FoilFinish | undefined) => void;
   onAdd: (name: string, zone: 'main' | 'side', scryfallId?: string) => void;
 }
 
@@ -36,6 +39,7 @@ export function DeckInspector({
   onSetCategory,
   onChangePrinting,
   onShowDetails,
+  onSetFoil,
   onAdd,
 }: DeckInspectorProps) {
   const { t } = useTranslation();
@@ -72,6 +76,9 @@ export function DeckInspector({
               </Button>
             )}
           </CardSummary>
+          {card && onSetFoil && (
+            <FoilSelect foil={card.foil} onChange={(foil) => onSetFoil(index, foil)} testId="inspector-foil" />
+          )}
           {card ? (
             <div className="grid grid-cols-2 gap-1.5">
               <Button size="sm" icon={<Layers size={13} />} onClick={() => onChangePrinting(index, card)}>
