@@ -27,6 +27,27 @@ describe('PreviewCardImage', () => {
     expect(sideways()!.querySelector('img')).toHaveStyle({ transform: 'translate(-50%, -50%) rotate(90deg)' });
   });
 
+  it('lays a foil card\'s finish over the enlarged image, with the image\'s corners', async () => {
+    const { container } = render(
+      <PreviewCardImage src="bombadil.jpg" name="Tom Bombadil" foil="surge" style={{ borderRadius: 12, height: 300 }} />,
+    );
+    await waitFor(() => expect(lookupCardsCached).toHaveBeenCalled());
+    const box = container.querySelector('[data-foil-preview]');
+    expect(box).toHaveStyle({ height: '300px', aspectRatio: '5 / 7' });
+    expect(box!.querySelector('img')).toHaveClass('h-full', 'w-full');
+    expect(box!.querySelector('.foil-layer')).toHaveAttribute('data-foil', 'surge');
+    expect(box!.querySelector('.foil-layer')).toHaveStyle({ borderRadius: '12px' });
+  });
+
+  it('lays the foil over a sideways card too, and none over a plain card', async () => {
+    const sidewaysFoil = render(<PreviewCardImage src="battle.jpg" name="Invasion of Tarkir" foil="etched" />);
+    await waitFor(() => expect(sideways()).not.toBeNull());
+    expect(sideways()!.querySelector('.foil-layer')).toHaveAttribute('data-foil', 'etched');
+    sidewaysFoil.unmount();
+    const plain = render(<PreviewCardImage src="bears.jpg" name="Grizzly Bears" />);
+    expect(plain.container.querySelector('.foil-layer')).toBeNull();
+  });
+
   it('leaves a portrait card as it is', async () => {
     render(<PreviewCardImage src="bears.jpg" name="Grizzly Bears" />);
     await waitFor(() => expect(lookupCardsCached).toHaveBeenCalledWith(['Grizzly Bears'], expect.any(AbortSignal)));

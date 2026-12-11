@@ -122,6 +122,11 @@ describe('DeckInspector', () => {
     expect(onSetFoil).toHaveBeenNthCalledWith(2, 0, undefined);
   });
 
+  it('lays the row\'s foil finish over the selected card\'s image', () => {
+    renderInspector({ deckCards: [{ ...bolt, foil: 'surge' }, sideBolt] });
+    expect(document.querySelector('.foil-layer')).toHaveAttribute('data-foil', 'surge');
+  });
+
   it('shows no foil control for a card not in the deck yet', () => {
     renderInspector({ index: -1, onSetFoil: vi.fn() });
     expect(screen.queryByTestId('inspector-foil')).toBeNull();

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import type { FoilFinish } from '@app/types';
 
 export interface PreviewCard {
   name: string;
@@ -10,6 +11,8 @@ export interface PreviewCard {
   generated?: boolean;
   /** Counters on the card, shown read-only in the info panel. */
   counters?: readonly { id: number; value: number; counterType?: string }[];
+  /** The card's foil finish, drawn on the enlarged previews too; absent for non-foil. */
+  foil?: FoilFinish;
 }
 
 export interface PreviewAnchor {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { CardImage } from '@app/components';
+import { CardImage, FoilLayer } from '@app/components';
+import type { FoilFinish } from '@app/types';
 import { usePreference } from '@app/hooks';
 import { lookupCardsCached } from '@app/services';
 
@@ -29,15 +30,33 @@ interface PreviewCardImageProps {
   name?: string;
   className?: string;
   style?: CSSProperties;
+  /** The card's foil finish, laid over the image; absent for non-foil. */
+  foil?: FoilFinish;
 }
 
-export default function PreviewCardImage({ src, name, className, style }: PreviewCardImageProps) {
+export default function PreviewCardImage({ src, name, className, style, foil }: PreviewCardImageProps) {
   const autoRotate = usePreference('autoRotateSidewaysLayoutCards');
   const sideways = useLandscapeCard(autoRotate ? name : undefined);
+  const foilLayer = foil && <FoilLayer finish={foil} style={{ borderRadius: style?.borderRadius }} />;
 
-  if (!sideways) {
+  if (!sideways && !foil) {
     return (
       <CardImage src={src} name={name} draggable={false} className={className} style={{ ...style, aspectRatio: '5 / 7' }} />
+    );
+  }
+  if (!sideways) {
+    // The foil layer needs a positioned box the image's size, so the box takes the sizing and the image fills it.
+    return (
+      <span className={`relative block ${className ?? ''}`} style={{ ...style, aspectRatio: '5 / 7' }} data-foil-preview>
+        <CardImage
+          src={src}
+          name={name}
+          draggable={false}
+          className="block h-full w-full"
+          style={{ borderRadius: style?.borderRadius, imageRendering: style?.imageRendering }}
+        />
+        {foilLayer}
+      </span>
     );
   }
   return (
@@ -58,6 +77,7 @@ export default function PreviewCardImage({ src, name, className, style }: Previe
           imageRendering: style?.imageRendering,
         }}
       />
+      {foilLayer}
     </div>
   );
 }

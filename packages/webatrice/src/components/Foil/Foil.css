@@ -2,10 +2,16 @@
  * Foil finishes (webatrice#287). A FoilSurface draws its finish as a ::after layer over the card face: a gradient
  * blended onto the art, moved by a looping animation. ::before adds a second layer for finishes that need two
  * (sparkles, texture, grain). Every animation loops seamlessly and stops under prefers-reduced-motion.
+ *
+ * The drifting bands slide a layer one period wider than the card with transform, not background-position: there is
+ * no tile edge to show as a seam, and the browser moves the layer without repainting it each frame. The surface clips
+ * the layer to the card's rounded corners (a FoilLayer takes the image's radius through its style).
  */
 .foil-surface {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
+  border-radius: 6px;
 }
 
 /* A layer laid over a card image that sits beside it (FoilLayer): it must blend with that image, so no isolation. */
@@ -21,7 +27,6 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 6px;
   pointer-events: none;
 }
 
@@ -29,9 +34,12 @@
   display: none;
 }
 
-/* Traditional foil: rainbow bands drifting across the card. The period is 180px along the 120deg gradient, so one
-   loop moves 180 / sin(120deg) = 207.85px sideways. */
+/* Traditional foil: rainbow bands drifting across the card. The period is 180px along the 120deg gradient, so the
+   bands repeat every 180 / sin(120deg) = 207.85px sideways: the layer starts that far left of the card and one loop
+   slides it that far right, which lands on the same picture. */
 .foil-surface::after {
+  left: -207.85px;
+  will-change: transform;
   background: repeating-linear-gradient(
     120deg,
     rgb(255 0 128 / 0.18) 0px,
@@ -45,8 +53,17 @@
 }
 
 @keyframes foil-drift {
-  from { background-position: 0 0; }
-  to { background-position: 207.85px 0; }
+  from { transform: translateX(0); }
+  to { transform: translateX(207.85px); }
+}
+
+/* Finishes centred on the card don't drift: their layer is the card's size. */
+.foil-surface[data-foil='halo']::after,
+.foil-surface[data-foil='fracture']::after,
+.foil-surface[data-foil='ripple']::after,
+.foil-surface[data-foil='singularity']::after {
+  left: 0;
+  will-change: auto;
 }
 
 /* Etched: a fine metallic grain with a slow, narrow glint. */
@@ -212,12 +229,14 @@
     rgb(255 0 0 / 0.14) 180px
   );
   mix-blend-mode: color-dodge;
+  left: -207.85px; /* 60deg bands also repeat every 207.85px sideways */
+  will-change: transform;
   animation: foil-drift-back 6s linear infinite;
 }
 
 @keyframes foil-drift-back {
-  from { background-position: 207.85px 0; }
-  to { background-position: 0 0; }
+  from { transform: translateX(207.85px); }
+  to { transform: translateX(0); }
 }
 
 /* Step-and-compleat: Phyrexian-oil steps in teal and black. */

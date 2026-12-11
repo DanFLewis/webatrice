@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import type { FoilFinish } from '@app/types';
 import './Foil.css';
@@ -20,6 +20,6 @@ export function FoilSurface({ finish, className = '', children }: FoilSurfacePro
 }
 
 /** A foil finish laid over a card image it sits beside (the image's parent must be positioned). */
-export function FoilLayer({ finish, className = '' }: { finish: FoilFinish; className?: string }) {
-  return <span className={`foil-surface foil-layer ${className}`} data-foil={finish} aria-hidden />;
+export function FoilLayer({ finish, className = '', style }: { finish: FoilFinish; className?: string; style?: CSSProperties }) {
+  return <span className={`foil-surface foil-layer ${className}`} style={style} data-foil={finish} aria-hidden />;
 }
