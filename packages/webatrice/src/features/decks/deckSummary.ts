@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 
-import { artPackUrl, getScryfallUrlByExactName, getScryfallUrlById, peekArtPacks } from '@app/services';
+import { artPackUrl, getScryfallUrlByExactName, getScryfallUrlById, peekArtPacks, type ArtPackIndex } from '@app/services';
 import { MTG_FORMAT_LABELS, MTG_FORMATS, normalizeFormat, type ParsedDeck } from '@app/types';
 
 import { readDeckTags } from './deckTags';
@@ -65,12 +65,12 @@ export function summariesEqual(a: DeckSummary, b: DeckSummary): boolean {
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function deckArtUrl(s: DeckSummary | undefined): string | null {
+export function deckArtUrl(s: DeckSummary | undefined, packs: ArtPackIndex | undefined = peekArtPacks()): string | null {
   if (!s) {
     return null;
   }
   // ART-PACKS: a banner or commander pinned to a pack printing shows the pack's art.
-  const packArt = artPackUrl(s.bannerCard?.trim() ? s.bannerCardProviderId : s.commanderScryfallId, peekArtPacks());
+  const packArt = artPackUrl(s.bannerCard?.trim() ? s.bannerCardProviderId : s.commanderScryfallId, packs);
   if (packArt) {
     return packArt;
   }

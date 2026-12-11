@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import type { DeckSummary } from '../deckSummary';
 import type { FlatDeck } from '../deckTree';
+import { artPackStore } from '../../../hooks/useArtPacks';
 import { readStoredSort, SORT_STORAGE_KEY, useDeckGrid } from './useDeckGrid';
 
 const deck = (id: number, name: string, extra: Partial<FlatDeck> = {}): FlatDeck => ({
@@ -48,4 +49,17 @@ it('combines a colour filter with search', () => {
   expect(hook.result.current.tiles.map((v) => v.deck.name)).toEqual(['Burn']);
   act(() => hook.result.current.setFilters({ query: 'zzz' }));
   expect(hook.result.current.tiles).toEqual([]);
+});
+
+it('redraws a pack-art tile once the art packs arrive', () => {
+  artPackStore.reset();
+  const miku = new Map<number, DeckSummary>([[2, { commanderName: 'Hatsune Miku', commanderScryfallId: 'miku-pack-1' }]]);
+  const hook = setup(miku);
+  const tile = () => hook.result.current.tiles.find((v) => v.deck.id === 2)!;
+  expect(tile().artUrl).toContain('Hatsune'); // Scryfall's art by name while the packs load
+  act(() => artPackStore.setValue(Object.assign(new Map([['miku-pack-1', 'https://play.example/art-packs/miku/1.jpg']]), {
+    printingsByName: new Map(),
+  })));
+  expect(tile().artUrl).toBe('https://play.example/art-packs/miku/1.jpg');
+  artPackStore.reset();
 });

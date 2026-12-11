@@ -1,3 +1,4 @@
+import type { ArtPackIndex } from '@app/services';
 import { normalizeFormat } from '@app/types';
 
 import { deckArtUrl, type DeckSummary } from './deckSummary';
@@ -16,7 +17,8 @@ export interface DeckTileView {
   bracket: number | undefined;
 }
 
-export function deckTileView(deck: FlatDeck, summary: DeckSummary | undefined): DeckTileView {
+/** @param packs the art-pack index, so a banner or commander pinned to a pack printing shows the pack's art. */
+export function deckTileView(deck: FlatDeck, summary: DeckSummary | undefined, packs?: ArtPackIndex): DeckTileView {
   const banner = deck.bannerCardName
     ? { bannerCard: deck.bannerCardName, bannerCardProviderId: deck.bannerCardProvider }
     : {};
@@ -24,7 +26,7 @@ export function deckTileView(deck: FlatDeck, summary: DeckSummary | undefined): 
     deck,
     summary,
     colours: deck.colorIdentity?.toUpperCase(),
-    artUrl: deckArtUrl(summary || deck.bannerCardName ? { ...summary, ...banner } : undefined),
+    artUrl: deckArtUrl(summary || deck.bannerCardName ? { ...summary, ...banner } : undefined, packs),
     tags: deck.tags ?? summary?.tags ?? [],
     format: summary?.format ? normalizeFormat(summary.format) || summary.format : undefined,
     bracket: summary?.bracketLevel,
