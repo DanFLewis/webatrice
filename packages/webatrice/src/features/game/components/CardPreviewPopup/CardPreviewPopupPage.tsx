@@ -203,6 +203,7 @@ export default function CardPreviewPopupPage() {
               <PreviewCardImage
                 src={imageUrl}
                 name={face?.name ?? card?.name}
+                foil={card?.foil}
                 className={[
                   'shadow-glow rounded-lg shrink-0',
                   // `both`: fit within the 48.75% slot height,

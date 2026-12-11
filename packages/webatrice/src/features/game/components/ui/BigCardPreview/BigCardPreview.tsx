@@ -101,6 +101,7 @@ export function BigCardPreview() {
         <PreviewCardImage
           src={imageUrl}
           name={displayName}
+          foil={card?.foil}
           className="block shrink-0 shadow-lg"
           style={{
             width: layout.imageWidth,

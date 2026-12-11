@@ -228,7 +228,7 @@ function Card({
         if (faceDown) {
           return;
         }
-        setHoveredCard({ name, scryfallId, imageUri, pt, annotation, generated, counters }, anchorOf(e.currentTarget));
+        setHoveredCard({ name, scryfallId, imageUri, pt, annotation, generated, counters, foil }, anchorOf(e.currentTarget));
       }}
       onMouseLeave={() => {
         if (abilitySource) {

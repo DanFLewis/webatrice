@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Archive, ImageOff, Info, Layers, Minus, PackageOpen, Plus, Trash2 } from 'lucide-react';
 
-import { Button, ManaSymbols, SectionLabel } from '@app/components';
+import { Button, FoilLayer, ManaSymbols, SectionLabel } from '@app/components';
 import { imageCandidatesOf } from '@app/services';
 import type { DeckCategory, FoilFinish } from '@app/types';
 
@@ -130,7 +130,7 @@ function CardSummary({ card, prices, children }: { card: DeckCard; prices: Price
   return (
     <div className="flex flex-col gap-3">
       <div
-        className="aspect-[5/7] w-full overflow-hidden border border-border-subtle bg-bg-elevated"
+        className="relative aspect-[5/7] w-full overflow-hidden border border-border-subtle bg-bg-elevated"
         style={{ borderRadius: '4.75% / 3.4%' }}
       >
         <DeckCardImage urls={imageUris} alt={card.name}>
@@ -139,6 +139,7 @@ function CardSummary({ card, prices, children }: { card: DeckCard; prices: Price
             {t('DeckInspector.noImage')}
           </div>
         </DeckCardImage>
+        {card.foil && <FoilLayer finish={card.foil} style={{ borderRadius: 0 }} />}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex items-start justify-between gap-2">

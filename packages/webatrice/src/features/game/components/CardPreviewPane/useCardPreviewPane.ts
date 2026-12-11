@@ -162,7 +162,8 @@ export function useCardPreviewPane() {
     ? { name: activeCard.name, scryfallId: activeCard.scryfallId, imageUri: !override ? hoveredCard?.imageUri : undefined,
       generated: activeCard.generated,
       pt: !override ? hoveredCard?.pt : undefined,
-      annotation: !override ? hoveredCard?.annotation : undefined }
+      annotation: !override ? hoveredCard?.annotation : undefined,
+      foil: !override ? hoveredCard?.foil : undefined }
     : null;
   const { isOpen: isPopupOpen, toggle: togglePopup } = useCardPreviewPopup(
     popupPayload,
@@ -236,6 +237,8 @@ export function useCardPreviewPane() {
     isPopupOpen,
     togglePopup,
     imageUrl,
+    /** The hovered card's foil finish; a related card opened from it is not foil. */
+    foil: override ? undefined : hoveredCard?.foil,
     text: previewTextOf(detail, activeCard?.name, flipped),
   };
 }
