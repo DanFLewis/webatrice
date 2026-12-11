@@ -166,36 +166,48 @@ describe('seat card menu trees', () => {
       Select Row  ⟨Ctrl+Shift+X⟩
       ---
       Card counters  ▶
-        Add counter type  ▶
-          Add +1/+1 counter
-          Add -1/-1 counter
-          Add loyalty counter
-          Add defense counter
-          Add lore counter
-          Add charge counter
-          Add shield counter
-          Add stun counter
-          Add time counter
-          Add finality counter
-          Add oil counter
+        Add +1/+1 counter
+        Add -1/-1 counter
+        Add loyalty counter
+        Add defense counter
+        Add lore counter
+        Add charge counter
+        Add shield counter
+        Add stun counter
+        Add time counter
+        Add finality counter
+        Add oil counter
         ---
-        ●var(--card-counter-0, #FF6969) Add counter (A)  ⟨Alt+.⟩
-        ●var(--card-counter-0, #FF6969) Set counters (A)...  ⟨Alt+/⟩
-        ---
-        ●var(--card-counter-1, #FFFF69) Add counter (B)  ⟨Ctrl+.⟩
-        ●var(--card-counter-1, #FFFF69) Set counters (B)...  ⟨Ctrl+/⟩
-        ---
-        ●var(--card-counter-2, #69FF69) Add counter (C)  ⟨Ctrl+Shift+.⟩
-        ●var(--card-counter-2, #69FF69) Set counters (C)...  ⟨Ctrl+Shift+/⟩
-        ---
-        ●var(--card-counter-3, #69FFFF) Add counter (D)
-        ●var(--card-counter-3, #69FFFF) Set counters (D)...
-        ---
-        ●var(--card-counter-4, #6969FF) Add counter (E)
-        ●var(--card-counter-4, #6969FF) Set counters (E)...
-        ---
-        ●var(--card-counter-5, #FF69FF) Add counter (F)
-        ●var(--card-counter-5, #FF69FF) Set counters (F)...
+        Add several counters  ▶
+          +1/+1 counters...
+          -1/-1 counters...
+          loyalty counters...
+          defense counters...
+          lore counters...
+          charge counters...
+          shield counters...
+          stun counters...
+          time counters...
+          finality counters...
+          oil counters...
+        Generic counters (A–F)  ▶
+          ●var(--card-counter-0, #FF6969) Add counter (A)  ⟨Alt+.⟩
+          ●var(--card-counter-0, #FF6969) Set counters (A)...  ⟨Alt+/⟩
+          ---
+          ●var(--card-counter-1, #FFFF69) Add counter (B)  ⟨Ctrl+.⟩
+          ●var(--card-counter-1, #FFFF69) Set counters (B)...  ⟨Ctrl+/⟩
+          ---
+          ●var(--card-counter-2, #69FF69) Add counter (C)  ⟨Ctrl+Shift+.⟩
+          ●var(--card-counter-2, #69FF69) Set counters (C)...  ⟨Ctrl+Shift+/⟩
+          ---
+          ●var(--card-counter-3, #69FFFF) Add counter (D)
+          ●var(--card-counter-3, #69FFFF) Set counters (D)...
+          ---
+          ●var(--card-counter-4, #6969FF) Add counter (E)
+          ●var(--card-counter-4, #6969FF) Set counters (E)...
+          ---
+          ●var(--card-counter-5, #FF69FF) Add counter (F)
+          ●var(--card-counter-5, #FF69FF) Set counters (F)...
       ---
       Report issue
       "
@@ -253,36 +265,48 @@ describe('seat card menu trees', () => {
       Select Row  ⟨Ctrl+Shift+X⟩
       ---
       Card counters  ▶
-        Add counter type  ▶
-          Add +1/+1 counter
-          Add -1/-1 counter
-          Add loyalty counter
-          Add defense counter
-          Add lore counter
-          Add charge counter
-          Add shield counter
-          Add stun counter
-          Add time counter
-          Add finality counter
-          Add oil counter
+        Add +1/+1 counter
+        Add -1/-1 counter
+        Add loyalty counter
+        Add defense counter
+        Add lore counter
+        Add charge counter
+        Add shield counter
+        Add stun counter
+        Add time counter
+        Add finality counter
+        Add oil counter
         ---
-        ●var(--card-counter-0, #FF6969) Add counter (A)  ⟨Alt+.⟩
-        ●var(--card-counter-0, #FF6969) Set counters (A)...  ⟨Alt+/⟩
-        ---
-        ●var(--card-counter-1, #FFFF69) Add counter (B)  ⟨Ctrl+.⟩
-        ●var(--card-counter-1, #FFFF69) Set counters (B)...  ⟨Ctrl+/⟩
-        ---
-        ●var(--card-counter-2, #69FF69) Add counter (C)  ⟨Ctrl+Shift+.⟩
-        ●var(--card-counter-2, #69FF69) Set counters (C)...  ⟨Ctrl+Shift+/⟩
-        ---
-        ●var(--card-counter-3, #69FFFF) Add counter (D)
-        ●var(--card-counter-3, #69FFFF) Set counters (D)...
-        ---
-        ●var(--card-counter-4, #6969FF) Add counter (E)
-        ●var(--card-counter-4, #6969FF) Set counters (E)...
-        ---
-        ●var(--card-counter-5, #FF69FF) Add counter (F)
-        ●var(--card-counter-5, #FF69FF) Set counters (F)...
+        Add several counters  ▶
+          +1/+1 counters...
+          -1/-1 counters...
+          loyalty counters...
+          defense counters...
+          lore counters...
+          charge counters...
+          shield counters...
+          stun counters...
+          time counters...
+          finality counters...
+          oil counters...
+        Generic counters (A–F)  ▶
+          ●var(--card-counter-0, #FF6969) Add counter (A)  ⟨Alt+.⟩
+          ●var(--card-counter-0, #FF6969) Set counters (A)...  ⟨Alt+/⟩
+          ---
+          ●var(--card-counter-1, #FFFF69) Add counter (B)  ⟨Ctrl+.⟩
+          ●var(--card-counter-1, #FFFF69) Set counters (B)...  ⟨Ctrl+/⟩
+          ---
+          ●var(--card-counter-2, #69FF69) Add counter (C)  ⟨Ctrl+Shift+.⟩
+          ●var(--card-counter-2, #69FF69) Set counters (C)...  ⟨Ctrl+Shift+/⟩
+          ---
+          ●var(--card-counter-3, #69FFFF) Add counter (D)
+          ●var(--card-counter-3, #69FFFF) Set counters (D)...
+          ---
+          ●var(--card-counter-4, #6969FF) Add counter (E)
+          ●var(--card-counter-4, #6969FF) Set counters (E)...
+          ---
+          ●var(--card-counter-5, #FF69FF) Add counter (F)
+          ●var(--card-counter-5, #FF69FF) Set counters (F)...
       ---
       Report issue
       "

@@ -3672,8 +3672,10 @@
     "selectColumn": "Select Column",
     "cardCounters": "Card counters",
     "addCounter": "Add counter ({letter})",
-    "addCounterType": "Add counter type",
     "addCounterOfType": "Add {type} counter",
+    "addSeveralCounters": "Add several counters",
+    "addCountersOfType": "{type} counters...",
+    "genericCounters": "Generic counters (A–F)",
     "setCounters": "Set counters ({letter})...",
     "resolve": "Resolve",
     "payCost": "Pay cost...",
@@ -4592,6 +4594,12 @@
       "title": "Set annotation",
       "label": "Please enter the new annotation",
       "placeholder": "Leave blank to clear"
+    },
+    "addCounters": {
+      "title": "Add {counter} counters",
+      "label": "How many",
+      "add": "Add",
+      "invalid": "Enter 1 to {max}"
     },
     "counter": {
       "title": "Set counter {counter}",

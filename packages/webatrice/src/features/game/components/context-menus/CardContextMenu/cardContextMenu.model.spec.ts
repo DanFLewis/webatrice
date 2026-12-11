@@ -58,6 +58,7 @@ function makeArgs(overrides: Partial<BuildCardContextMenuArgs> = {}): BuildCardC
     onSelectRow: handler(),
     onAddCardCounter: handler(),
     onSetCardCounter: handler(),
+    onAddCardCounters: handler(),
     onReportIssue: handler(),
     ...overrides,
   };
@@ -138,23 +139,35 @@ describe('buildCardContextMenu', () => {
       'Select Row [<game.selectRowBattlefield>]',
       '---',
       'Card counters',
-      '  Add counter type',
-      '    Add +1/+1 counter',
-      '    Add -1/-1 counter',
-      '    Add loyalty counter',
-      '    Add defense counter',
-      '    Add lore counter',
-      '    Add charge counter',
-      '    Add shield counter',
-      '    Add stun counter',
-      '    Add time counter',
-      '    Add finality counter',
-      '    Add oil counter',
+      '  Add +1/+1 counter',
+      '  Add -1/-1 counter',
+      '  Add loyalty counter',
+      '  Add defense counter',
+      '  Add lore counter',
+      '  Add charge counter',
+      '  Add shield counter',
+      '  Add stun counter',
+      '  Add time counter',
+      '  Add finality counter',
+      '  Add oil counter',
       '  ---',
+      '  Add several counters',
+      '    +1/+1 counters...',
+      '    -1/-1 counters...',
+      '    loyalty counters...',
+      '    defense counters...',
+      '    lore counters...',
+      '    charge counters...',
+      '    shield counters...',
+      '    stun counters...',
+      '    time counters...',
+      '    finality counters...',
+      '    oil counters...',
+      '  Generic counters (A–F)',
       ...['A', 'B', 'C', 'D', 'E', 'F'].flatMap((letter, i) => [
-        ...(i > 0 ? ['  ---'] : []),
-        `  Add counter (${letter}) [<game.addCounter${letter}>] (${counterColorForId(i)})`,
-        `  Set counters (${letter})... [<game.setCounter${letter}>] (${counterColorForId(i)})`,
+        ...(i > 0 ? ['    ---'] : []),
+        `    Add counter (${letter}) [<game.addCounter${letter}>] (${counterColorForId(i)})`,
+        `    Set counters (${letter})... [<game.setCounter${letter}>] (${counterColorForId(i)})`,
       ]),
       '---',
       'Report issue',
@@ -224,7 +237,7 @@ describe('buildCardContextMenu', () => {
     expect(tree(buildCardContextMenu(makeArgs({ tokenItems: [token] }))).slice(-4))
       .toEqual(['---', 'Token: 1/1 Soldier', '---', 'Report issue']);
     expect(tree(buildCardContextMenu(makeArgs({ tokenItems: [] }))).slice(-3))
-      .toEqual([expect.stringMatching(/^ {2}Set counters \(F\)/), '---', 'Report issue']);
+      .toEqual([expect.stringMatching(/^ {4}Set counters \(F\)/), '---', 'Report issue']);
   });
 
   it('places "View related cards" between Card counters and the token items', () => {
@@ -240,8 +253,8 @@ describe('buildCardContextMenu', () => {
     const menu = buildCardContextMenu(args);
     find(menu, 'Move to', 'Graveyard').onClick!();
     find(menu, 'Power / toughness', 'Increase power and decrease toughness').onClick!();
-    find(menu, 'Card counters', 'Add counter (C)').onClick!();
-    find(menu, 'Card counters', 'Set counters (E)...').onClick!();
+    find(menu, 'Card counters', 'Generic counters (A–F)', 'Add counter (C)').onClick!();
+    find(menu, 'Card counters', 'Generic counters (A–F)', 'Set counters (E)...').onClick!();
     find(menu, 'Report issue').onClick!();
 
     expect(args.onMoveToGrave).toHaveBeenCalledTimes(1);
@@ -249,8 +262,10 @@ describe('buildCardContextMenu', () => {
     expect(args.onAddCardCounter).toHaveBeenCalledWith(2);
     expect(args.onSetCardCounter).toHaveBeenCalledWith(4);
     expect(args.onReportIssue).toHaveBeenCalledTimes(1);
-    find(menu, 'Card counters', 'Add counter type', 'Add shield counter').onClick!();
+    find(menu, 'Card counters', 'Add shield counter').onClick!();
     expect(args.onAddCardCounter).toHaveBeenCalledWith(106);
+    find(menu, 'Card counters', 'Add several counters', '+1/+1 counters...').onClick!();
+    expect(args.onAddCardCounters).toHaveBeenCalledWith(expect.any(Number), '+1/+1');
   });
 });
 

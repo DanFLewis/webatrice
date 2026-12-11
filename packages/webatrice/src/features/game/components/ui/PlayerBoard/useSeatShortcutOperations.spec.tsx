@@ -130,6 +130,7 @@ function setup({
         openAnnotationPrompt: vi.fn(),
         openPTPrompt: props.openPTPrompt,
         openCardCounterPrompt: props.openCardCounterPrompt,
+        openAddCountersPrompt: vi.fn(),
         openMoveXFromTopPrompt: vi.fn(),
         openTokenCountPrompt: vi.fn(),
       },

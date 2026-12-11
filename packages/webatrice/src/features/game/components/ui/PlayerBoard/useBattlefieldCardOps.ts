@@ -8,6 +8,7 @@ import { createAllRelated } from '../../context-menus/CardContextMenu/relatedCar
 import {
   cardIdsOf,
   cloneSource,
+  counterAddEntries,
   counterStepEntries,
   counterValue,
   currentPT,
@@ -48,7 +49,8 @@ export interface UseBattlefieldCardOpsArgs {
   zoneCommands: PlayerZoneCommands;
   prompts: Pick<
     SeatPrompts,
-    'openAnnotationPrompt' | 'openPTPrompt' | 'openCardCounterPrompt' | 'openMoveXFromTopPrompt' | 'openTokenCountPrompt'
+    | 'openAnnotationPrompt' | 'openPTPrompt' | 'openCardCounterPrompt' | 'openAddCountersPrompt' | 'openMoveXFromTopPrompt'
+    | 'openTokenCountPrompt'
   > & {
     /** Opens the numeric "Set damage" prompt; the prompt dialog lives in useSeatPrompts. */
     openDamagePrompt?: (prompt: { targetIds: number[]; cardName: string; current: number }) => void;
@@ -87,6 +89,8 @@ export interface BattlefieldCardOps {
   selectColumn(): void;
   stepCounter(counterId: number, step: 1 | -1): void;
   promptCounter(counterId: number): void;
+  /** Asks how many of counter @p counterId (named @p counterName) to add to the card(s) (cockatrice-commander#742). */
+  promptAddCounters(counterId: number, counterName: string): void;
   createRelatedTokens(): void;
 }
 
@@ -116,7 +120,8 @@ export function useBattlefieldCardOps({
   onTapCards,
 }: UseBattlefieldCardOpsArgs): BattlefieldCardActions {
   const {
-    openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openMoveXFromTopPrompt, openTokenCountPrompt, openDamagePrompt,
+    openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openAddCountersPrompt, openMoveXFromTopPrompt, openTokenCountPrompt,
+    openDamagePrompt,
   } = prompts;
   const annotateTokens = usePreference('annotateTokens');
 
@@ -234,6 +239,12 @@ export function useBattlefieldCardOps({
         stepCounter: (counterId, step) => setCounters(counterStepEntries(targetCards, counterId, step)),
         promptCounter: (counterId) =>
           prompt((t) => openCardCounterPrompt({ ...t, counterId, currentValue: counterValue(anchor, counterId) })),
+        promptAddCounters: (counterId, counterName) =>
+          prompt((t) => openAddCountersPrompt({
+            ...t,
+            counterName,
+            onSubmit: (amount) => setCounters(counterAddEntries(targetCards, counterId, amount)),
+          })),
         createRelatedTokens: () => {
           const meta = cardMetaByName.get(anchor.name);
           const { requests, prompt: countPrompt, lastToken } = createAllRelated({
@@ -263,7 +274,8 @@ export function useBattlefieldCardOps({
     };
   }, [
     cards, selection, setSelection, cardMetaByName, tokenMetaByName, deckCount, lifeControl, cardCommands, counterCommands,
-    targetCommands, zoneCommands, openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openMoveXFromTopPrompt, openDamagePrompt,
+    targetCommands, zoneCommands, openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openAddCountersPrompt,
+    openMoveXFromTopPrompt, openDamagePrompt,
     openTokenCountPrompt, setLastToken, startAttach, startArrow, annotateTokens, onTapCards,
   ]);
 }

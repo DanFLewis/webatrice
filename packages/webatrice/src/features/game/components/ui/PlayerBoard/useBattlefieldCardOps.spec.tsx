@@ -58,6 +58,7 @@ function setup(args: Partial<UseBattlefieldCardOpsArgs> = {}) {
       openAnnotationPrompt: vi.fn(),
       openPTPrompt: vi.fn(),
       openCardCounterPrompt: vi.fn(),
+      openAddCountersPrompt: vi.fn(),
       openMoveXFromTopPrompt: vi.fn(),
       openTokenCountPrompt: vi.fn(),
     },
@@ -163,6 +164,17 @@ describe('useBattlefieldCardOps', () => {
       targetIds: [10, 11], cardName: 'Card 10', counterId: 1, currentValue: 4,
     });
     expect(props.prompts.openMoveXFromTopPrompt).toHaveBeenCalledWith({ cardIds: [11], cardName: 'Card 11', deckSize: 33 });
+  });
+
+  it('adds several counters of one type to every target at once (cockatrice-commander#742)', () => {
+    const { ops, props } = setup();
+    ops.forCard('10')!.promptAddCounters(1, '+1/+1');
+    const [[request]] = vi.mocked(props.prompts.openAddCountersPrompt).mock.calls;
+    expect(request).toMatchObject({ targetIds: [10, 11], cardName: 'Card 10', counterName: '+1/+1' });
+    request.onSubmit(3);
+    expect(props.counterCommands.setCardCounters).toHaveBeenCalledWith(
+      expect.arrayContaining([{ cardId: 10, counterId: 1, value: 7 }]),
+    );
   });
 
   it('starts an attach from every target with the anchor first, and an arrow from the anchor', () => {

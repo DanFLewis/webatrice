@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
 
 import {
+  addCountersPrompt,
   annotationPrompt,
   cardCounterPrompt,
   expressionPrompt,
@@ -20,6 +21,7 @@ import type {
   PlayerCounterCommands,
   PlayerZoneCommands,
 } from './playerBoard.types';
+import { MAX_COUNTER_VALUE } from './counterLimits';
 import { toRecipient } from './revealRecipient';
 import type { SeatCardMeta } from './useSeatCardMetadata';
 
@@ -189,6 +191,12 @@ export function useSeatPrompts({
       counterCommands.setCardCounters(targetIds.map((id) => ({ cardId: id, counterId, value: Math.max(0, value) })));
     },
   })), [openPrompt, counterCommands, t]);
+  const openAddCountersPrompt = useCallback(({ cardName, counterName, onSubmit }: {
+    targetIds: number[];
+    cardName: string;
+    counterName: string;
+    onSubmit: (amount: number) => void;
+  }) => openPrompt(addCountersPrompt(t, { cardName, counterName, max: MAX_COUNTER_VALUE, onSubmit })), [openPrompt, t]);
   // Last successfully-submitted token — powers "Create another token"
   // (Cockatrice's actCreateAnotherToken, player_actions.cpp:894-916).
   // Persisted across the dialog's open/close cycle so a subsequent
@@ -234,6 +242,7 @@ export function useSeatPrompts({
     openViewLibraryCountPrompt,
     openRevealTopCardsPrompt,
     openCardCounterPrompt,
+    openAddCountersPrompt,
     openTokenCountPrompt,
     lastToken,
     setLastToken,
