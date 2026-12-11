@@ -195,6 +195,8 @@ export interface GameLogNoticeDetails {
   reason: string;
   /** ABILITY_ACTIVATED: card id of the source permanent (-1 when none); `cardId` is the ability token. */
   sourceCardId?: number;
+  /** DIG_UNTIL (cockatrice-commander#636): the revealed cards, top first; the found one has `id === cardId`. */
+  revealedCards?: { id: number; name: string; providerId: string }[];
 }
 
 export interface IGameResponse {

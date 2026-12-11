@@ -2709,6 +2709,27 @@ describe('2K: Log-only actions', () => {
       /'s Soulherder triggers\. Resolve it to run, or move it off the stack to decline\.$/);
   });
 
+  it('GAME_LOG_NOTICE DIG_UNTIL with revealed cards → keeps them for the reveal dialog until dismissed', () => {
+    const revealedCards = [
+      { id: 4, name: 'Forest', providerId: '' },
+      { id: 5, name: 'Lightning Bolt', providerId: 'abc' },
+    ];
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 2, noticeType: Event_GameLogNotice_NoticeType.DIG_UNTIL,
+      details: { cardId: 5, cardName: 'Lightning Bolt', zoneName: 'hand', value: 2, reason: '', revealedCards },
+    }));
+    expect(result.games[1].digReveal).toMatchObject({ playerId: 2, cards: revealedCards, foundId: 5, foundZone: 'hand' });
+    expect(gamesReducer(result, Actions.digRevealDismissed({ gameId: 1 })).games[1].digReveal).toBeUndefined();
+  });
+
+  it('GAME_LOG_NOTICE DIG_UNTIL without revealed cards (a skipped reveal) → shows nothing', () => {
+    const result = gamesReducer(makeState(), Actions.gameLogNotice({
+      gameId: 1, playerId: 2, noticeType: Event_GameLogNotice_NoticeType.DIG_UNTIL,
+      details: { cardId: -1, cardName: 'Discover', zoneName: 'deck', value: 0, reason: 'skipped' },
+    }));
+    expect(result.games[1].digReveal).toBeUndefined();
+  });
+
   it('GAME_LOG_NOTICE HAND_SIZE_EXCEEDED → names the hand size from the details', () => {
     const result = gamesReducer(makeState(), Actions.gameLogNotice({
       gameId: 1, playerId: 1, noticeType: Event_GameLogNotice_NoticeType.HAND_SIZE_EXCEEDED,

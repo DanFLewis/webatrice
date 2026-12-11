@@ -127,6 +127,9 @@ export interface GameEntry {
   lethalAlerts?: LethalAlert[];
   // Active end-step hand-size cleanup reminder (discard down to 7). Auto-cleared when hand <= 7 or turn ends.
   handSizeAlert?: HandSizeAlert;
+  // The latest reveal-until effect (Discover, Cascade, Dig Until): the cards it revealed, for the client to show
+  // (cockatrice-commander#636). Dismissed locally.
+  digReveal?: DigReveal;
 }
 
 export interface StackOrderRef {
@@ -140,6 +143,18 @@ export interface LethalAlert {
   id: string;
   playerId: number;
   reason: LethalReason;
+  timeReceived: number;
+}
+
+export interface DigReveal {
+  /** The player whose library was revealed. */
+  playerId: number;
+  /** Top first, with each card's id before it moved. */
+  cards: { id: number; name: string; providerId: string }[];
+  /** Id of the card the effect found, -1 when none. */
+  foundId: number;
+  /** Where the found card went (e.g. "hand", "stack"). */
+  foundZone: string;
   timeReceived: number;
 }
 

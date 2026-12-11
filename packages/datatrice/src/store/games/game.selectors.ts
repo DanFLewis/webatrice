@@ -309,6 +309,10 @@ export const Selectors = {
   getHandSizeAlert: ({ games }: State, gameId: number): Enriched.HandSizeAlert | undefined =>
     games.games[gameId]?.handSizeAlert,
 
+  /** The latest reveal-until effect's revealed cards (cockatrice-commander#636), until dismissed. */
+  getDigReveal: ({ games }: State, gameId: number): Enriched.DigReveal | undefined =>
+    games.games[gameId]?.digReveal,
+
   /** Expressly tracked card owner id (falls back to the zone's controller `playerId`). */
   getCardOwnerId: (
     { games }: State,
