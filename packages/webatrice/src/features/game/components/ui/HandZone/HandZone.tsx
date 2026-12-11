@@ -72,7 +72,11 @@ export default function HandZone() {
     cards: isSelf ? handDisplayList : [],
     orientation: horizontalHand ? 'horizontal' : 'vertical',
     labelOf: (c) => cardLabel(t, { name: c.name }),
-    previewOf: (c) => ({ name: c.name, scryfallId: c.scryfallId || cardMetaByName.get(c.name)?.scryfallId }),
+    previewOf: (c) => ({
+      name: c.name,
+      scryfallId: c.scryfallId || cardMetaByName.get(c.name)?.scryfallId,
+      ...(c.foil ? { foil: c.foil } : {}),
+    }),
     onKeyboardFocus: setHandFocused,
   });
 

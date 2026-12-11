@@ -299,6 +299,7 @@ export default function Battlefield() {
       : {
         name: c.name,
         ...battlefieldArt(c),
+        ...(c.foil ? { foil: c.foil } : {}),
         pt: shownPT(c),
         annotation: c.annotation,
         counters: c.counters,

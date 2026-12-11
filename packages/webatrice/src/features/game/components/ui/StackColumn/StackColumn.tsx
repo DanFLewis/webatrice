@@ -64,6 +64,7 @@ export default function StackColumn() {
       scryfallId: c.scryfallId || cardMetaByName.get(c.name)?.scryfallId,
       pt: cardMetaByName.get(c.name)?.pt,
       annotation: c.annotation,
+      ...(c.foil ? { foil: c.foil } : {}),
     }),
   });
 

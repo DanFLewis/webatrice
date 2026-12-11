@@ -28,6 +28,7 @@ export function HoverCardZoom() {
       <PreviewCardImage
         src={src}
         name={zoom.card.name}
+        foil={zoom.card.foil}
         className="block w-full"
         style={{ borderRadius: CARD_CORNER_RADIUS, imageRendering: '-webkit-optimize-contrast' }}
       />

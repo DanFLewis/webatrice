@@ -250,7 +250,7 @@ function Card({
           return;
         }
         e.preventDefault();
-        openBigPreview({ name, scryfallId, imageUri, generated }, anchorOf(e.currentTarget));
+        openBigPreview({ name, scryfallId, imageUri, generated, foil }, anchorOf(e.currentTarget));
         const handleUp = (ev: MouseEvent) => {
           if (ev.button !== 1) {
             return;

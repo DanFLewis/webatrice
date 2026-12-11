@@ -133,6 +133,18 @@ describe('HoverCardZoom', () => {
     expect(store.getPreviewCard()).toBe(BOLT.card);
   });
 
+  it('shows a hovered foil card\'s finish on the zoom', () => {
+    const store = createCardPreviewStore();
+    render(
+      <CardPreviewProvider store={store}>
+        <HoverCardZoom />
+      </CardPreviewProvider>,
+    );
+    act(() => store.setHoveredCard({ ...BOLT.card, foil: 'surge' }, anchor));
+    act(() => vi.advanceTimersByTime(HOVER_ZOOM_DELAY_MS));
+    expect(screen.getByTestId('hover-card-zoom').querySelector('.foil-layer')).toHaveAttribute('data-foil', 'surge');
+  });
+
   it('does not zoom cards hovered without a position, such as chat links', () => {
     const store = createCardPreviewStore();
     render(
