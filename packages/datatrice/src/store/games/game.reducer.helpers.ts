@@ -495,6 +495,8 @@ export interface GameInfoUpdate {
   activePhase?: number;
   secondsElapsed?: number;
   reversed?: boolean;
+  /** TURN-NUMBER: turns the game has had, the current one included; 0 before the first. */
+  turnNumber?: number;
   lastResolve?: Enriched.LastResolvedSpell | null;
   /** null = the server reports no combat (a full-state sync without combat). */
   combat?: ServerInfo_Combat | null;
@@ -527,6 +529,9 @@ export function gameInfoUpdateFrom(data: Event_GameStateChanged): GameInfoUpdate
   }
   if (isFieldSet(data, field.turnOrderReversed)) {
     update.reversed = data.turnOrderReversed;
+  }
+  if (isFieldSet(data, field.turnNumber)) {
+    update.turnNumber = data.turnNumber;
   }
   if (isFieldSet(data, field.lastResolveCardName) && data.lastResolveCardName) {
     update.lastResolve = {

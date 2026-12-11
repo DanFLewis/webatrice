@@ -148,8 +148,8 @@ export class GameResponseImpl implements WebsocketTypes.IGameResponse {
     this.store.dispatch(GameActions.dieRolled({ gameId, playerId, data }));
   }
 
-  activePlayerSet(gameId: number, activePlayerId: number): void {
-    this.store.dispatch(GameActions.activePlayerSet({ gameId, activePlayerId }));
+  activePlayerSet(gameId: number, activePlayerId: number, turnNumber?: number): void {
+    this.store.dispatch(GameActions.activePlayerSet({ gameId, activePlayerId, turnNumber }));
   }
 
   activePhaseSet(gameId: number, phase: number): void {

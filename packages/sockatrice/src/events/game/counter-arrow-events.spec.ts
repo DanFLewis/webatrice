@@ -159,7 +159,12 @@ describe('setActivePlayer event', () => {
   it('delegates to WebClient.instance.response.game.activePlayerSet with gameId and activePlayerId', () => {
     const data = create(Event_SetActivePlayerSchema, { activePlayerId: 3 });
     setActivePlayer(data, meta);
-    expect(WebClient.instance.response.game.activePlayerSet).toHaveBeenCalledWith(5, 3);
+    expect(WebClient.instance.response.game.activePlayerSet).toHaveBeenCalledWith(5, 3, undefined);
+  });
+
+  it('passes the turn number when the server counts turns', () => {
+    setActivePlayer(create(Event_SetActivePlayerSchema, { activePlayerId: 3, turnNumber: 4 }), meta);
+    expect(WebClient.instance.response.game.activePlayerSet).toHaveBeenCalledWith(5, 3, 4);
   });
 });
 

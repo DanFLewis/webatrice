@@ -97,7 +97,8 @@ export const primitiveReducers = {
 
   gameInfoUpdated: withEventTime(((state, action) => {
     const {
-      gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, lastResolve, combat, pendingPrompt, phaseStops,
+      gameId, gameStarted, activePlayerId, activePhase, secondsElapsed, reversed, turnNumber, lastResolve, combat, pendingPrompt,
+      phaseStops,
       extraTurnPlayers, skipTurnPlayers, extraPhases,
     } = action.payload;
     const game = state.games[gameId];
@@ -122,7 +123,11 @@ export const primitiveReducers = {
         delete game.extraPhases;
         delete game.lethalAlerts;
         delete game.handSizeAlert;
+        delete game.turnNumber;
       }
+    }
+    if (turnNumber !== undefined) {
+      game.turnNumber = turnNumber;
     }
     if (activePlayerId !== undefined) {
       game.activePlayerId = activePlayerId;
@@ -187,6 +192,7 @@ export const primitiveReducers = {
     activePhase?: number;
     secondsElapsed?: number;
     reversed?: boolean;
+    turnNumber?: number;
     lastResolve?: Enriched.LastResolvedSpell | null;
     combat?: ServerInfo_Combat | null;
     pendingPrompt?: ServerInfo_Prompt | null;
