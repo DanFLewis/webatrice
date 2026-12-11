@@ -62,6 +62,7 @@ describe('GameLobby — prerelease event', () => {
     expect(screen.queryByText('GameLobby.player.waiting')).toBeNull();
     expect(screen.queryByText('GameLobby.deck.heading')).toBeNull();
     expect(screen.getByText('PrereleaseEventPanel.notStarted')).toHaveAttribute('role', 'status');
+    expect(screen.getByText('PrereleaseEventPanel.outsideDeck')).toBeInTheDocument();
   });
 
   it('lets the host start the next round and says when the server refuses', async () => {

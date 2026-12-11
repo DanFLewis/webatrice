@@ -190,6 +190,9 @@ export function PrereleaseEventPanel({ gameId }: { gameId: number }) {
               ? t('PrereleaseEventPanel.notStarted')
               : t('PrereleaseEventPanel.round', { round, max: maxRounds })}
         </p>
+        {round === 0 && !finished && (
+          <p className="text-xs text-text-muted">{t('PrereleaseEventPanel.outsideDeck')}</p>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-2">
           {!finished && (
             <Button size="sm" icon={<PackageOpen size={13} aria-hidden />} onClick={openKit}>
