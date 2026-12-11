@@ -1,0 +1,10 @@
+{
+  "DigRevealDialog": {
+    "title": "{player} revealed {number, plural, one {# card} other {# cards}}",
+    "somePlayer": "A player",
+    "found": "Found {name}, now in {zone}.",
+    "noneFound": "Nothing qualified; the revealed cards went where the effect sends them.",
+    "foundBadge": "{name} (found)",
+    "listLabel": "Revealed cards, top of the library first"
+  }
+}

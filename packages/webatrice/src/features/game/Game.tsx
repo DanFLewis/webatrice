@@ -30,6 +30,7 @@ import { BoardMotionConfig } from './components/ui/BoardMotionConfig/BoardMotion
 import { ContextMenuPopup } from './components/context-menus/ContextMenu/ContextMenu';
 import { CardScaleProvider } from './components/ui/CardScaleContext';
 import IncomingRevealDialog from './dialogs/IncomingRevealDialog/IncomingRevealDialog';
+import DigRevealDialog from './dialogs/DigRevealDialog/DigRevealDialog';
 import ServerPromptDialog from './dialogs/ServerPromptDialog/ServerPromptDialog';
 import TallyOverlay from './components/TallyOverlay/TallyOverlay';
 import RollOffOverlay from './components/RollOffOverlay/RollOffOverlay';
@@ -464,6 +465,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                               or "to all players" including us). Reads /
                               dismisses via the incomingReveal slice. */}
                                                   <IncomingRevealDialog />
+                                                  <DigRevealDialog />
                                                   <ServerPromptDialog />
 
                                                   <ConfirmDialog

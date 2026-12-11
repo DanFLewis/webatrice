@@ -323,12 +323,26 @@ export const chatReducers = {
         }
         break;
       }
+      case Event_GameLogNotice_NoticeType.DIG_UNTIL:
+        if (details?.revealedCards?.length) {
+          game.digReveal = {
+            playerId,
+            cards: details.revealedCards,
+            foundId: details.cardId,
+            foundZone: details.zoneName,
+            timeReceived: time,
+          };
+        }
+        break;
       default:
         break;
     }
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number; playerId: number; noticeType: Event_GameLogNotice_NoticeType;
-    details?: { cardId: number; cardName: string; zoneName: string; value: number; reason: string };
+    details?: {
+      cardId: number; cardName: string; zoneName: string; value: number; reason: string;
+      revealedCards?: { id: number; name: string; providerId: string }[];
+    };
   } & EventTime>>),
 
   sagaSacrificeDismissed: ((state, action) => {
@@ -380,6 +394,13 @@ export const chatReducers = {
       delete game.lethalAlerts;
     }
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; id: string }>>,
+
+  digRevealDismissed: ((state, action) => {
+    const game = state.games[action.payload.gameId];
+    if (game) {
+      delete game.digReveal;
+    }
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number }>>,
 
   handSizeAlertDismissed: ((state, action) => {
     const game = state.games[action.payload.gameId];
