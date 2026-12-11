@@ -11,7 +11,9 @@ import {
   type CardPreviewStore,
 } from './CardPreviewContext';
 
-const BOLT = { name: 'Lightning Bolt', scryfallId: 'bolt-id' };
+/** A real-shaped Scryfall id: anything else is looked up by name (services/scryfall isScryfallId). */
+const BOLT_ID = '77c6fa74-5543-42ac-9ead-0e890b188e99';
+const BOLT = { name: 'Lightning Bolt', scryfallId: BOLT_ID };
 const OGRE = { name: 'Gray Ogre', pt: '2/2' };
 
 describe('createCardPreviewStore', () => {
@@ -205,7 +207,7 @@ describe('BigCardPreview', () => {
     expect(screen.getByText('Lightning Bolt')).toBeInTheDocument();
     expect(screen.getByText('CardPreviewPane.loading')).toBeInTheDocument();
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      'https://api.scryfall.com/cards/bolt-id',
+      `https://api.scryfall.com/cards/${BOLT_ID}`,
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
 
