@@ -3301,7 +3301,18 @@
     "inputLabel": "Game chat message",
     "placeholder": "Say something…",
     "unavailable": "Chat unavailable",
-    "spectatorChatDisabled": "Spectators are not allowed to chat in this game."
+    "spectatorChatDisabled": "Spectators are not allowed to chat in this game.",
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "chat": "Chat",
+      "log": "Log",
+      "empty": {
+        "all": "no messages",
+        "chat": "No chat yet",
+        "log": "No game events yet"
+      }
+    }
   },
   "GameDock": {
     "label": "Game dock",

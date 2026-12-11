@@ -27,6 +27,20 @@ import { formatElapsed, useGameLog } from './useGameLog';
  * names, numbers each get their own accent color) and alternating row
  * backgrounds so consecutive log lines are visually separable.
  */
+/** Which lines the panel shows (webatrice#294): everything, only what players typed, or only game events. */
+export type ChatLogFilter = 'all' | 'chat' | 'log';
+const FILTERS: ChatLogFilter[] = ['all', 'chat', 'log'];
+const FILTER_LABEL_KEYS: Record<ChatLogFilter, string> = {
+  all: 'ChatLog.filter.all',
+  chat: 'ChatLog.filter.chat',
+  log: 'ChatLog.filter.log',
+};
+const FILTER_EMPTY_KEYS: Record<ChatLogFilter, string> = {
+  all: 'ChatLog.filter.empty.all',
+  chat: 'ChatLog.filter.empty.chat',
+  log: 'ChatLog.filter.empty.log',
+};
+
 export interface ChatLogProps {
   onReveal?: () => void;
   visible?: boolean;
@@ -50,8 +64,9 @@ function ChatLogView({ onReveal, visible }: ChatLogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const headingId = useId();
   const { setHoveredCard, openBigPreview, closeBigPreview } = useCardPreviewActions();
+  const [filter, setFilter] = useState<ChatLogFilter>('all');
   const {
-    messages,
+    messages: allMessages,
     players,
     displaySeconds,
     draft,
@@ -61,6 +76,13 @@ function ChatLogView({ onReveal, visible }: ChatLogProps) {
     canChat,
     chatDisabledReason,
   } = useGameLog({ gameId, listRef, visible });
+  const messages = useMemo(() => {
+    if (filter === 'all') {
+      return allMessages;
+    }
+    const wantEvents = filter === 'log';
+    return allMessages.filter((m) => (m.kind === 'event') === wantEvents);
+  }, [allMessages, filter]);
   const names = useMemo(
     () => Object.values(players ?? {}).flatMap((player) => player.properties.userInfo?.name ?? []),
     [players],
@@ -120,6 +142,23 @@ function ChatLogView({ onReveal, visible }: ChatLogProps) {
         <h2 id={headingId} className="flex items-center gap-1">
           <MessageSquare size={11} aria-hidden /> {t('ChatLog.heading')}
         </h2>
+        <div role="group" aria-label={t('ChatLog.filter.label')} className="flex items-center gap-0.5 normal-case tracking-normal">
+          {FILTERS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+              className={[
+                'rounded px-1.5 py-0.5 board-motion transition-colors',
+                GAME_FOCUS_RING,
+                filter === value ? 'bg-accent/20 text-text-primary' : 'hover:text-text-primary',
+              ].join(' ')}
+            >
+              {t(FILTER_LABEL_KEYS[value])}
+            </button>
+          ))}
+        </div>
         {gameId != null && !readOnly && (
           <span
             data-testid="game-log-timer"
@@ -141,7 +180,9 @@ function ChatLogView({ onReveal, visible }: ChatLogProps) {
         className="scrollable flex-1 min-h-0 overflow-y-auto py-1 text-xs"
       >
         {messages.length === 0 && (
-          <div className="italic text-text-muted px-3 py-1">{t('ChatLog.empty')}</div>
+          <div className="italic text-text-muted px-3 py-1">
+            {allMessages.length === 0 ? t('ChatLog.empty') : t(FILTER_EMPTY_KEYS[filter])}
+          </div>
         )}
         <GameLogRows
           messages={messages}
