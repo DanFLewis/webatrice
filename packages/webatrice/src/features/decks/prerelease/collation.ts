@@ -1,3 +1,5 @@
+import type { FoilFinish } from '@app/components';
+
 /**
  * Prerelease kit collation: turns a set's booster card pool into opened packs.
  *
@@ -29,6 +31,8 @@ export interface SealedCard {
   artUri?: string;
   /** Scryfall `watermark`; `echoverse` marks the Echoverse half of a Reality Fracture echoed pair. */
   watermark?: string;
+  /** The finish a foil copy of this printing has (webatrice#287); absent means traditional foil. */
+  foilFinish?: FoilFinish;
 }
 
 export interface OpenedCard extends SealedCard {

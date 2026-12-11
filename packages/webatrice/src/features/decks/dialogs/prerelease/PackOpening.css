@@ -168,35 +168,6 @@
 }
 
 /* Foil cards: a slow rainbow sheen over the image. */
-.sealed-foil {
-  position: relative;
-}
-
-.sealed-foil::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 6px;
-  /* A repeating band (period 180px along the gradient) that closes on its first colour, so it tiles. */
-  background: repeating-linear-gradient(
-    120deg,
-    rgb(255 0 128 / 0.18) 0px,
-    rgb(0 200 255 / 0.18) 45px,
-    rgb(255 230 0 / 0.18) 90px,
-    rgb(0 255 140 / 0.18) 135px,
-    rgb(255 0 128 / 0.18) 180px
-  );
-  mix-blend-mode: color-dodge;
-  animation: sealed-foil 6s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes sealed-foil {
-  /* One whole period: 180px / sin(120deg) = 207.85px sideways, so the last frame matches the first. */
-  from { background-position: 0 0; }
-  to { background-position: 207.85px 0; }
-}
-
 /* Stacked deck columns: each card shows its title bar, hovering lifts it to the front. */
 .sealed-stack > li + li {
   margin-top: -118%;
@@ -218,7 +189,6 @@
   .sealed-pack[data-state='tearing'],
   .sealed-pack[data-state='tearing'] .sealed-pack__crimp--top,
   .sealed-dealt,
-  .sealed-foil::after,
   .sealed-stack > li {
     animation: none;
     transition: none;
