@@ -36,6 +36,8 @@ import { PlainAddCard } from './components/editor/PlainCardList';
 import { SampleHandPanel } from './components/editor/SampleHandPanel';
 import { SealedPanel } from './components/editor/SealedPanel';
 import { PRERELEASE_FORMAT } from './prerelease/sealedCod';
+import { DeckAutomationSummary } from './cardSupport/DeckAutomationSummary';
+import { DeckCardSupportContext, useDeckCardSupport } from './cardSupport/useDeckCardSupport';
 import { groupDeckCards } from './deckGrouping';
 import { deckColorIdentity, serializeDeckForSave } from './deckPersistence';
 import { isBlankDeck } from './deckSharing';
@@ -128,6 +130,12 @@ const DeckEditor = () => {
   const cards = editor.deck?.cards ?? NO_CARDS;
   const readyCards = readyDeck?.cards ?? NO_CARDS;
   const colorIdentity = useMemo(() => dockColorIdentity(readyCards, isCommander), [readyCards, isCommander]);
+  // cockatrice-commander#656: how far the server automates each card played (main deck and commanders).
+  const playedNames = useMemo(
+    () => cards.filter((c) => c.category === 'main').map((c) => c.name),
+    [cards],
+  );
+  const cardSupport = useDeckCardSupport(playedNames, isMtg);
   const bracketLevel = useBracketCache(readyCards, readyDeck?.bracketAssessment, editor.setBracketAssessment, isCommander && editing);
   const selectedIndex = useMemo(() => resolveInspectedRow(cards, selected), [cards, selected]);
   const preview = useInspectorPreview(cards, selected);
@@ -315,309 +323,312 @@ const DeckEditor = () => {
   return (
     <Layout>
       <AuthGuard />
-      <div
-        ref={paneLayout.containerRef}
-        className="relative grid h-full min-h-0 bg-bg-base"
-        style={deckEditorGridStyle({ dock: layout.dockWidth, inspector: layout.inspectorWidth, inspectorColumn: docked })}
-      >
-        <aside
-          aria-label={t('DeckEditor.dock.label')}
-          className="flex min-h-0 flex-col overflow-hidden border-r border-border-subtle bg-bg-surface"
+      <DeckCardSupportContext.Provider value={cardSupport}>
+        <div
+          ref={paneLayout.containerRef}
+          className="relative grid h-full min-h-0 bg-bg-base"
+          style={deckEditorGridStyle({ dock: layout.dockWidth, inspector: layout.inspectorWidth, inspectorColumn: docked })}
         >
-          {dockCollapsed && (
-            <CollapsedPaneRail
-              ref={paneFocus.target('dock-expand')}
-              side="left"
-              title={t('DeckEditor.dock.label')}
-              expandLabel={t('DeckEditor.layout.showDock')}
-              icon={<Search size={15} aria-hidden />}
-              onExpand={() => collapsePane('dock', false)}
-            />
-          )}
-          <div hidden={dockCollapsed} inert={dockCollapsed} className="flex min-h-0 flex-1 flex-col">
-            {frame.readOnly ? (
-              <div role="status" className="animate-pulse p-pad text-sm text-text-muted">
-                {frame.waitingMessage ?? t('DeckEditor.shell.loadingDeck')}
-              </div>
-            ) : isMtg ? (
-              <CardSearchDock
-                onAdd={addCard}
-                onPreview={previewSearchCard}
-                onHoverPreview={hoverSearchCard}
-                onReady={onDockReady}
-                colorIdentity={colorIdentity}
-                format={deck.format}
-                deckCards={deck.cards}
-                headerAction={(
+          <aside
+            aria-label={t('DeckEditor.dock.label')}
+            className="flex min-h-0 flex-col overflow-hidden border-r border-border-subtle bg-bg-surface"
+          >
+            {dockCollapsed && (
+              <CollapsedPaneRail
+                ref={paneFocus.target('dock-expand')}
+                side="left"
+                title={t('DeckEditor.dock.label')}
+                expandLabel={t('DeckEditor.layout.showDock')}
+                icon={<Search size={15} aria-hidden />}
+                onExpand={() => collapsePane('dock', false)}
+              />
+            )}
+            <div hidden={dockCollapsed} inert={dockCollapsed} className="flex min-h-0 flex-1 flex-col">
+              {frame.readOnly ? (
+                <div role="status" className="animate-pulse p-pad text-sm text-text-muted">
+                  {frame.waitingMessage ?? t('DeckEditor.shell.loadingDeck')}
+                </div>
+              ) : isMtg ? (
+                <CardSearchDock
+                  onAdd={addCard}
+                  onPreview={previewSearchCard}
+                  onHoverPreview={hoverSearchCard}
+                  onReady={onDockReady}
+                  colorIdentity={colorIdentity}
+                  format={deck.format}
+                  deckCards={deck.cards}
+                  headerAction={(
+                    <IconButton
+                      ref={paneFocus.target('dock-collapse')}
+                      size="sm"
+                      label={t('DeckEditor.layout.hideDock')}
+                      onClick={() => collapsePane('dock', true)}
+                    >
+                      <PanelLeftClose size={14} />
+                    </IconButton>
+                  )}
+                />
+              ) : (
+                <div className="flex items-start gap-1 p-pad">
+                  <div className="min-w-0 flex-1">
+                    <PlainAddCard onAdd={(name) => addCard(name, 'main')} inputRef={addFieldRef} />
+                  </div>
                   <IconButton
                     ref={paneFocus.target('dock-collapse')}
-                    size="sm"
                     label={t('DeckEditor.layout.hideDock')}
                     onClick={() => collapsePane('dock', true)}
                   >
-                    <PanelLeftClose size={14} />
+                    <PanelLeftClose size={15} />
+                  </IconButton>
+                </div>
+              )}
+            </div>
+          </aside>
+          {!dockCollapsed && (
+            <PaneResizer
+              label={t('DeckEditor.layout.resizeDock')}
+              hint={t('DeckEditor.layout.resizeHint')}
+              side="left"
+              width={layout.dockWidth}
+              range={layout.dockRange}
+              style={{ left: layout.dockWidth }}
+              onResize={(width) => paneLayout.setPaneWidth('dock', width)}
+              onResizeBy={(delta) => paneLayout.resizePaneBy('dock', delta)}
+              onReset={() => paneLayout.resetPaneWidth('dock')}
+              onCollapse={() => collapsePane('dock', true)}
+            />
+          )}
+
+          <main className="relative flex min-h-0 min-w-0 flex-col">
+            {frame.readOnlyReason && (
+              <p role="status" className="px-5 pt-3 text-sm text-text-secondary">{frame.readOnlyReason}</p>
+            )}
+            <fieldset disabled={frame.readOnly} className="min-w-0 shrink-0" aria-label={frame.readOnlyReason ?? undefined}>
+              <DeckEditorHeader
+                deck={deck}
+                saveState={editor.saveState}
+                onRetrySave={editor.retrySave}
+                totalMainboardCount={frame.totalMainboardCount}
+                totalSideboardCount={frame.totalSideboardCount}
+                tags={tags}
+                colors={frame.colors}
+                onNameChange={editor.setName}
+                onFormatChange={editor.setFormat}
+                onTagsChange={editor.setTags}
+                onBannerChange={editor.setBanner}
+                onEditPlaymat={() => setPlaymatOpen(true)}
+                onExport={() => setExportOpen(true)}
+                onSubmitPriority={() => setPriorityOpen(true)}
+                onRefreshSource={deck.meta.source ? () => setRefreshOpen(true) : undefined}
+                sourceName={deck.meta.source ? PROVIDER_NAMES[deck.meta.source.provider] : undefined}
+                onShare={sharingSupported ? startShare : undefined}
+                openDeck={{
+                  deckId,
+                  isModified: editor.isModified,
+                  isBlank: !editor.isModified && isBlankDeck(deck),
+                  saveNow: editor.saveNow,
+                  discardChanges: editor.discardChanges,
+                  pauseAutosave: editor.pauseAutosave,
+                  resumeAutosave: editor.resumeAutosave,
+                }}
+                history={(
+                  <DeckHistoryControls
+                    history={editor.history}
+                    canUndo={editor.canUndo}
+                    canRedo={editor.canRedo}
+                    onUndo={editor.undo}
+                    onRedo={editor.redo}
+                  />
+                )}
+                legality={(
+                  <DeckLegalitySummary
+                    format={deck.format}
+                    status={legality.status}
+                    illegalCount={legality.illegalCount}
+                    unknownCount={legality.unknownCount}
+                    loading={frame.readOnly || legality.loading}
+                    sealedMainCount={legality.sealedMainCount}
+                  />
+                )}
+                automation={<DeckAutomationSummary names={playedNames} />}
+                prices={pricing.prices}
+                pricesLoading={frame.readOnly || pricing.loading}
+                isMtg={isMtg}
+                bracketLevel={bracketLevel}
+                onResetLayout={resetLayout}
+                viewControls={isMtg && groupLabels.length > 0 && (
+                  <>
+                    <IconButton
+                      size="sm"
+                      label={t(allGroupsCollapsed ? 'DeckEditor.layout.expandAll' : 'DeckEditor.layout.collapseAll')}
+                      onClick={() => paneLayout.setGroupsCollapsed(groupLabels, !allGroupsCollapsed)}
+                    >
+                      {allGroupsCollapsed ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
+                    </IconButton>
+                    <IconButton
+                      size="sm"
+                      label={t('DeckEditor.layout.compactRows')}
+                      active={prefs.density === 'compact'}
+                      onClick={() => paneLayout.setDensity(prefs.density === 'compact' ? 'comfortable' : 'compact')}
+                    >
+                      <Rows4 size={14} />
+                    </IconButton>
+                  </>
+                )}
+                trailing={!docked && (
+                  <IconButton
+                    label={t('DeckEditor.inspector.toggle')}
+                    className="border border-border-subtle"
+                    active={inspectorOpen}
+                    aria-expanded={inspectorOpen}
+                    onClick={() => setInspectorOpen((open) => !open)}
+                  >
+                    <PanelRight size={15} />
                   </IconButton>
                 )}
               />
-            ) : (
-              <div className="flex items-start gap-1 p-pad">
-                <div className="min-w-0 flex-1">
-                  <PlainAddCard onAdd={(name) => addCard(name, 'main')} inputRef={addFieldRef} />
-                </div>
-                <IconButton
-                  ref={paneFocus.target('dock-collapse')}
-                  label={t('DeckEditor.layout.hideDock')}
-                  onClick={() => collapsePane('dock', true)}
-                >
-                  <PanelLeftClose size={15} />
-                </IconButton>
-              </div>
-            )}
-          </div>
-        </aside>
-        {!dockCollapsed && (
-          <PaneResizer
-            label={t('DeckEditor.layout.resizeDock')}
-            hint={t('DeckEditor.layout.resizeHint')}
-            side="left"
-            width={layout.dockWidth}
-            range={layout.dockRange}
-            style={{ left: layout.dockWidth }}
-            onResize={(width) => paneLayout.setPaneWidth('dock', width)}
-            onResizeBy={(delta) => paneLayout.resizePaneBy('dock', delta)}
-            onReset={() => paneLayout.resetPaneWidth('dock')}
-            onCollapse={() => collapsePane('dock', true)}
-          />
-        )}
-
-        <main className="relative flex min-h-0 min-w-0 flex-col">
-          {frame.readOnlyReason && (
-            <p role="status" className="px-5 pt-3 text-sm text-text-secondary">{frame.readOnlyReason}</p>
-          )}
-          <fieldset disabled={frame.readOnly} className="min-w-0 shrink-0" aria-label={frame.readOnlyReason ?? undefined}>
-            <DeckEditorHeader
+            </fieldset>
+            <DeckMainPane
               deck={deck}
-              saveState={editor.saveState}
-              onRetrySave={editor.retrySave}
-              totalMainboardCount={frame.totalMainboardCount}
-              totalSideboardCount={frame.totalSideboardCount}
-              tags={tags}
-              colors={frame.colors}
-              onNameChange={editor.setName}
-              onFormatChange={editor.setFormat}
-              onTagsChange={editor.setTags}
-              onBannerChange={editor.setBanner}
-              onEditPlaymat={() => setPlaymatOpen(true)}
-              onExport={() => setExportOpen(true)}
-              onSubmitPriority={() => setPriorityOpen(true)}
-              onRefreshSource={deck.meta.source ? () => setRefreshOpen(true) : undefined}
-              sourceName={deck.meta.source ? PROVIDER_NAMES[deck.meta.source.provider] : undefined}
-              onShare={sharingSupported ? startShare : undefined}
-              openDeck={{
-                deckId,
-                isModified: editor.isModified,
-                isBlank: !editor.isModified && isBlankDeck(deck),
-                saveNow: editor.saveNow,
-                discardChanges: editor.discardChanges,
-                pauseAutosave: editor.pauseAutosave,
-                resumeAutosave: editor.resumeAutosave,
-              }}
-              history={(
-                <DeckHistoryControls
-                  history={editor.history}
-                  canUndo={editor.canUndo}
-                  canRedo={editor.canRedo}
-                  onUndo={editor.undo}
-                  onRedo={editor.redo}
-                />
-              )}
-              legality={(
-                <DeckLegalitySummary
-                  format={deck.format}
-                  status={legality.status}
-                  illegalCount={legality.illegalCount}
-                  unknownCount={legality.unknownCount}
-                  loading={frame.readOnly || legality.loading}
-                  sealedMainCount={legality.sealedMainCount}
-                />
-              )}
-              prices={pricing.prices}
-              pricesLoading={frame.readOnly || pricing.loading}
+              groups={groups}
+              selectedIndex={selectedIndex}
+              onSelect={selectCard}
+              onPreview={isMtg ? hoverDeckCard : undefined}
+              onInc={editor.incQuantity}
+              onDelete={editor.deleteCard}
+              onSetCategory={moveCard}
+              onMoveOne={moveOne}
+              onSetCommander={editor.setCommander}
+              onAssignCommander={isMtg ? editor.assignCommander : undefined}
+              onChangePrinting={changePrinting}
+              onShowDetails={isMtg ? setDetailSnapshot : undefined}
+              onLastRowRemoved={focusAddField}
               isMtg={isMtg}
-              bracketLevel={bracketLevel}
-              onResetLayout={resetLayout}
-              viewControls={isMtg && groupLabels.length > 0 && (
-                <>
-                  <IconButton
-                    size="sm"
-                    label={t(allGroupsCollapsed ? 'DeckEditor.layout.expandAll' : 'DeckEditor.layout.collapseAll')}
-                    onClick={() => paneLayout.setGroupsCollapsed(groupLabels, !allGroupsCollapsed)}
-                  >
-                    {allGroupsCollapsed ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
-                  </IconButton>
-                  <IconButton
-                    size="sm"
-                    label={t('DeckEditor.layout.compactRows')}
-                    active={prefs.density === 'compact'}
-                    onClick={() => paneLayout.setDensity(prefs.density === 'compact' ? 'comfortable' : 'compact')}
-                  >
-                    <Rows4 size={14} />
-                  </IconButton>
-                </>
-              )}
-              trailing={!docked && (
-                <IconButton
-                  label={t('DeckEditor.inspector.toggle')}
-                  className="border border-border-subtle"
-                  active={inspectorOpen}
-                  aria-expanded={inspectorOpen}
-                  onClick={() => setInspectorOpen((open) => !open)}
-                >
-                  <PanelRight size={15} />
-                </IconButton>
-              )}
+              isCommander={isCommander}
+              readOnly={frame.readOnly}
+              placeholderRows={frame.placeholderRows}
+              waitingMessage={frame.waitingMessage}
+              legality={legality.rows}
+              density={prefs.density}
+              collapsedGroups={paneLayout.collapsedGroups}
+              onToggleGroup={toggleGroup}
             />
-          </fieldset>
-          <DeckMainPane
-            deck={deck}
-            groups={groups}
-            selectedIndex={selectedIndex}
-            onSelect={selectCard}
-            onPreview={isMtg ? hoverDeckCard : undefined}
-            onInc={editor.incQuantity}
-            onDelete={editor.deleteCard}
+            {showInspector && !docked && inspector}
+          </main>
+
+          {showInspector && docked && inspector}
+          {inspectorCollapsed && (
+            <CollapsedPaneRail
+              ref={paneFocus.target('inspector-expand')}
+              side="right"
+              title={t('DeckEditor.inspector.label')}
+              expandLabel={t('DeckEditor.inspector.toggle')}
+              icon={<PanelRight size={15} aria-hidden />}
+              onExpand={() => collapsePane('inspector', false)}
+            />
+          )}
+          {showInspector && docked && (
+            <PaneResizer
+              label={t('DeckEditor.layout.resizeInspector')}
+              hint={t('DeckEditor.layout.resizeHint')}
+              side="right"
+              width={layout.inspectorWidth}
+              range={layout.inspectorRange}
+              style={{ left: `calc(100% - ${layout.inspectorWidth}px)` }}
+              onResize={(width) => paneLayout.setPaneWidth('inspector', width)}
+              onResizeBy={(delta) => paneLayout.resizePaneBy('inspector', delta)}
+              onReset={() => paneLayout.resetPaneWidth('inspector')}
+              onCollapse={() => collapsePane('inspector', true)}
+            />
+          )}
+        </div>
+
+        <PrintingPickerDialog
+          request={frame.readOnly ? null : printingRequest}
+          deckCards={deck?.cards}
+          onClose={() => setPrintingRequest(null)}
+          onPick={(printing) => {
+            if (!printingRequest) {
+              return;
+            }
+            editor.setPrinting(printingRequest.index, printing);
+            setPrintingRequest(null);
+          }}
+        />
+
+        {isMtg && !frame.readOnly && (
+          <CardDetailDialog
+            snapshot={detailSnapshot}
+            deckCards={deck.cards}
+            isCommanderDeck={isCommander}
+            prices={pricing.prices}
+            onClose={() => setDetailSnapshot(null)}
+            onInc={(i) => editor.incQuantity(i, 1)}
+            onDec={(i) => editor.incQuantity(i, -1)}
             onSetCategory={moveCard}
-            onMoveOne={moveOne}
-            onSetCommander={editor.setCommander}
-            onAssignCommander={isMtg ? editor.assignCommander : undefined}
-            onChangePrinting={changePrinting}
-            onShowDetails={isMtg ? setDetailSnapshot : undefined}
-            onLastRowRemoved={focusAddField}
-            isMtg={isMtg}
-            isCommander={isCommander}
-            readOnly={frame.readOnly}
-            placeholderRows={frame.placeholderRows}
-            waitingMessage={frame.waitingMessage}
-            legality={legality.rows}
-            density={prefs.density}
-            collapsedGroups={paneLayout.collapsedGroups}
-            onToggleGroup={toggleGroup}
-          />
-          {showInspector && !docked && inspector}
-        </main>
-
-        {showInspector && docked && inspector}
-        {inspectorCollapsed && (
-          <CollapsedPaneRail
-            ref={paneFocus.target('inspector-expand')}
-            side="right"
-            title={t('DeckEditor.inspector.label')}
-            expandLabel={t('DeckEditor.inspector.toggle')}
-            icon={<PanelRight size={15} aria-hidden />}
-            onExpand={() => collapsePane('inspector', false)}
+            onSetCommander={(i, v) => editor.setCommander(i, v)}
+            onSetFoil={(i, foil) => editor.setFoil(i, foil)}
+            onChangePrinting={(i, c) => {
+              setDetailSnapshot(null);
+              setPrintingRequest({ index: i, card: c });
+            }}
+            onDelete={(i) => {
+              editor.deleteCard(i);
+              setDetailSnapshot(null);
+            }}
+            onAdd={(name) => editor.addCard(name)}
           />
         )}
-        {showInspector && docked && (
-          <PaneResizer
-            label={t('DeckEditor.layout.resizeInspector')}
-            hint={t('DeckEditor.layout.resizeHint')}
-            side="right"
-            width={layout.inspectorWidth}
-            range={layout.inspectorRange}
-            style={{ left: `calc(100% - ${layout.inspectorWidth}px)` }}
-            onResize={(width) => paneLayout.setPaneWidth('inspector', width)}
-            onResizeBy={(delta) => paneLayout.resizePaneBy('inspector', delta)}
-            onReset={() => paneLayout.resetPaneWidth('inspector')}
-            onCollapse={() => collapsePane('inspector', true)}
+
+        {playmatOpen && !frame.readOnly && (
+          <DeckPlaymatDialog
+            playmat={readDeckPlaymat(deck.playmatXml)}
+            onClose={() => setPlaymatOpen(false)}
+            onSave={(playmat) => {
+              editor.setPlaymat(playmat);
+              setPlaymatOpen(false);
+            }}
           />
         )}
-      </div>
 
-      <PrintingPickerDialog
-        request={frame.readOnly ? null : printingRequest}
-        deckCards={deck?.cards}
-        onClose={() => setPrintingRequest(null)}
-        onPick={(printing) => {
-          if (!printingRequest) {
-            return;
-          }
-          editor.setPrinting(printingRequest.index, printing);
-          setPrintingRequest(null);
-        }}
-      />
-
-      {isMtg && !frame.readOnly && (
-        <CardDetailDialog
-          snapshot={detailSnapshot}
-          deckCards={deck.cards}
-          isCommanderDeck={isCommander}
-          prices={pricing.prices}
-          onClose={() => setDetailSnapshot(null)}
-          onInc={(i) => editor.incQuantity(i, 1)}
-          onDec={(i) => editor.incQuantity(i, -1)}
-          onSetCategory={moveCard}
-          onSetCommander={(i, v) => editor.setCommander(i, v)}
-          onSetFoil={(i, foil) => editor.setFoil(i, foil)}
-          onChangePrinting={(i, c) => {
-            setDetailSnapshot(null);
-            setPrintingRequest({ index: i, card: c });
-          }}
-          onDelete={(i) => {
-            editor.deleteCard(i);
-            setDetailSnapshot(null);
-          }}
-          onAdd={(name) => editor.addCard(name)}
+        <ExportDeckDialog
+          open={exportOpen && !frame.readOnly}
+          onClose={() => setExportOpen(false)}
+          deck={deck}
         />
-      )}
 
-      {playmatOpen && !frame.readOnly && (
-        <DeckPlaymatDialog
-          playmat={readDeckPlaymat(deck.playmatXml)}
-          onClose={() => setPlaymatOpen(false)}
-          onSave={(playmat) => {
-            editor.setPlaymat(playmat);
-            setPlaymatOpen(false);
-          }}
+        <PriorityDeckDialog
+          open={priorityOpen && !frame.readOnly}
+          onClose={() => setPriorityOpen(false)}
+          deck={deck}
         />
-      )}
 
-      <ExportDeckDialog
-        open={exportOpen && !frame.readOnly}
-        onClose={() => setExportOpen(false)}
-        deck={deck}
-      />
+        <RefreshFromSourceDialog
+          open={refreshOpen && !frame.readOnly}
+          onClose={() => setRefreshOpen(false)}
+          deck={deck}
+          onApply={editor.applySourceRefresh}
+        />
 
-      <PriorityDeckDialog
-        open={priorityOpen && !frame.readOnly}
-        onClose={() => setPriorityOpen(false)}
-        deck={deck}
-      />
+        <ShareDeckDialog
+          open={shareOpen && !frame.readOnly}
+          defaultName={t('DeckSharing.defaultDeckName')}
+          state={share.state}
+          onClose={() => {
+            share.reset();
+            setShareOpen(false);
+          }}
+          onCreate={createShare}
+        />
 
-      <RefreshFromSourceDialog
-        open={refreshOpen && !frame.readOnly}
-        onClose={() => setRefreshOpen(false)}
-        deck={deck}
-        onApply={editor.applySourceRefresh}
-      />
-
-      <ShareDeckDialog
-        open={shareOpen && !frame.readOnly}
-        defaultName={t('DeckSharing.defaultDeckName')}
-        state={share.state}
-        onClose={() => {
-          share.reset();
-          setShareOpen(false);
-        }}
-        onCreate={createShare}
-      />
-
-      <AlertDialog
-        isOpen={shareRefusal != null}
-        severity="info"
-        title={t('DeckSharing.title')}
-        message={shareRefusal ?? ''}
-        onDismiss={() => setShareRefusal(null)}
-      />
+        <AlertDialog
+          isOpen={shareRefusal != null}
+          severity="info"
+          title={t('DeckSharing.title')}
+          message={shareRefusal ?? ''}
+          onDismiss={() => setShareRefusal(null)}
+        />
+      </DeckCardSupportContext.Provider>
     </Layout>
   );
 };

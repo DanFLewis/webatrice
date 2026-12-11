@@ -9,6 +9,7 @@ import type { DeckRowDensity } from '../../deckEditorLayout';
 import type { CardLegality } from '../../deckLegality';
 import type { DeckCardRowProps as GridRowProps } from '../../hooks/useDeckCardGrid';
 import type { DeckCard } from '../../types';
+import { CardSupportDot } from '../../cardSupport/CardSupportDot';
 import { DeckRowActionsMenu } from './DeckRowActionsMenu';
 
 export interface DeckCardRowProps {
@@ -145,6 +146,7 @@ export function DeckCardRow({
             <Ban size={12} />
           </span>
         )}
+        {card.category === 'main' && <CardSupportDot name={card.name} />}
         <ManaSymbols cost={card.manaCost ?? ''} size={12} className="shrink-0 opacity-90" />
       </span>
       {!readOnly && <span role="gridcell" className="shrink-0">
