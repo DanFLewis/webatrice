@@ -17,6 +17,7 @@
     "layoutFocus": "Focus",
     "layoutGrid": "Grid",
     "switchToGrid": "Switch to grid layout",
-    "switchToFocus": "Switch to focus layout"
+    "switchToFocus": "Switch to focus layout",
+    "turnNumber": "Turn {number}"
   }
 }

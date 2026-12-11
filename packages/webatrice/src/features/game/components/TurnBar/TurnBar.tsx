@@ -32,6 +32,7 @@ export default function TurnBar() {
   const passKeys = useMenuShortcut()('game.endTurn');
   const nextPhaseKeys = useMenuShortcut()('game.nextPhaseAction');
   const nextPhase = useNextPhaseAction(gameId ?? undefined);
+  const turnNumber = useAppSelector((state) => (gameId != null ? games.Selectors.getTurnNumber(state, gameId) : undefined));
   const extraPhaseCount = useAppSelector((state) =>
     gameId != null ? games.Selectors.getExtraPhases(state, gameId).length : 0,
   );
@@ -72,6 +73,11 @@ export default function TurnBar() {
                 : t('TurnBar.noTurn')}
           </span>
         </span>
+        {turnNumber !== undefined && (
+          <span data-testid="turn-number" className="shrink-0 text-[10.5px] tabular-nums text-text-muted">
+            {t('TurnBar.turnNumber', { number: turnNumber })}
+          </span>
+        )}
         {gameId != null && !readOnly && (
           <span className="text-[10.5px] tabular-nums text-text-muted" title={t('TurnBar.elapsedTitle')}>
             {formatElapsed(elapsedSeconds)}

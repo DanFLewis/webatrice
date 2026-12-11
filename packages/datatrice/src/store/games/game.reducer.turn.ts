@@ -22,6 +22,9 @@ export const turnReducers = {
       delete game.handSizeAlert;
     }
     game.activePlayerId = action.payload.activePlayerId;
+    if (action.payload.turnNumber !== undefined) {
+      game.turnNumber = action.payload.turnNumber;
+    }
     if (game.rollOff && game.rollOff.winnerId === undefined) {
       if (game.rollOff.rolls.length > 0) {
         game.rollOff.winnerId = action.payload.activePlayerId;
@@ -30,7 +33,7 @@ export const turnReducers = {
         delete game.rollOff;
       }
     }
-  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; activePlayerId: number }>>,
+  }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; activePlayerId: number; turnNumber?: number }>>,
 
   rollOffDismissed: ((state, action) => {
     const game = state.games[action.payload.gameId];

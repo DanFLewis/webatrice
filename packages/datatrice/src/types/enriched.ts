@@ -68,6 +68,8 @@ export interface GameEntry {
   secondsElapsed: number;
   secondsElapsedAt?: number;
   reversed: boolean;
+  // TURN-NUMBER: the current turn, from 1 (extra turns count). Absent before the first turn or from an older server.
+  turnNumber?: number;
 
   players: { [playerId: number]: PlayerEntry };
   // Player ids in server/seat (join) order. `players` is a numeric-keyed map, so

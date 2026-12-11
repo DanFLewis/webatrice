@@ -9,7 +9,8 @@ function renderTurnBar({
   activePlayerId = 1,
   activePhase = Phase.FirstMain,
   extraPhases = [] as number[],
-}: { activePlayerId?: number; activePhase?: Phase; extraPhases?: number[] } = {}) {
+  turnNumber,
+}: { activePlayerId?: number; activePhase?: Phase; extraPhases?: number[]; turnNumber?: number } = {}) {
   const preloadedState = buildSeatGameState({
     localPlayerId: 1,
     activePlayerId,
@@ -17,6 +18,7 @@ function renderTurnBar({
   });
   const game = preloadedState.games!.games![1]!;
   game.activePhase = activePhase;
+  game.turnNumber = turnNumber;
   if (extraPhases.length > 0) {
     game.extraPhases = extraPhases;
   }
@@ -44,5 +46,17 @@ describe('TurnBar Next phase button', () => {
     renderTurnBar({ activePlayerId: 2, activePhase: Phase.FirstMain });
     const buttons = screen.getAllByTestId('next-phase-button');
     expect(buttons[buttons.length - 1]).toBeDisabled();
+  });
+});
+
+describe('TurnBar turn counter', () => {
+  it('shows the turn number once the server sends one', () => {
+    renderTurnBar({ turnNumber: 5 });
+    expect(screen.getByTestId('turn-number')).toHaveTextContent('Turn 5');
+  });
+
+  it('shows nothing from a server that does not count turns', () => {
+    renderTurnBar();
+    expect(screen.queryByTestId('turn-number')).toBeNull();
   });
 });

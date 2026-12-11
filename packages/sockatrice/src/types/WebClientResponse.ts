@@ -224,7 +224,8 @@ export interface IGameResponse {
   zoneViewRevealed(gameId: number, playerId: number, zoneName: string, cards: ServerInfo_Card[], isReversed: boolean): void;
   zoneShuffled(gameId: number, playerId: number, data: Event_Shuffle): void;
   dieRolled(gameId: number, playerId: number, data: Event_RollDie): void;
-  activePlayerSet(gameId: number, activePlayerId: number): void;
+  /** @param turnNumber the turn now starting, from 1; undefined from a server that doesn't count turns. */
+  activePlayerSet(gameId: number, activePlayerId: number, turnNumber?: number): void;
   activePhaseSet(gameId: number, phase: number): void;
   turnReversed(gameId: number, reversed: boolean, playerId?: number): void;
   zoneDumped(gameId: number, playerId: number, data: Event_DumpZone): void;
