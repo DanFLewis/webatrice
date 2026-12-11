@@ -1,2 +1,2 @@
-export { FoilSurface, type FoilSurfaceProps } from './FoilSurface';
-export { FOIL_FINISHES, foilFinishOf, isFoilFinish, type FoilFinish, type ScryfallFinishData } from './foilFinish';
+export { FoilLayer, FoilSurface, type FoilSurfaceProps } from './FoilSurface';
+export { FOIL_FINISH_KEYS } from './foilLabels';

@@ -154,6 +154,7 @@ export default function StackColumn() {
                   // visible while the spell sits on the stack.
                   annotation={c.annotation}
                   originalOwnerName={c.originalOwnerName}
+                  foil={c.foil}
                   abilityToken={c.abilityToken}
                   abilitySource={c.abilityToken && c.abilitySourceId != null
                     ? { playerId, cardId: c.abilitySourceId }

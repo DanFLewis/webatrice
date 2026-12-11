@@ -10,7 +10,7 @@ import { useCommandFailureMessage, useReduxEffect, useRequestTracker } from '@ap
 import { lookupCard, parseCod, takeStagedDeck, trackEvent } from '@app/services';
 import { onSessionEnd } from '@app/services/session';
 import { useAppSelector, type RootState } from '@app/store';
-import { RouteEnum, type BracketAssessment } from '@app/types';
+import { RouteEnum, type BracketAssessment, type FoilFinish } from '@app/types';
 
 import {
   deleteDraft,
@@ -33,6 +33,7 @@ import {
   setCardCategory,
   moveOneCopy,
   setCardCommander,
+  setCardFoil,
   setCardPrinting,
   setDeckBanner,
   setDeckBracketAssessment,
@@ -109,6 +110,8 @@ export interface UseDeckEditor {
   /** Toggle the commander marker on a card. Independent of category.
    *  See DeckCard.isCommander for the full rationale. */
   setCommander: (index: number, isCommander: boolean) => void;
+  /** Marks a row's copies foil with a finish, or non-foil with undefined (webatrice#287). */
+  setFoil: (index: number, foil: FoilFinish | undefined) => void;
   addCard: (name: string, options?: AddCardOptions) => Promise<void>;
   /** Marks a card as commander (adding it when absent) and unmarks `replaceIndex` in the same undoable edit. */
   assignCommander: (name: string, replaceIndex?: number) => Promise<void>;
@@ -596,6 +599,14 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     ),
     [editCard],
   );
+  const setFoil = useCallback(
+    (index: number, foil: FoilFinish | undefined) => editCard(
+      index,
+      (d) => setCardFoil(d, index, foil),
+      (card) => ({ kind: foil ? 'setFoil' : 'unsetFoil', name: card.name }),
+    ),
+    [editCard],
+  );
 
   const addCard = useCallback(
     async (name: string, options: AddCardOptions = {}) => {
@@ -667,6 +678,7 @@ export function useDeckEditor(deckId: number | null, draftToken: string | null =
     setPriceCache,
     setBracketAssessment,
     setPrinting,
+    setFoil,
     deleteCard,
     incQuantity,
     setCategory,

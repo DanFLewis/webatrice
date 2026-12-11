@@ -9,3 +9,4 @@ export * from './routes';
 export * from './server';
 export * from './settings';
 export * from './playmats';
+export * from './foil';

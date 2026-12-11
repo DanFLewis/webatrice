@@ -1,3 +1,5 @@
+import type { FoilFinish } from '@app/types';
+import { isFoilFinish } from '@app/utils';
 import { useMemo } from 'react';
 import { lruMemoize } from '@reduxjs/toolkit';
 import { useTranslation } from 'react-i18next';
@@ -53,6 +55,11 @@ type ZoneCards = {
   cardOwners?: Record<number, number>;
 };
 type ForeignCard = { id: number; card: ServerInfo_Card; ownerPlayerId: number; originalOwnerName?: string };
+
+/** DECK-FOIL: a face-up card's foil finish, as a view-model field (nothing for non-foil or face-down cards). */
+function foilOf(card: { foil?: string; faceDown?: boolean } | undefined): { foil?: FoilFinish } {
+  return card && !card.faceDown && isFoilFinish(card.foil) ? { foil: card.foil } : {};
+}
 
 export function stripDuplicateOwnerAnnotation(
   annotation: string | undefined,
@@ -151,6 +158,7 @@ export function zoneToSeatCards(
       id: String(id),
       name: card?.name ?? '',
       scryfallId: card?.providerId ?? '',
+      ...foilOf(card),
       annotation: stripDuplicateOwnerAnnotation(card?.annotation || undefined, originalOwnerName),
       ...(card?.counterList?.length ? { counters: card.counterList } : {}),
       ...(card?.faceDown ? { faceDown: true } : {}),
@@ -169,7 +177,7 @@ export function seatDisplayName(t: TFunction, realName: string | undefined, isLo
 }
 
 export function revealedCardsToSeatCards(
-  cards: readonly { id: number; name: string; providerId: string }[] | undefined,
+  cards: readonly { id: number; name: string; providerId: string; foil?: string }[] | undefined,
 ): PlayerCardViewModel[] {
   if (!cards || cards.length === 0) {
     return EMPTY_CARDS;
@@ -178,6 +186,7 @@ export function revealedCardsToSeatCards(
     id: String(c.id ?? idx),
     name: c.name ?? '',
     scryfallId: c.providerId ?? '',
+    ...foilOf(c),
   }));
 }
 
@@ -195,6 +204,7 @@ export function projectBattlefieldCard(
     ownerPlayerId,
     name: card?.name ?? '',
     scryfallId: card?.providerId ?? '',
+    ...foilOf(card),
     slot: {
       row: Math.max(0, card?.y ?? 0),
       col: Math.floor(wireX / 3),

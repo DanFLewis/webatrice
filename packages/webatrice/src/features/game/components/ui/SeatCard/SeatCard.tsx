@@ -2,7 +2,8 @@ import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useArtPacks, usePreference } from '@app/hooks';
 import { ScryfallImageSize } from '@cockatrice/datatrice';
-import { CardImage } from '@app/components';
+import { CardImage, FoilLayer } from '@app/components';
+import type { FoilFinish } from '@app/types';
 import { cardImageUrlByIdOrExactName, cleanScryfallName } from '@app/services';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './cardSize';
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
@@ -53,6 +54,8 @@ interface Props {
    *  pills still render (Cockatrice keeps them visible) so a
    *  manifested creature's P/T remains readable. */
   faceDown?: boolean;
+  /** DECK-FOIL: the card's foil finish (webatrice#287), drawn over the art; never shown face down. */
+  foil?: FoilFinish;
   /** `counterType` names a counter ("shield", "stun"); empty means an unnamed colour counter. */
   counters?: readonly { id: number; value: number; counterType?: string }[];
   /** Server `eot_buffs`: active until-end-of-turn buffs such as "+2/+2, Trample". */
@@ -92,7 +95,7 @@ interface Props {
 }
 
 function Card({
-  name, scryfallId, pt, basePT, annotation, originalOwnerName, id, faceDown,
+  name, scryfallId, pt, basePT, annotation, originalOwnerName, id, faceDown, foil,
   counters, eotBuffs, copyOf, summoningSick, suspected, phasedOut, abilityToken, abilitySource, damage, imageUri, generated, landMana, saga,
 }: Props) {
   const artPacks = useArtPacks();
@@ -280,6 +283,7 @@ function Card({
         style={{ imageRendering: '-webkit-optimize-contrast' }}
         onLoad={() => setLoadedImageUrl(imageUrl ?? null)}
       />
+      {foil && !faceDown && <FoilLayer finish={foil} className="board-motion" />}
       {/* Card name — small pill overlay anchored to the top-left.
           Mirrors the P/T pill's bottom-right anchoring so the two
           corners bookend the card art. `line-clamp-2` lets long names

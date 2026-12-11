@@ -1,4 +1,6 @@
-import { FOIL_FINISHES, foilFinishOf, isFoilFinish } from './foilFinish';
+import { FOIL_FINISHES } from '@app/types';
+
+import { foilFinishOf, isFoilFinish } from './foilFinish';
 
 describe('foilFinishOf', () => {
   it('is traditional foil for an ordinary printing', () => {

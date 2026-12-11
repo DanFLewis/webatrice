@@ -1,3 +1,4 @@
+import { isFoilFinish } from '@app/utils';
 import type {
   BracketAssessment,
   BracketAssessmentCombo,
@@ -323,6 +324,13 @@ function readCardElement(
   if (uuid) {
     parsed.scryfallId = uuid;
   }
+  // Foil copies: the finish name, or a plain truthy flag from tools that only know foil / non-foil.
+  const foil = el.getAttribute('foil')?.trim().toLowerCase();
+  if (isFoilFinish(foil)) {
+    parsed.foil = foil;
+  } else if (foil === '1' || foil === 'true') {
+    parsed.foil = 'traditional';
+  }
   return parsed;
 }
 
@@ -341,6 +349,9 @@ function writeCardElement(doc: XMLDocument, card: ParsedCard): Element {
   }
   if (card.scryfallId) {
     el.setAttribute('uuid', card.scryfallId);
+  }
+  if (card.foil) {
+    el.setAttribute('foil', card.foil);
   }
   return el;
 }

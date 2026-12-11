@@ -8,6 +8,14 @@
   isolation: isolate;
 }
 
+/* A layer laid over a card image that sits beside it (FoilLayer): it must blend with that image, so no isolation. */
+.foil-surface.foil-layer {
+  position: absolute;
+  inset: 0;
+  isolation: auto;
+  pointer-events: none;
+}
+
 .foil-surface::before,
 .foil-surface::after {
   content: '';

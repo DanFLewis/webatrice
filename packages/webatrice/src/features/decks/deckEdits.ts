@@ -1,3 +1,4 @@
+import type { FoilFinish } from '@app/types';
 import type { games } from '@cockatrice/datatrice';
 import { readDeckPlaymat, writeDeckPlaymat } from '@app/services';
 import type { BracketAssessment, DeckCategory } from '@app/types';
@@ -204,6 +205,19 @@ export function setCardCommander(deck: HydratedDeck, index: number, isCommander:
     isCommander,
     quantity: isCommander ? 1 : current.quantity,
   });
+}
+
+/** Marks a row's copies foil with @p foil, or non-foil when undefined (webatrice#287). */
+export function setCardFoil(deck: HydratedDeck, index: number, foil: FoilFinish | undefined): HydratedDeck {
+  const current = deck.cards[index];
+  if (!current || current.foil === foil) {
+    return deck;
+  }
+  if (foil) {
+    return patchCard(deck, index, { foil });
+  }
+  const { foil: _dropped, ...plain } = current;
+  return { ...deck, cards: deck.cards.map((card, i) => (i === index ? plain : card)) };
 }
 
 export function appendCard(deck: HydratedDeck, card: DeckCard): HydratedDeck {

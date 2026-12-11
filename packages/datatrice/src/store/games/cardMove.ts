@@ -38,17 +38,21 @@ export function resolveMoveIdentity(sourceZone: Enriched.ZoneEntry, data: Event_
 }
 
 export function buildMovedCard(move: MoveIdentity, data: Event_MoveCard): ServerInfo_Card {
-  const { cardName, x, y, faceDown, newCardProviderId, freeX, freeY } = data;
+  const { cardName, x, y, faceDown, newCardProviderId, newCardFoil, freeX, freeY } = data;
   const { sourceCard } = move;
+  // DECK-FOIL: the server sends the finish with the name; a face-down card shows none.
+  const foil = faceDown ? '' : cardName ? newCardFoil : (sourceCard?.foil ?? '');
   const card = sourceCard
     ? cloneWith(ServerInfo_CardSchema, sourceCard, {
       id: move.newCardId,
       name: cardName || sourceCard.name,
-      x, y, faceDown, freeX, freeY,
+      x, y, faceDown, freeX, freeY, foil,
       providerId: newCardProviderId || sourceCard.providerId,
       counterList: [...sourceCard.counterList],
     })
-    : cloneWith(ServerInfo_CardSchema, buildEmptyCard(move.newCardId, cardName, x, y, faceDown, newCardProviderId), { freeX, freeY });
+    : cloneWith(ServerInfo_CardSchema, buildEmptyCard(move.newCardId, cardName, x, y, faceDown, newCardProviderId), {
+      freeX, freeY, foil,
+    });
 
   const leavesBattlefield = data.startZone === ZoneName.TABLE && move.targetZone !== ZoneName.TABLE;
   return leavesBattlefield ? resetCardState(card, move.targetZone === ZoneName.STACK) : card;

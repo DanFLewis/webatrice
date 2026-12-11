@@ -1,10 +1,11 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Archive, ArrowLeft, Crown, Layers, Loader2, Minus, PackageOpen, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Archive, ArrowLeft, Crown, Layers, Loader2, Minus, PackageOpen, Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
 
-import { CardRelatedLinks, ManaSymbols, relatedCardKey, SymbolText } from '@app/components';
+import { CardRelatedLinks, FOIL_FINISH_KEYS, ManaSymbols, relatedCardKey, SymbolText } from '@app/components';
 import { otherCardFace, selectCardFaceForDisplay } from '@app/services';
-import type { DeckCategory } from '@app/types';
+import { FOIL_FINISHES, type DeckCategory, type FoilFinish } from '@app/types';
+import { isFoilFinish } from '@app/utils';
 
 import { canAddBrowsedCard, describeCardDetail, resolveDetailRow } from '../cardDetail';
 import { useCardDetail } from '../hooks/useCardDetail';
@@ -26,6 +27,8 @@ export interface CardDetailDialogProps {
   onDec: (index: number) => void;
   onSetCategory: (index: number, category: DeckCategory) => void;
   onSetCommander: (index: number, isCommander: boolean) => void;
+  /** Marks the row foil with a finish, or non-foil with undefined; omit to hide the foil control. */
+  onSetFoil?: (index: number, foil: FoilFinish | undefined) => void;
   onChangePrinting: (index: number, card: DeckCard) => void;
   onDelete: (index: number) => void;
   onAdd: (name: string) => Promise<void> | void;
@@ -41,6 +44,7 @@ export function CardDetailDialog({
   onDec,
   onSetCategory,
   onSetCommander,
+  onSetFoil,
   onChangePrinting,
   onDelete,
   onAdd,
@@ -202,6 +206,11 @@ export function CardDetailDialog({
                     onSetCommander(liveIndex, !liveCard?.isCommander);
                   }
                 }}
+                onSetFoil={onSetFoil && ((foil) => {
+                  if (liveIndex >= 0) {
+                    onSetFoil(liveIndex, foil);
+                  }
+                })}
                 onMove={(category) => {
                   if (liveIndex >= 0) {
                     onSetCategory(liveIndex, category);
@@ -285,6 +294,7 @@ function CardDetailActions({
   closeAfter,
   onChangePrinting,
   onToggleCommander,
+  onSetFoil,
   onMove,
   onDelete,
 }: {
@@ -296,6 +306,7 @@ function CardDetailActions({
   closeAfter: (fn: () => void) => () => void;
   onChangePrinting: () => void;
   onToggleCommander: () => void;
+  onSetFoil?: (foil: FoilFinish | undefined) => void;
   onMove: (category: DeckCategory) => void;
   onDelete: () => void;
 }) {
@@ -340,6 +351,25 @@ function CardDetailActions({
         </div>
       </div>
 
+      {onSetFoil && (
+        <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-bg-elevated border border-border-subtle">
+          <span className="flex items-center gap-1.5 text-sm text-text-secondary">
+            <Sparkles size={14} aria-hidden /> {t('Foil.label')}
+          </span>
+          <select
+            value={card?.foil ?? ''}
+            disabled={removed}
+            onChange={(event) => onSetFoil(isFoilFinish(event.target.value) ? event.target.value : undefined)}
+            className="rounded border border-border-subtle bg-bg-base px-2 py-1 text-sm text-text-primary disabled:opacity-50"
+            data-testid="card-detail-foil"
+          >
+            <option value="">{t('Foil.none')}</option>
+            {FOIL_FINISHES.map((finish) => (
+              <option key={finish} value={finish}>{t(FOIL_FINISH_KEYS[finish])}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <ActionButton
         icon={<Layers size={14} />}
         label={t('DeckEditor.rowActions.changePrinting')}

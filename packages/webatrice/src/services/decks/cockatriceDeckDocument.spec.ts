@@ -257,3 +257,28 @@ describe('serializeCod → parseCod round-trip', () => {
     expect(xml).toContain('<cockatrice_deck version="1">');
   });
 });
+
+describe('foil copies (webatrice#287)', () => {
+  const cod = (attrs: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1"><deckname>Foils</deckname>
+  <zone name="main"><card number="1" name="Sol Ring" ${attrs}/></zone>
+</cockatrice_deck>`;
+
+  it('reads the finish from the foil attribute, and a bare flag as traditional foil', () => {
+    expect(parseCod(cod('foil="galaxy"')).cards[0].foil).toBe('galaxy');
+    expect(parseCod(cod('foil="1"')).cards[0].foil).toBe('traditional');
+    expect(parseCod(cod('foil="true"')).cards[0].foil).toBe('traditional');
+    expect(parseCod(cod('')).cards[0].foil).toBeUndefined();
+    expect(parseCod(cod('foil="glitter"')).cards[0].foil).toBeUndefined();
+  });
+
+  it('writes the finish back out', () => {
+    const cards: ParsedCard[] = [
+      { name: 'Sol Ring', quantity: 1, category: 'main', foil: 'surge' },
+      { name: 'Island', quantity: 9, category: 'main' },
+    ];
+    const xml = serializeCod({ name: 'Foils', meta: defaultMeta(), cards, format: 'commander' });
+    expect(xml).toContain('foil="surge"');
+    expect(parseCod(xml).cards.map((c) => c.foil)).toEqual(['surge', undefined]);
+  });
+});

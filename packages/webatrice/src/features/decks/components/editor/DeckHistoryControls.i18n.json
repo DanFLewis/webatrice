@@ -26,7 +26,9 @@
       "setCommander": "Set \"{name}\" as commander",
       "unsetCommander": "Unset \"{name}\" as commander",
       "changePrinting": "Changed printing of \"{name}\" to {set}",
-      "refreshFromSource": "Refreshed from {provider}"
+      "refreshFromSource": "Refreshed from {provider}",
+      "setFoil": "Made \"{name}\" foil",
+      "unsetFoil": "Made \"{name}\" non-foil"
     }
   }
 }

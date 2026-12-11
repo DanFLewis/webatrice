@@ -556,6 +556,7 @@ const DeckEditor = () => {
           onDec={(i) => editor.incQuantity(i, -1)}
           onSetCategory={moveCard}
           onSetCommander={(i, v) => editor.setCommander(i, v)}
+          onSetFoil={(i, foil) => editor.setFoil(i, foil)}
           onChangePrinting={(i, c) => {
             setDetailSnapshot(null);
             setPrintingRequest({ index: i, card: c });

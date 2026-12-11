@@ -65,7 +65,7 @@ export default function HandCardTile({
           borderRadius: CARD_CORNER_RADIUS,
         }}
       >
-        <Card name={card.name} scryfallId={scryfallId} pt={pt} />
+        <Card name={card.name} scryfallId={scryfallId} pt={pt} foil={card.foil} />
       </div>
     </div>
   );

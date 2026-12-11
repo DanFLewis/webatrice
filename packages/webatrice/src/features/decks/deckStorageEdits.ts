@@ -28,7 +28,7 @@ export function storageEditDraft(
 
 function cardsSignature(deck: ParsedDeck): string {
   return JSON.stringify([deck.cards.map((c) => [
-    c.name, c.quantity, c.category, c.isCommander === true, c.set ?? '', c.collectorNumber ?? '', c.scryfallId ?? '',
+    c.name, c.quantity, c.category, c.isCommander === true, c.set ?? '', c.collectorNumber ?? '', c.scryfallId ?? '', c.foil ?? '',
     c.zonePath ?? [],
   ]), deck.extraZonesXml ?? []]);
 }

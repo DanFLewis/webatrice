@@ -92,6 +92,15 @@ describe('buildMovedCard', () => {
     expect(card.counterList).not.toBe(tapped.counterList);
   });
 
+  it('takes the foil finish the server sends with the name, and shows none face down (DECK-FOIL)', () => {
+    const shown = move({ cardId: 10, startZone: 'table', targetZone: 'grave', cardName: 'Grizzly Bears', newCardFoil: 'galaxy' });
+    expect(buildMovedCard(resolveMoveIdentity(table, shown), shown).foil).toBe('galaxy');
+    const plain = move({ cardId: 10, startZone: 'table', targetZone: 'grave', cardName: 'Grizzly Bears' });
+    expect(buildMovedCard(resolveMoveIdentity(table, plain), plain).foil).toBe('');
+    const hidden = move({ cardId: 10, startZone: 'table', targetZone: 'table', faceDown: true, newCardFoil: 'galaxy' });
+    expect(buildMovedCard(resolveMoveIdentity(table, hidden), hidden).foil).toBe('');
+  });
+
   it('prefers the event name and provider id when present', () => {
     const data = move({ cardId: 20, targetZone: 'grave', cardName: 'Bolt (alt)', newCardProviderId: 'bolt-2' });
     expect(buildMovedCard(resolveMoveIdentity(hand, data), data)).toMatchObject({ name: 'Bolt (alt)', providerId: 'bolt-2' });

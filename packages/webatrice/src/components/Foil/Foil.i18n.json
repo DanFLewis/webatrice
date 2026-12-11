@@ -1,0 +1,28 @@
+{
+  "Foil": {
+    "label": "Foil",
+    "none": "Not foil",
+    "finish": {
+      "traditional": "Traditional foil",
+      "etched": "Etched foil",
+      "galaxy": "Galaxy foil",
+      "surge": "Surge foil",
+      "textured": "Textured foil",
+      "gilded": "Gilded foil",
+      "halo": "Halo foil",
+      "oilslick": "Oil slick",
+      "rainbow": "Rainbow foil",
+      "doublerainbow": "Double rainbow",
+      "confetti": "Confetti foil",
+      "stepandcompleat": "Step-and-compleat",
+      "neonink": "Neon ink",
+      "fracture": "Fracture foil",
+      "ripple": "Ripple foil",
+      "silver": "Silver foil",
+      "dragonscale": "Dragonscale foil",
+      "singularity": "Singularity foil",
+      "cosmic": "Cosmic foil",
+      "mana": "Mana foil"
+    }
+  }
+}

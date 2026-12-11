@@ -1,4 +1,4 @@
-import type { FoilFinish } from '@app/components';
+import type { FoilFinish } from '@app/types';
 
 /**
  * Prerelease kit collation: turns a set's booster card pool into opened packs.

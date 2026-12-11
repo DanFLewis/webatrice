@@ -11,6 +11,7 @@ vi.mock('@app/components', async () => ({
   CardRelatedLinks: ({ parentName }: { parentName: string }) => <div>related to {parentName}</div>,
   relatedCardKey: (target: { name: string }) => target.name,
   ...(await import('../../../components/ManaSymbols/ManaSymbols')),
+  ...(await import('../../../components/Foil/foilLabels')),
 }));
 
 const solRing: DeckCard = {
@@ -45,6 +46,7 @@ function renderDialog(props: Partial<CardDetailDialogProps> = {}) {
     onDec: vi.fn(),
     onSetCategory: vi.fn(),
     onSetCommander: vi.fn(),
+    onSetFoil: vi.fn(),
     onChangePrinting: vi.fn(),
     onDelete: vi.fn(),
     onAdd: vi.fn(),
@@ -186,5 +188,23 @@ describe('CardDetailDialog', () => {
     expect(screen.getByRole('heading', { name: 'Insectile Aberration' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Insectile Aberration' })).toHaveAttribute('src', 'https://img/back');
     expect(screen.getByText('Flying')).toBeInTheDocument();
+  });
+
+  it('picks a foil finish for the row, or makes it non-foil', () => {
+    vi.mocked(useCardDetail).mockReturnValue(detailState());
+    const { handlers } = renderDialog({ deckCards: [atraxa, { ...solRing, foil: 'etched' }] });
+    const select = screen.getByTestId('card-detail-foil');
+    expect(select).toHaveValue('etched');
+    fireEvent.change(select, { target: { value: 'galaxy' } });
+    expect(handlers.onSetFoil).toHaveBeenCalledWith(1, 'galaxy');
+    fireEvent.change(select, { target: { value: '' } });
+    expect(handlers.onSetFoil).toHaveBeenLastCalledWith(1, undefined);
+    expect(handlers.onClose).not.toHaveBeenCalled();
+  });
+
+  it('hides the foil control when the editor does not offer it', () => {
+    vi.mocked(useCardDetail).mockReturnValue(detailState());
+    renderDialog({ onSetFoil: undefined });
+    expect(screen.queryByTestId('card-detail-foil')).toBeNull();
   });
 });
