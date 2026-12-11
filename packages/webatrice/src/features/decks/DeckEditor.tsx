@@ -281,6 +281,7 @@ const DeckEditor = () => {
             onSetCategory={moveCard}
             onChangePrinting={changePrinting}
             onShowDetails={setDetailSnapshot}
+            onSetFoil={editor.setFoil}
             onAdd={addCard}
           />
           {deck.format === PRERELEASE_FORMAT && (

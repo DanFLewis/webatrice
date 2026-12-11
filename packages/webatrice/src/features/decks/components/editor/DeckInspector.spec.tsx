@@ -111,6 +111,22 @@ describe('DeckInspector', () => {
     expect(screen.getByRole('button', { name: 'DeckInspector.removeCommander' })).toBeInTheDocument();
   });
 
+  it('sets and clears the foil finish of the selected row', () => {
+    const onSetFoil = vi.fn();
+    renderInspector({ onSetFoil, deckCards: [{ ...bolt, foil: 'surge' }, sideBolt] });
+    const select = screen.getByTestId('inspector-foil') as HTMLSelectElement;
+    expect(select.value).toBe('surge');
+    fireEvent.change(select, { target: { value: 'etched' } });
+    fireEvent.change(select, { target: { value: '' } });
+    expect(onSetFoil).toHaveBeenNthCalledWith(1, 0, 'etched');
+    expect(onSetFoil).toHaveBeenNthCalledWith(2, 0, undefined);
+  });
+
+  it('shows no foil control for a card not in the deck yet', () => {
+    renderInspector({ index: -1, onSetFoil: vi.fn() });
+    expect(screen.queryByTestId('inspector-foil')).toBeNull();
+  });
+
   it('offers to add a card that is not in the deck yet', () => {
     const props = renderInspector({
       selected: {
