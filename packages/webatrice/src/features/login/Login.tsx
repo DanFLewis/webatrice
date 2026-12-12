@@ -77,6 +77,8 @@ const Login = () => {
     loginFailed,
     isConnected,
     registrationDisabled,
+    registrationRequired,
+    offerRegistration,
     dialogState,
     userToResetPassword,
     submitButtonDisabled,
@@ -144,6 +146,7 @@ const Login = () => {
                   onResetPassword={openRequestPasswordResetDialog}
                   disableSubmitButton={submitButtonDisabled}
                   failed={loginFailed}
+                  passwordRequired={registrationRequired}
                 />
 
                 {showDescription() && (
@@ -158,6 +161,11 @@ const Login = () => {
                     {passwordChangeRequired && (
                       <Button size="sm" variant="ghost" onClick={openRequestPasswordResetDialog}>
                         {t('Login.status.passwordChangeRequiredAction')}
+                      </Button>
+                    )}
+                    {offerRegistration && (
+                      <Button size="sm" variant="ghost" onClick={openRegistrationDialog}>
+                        {t('Login.status.registrationRequiredAction')}
                       </Button>
                     )}
                   </div>

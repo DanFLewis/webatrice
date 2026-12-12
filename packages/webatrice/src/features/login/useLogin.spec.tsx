@@ -26,6 +26,7 @@ vi.mock('react-i18next', async (orig) => {
 import { useKnownHosts } from '../../feature-widgets/known-hosts/useKnownHosts';
 import { activationAttempt } from './activationAttempt';
 import { registrationAttempt } from './registrationAttempt';
+import { registrationRequiredHosts } from './registrationConfig';
 import { useLogin } from './useLogin';
 import { loginAttempt } from './loginAttempt';
 
@@ -416,6 +417,7 @@ describe('useLogin', () => {
     [Response_ResponseCode.RespUserIsBanned, 'Login.status.banned'],
     [Response_ResponseCode.RespRegistrationRequired, 'Login.status.registrationRequired'],
     [Response_ResponseCode.RespAccountNotActivated, 'Login.status.accountNotActivated'],
+    [Response_ResponseCode.RespAccountDisabled, 'Login.status.accountDisabled'],
     [Response_ResponseCode.RespTooManyRequests, 'Login.status.tooManyAttempts'],
   ])('explains login rejection %s with %s', (loginFailureCode, key) => {
     const { result } = setup({
@@ -442,6 +444,30 @@ describe('useLogin', () => {
 
     expect(rejectedWith(Response_ResponseCode.RespPasswordChangeRequired)).toBe(true);
     expect(rejectedWith(Response_ResponseCode.RespServerFull)).toBe(false);
+  });
+
+  it('remembers that this server requires registration, and offers to create an account', () => {
+    registrationRequiredHosts.clear();
+    const { result } = setup({
+      ...disconnectedState,
+      server: { ...(disconnectedState.server as any), loginFailureCode: Response_ResponseCode.RespRegistrationRequired },
+    });
+
+    expect(result.current.registrationRequired).toBe(true);
+    expect(result.current.offerRegistration).toBe(true);
+    expect(registrationRequiredHosts.get().size).toBe(1);
+    registrationRequiredHosts.clear();
+  });
+
+  it('neither requires a password nor offers an account after other rejections', () => {
+    registrationRequiredHosts.clear();
+    const { result } = setup({
+      ...disconnectedState,
+      server: { ...(disconnectedState.server as any), loginFailureCode: Response_ResponseCode.RespWrongPassword },
+    });
+
+    expect(result.current.registrationRequired).toBe(false);
+    expect(result.current.offerRegistration).toBe(false);
   });
 
   it('does not offer the password reset once connected', () => {

@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, waitFor } from '@testing-library/react';
 
 import { renderWithProviders, createMockWebClient, disconnectedState } from '../../../../__test-utils__';
 import { makeSettingsHook, makeSettings } from '../../../../hooks/__mocks__/useSettings';
@@ -222,7 +222,7 @@ describe('LoginForm — state-aware sign-in button', () => {
 
   const renderIn = (
     server: Record<string, unknown>,
-    props: Partial<{ disableSubmitButton: boolean; failed: boolean }> = {},
+    props: Partial<{ disableSubmitButton: boolean; failed: boolean; passwordRequired: boolean; onSubmit: () => void }> = {},
   ) => {
     hoisted.mockUseSettings.mockReturnValue(
       makeSettingsHook({ status: LoadingState.READY, value: makeSettings({ autoConnect: false }) })
@@ -232,10 +232,11 @@ describe('LoginForm — state-aware sign-in button', () => {
     );
     return renderWithProviders(
       <LoginForm
-        onSubmit={vi.fn()}
+        onSubmit={props.onSubmit ?? vi.fn()}
         onResetPassword={vi.fn()}
         disableSubmitButton={props.disableSubmitButton ?? false}
         failed={props.failed}
+        passwordRequired={props.passwordRequired}
       />,
       { preloadedState: { ...disconnectedState, server: { ...(disconnectedState.server as any), ...server } } }
     );
@@ -281,5 +282,30 @@ describe('LoginForm — state-aware sign-in button', () => {
 
     fireEvent.click(getByRole('button', { name: 'LoginForm.label.hidePassword' }));
     expect(password).toHaveAttribute('type', 'password');
+  });
+
+  test('asks for a password instead of signing in without one where registration is required', async () => {
+    const onSubmit = vi.fn();
+    const { getByLabelText, getByRole, findByText } = renderIn(
+      { testConnectionStatus: 'success' },
+      { passwordRequired: true, onSubmit },
+    );
+    fireEvent.change(getByLabelText('Common.label.username'), { target: { value: 'tester' } });
+    fireEvent.click(getByRole('button', { name: 'LoginForm.label.login' }));
+
+    expect(await findByText('LoginForm.validation.passwordRequired')).toBeVisible();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.change(getByLabelText('Common.label.password'), { target: { value: 'secret' } });
+    fireEvent.click(getByRole('button', { name: 'LoginForm.label.login' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ userName: 'tester', password: 'secret' })));
+  });
+
+  test('still signs in with an empty password where registration is not known to be required', async () => {
+    const onSubmit = vi.fn();
+    const { getByLabelText, getByRole } = renderIn({ testConnectionStatus: 'success' }, { onSubmit });
+    fireEvent.change(getByLabelText('Common.label.username'), { target: { value: 'tester' } });
+    fireEvent.click(getByRole('button', { name: 'LoginForm.label.login' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ userName: 'tester', password: '' })));
   });
 });

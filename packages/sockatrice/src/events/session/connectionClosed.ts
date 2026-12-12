@@ -30,6 +30,9 @@ export function connectionClosed({ reason, reasonStr, endTime }: Event_Connectio
       case Event_ConnectionClosed_CloseReason.USERNAMEINVALID:
         message = 'Invalid username';
         break;
+      case Event_ConnectionClosed_CloseReason.DISABLED:
+        message = 'Your account has been disabled by a server administrator';
+        break;
       case Event_ConnectionClosed_CloseReason.LOGGEDINELSEWERE:
         message = 'You have been logged out due to logging in at another location';
         break;

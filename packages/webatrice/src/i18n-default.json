@@ -4757,8 +4757,10 @@
       "duplicateSession": "This account is already signed in somewhere else, and the server won’t replace that session.",
       "banned": "This account is banned from this server.",
       "registrationRequired": "This server only accepts registered accounts. Create an account first.",
+      "registrationRequiredAction": "Create an account",
       "registrationRequiredClosed": "This server only accepts registered accounts. Contact the server administrator for an account.",
       "accountNotActivated": "This account hasn’t been activated yet.",
+      "accountDisabled": "This account has been disabled by a server administrator.",
       "tooManyAttempts": "Too many failed sign-in attempts. Wait a few minutes and try again."
     },
     "usernameRules": {
@@ -4830,6 +4832,9 @@
       "signInFailed": "Sign-in failed",
       "lobby": "Lobby",
       "lobbyOpening": "Opening lobby"
+    },
+    "validation": {
+      "passwordRequired": "This server only accepts registered accounts: enter your password."
     }
   },
   "RegisterForm": {
