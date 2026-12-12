@@ -431,6 +431,14 @@ function renderTookInitiative(params: LogParamsByKind['tookInitiative'], context
   return line('GameLog.tookInitiative.message', { actor: p(playerName(params.actor)) });
 }
 
+function renderGainedCitysBlessing(
+  params: LogParamsByKind['gainedCitysBlessing'],
+  context: LogContext,
+): FormattedLog | null {
+  const { playerName, line } = context;
+  return line('GameLog.gainedCitysBlessing.message', { actor: p(playerName(params.actor)) });
+}
+
 function renderZoneShuffled(params: LogParamsByKind['zoneShuffled'], context: LogContext): FormattedLog | null {
   const { playerName, line } = context;
   return line('GameLog.zoneShuffled.message', { actor: p(playerName(params.actor)) });
@@ -727,6 +735,7 @@ export function formatLogDescriptor(entry: LogDescriptor, t: TFunction): Formatt
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params, context)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params, context)!;
     case 'tookInitiative': return renderTookInitiative(entry.params, context)!;
+    case 'gainedCitysBlessing': return renderGainedCitysBlessing(entry.params, context)!;
     case 'zoneShuffled': return renderZoneShuffled(entry.params, context)!;
     case 'cardPeeked': return renderCardPeeked(entry.params, context)!;
     case 'cardsRevealed': return renderCardsRevealed(entry.params, context)!;

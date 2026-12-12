@@ -455,6 +455,7 @@ interface PropertyDiff {
   deckLoaded?: { hash: string };
   becameMonarch?: boolean;
   tookInitiative?: boolean;
+  gainedCitysBlessing?: boolean;
 }
 
 export function diffPlayerProperties(
@@ -489,6 +490,9 @@ export function diffPlayerProperties(
   if (!previous.initiative && next.initiative) {
     diff.tookInitiative = true;
   }
+  if (!previous.citysBlessing && next.citysBlessing) {
+    diff.gainedCitysBlessing = true;
+  }
   return diff;
 }
 
@@ -522,6 +526,9 @@ export function formatPropertyDiff(game: Enriched.GameEntry, playerId: number, d
   if (diff.tookInitiative) {
     messages.push(entry('tookInitiative', { actor }));
   }
+  if (diff.gainedCitysBlessing) {
+    messages.push(entry('gainedCitysBlessing', { actor }));
+  }
   return messages;
 }
 
@@ -540,6 +547,7 @@ export function logTone(kind: LogKind): LogTone {
     case 'playerReady': case 'playerUnready': case 'sideboardLocked': case 'sideboardUnlocked':
     case 'deckLoaded': case 'commanderZoneChange': case 'monarchDraw':
     case 'cardResolved': case 'triggerOffered': case 'resolveUndone': case 'becameMonarch': case 'tookInitiative':
+    case 'gainedCitysBlessing':
       return 'system';
     default: return 'action';
   }

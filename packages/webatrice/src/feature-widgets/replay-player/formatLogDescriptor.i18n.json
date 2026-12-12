@@ -194,6 +194,9 @@
     "tookInitiative": {
       "message": "{actor} takes the initiative."
     },
+    "gainedCitysBlessing": {
+      "message": "{actor} gets the city's blessing."
+    },
     "zoneShuffled": {
       "message": "{actor} shuffles their library."
     },

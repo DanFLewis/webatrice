@@ -17,8 +17,9 @@ const SPEC: SeatGameSpec = {
 };
 
 function renderStatus(
-  { commanderRules = true, started = true, localConceded = false }: {
+  { commanderRules = true, automateCardEffects = false, started = true, localConceded = false }: {
     commanderRules?: boolean;
+    automateCardEffects?: boolean;
     started?: boolean;
     localConceded?: boolean;
   } = {},
@@ -27,6 +28,7 @@ function renderStatus(
   const game = preloadedState.games.games[1];
   game.started = started;
   game.info.commanderRules = commanderRules;
+  game.info.automateCardEffects = automateCardEffects;
   game.players[1].properties.conceded = localConceded;
   game.players[2].properties.monarch = true;
   game.commanderReturns = [
@@ -45,8 +47,8 @@ function renderStatus(
 }
 
 describe('CommanderStatus', () => {
-  it('renders nothing outside Commander-rules games', () => {
-    renderStatus({ commanderRules: false });
+  it('renders nothing when both commanderRules and automateCardEffects are off', () => {
+    renderStatus({ commanderRules: false, automateCardEffects: false });
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
     expect(screen.queryByTestId('commander-return')).not.toBeInTheDocument();
   });
@@ -74,7 +76,48 @@ describe('CommanderStatus', () => {
       'Become monarch',
       'Clear monarch',
       'Take initiative',
+      'Get city\'s blessing',
     ]);
+  });
+
+  it('shows single and multi-player city\'s blessing chips and toggles only self', () => {
+    const preloadedState = buildSeatGameState(SPEC);
+    const g = preloadedState.games.games[1];
+    g.started = true;
+    g.info.commanderRules = false;
+    g.info.automateCardEffects = true;
+    g.players[1].properties.citysBlessing = true;
+    g.players[2].properties.citysBlessing = true;
+    const webClient = createMockWebClient();
+    renderWithProviders(
+      <GameIdProvider value={1}>
+        <CommanderStatus />
+      </GameIdProvider>,
+      { preloadedState, webClient },
+    );
+    expect(screen.queryByTestId('commander-status-monarch')).not.toBeInTheDocument();
+    const chip = screen.getByTestId('commander-status-blessing');
+    expect(chip).toHaveTextContent('Alice +1');
+    expect(chip).toHaveAttribute('title', 'City\'s blessing: Alice, Bob');
+
+    fireEvent.click(screen.getByTestId('commander-status-menu'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear city\'s blessing' }));
+    expect(webClient.request.game.setDesignation).toHaveBeenCalledWith(1, {
+      designation: Command_SetDesignation_Designation.CITYS_BLESSING, playerId: 1, clear: true,
+    });
+  });
+
+  it('claims city\'s blessing when automateCardEffects is on', () => {
+    const { game } = renderStatus({ commanderRules: false, automateCardEffects: true });
+    expect(screen.queryByTestId('commander-status-blessing')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('commander-status-menu'));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Get city\'s blessing',
+    ]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Get city\'s blessing' }));
+    expect(game.setDesignation).toHaveBeenCalledWith(1, {
+      designation: Command_SetDesignation_Designation.CITYS_BLESSING, playerId: 1,
+    });
   });
 
   it('hides claim, clear and return controls before game start or after local concede', () => {

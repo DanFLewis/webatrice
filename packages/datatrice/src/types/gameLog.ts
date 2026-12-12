@@ -81,6 +81,7 @@ export interface LogParamsByKind {
   combatDamageUndone: ActorParams;
   becameMonarch: ActorParams;
   tookInitiative: ActorParams;
+  gainedCitysBlessing: ActorParams;
   zoneShuffled: ActorParams;
   cardPeeked: CardParams & { cardId: number };
   cardsRevealed: ActorParams & {
