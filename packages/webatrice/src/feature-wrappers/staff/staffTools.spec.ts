@@ -69,7 +69,15 @@ describe('staffToolStates', () => {
     expect(states(MODERATOR, v30)).toEqual([
       ['reports', false], ['moderation', true], ['logs', true], ['administration', true], ['cardArtRules', false],
     ]);
-    expect(states(ADMIN, v30)).toEqual(states(MODERATOR, v30));
+    expect(states(ADMIN, v30)).toEqual([
+      ['reports', false], ['moderation', true], ['logs', true], ['administration', true], ['accounts', false],
+      ['cardArtRules', false],
+    ]);
+  });
+
+  it('shows Accounts to admins only', () => {
+    expect(states(ADMIN, v31)).toContainEqual(['accounts', true]);
+    expect(states(MODERATOR, v31).map(([id]) => id)).not.toContain('accounts');
   });
 
   it('gives a developer who is not a moderator Logs and Developer, both through 3.1 developer commands', () => {

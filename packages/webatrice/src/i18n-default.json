@@ -1820,7 +1820,8 @@
       "judge": "Judge",
       "registered": "Registered user",
       "unregistered": "Unregistered user"
-    }
+    },
+    "accounts": "Accounts"
   },
   "Staff": {
     "nav": "Staff tools",
@@ -1830,7 +1831,8 @@
       "logs": "Logs",
       "administration": "Administration",
       "cardArtRules": "Card art rules",
-      "developer": "Developer"
+      "developer": "Developer",
+      "accounts": "Accounts"
     },
     "needsServer": "Needs server 3.1",
     "unresolvedBadge": "{count, plural, one {# unresolved report} other {# unresolved reports}}",
@@ -1940,6 +1942,64 @@
       "passwordCheck": "Current password (required to change your email)"
     },
     "success": "User information updated."
+  },
+  "Accounts": {
+    "title": "Accounts",
+    "subtitle": "{count, plural, one {# registered account} other {# registered accounts}}",
+    "loading": "Loading accounts…",
+    "empty": "No accounts match.",
+    "range": "{first}–{last} of {total}",
+    "label": {
+      "search": "Search",
+      "status": "Status",
+      "sort": "Sort by"
+    },
+    "placeholder": {
+      "search": "Name or e-mail"
+    },
+    "column": {
+      "name": "Name",
+      "email": "E-mail",
+      "status": "Status",
+      "registered": "Registered",
+      "lastLogin": "Last sign-in",
+      "decks": "Decks"
+    },
+    "status": {
+      "any": "Any status",
+      "active": "Active",
+      "pending": "Waiting for activation",
+      "noEmail": "No e-mail",
+      "banned": "Banned",
+      "disabled": "Disabled",
+      "unknown": "Unknown"
+    },
+    "sort": {
+      "registered": "Registration date",
+      "lastLogin": "Last sign-in",
+      "name": "Name"
+    },
+    "role": {
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
+    "value": {
+      "none": "None",
+      "never": "Never",
+      "unknown": "Unknown"
+    },
+    "button": {
+      "refresh": "Refresh",
+      "previous": "Previous",
+      "next": "Next",
+      "descending": "Newest or highest first; switch to ascending",
+      "ascending": "Oldest or lowest first; switch to descending"
+    },
+    "error": {
+      "unsupported": "This server doesn’t support account management yet.",
+      "notAdmin": "Only server admins can list accounts.",
+      "failed": "The account list couldn’t be loaded. Try again."
+    }
   },
   "Administration": {
     "admin": {

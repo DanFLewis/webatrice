@@ -2,6 +2,7 @@ import { lazyRoute } from './utils/lazyRoute';
 
 export const lazyRoutes = {
   Account: lazyRoute(() => import('./features/account/Account')),
+  Accounts: lazyRoute(() => import('./features/accounts/Accounts')),
   Administration: lazyRoute(() => import('./features/administration/Administration')),
   CardArtRules: lazyRoute(() => import('./features/card-art-rules/CardArtRules')),
   Decks: lazyRoute(() => import('./features/decks/Decks')),

@@ -1,7 +1,7 @@
-import { Code2, ImageOff, ScrollText, ServerCog, ShieldAlert, UserSearch, type LucideIcon } from 'lucide-react';
+import { Code2, ImageOff, ScrollText, ServerCog, ShieldAlert, UserSearch, Users, type LucideIcon } from 'lucide-react';
 
 import { server, ServerCapability } from '@cockatrice/datatrice';
-import { canReadLogs, isDeveloper, isModerator, type UserLevelPredicate } from '@app/hooks';
+import { canReadLogs, isAdmin, isDeveloper, isModerator, type UserLevelPredicate } from '@app/hooks';
 import { RouteEnum } from '@app/types';
 
 export type StaffCommand =
@@ -25,6 +25,7 @@ export type StaffCommand =
   | 'getModeratorLastLogins'
   | 'removeUserAvatar'
   | 'resetUserPassword'
+  | 'listAccounts'
   | 'reportList'
   | 'reportStats'
   | 'reportAssign'
@@ -63,6 +64,8 @@ export const STAFF_COMMAND_REQUIRES: Readonly<Record<StaffCommand, StaffRequirem
   getModeratorLastLogins: MODERATION_TOOLS,
   removeUserAvatar: MODERATION_TOOLS,
   resetUserPassword: MODERATION_TOOLS,
+  // No version gate of its own: an older server answers RespInvalidCommand, which the page explains.
+  listAccounts: MODERATION_TOOLS,
   reportList: MODERATION_TOOLS,
   reportStats: MODERATION_TOOLS,
   reportAssign: MODERATION_TOOLS,
@@ -85,7 +88,7 @@ export const versionSupports = (version: string | null | undefined): CapabilityC
 export const commandsSupported = (commands: readonly StaffCommand[], supports: CapabilityCheck): boolean =>
   commands.every((command) => supports(STAFF_COMMAND_REQUIRES[command]));
 
-export type StaffToolId = 'reports' | 'moderation' | 'logs' | 'administration' | 'cardArtRules' | 'developer';
+export type StaffToolId = 'reports' | 'moderation' | 'logs' | 'administration' | 'accounts' | 'cardArtRules' | 'developer';
 
 export interface StaffTool {
   id: StaffToolId;
@@ -114,6 +117,10 @@ export const STAFF_TOOLS: readonly StaffTool[] = [
   {
     id: 'administration', icon: ServerCog, route: RouteEnum.ADMINISTRATION, visibleTo: isModerator, lockable: true,
     commands: uses('updateServerMessage', 'shutdownServer', 'reloadConfig', 'grantReplayAccess', 'forceActivateUser'),
+  },
+  {
+    id: 'accounts', icon: Users, route: RouteEnum.ACCOUNTS, visibleTo: isAdmin,
+    commands: uses('listAccounts'),
   },
   {
     id: 'cardArtRules', icon: ImageOff, route: RouteEnum.CARD_ART_RULES, visibleTo: isModerator,

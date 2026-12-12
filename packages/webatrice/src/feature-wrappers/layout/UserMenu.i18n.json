@@ -24,6 +24,7 @@
       "judge": "Judge",
       "registered": "Registered user",
       "unregistered": "Unregistered user"
-    }
+    },
+    "accounts": "Accounts"
   }
 }

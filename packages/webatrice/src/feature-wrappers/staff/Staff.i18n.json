@@ -7,7 +7,8 @@
       "logs": "Logs",
       "administration": "Administration",
       "cardArtRules": "Card art rules",
-      "developer": "Developer"
+      "developer": "Developer",
+      "accounts": "Accounts"
     },
     "needsServer": "Needs server 3.1",
     "unresolvedBadge": "{count, plural, one {# unresolved report} other {# unresolved reports}}",

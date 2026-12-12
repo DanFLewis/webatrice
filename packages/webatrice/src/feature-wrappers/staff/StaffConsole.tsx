@@ -16,6 +16,7 @@ const TOOL_LABEL_KEYS: Record<StaffToolId, string> = {
   moderation: 'Staff.tool.moderation',
   logs: 'Staff.tool.logs',
   administration: 'Staff.tool.administration',
+  accounts: 'Staff.tool.accounts',
   cardArtRules: 'Staff.tool.cardArtRules',
   developer: 'Staff.tool.developer',
 };
