@@ -62,7 +62,8 @@
     "token": "Token: {description}",
     "transform": "Token: Transform into \"{name}\"",
     "allTokens": "All tokens",
-    "table": "Table"
+    "table": "Table",
+    "changeArt": "Change art…"
   },
   "PlayerMenu": {
     "setCounter": "Set counter...",

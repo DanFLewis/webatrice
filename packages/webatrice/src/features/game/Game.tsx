@@ -37,6 +37,7 @@ import RollOffOverlay from './components/RollOffOverlay/RollOffOverlay';
 import { SharedStackProvider } from './components/ui/SharedStack/SharedStackContext';
 import SharedStackPanel from './components/ui/SharedStack/SharedStackPanel';
 import CreateTokenDialog from './dialogs/CreateTokenDialog/CreateTokenDialog';
+import ChangeArtDialog from './dialogs/ChangeArtDialog/ChangeArtDialog';
 import MoveTopUntilDialog from './dialogs/MoveTopUntilDialog/MoveTopUntilDialog';
 import DeckSelectDialog from './dialogs/DeckSelectDialog/DeckSelectDialog';
 import GameInfoDialog from './dialogs/GameInfoDialog/GameInfoDialog';
@@ -456,6 +457,8 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                                                   <RollDieDialog />
 
                                                   <CreateTokenDialog />
+
+                                                  <ChangeArtDialog />
 
                                                   <MoveTopUntilDialog />
 

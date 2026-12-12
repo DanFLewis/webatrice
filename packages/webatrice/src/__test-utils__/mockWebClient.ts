@@ -117,6 +117,7 @@ export function createMockWebClient() {
         attachCard: vi.fn(),
         createToken: vi.fn(),
         setCardAttr: vi.fn(),
+        setCardPrinting: vi.fn(),
         setCardCounter: vi.fn(),
         incCardCounter: vi.fn(),
         drawCards: vi.fn(),

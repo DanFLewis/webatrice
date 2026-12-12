@@ -157,6 +157,7 @@ describe('seat card menu trees', () => {
         Set power and toughness...  ⟨Ctrl+P⟩
         Reset power and toughness  ⟨Ctrl+Alt+0⟩
       Set annotation...  ⟨Alt+N⟩
+      Change art…
       Set damage...
       Clear damage  (disabled)
       ---

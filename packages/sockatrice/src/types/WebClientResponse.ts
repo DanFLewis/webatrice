@@ -26,6 +26,7 @@ import type {
   Event_AttachCard,
   Event_CreateToken,
   Event_SetCardAttr,
+  Event_SetCardPrinting,
   Event_SetCardCounter,
   Event_CreateArrow,
   Event_DeleteArrow,
@@ -215,6 +216,7 @@ export interface IGameResponse {
   cardAttached(gameId: number, playerId: number, data: Event_AttachCard): void;
   tokenCreated(gameId: number, playerId: number, data: Event_CreateToken): void;
   cardAttrChanged(gameId: number, playerId: number, data: Event_SetCardAttr): void;
+  cardPrintingChanged(gameId: number, playerId: number, data: Event_SetCardPrinting): void;
   cardCounterChanged(gameId: number, playerId: number, data: Event_SetCardCounter): void;
   arrowCreated(gameId: number, playerId: number, data: Event_CreateArrow): void;
   arrowDeleted(gameId: number, playerId: number, data: Event_DeleteArrow): void;

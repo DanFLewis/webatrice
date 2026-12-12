@@ -182,6 +182,17 @@ describe('buildCardContextMenu', () => {
     expect(lethal).toContain('Destroy');
   });
 
+  it('offers Change art after Set annotation for a face-up card with a handler, and not for a face-down one', () => {
+    const onChangeArt = vi.fn();
+    const lines = tree(buildCardContextMenu(makeArgs({ onChangeArt })));
+    expect(lines.indexOf('Change art…')).toBe(lines.indexOf('Set annotation... [<game.setAnnotation>]') + 1);
+    const item = buildCardContextMenu(makeArgs({ onChangeArt })).find((i) => !('divider' in i) && i.label === 'Change art…');
+    (item as { onClick: () => void }).onClick();
+    expect(onChangeArt).toHaveBeenCalledTimes(1);
+    expect(tree(buildCardContextMenu(makeArgs({ onChangeArt, faceDown: true })))).not.toContain('Change art…');
+    expect(tree(buildCardContextMenu(makeArgs()))).not.toContain('Change art…');
+  });
+
   it('wires the damage rows to their handlers', () => {
     const args = makeArgs({ damage: 3, lethalDamage: true });
     const items = buildCardContextMenu(args);

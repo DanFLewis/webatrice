@@ -28,6 +28,7 @@ import {
   Command_RollDie_ext,
   Command_SetActivePhase_ext,
   Command_SetCardAttr_ext,
+  Command_SetCardPrinting_ext,
   Command_SetCardCounter_ext,
   Command_SetCounter_ext,
   Command_SetSideboardLock_ext,
@@ -78,6 +79,7 @@ import { reverseTurn } from './reverseTurn';
 import { rollDie } from './rollDie';
 import { setActivePhase } from './setActivePhase';
 import { setCardAttr } from './setCardAttr';
+import { setCardPrinting } from './setCardPrinting';
 import { setCardCounter } from './setCardCounter';
 import { setCounter } from './setCounter';
 import { resolveCard } from './resolveCard';
@@ -323,6 +325,13 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
     expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
       gameId, Command_SetCardAttr_ext,
       expect.objectContaining({ zone: 'play', cardId: 5, attrValue: '2' }), { judgeTargetId: undefined }
+    );
+  });
+
+  it('setCardPrinting sends Command_SetCardPrinting with a trimmed id and no judge target', () => {
+    setCardPrinting(gameId, { zone: 'table', cardId: 5, providerId: ' abc ' });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_SetCardPrinting_ext, expect.objectContaining({ zone: 'table', cardId: 5, providerId: 'abc' }), {}
     );
   });
 

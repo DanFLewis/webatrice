@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { artPackPrintingsOf, fetchAllPrintings, getArtPacks, lookupCard, type PrintingSummary } from '@app/services';
+import { loadCardPrintings, type PrintingSummary } from '@app/services';
 
 import { emptyPriceLookup, fetchPricesForCards, type PriceLookup } from '../pricing';
 
@@ -33,30 +33,11 @@ export function useCardPrintings(cardName: string | undefined): CardPrintings {
     const controller = new AbortController();
     (async () => {
       try {
-        const scryfall = await fetchAllPrintings(cardName, controller.signal);
+        const { canonicalName: name, printings: resolved, packs } = await loadCardPrintings(cardName, controller.signal);
         if (controller.signal.aborted) {
           return;
         }
-        let resolved: PrintingSummary[];
-        if (scryfall.length > 0) {
-          resolved = scryfall;
-          setCanonicalName(scryfall[0].name ?? cardName);
-        } else {
-          const local = await lookupCard(cardName, controller.signal);
-          if (controller.signal.aborted) {
-            return;
-          }
-          resolved = local.printings;
-          setCanonicalName(local.name);
-        }
-        // ART-PACKS: the deployment's pack printings of this card come first, with nothing to import.
-        const packs = await getArtPacks();
-        if (controller.signal.aborted) {
-          return;
-        }
-        const packPrintings = artPackPrintingsOf(cardName, packs)
-          .filter((p) => !resolved.some((known) => known.scryfallId === p.scryfallId));
-        resolved = [...packPrintings, ...resolved];
+        setCanonicalName(name);
         setPrintings(resolved);
         setLoading(false);
 

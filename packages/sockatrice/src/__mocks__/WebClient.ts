@@ -135,6 +135,7 @@ const game = {
   cardAttached: vi.fn(),
   tokenCreated: vi.fn(),
   cardAttrChanged: vi.fn(),
+  cardPrintingChanged: vi.fn(),
   cardCounterChanged: vi.fn(),
   arrowCreated: vi.fn(),
   arrowDeleted: vi.fn(),
