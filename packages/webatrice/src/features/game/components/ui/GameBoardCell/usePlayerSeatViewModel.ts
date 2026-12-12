@@ -468,6 +468,7 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
   const lastDrawCount = player?.lastDrawCount ?? 0;
   const monarch = player?.properties.monarch ?? false;
   const initiative = player?.properties.initiative ?? false;
+  const citysBlessing = player?.properties.citysBlessing ?? false;
   const dungeonsCompletedCount = player?.properties.dungeonsCompletedCount ?? 0;
   const completedDungeons = player?.properties.completedDungeons;
   const undoResolveCardName =
@@ -493,12 +494,13 @@ export function usePlayerSeatViewModel(cell: BoardCell, totalPlayers: number): P
       lastDrawCount,
       revealTargets,
       ...(commanderRules ? { commanderRules, monarch, initiative, dungeonsCompletedCount, completedDungeons } : {}),
+      ...(commanderRules || automateCardEffects ? { citysBlessing } : {}),
       ...(undoResolveCardName !== undefined ? { undoResolve: { cardName: undoResolveCardName } } : {}),
     }),
     [
       playerId, hydrated, isLocal, mirrored, handPlacement, isActive, activePhase, realName, avatarUrl,
-      flipHandCardBacks, drawSeq, lastDrawCount, revealTargets, commanderRules, monarch, initiative,
-      dungeonsCompletedCount, completedDungeons, undoResolveCardName, t,
+      flipHandCardBacks, drawSeq, lastDrawCount, revealTargets, commanderRules, automateCardEffects,
+      monarch, initiative, citysBlessing, dungeonsCompletedCount, completedDungeons, undoResolveCardName, t,
     ],
   );
 

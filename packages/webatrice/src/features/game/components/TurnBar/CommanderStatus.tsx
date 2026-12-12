@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChevronDown, Compass, Crown } from 'lucide-react';
+import { ChevronDown, Compass, Crown, Landmark } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { games } from '@cockatrice/datatrice';
@@ -26,10 +26,9 @@ const actionClass = cx(
 );
 
 /**
- * Commander-rules status in the turn bar: compact icon chips showing who holds the monarch and
- * the initiative. Claim and clear actions share one Designations menu so the bar stays narrow as
- * more designations are added (#146). Return-to-command-zone offers render in
- * CommanderReturnBanner over the board so they don't crowd the phase track.
+ * Commander-rules / automation designation status in the turn bar: compact icon chips showing who
+ * holds the monarch, the initiative, and the city's blessing. Claim and clear actions share one
+ * Designations menu so the bar stays narrow as more designations are added (#146).
  */
 export default function CommanderStatus() {
   const { t } = useTranslation();
@@ -41,6 +40,9 @@ export default function CommanderStatus() {
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
   const commanderRules = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.info.commanderRules ?? false : false,
+  );
+  const automateCardEffects = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getGame(state, gameId)?.info.automateCardEffects ?? false : false,
   );
   const started = useAppSelector((state) =>
     gameId != null ? games.Selectors.getGame(state, gameId)?.started ?? false : false,
@@ -54,7 +56,7 @@ export default function CommanderStatus() {
       : false,
   );
 
-  if (gameId == null || !commanderRules) {
+  if (gameId == null || (!commanderRules && !automateCardEffects)) {
     return null;
   }
   const canAct = !readOnly && !isSpectator && started && !localConceded && commands != null;
@@ -64,33 +66,51 @@ export default function CommanderStatus() {
   };
   const monarch = seated?.find((p) => p.properties.monarch)?.properties.playerId;
   const initiative = seated?.find((p) => p.properties.initiative)?.properties.playerId;
+  const blessedIds = seated
+    ?.filter((p) => p.properties.citysBlessing)
+    .map((p) => p.properties.playerId) ?? [];
+  const localHasBlessing = localPlayerId != null && blessedIds.includes(localPlayerId);
 
-  const designations = [
-    {
-      key: 'monarch',
-      Icon: Crown,
-      holder: monarch,
-      designation: Command_SetDesignation_Designation.MONARCH,
-      name: t('CommanderStatus.monarch'),
-      claimLabel: t('CommanderStatus.claim.monarch'),
-      clearLabel: t('CommanderStatus.clear.monarch'),
-    },
-    {
-      key: 'initiative',
-      Icon: Compass,
-      holder: initiative,
-      designation: Command_SetDesignation_Designation.INITIATIVE,
-      name: t('CommanderStatus.initiative'),
-      claimLabel: t('CommanderStatus.claim.initiative'),
-      clearLabel: t('CommanderStatus.clear.initiative'),
-    },
-  ];
+  const designations = commanderRules
+    ? [
+      {
+        key: 'monarch',
+        Icon: Crown,
+        holder: monarch,
+        designation: Command_SetDesignation_Designation.MONARCH,
+        name: t('CommanderStatus.monarch'),
+        claimLabel: t('CommanderStatus.claim.monarch'),
+        clearLabel: t('CommanderStatus.clear.monarch'),
+      },
+      {
+        key: 'initiative',
+        Icon: Compass,
+        holder: initiative,
+        designation: Command_SetDesignation_Designation.INITIATIVE,
+        name: t('CommanderStatus.initiative'),
+        claimLabel: t('CommanderStatus.claim.initiative'),
+        clearLabel: t('CommanderStatus.clear.initiative'),
+      },
+    ]
+    : [];
 
+  const blessingName = t('CommanderStatus.blessing');
   const menuItems: ContextMenuItem[] = canAct
-    ? designations.flatMap(({ holder, designation, claimLabel, clearLabel }) => [
-      ...(holder !== localPlayerId ? [{ label: claimLabel, onClick: () => commands.claim(designation) }] : []),
-      ...(holder != null ? [{ label: clearLabel, onClick: () => commands.clear(designation) }] : []),
-    ])
+    ? [
+      ...designations.flatMap(({ holder, designation, claimLabel, clearLabel }) => [
+        ...(holder !== localPlayerId ? [{ label: claimLabel, onClick: () => commands.claim(designation) }] : []),
+        ...(holder != null ? [{ label: clearLabel, onClick: () => commands.clear(designation) }] : []),
+      ]),
+      ...(localHasBlessing
+        ? [{
+          label: t('CommanderStatus.clear.blessing'),
+          onClick: () => commands.clearSelf(Command_SetDesignation_Designation.CITYS_BLESSING),
+        }]
+        : [{
+          label: t('CommanderStatus.claim.blessing'),
+          onClick: () => commands.claim(Command_SetDesignation_Designation.CITYS_BLESSING),
+        }]),
+    ]
     : [];
 
   return (
@@ -111,6 +131,19 @@ export default function CommanderStatus() {
           <span className="max-w-[76px] truncate font-medium">{nameOf(holder)}</span>
         </span>
       ))}
+      {blessedIds.length > 0 && (
+        <span
+          className={chipClass}
+          title={`${blessingName}: ${blessedIds.map(nameOf).join(', ')}`}
+          data-testid="commander-status-blessing"
+        >
+          <Landmark className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <span className="sr-only">{`${blessingName} `}</span>
+          <span className="max-w-[92px] truncate font-medium">
+            {blessedIds.length === 1 ? nameOf(blessedIds[0]) : `${nameOf(blessedIds[0])} +${blessedIds.length - 1}`}
+          </span>
+        </span>
+      )}
       {menuItems.length > 0 && (
         <button
           ref={menuButtonRef}
@@ -123,7 +156,9 @@ export default function CommanderStatus() {
           data-testid="commander-status-menu"
           onClick={(event) => setMenuAnchor({ rect: event.currentTarget.getBoundingClientRect(), placement: 'below' })}
         >
-          <Crown className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+          {commanderRules
+            ? <Crown className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+            : <Landmark className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />}
           <ChevronDown className="h-3 w-3 shrink-0 text-text-muted" aria-hidden="true" />
         </button>
       )}

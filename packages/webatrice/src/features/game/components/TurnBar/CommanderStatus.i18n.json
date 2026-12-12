@@ -3,14 +3,17 @@
     "label": "Commander status",
     "monarch": "Monarch",
     "initiative": "Initiative",
+    "blessing": "City's blessing",
     "menu": "Designations",
     "claim": {
       "monarch": "Become monarch",
-      "initiative": "Take initiative"
+      "initiative": "Take initiative",
+      "blessing": "Get city's blessing"
     },
     "clear": {
       "monarch": "Clear monarch",
-      "initiative": "Clear initiative"
+      "initiative": "Clear initiative",
+      "blessing": "Clear city's blessing"
     },
     "return": "Return {card} to command zone",
     "dismiss": "Leave {card} where it is"

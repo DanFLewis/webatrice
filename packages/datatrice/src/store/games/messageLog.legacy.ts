@@ -598,6 +598,12 @@ function renderTookInitiative(params: LogParamsByKind['tookInitiative']): Legacy
 
 }
 
+function renderGainedCitysBlessing(params: LogParamsByKind['gainedCitysBlessing']): LegacyLogText | null {
+
+  return L`${p(playerName(params.actor))} gets the city's blessing.`;
+
+}
+
 function renderZoneShuffled(params: LogParamsByKind['zoneShuffled']): LegacyLogText | null {
 
   return L`${p(playerName(params.actor))} shuffles their library.`;
@@ -860,6 +866,7 @@ export function renderLegacyLog(entry: LogDescriptor): LegacyLogText {
     case 'emptyLibraryDraw': return renderEmptyLibraryDraw(entry.params)!;
     case 'becameMonarch': return renderBecameMonarch(entry.params)!;
     case 'tookInitiative': return renderTookInitiative(entry.params)!;
+    case 'gainedCitysBlessing': return renderGainedCitysBlessing(entry.params)!;
     case 'zoneShuffled': return renderZoneShuffled(entry.params)!;
     case 'cardPeeked': return renderCardPeeked(entry.params)!;
     case 'cardsRevealed': return renderCardsRevealed(entry.params)!;

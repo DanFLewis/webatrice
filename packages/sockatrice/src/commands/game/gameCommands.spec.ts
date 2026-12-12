@@ -372,6 +372,13 @@ describe('Game commands — delegate to WebClient.instance.protobuf.sendGameComm
     );
   });
 
+  it('setDesignation sends CITYS_BLESSING with clear flag', () => {
+    setDesignation(gameId, { designation: 3, playerId: 1, clear: true });
+    expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(
+      gameId, Command_SetDesignation_ext, expect.objectContaining({ designation: 3, playerId: 1, clear: true })
+    );
+  });
+
   it('setSideboardLock sends Command_SetSideboardLock', () => {
     setSideboardLock(gameId, { locked: true });
     expect(WebClient.instance.protobuf.sendGameCommand).toHaveBeenCalledWith(

@@ -812,6 +812,28 @@ describe('diffPlayerProperties / formatPropertyDiff', () => {
     expect(formatPropertyDiff(game, 1, diffPlayerProperties(previous, next))).toHaveLength(0);
   });
 
+  it('detects gaining the city\'s blessing and stays silent on clear', () => {
+    const gained = formatPropertyDiff(
+      game,
+      1,
+      diffPlayerProperties(
+        makePlayerProperties({ playerId: 1, citysBlessing: false }),
+        makePlayerProperties({ playerId: 1, citysBlessing: true }),
+      ),
+    ).map((m) => m.text);
+    expect(gained).toContain('Alice gets the city\'s blessing.');
+
+    const cleared = formatPropertyDiff(
+      game,
+      1,
+      diffPlayerProperties(
+        makePlayerProperties({ playerId: 1, citysBlessing: true }),
+        makePlayerProperties({ playerId: 1, citysBlessing: false }),
+      ),
+    );
+    expect(cleared).toHaveLength(0);
+  });
+
   it('no diff → no messages', () => {
     const p = makePlayerProperties({ playerId: 1 });
     expect(formatPropertyDiff(game, 1, diffPlayerProperties(p, p))).toHaveLength(0);

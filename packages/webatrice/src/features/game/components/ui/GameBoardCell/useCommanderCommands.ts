@@ -12,10 +12,12 @@ import { useGameId } from '../GameIdContext';
 export const COMMAND_ZONE = 'command';
 
 export interface CommanderCommands {
-  /** Gives the monarch or the initiative to the local player. */
+  /** Gives a designation to the local player. */
   claim: (designation: Command_SetDesignation_Designation) => void;
-  /** Clears the monarch or the initiative from everyone (playerId -1). */
+  /** Clears an exclusive designation from everyone (playerId -1). */
   clear: (designation: Command_SetDesignation_Designation) => void;
+  /** Clears a per-player non-exclusive designation (CITYS_BLESSING) from the local player only. */
+  clearSelf: (designation: Command_SetDesignation_Designation) => void;
   /** Moves a commander named in a return offer back to the command zone. */
   returnCommander: (offer: Enriched.CommanderReturnOffer) => void;
 }
@@ -30,6 +32,8 @@ export function useCommanderCommands(localPlayerId: number | undefined): Command
     return {
       claim: (designation) => webClient.request.game.setDesignation(gameId, { designation, playerId: localPlayerId }),
       clear: (designation) => webClient.request.game.setDesignation(gameId, { designation, playerId: -1 }),
+      clearSelf: (designation) =>
+        webClient.request.game.setDesignation(gameId, { designation, playerId: localPlayerId, clear: true }),
       returnCommander: (offer) => webClient.request.game.moveCard(gameId, {
         startPlayerId: localPlayerId,
         startZone: offer.zoneName,
