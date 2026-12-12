@@ -304,6 +304,11 @@ describe('connectionClosed', () => {
     expect(SessionCmds.updateStatus).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('logged out'));
   });
 
+  it('DISABLED → says an administrator disabled the account', () => {
+    connectionClosed(create(Event_ConnectionClosedSchema, { reason: Event_ConnectionClosed_CloseReason.DISABLED }));
+    expect(SessionCmds.updateStatus).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('disabled'));
+  });
+
   it('OTHER → "Unknown reason"', () => {
     connectionClosed(create(Event_ConnectionClosedSchema, { reason: Event_ConnectionClosed_CloseReason.OTHER }));
     expect(SessionCmds.updateStatus).toHaveBeenCalledWith(expect.anything(), 'Unknown reason');

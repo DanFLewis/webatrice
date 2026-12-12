@@ -83,6 +83,7 @@ export function login(options: ConnectTarget & LoginParams, password?: string): 
       ),
       [Response_ResponseCode.RespWouldOverwriteOldSession]: rejectWith('Login failed: duplicated user session'),
       [Response_ResponseCode.RespUserIsBanned]: rejectWith('Login failed: banned user'),
+      [Response_ResponseCode.RespAccountDisabled]: rejectWith('Login failed: account disabled'),
       [Response_ResponseCode.RespRegistrationRequired]: rejectWith('Login failed: registration required'),
       [Response_ResponseCode.RespClientIdRequired]: rejectWith('Login failed: missing client ID'),
       [Response_ResponseCode.RespContextError]: rejectWith('Login failed: server error'),

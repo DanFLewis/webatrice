@@ -3,6 +3,7 @@ import {
   isRegistrationDisabledError,
   isRegistrationGloballyDisabled,
   registrationDisabledHosts,
+  registrationRequiredHosts,
 } from './registrationConfig';
 
 describe('registrationConfig', () => {
@@ -37,5 +38,15 @@ describe('registrationConfig', () => {
 
     registrationDisabledHosts.clear('private.example.com:4748');
     expect(registrationDisabledHosts.get().has('private.example.com:4748')).toBe(false);
+  });
+
+  it('remembers hosts that require registration, across reloads of the store', () => {
+    registrationRequiredHosts.clear();
+    registrationRequiredHosts.markRequired('play.example:4748');
+    registrationRequiredHosts.markRequired('');
+    expect([...registrationRequiredHosts.get()]).toEqual(['play.example:4748']);
+    expect(JSON.parse(window.localStorage.getItem('webatrice.registrationRequiredHosts') ?? '[]')).toEqual(['play.example:4748']);
+    registrationRequiredHosts.clear();
+    expect(registrationRequiredHosts.get().size).toBe(0);
   });
 });

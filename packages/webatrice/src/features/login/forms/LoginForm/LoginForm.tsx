@@ -31,6 +31,8 @@ interface LoginFormProps {
   disableSubmitButton: boolean;
   onResetPassword: () => void;
   failed?: boolean;
+  /** The server only accepts registered accounts: an empty password (with none saved) isn't sent. */
+  passwordRequired?: boolean;
 }
 
 const PHASE_KEYS: Record<LoginPhase, string> = {
@@ -88,12 +90,13 @@ const LoginFormBody = ({
   onResetPassword,
   onSubmit,
   failed = false,
+  passwordRequired = false,
 }: LoginFormBodyProps) => {
   const { t } = useTranslation();
   const PASSWORD_LABEL = t('Common.label.password');
   const STORED_PASSWORD_LABEL = t('LoginForm.label.savedPassword');
 
-  const { control, handleSubmit, setValue, getValues, watch } = form;
+  const { control, handleSubmit, setValue, getValues, watch, setError } = form;
 
   const {
     selectedHost,
@@ -141,6 +144,10 @@ const LoginFormBody = ({
   const loginDisabled = disableSubmitButton || testConnectionStatus !== 'success';
 
   const submit = handleSubmit((values) => {
+    if (passwordRequired && !values.password && !useStoredPasswordLabel) {
+      setError('password', { message: t('LoginForm.validation.passwordRequired') }, { shouldFocus: true });
+      return;
+    }
     onSubmit({ ...values, userName: values.userName?.trim() });
   });
 
@@ -198,7 +205,8 @@ const LoginFormBody = ({
               revealable
               autoComplete="new-password"
               error={fieldState.error?.message}
-              touched={fieldState.isTouched}
+              // Its only error is the registration-required one, set on submit before the field is touched.
+              touched={fieldState.isTouched || Boolean(fieldState.error)}
             />
           )}
         />

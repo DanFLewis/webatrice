@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@app/components';
@@ -20,7 +20,7 @@ import { loginAttempt, useLoginAttemptFailed } from './loginAttempt';
 import { useAutoLogin } from './useAutoLogin';
 import { describeUsernameRules } from './usernameRules';
 import { registrationAttempt, useRegistrationAttempt } from './registrationAttempt';
-import { useIsRegistrationDisabled } from './registrationConfig';
+import { registrationRequiredHosts, useIsRegistrationDisabled, useIsRegistrationRequired } from './registrationConfig';
 import { persistLoginCredentials } from './persistLoginCredentials';
 import { autoLoginGate } from '../../services/session/autoLoginGate';
 
@@ -37,6 +37,10 @@ export interface Login {
   loginFailed: boolean;
   isConnected: boolean;
   registrationDisabled: boolean;
+  /** This server has refused an unregistered sign-in before: a password is required. */
+  registrationRequired: boolean;
+  /** The last sign-in was refused for want of an account, and the server takes registrations. */
+  offerRegistration: boolean;
   dialogState: LoginDialogState;
   userToResetPassword: string | null;
   submitButtonDisabled: boolean;
@@ -67,6 +71,7 @@ const LOGIN_FAILURE_MESSAGE_KEYS: Partial<Record<number, string>> = {
   [Response_ResponseCode.RespUserIsBanned]: 'Login.status.banned',
   [Response_ResponseCode.RespRegistrationRequired]: 'Login.status.registrationRequired',
   [Response_ResponseCode.RespAccountNotActivated]: 'Login.status.accountNotActivated',
+  [Response_ResponseCode.RespAccountDisabled]: 'Login.status.accountDisabled',
   [Response_ResponseCode.RespTooManyRequests]: 'Login.status.tooManyAttempts',
 };
 
@@ -88,6 +93,14 @@ export function useLogin(): Login {
   const selectedHostKey = selectedHost ? getHostKey(selectedHost) : null;
   const registrationDisabled = useIsRegistrationDisabled(selectedHostKey);
   const attemptFailed = useLoginAttemptFailed(selectedHostKey);
+  const registrationRequired = useIsRegistrationRequired(selectedHostKey);
+  const refusedForRegistration = !isConnected && loginFailureCode === Response_ResponseCode.RespRegistrationRequired;
+
+  useEffect(() => {
+    if (refusedForRegistration && selectedHostKey) {
+      registrationRequiredHosts.markRequired(selectedHostKey);
+    }
+  }, [refusedForRegistration, selectedHostKey]);
 
   const loginFailureKey = loginFailureCode === null
     ? undefined
@@ -296,6 +309,8 @@ export function useLogin(): Login {
     loginFailed,
     isConnected,
     registrationDisabled,
+    registrationRequired,
+    offerRegistration: refusedForRegistration && !registrationDisabled,
     dialogState,
     userToResetPassword,
     submitButtonDisabled,

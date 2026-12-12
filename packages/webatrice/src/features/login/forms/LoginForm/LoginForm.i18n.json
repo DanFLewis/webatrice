@@ -29,6 +29,9 @@
       "signInFailed": "Sign-in failed",
       "lobby": "Lobby",
       "lobbyOpening": "Opening lobby"
+    },
+    "validation": {
+      "passwordRequired": "This server only accepts registered accounts: enter your password."
     }
   }
 }
