@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react';
+import { generatePath, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { AlertTriangle, ArrowDownWideNarrow, ArrowUpNarrowWide, RefreshCw } from 'lucide-react';
@@ -9,7 +10,7 @@ import {
   ServerInfo_User_UserLevelFlag,
   type ServerInfo_Account,
 } from '@cockatrice/sockatrice/generated';
-import { Button, Chip, IconButton, type ChipTone } from '@app/components';
+import { Button, Chip, IconButton } from '@app/components';
 import {
   fieldClass,
   labelClass,
@@ -19,26 +20,12 @@ import {
   StaffToolGuard,
   type StaffColumn,
 } from '@app/feature-wrappers/staff';
+import { RouteEnum } from '@app/types';
 
+import { formatAccountDate, STATUS_LABEL_KEYS, STATUS_TONE } from './accountFormat';
 import { ACCOUNTS_PAGE_SIZE, useAccountList } from './useAccountList';
 
 const errorClass = 'mx-5 mb-3 flex items-center gap-2 rounded-ui border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger';
-
-const STATUS_TONE: Record<ServerInfo_Account_Status, ChipTone> = {
-  [ServerInfo_Account_Status.ACTIVE]: 'success',
-  [ServerInfo_Account_Status.PENDING_ACTIVATION]: 'warning',
-  [ServerInfo_Account_Status.NO_EMAIL]: 'info',
-  [ServerInfo_Account_Status.BANNED]: 'danger',
-  [ServerInfo_Account_Status.DISABLED]: 'neutral',
-};
-
-const STATUS_LABEL_KEYS: Record<ServerInfo_Account_Status, string> = {
-  [ServerInfo_Account_Status.ACTIVE]: 'Accounts.status.active',
-  [ServerInfo_Account_Status.PENDING_ACTIVATION]: 'Accounts.status.pending',
-  [ServerInfo_Account_Status.NO_EMAIL]: 'Accounts.status.noEmail',
-  [ServerInfo_Account_Status.BANNED]: 'Accounts.status.banned',
-  [ServerInfo_Account_Status.DISABLED]: 'Accounts.status.disabled',
-};
 
 const SORT_LABEL_KEYS: Record<Command_ListAccounts_SortKey, string> = {
   [Command_ListAccounts_SortKey.REGISTRATION_DATE]: 'Accounts.sort.registered',
@@ -48,17 +35,6 @@ const SORT_LABEL_KEYS: Record<Command_ListAccounts_SortKey, string> = {
 
 const STATUSES = Object.keys(STATUS_LABEL_KEYS).map(Number) as ServerInfo_Account_Status[];
 const SORTS = Object.keys(SORT_LABEL_KEYS).map(Number) as Command_ListAccounts_SortKey[];
-
-const pad = (value: number): string => String(value).padStart(2, '0');
-
-export function formatAccountDate(seconds: bigint | number | undefined, never: string): string {
-  const value = Number(seconds ?? 0);
-  if (!value) {
-    return never;
-  }
-  const date = new Date(value * 1000);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 const ROLE_LABEL_KEYS: Record<'admin' | 'moderator', string> = {
   admin: 'Accounts.role.admin',
@@ -121,6 +97,7 @@ const buildColumns = (t: TFunction): StaffColumn<ServerInfo_Account>[] => [
 const AccountsContent = () => {
   const { t } = useTranslation();
   const list = useAccountList();
+  const navigate = useNavigate();
   const { query, accounts, total } = list;
   const ids = { search: useId(), status: useId(), sort: useId() };
   const columns = useMemo(() => buildColumns(t), [t]);
@@ -196,6 +173,7 @@ const AccountsContent = () => {
           columns={columns}
           rows={accounts}
           rowKey={(a) => a.name}
+          onSelect={(name) => navigate(generatePath(RouteEnum.ACCOUNT_DETAIL, { name }))}
           status={list.pending && accounts.length === 0
             ? t('Accounts.loading')
             : (accounts.length === 0 ? t('Accounts.empty') : undefined)}
