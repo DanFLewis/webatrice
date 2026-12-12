@@ -3823,7 +3823,8 @@
     "token": "Token: {description}",
     "transform": "Token: Transform into \"{name}\"",
     "allTokens": "All tokens",
-    "table": "Table"
+    "table": "Table",
+    "changeArt": "Change art…"
   },
   "PlayerMenu": {
     "setCounter": "Set counter...",
@@ -4438,6 +4439,15 @@
     "castCommander": "Cast (to stack)",
     "commanderToBattlefield": "Put onto battlefield",
     "viewCommandZone": "View command zone"
+  },
+  "ChangeArtDialog": {
+    "title": "Change art: {name}",
+    "explain": "Pick the art this card shows for the rest of the game. Everyone at the table sees it; your deck isn't changed.",
+    "loading": "Loading printings…",
+    "failed": "The printings couldn't be loaded. Try again in a moment.",
+    "none": "No other printings were found for this card.",
+    "default": "Use the default art",
+    "useNamed": "Use {printing}"
   },
   "CreateTokenDialog": {
     "title": "Create token",

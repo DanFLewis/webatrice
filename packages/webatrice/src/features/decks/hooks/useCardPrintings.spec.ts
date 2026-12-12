@@ -5,10 +5,14 @@ import { artPackIndex, fetchAllPrintings, getArtPacks, lookupCard } from '@app/s
 import { emptyPriceLookup, fetchPricesForCards } from '../pricing';
 import { useCardPrintings } from './useCardPrintings';
 
-vi.mock('@app/services', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@app/services')>()),
+// The printings loader imports these modules directly, so they're mocked at the source rather than at the barrel.
+vi.mock('../../../services/cards', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/cards')>()),
   fetchAllPrintings: vi.fn(),
   lookupCard: vi.fn(),
+}));
+vi.mock('../../../services/artPacks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/artPacks')>()),
   getArtPacks: vi.fn(),
 }));
 vi.mock('../pricing', async (importOriginal) => ({

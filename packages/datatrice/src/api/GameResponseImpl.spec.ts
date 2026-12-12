@@ -20,6 +20,7 @@ import {
   Event_RevealCardsSchema,
   Event_RollDieSchema,
   Event_SetCardAttrSchema,
+  Event_SetCardPrintingSchema,
   Event_SetCardCounterSchema,
   Event_SetCounterSchema,
   Event_ShuffleSchema,
@@ -174,6 +175,15 @@ describe('GameResponseImpl', () => {
     const data = create(Event_SetCardAttrSchema, { zoneName: 'table', cardId: 1, attribute: 1, attrValue: '1' });
     impl.cardAttrChanged(7, 3, data);
     expect(dispatch).toHaveBeenCalledWith(GameActions.cardAttrChanged({ gameId: 7, playerId: 3, data }));
+  });
+
+  it('cardPrintingChanged updates the card\'s provider id', () => {
+    const { impl, dispatch } = setup();
+    const data = create(Event_SetCardPrintingSchema, { zoneName: 'table', cardId: 4, providerId: 'pack-1' });
+    impl.cardPrintingChanged(7, 3, data);
+    expect(dispatch).toHaveBeenCalledWith(GameActions.cardFieldsUpdated({
+      gameId: 7, playerId: 3, zoneName: 'table', cardId: 4, fields: { providerId: 'pack-1' },
+    }));
   });
 
   it('cardCounterChanged dispatches the cardCounterChanged action', () => {

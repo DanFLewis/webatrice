@@ -31,6 +31,8 @@ export interface BuildCardContextMenuArgs {
   onSkipUntapping: () => void;
   onClone: () => void;
   onSetAnnotation: () => void;
+  /** IN-GAME-PRINTING: pick this card's art for the game; absent when it can't be changed (face down, not yours). */
+  onChangeArt?: () => void;
   /** "Set damage..." — opens a numeric prompt for the damage marked on the card. */
   onSetDamage: () => void;
   /** "Clear damage" — sets marked damage to 0. Disabled when none is marked. */
@@ -287,6 +289,9 @@ export function buildCardContextMenu(args: BuildCardContextMenuArgs): ContextMen
       ...args.menuShortcut('game.setAnnotation'),
       onClick: args.onSetAnnotation,
     },
+    ...(args.onChangeArt && !args.faceDown
+      ? [{ label: args.t('CardMenu.changeArt'), onClick: args.onChangeArt } as ContextMenuItem]
+      : []),
     { label: args.t('CardMenu.setDamage'), onClick: args.onSetDamage },
     { label: args.t('CardMenu.clearDamage'), disabled: !(args.damage && args.damage > 0), onClick: args.onClearDamage },
     ...(args.lethalDamage

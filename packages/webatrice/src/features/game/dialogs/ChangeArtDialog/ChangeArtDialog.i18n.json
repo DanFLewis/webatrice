@@ -1,0 +1,11 @@
+{
+  "ChangeArtDialog": {
+    "title": "Change art: {name}",
+    "explain": "Pick the art this card shows for the rest of the game. Everyone at the table sees it; your deck isn't changed.",
+    "loading": "Loading printings…",
+    "failed": "The printings couldn't be loaded. Try again in a moment.",
+    "none": "No other printings were found for this card.",
+    "default": "Use the default art",
+    "useNamed": "Use {printing}"
+  }
+}

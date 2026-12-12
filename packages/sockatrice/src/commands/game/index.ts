@@ -27,6 +27,7 @@ export { flipCard } from './flipCard';
 export { attachCard } from './attachCard';
 export { createToken } from './createToken';
 export { setCardAttr } from './setCardAttr';
+export { setCardPrinting } from './setCardPrinting';
 export { setCardCounter } from './setCardCounter';
 export { incCardCounter } from './incCardCounter';
 export { drawCards } from './drawCards';

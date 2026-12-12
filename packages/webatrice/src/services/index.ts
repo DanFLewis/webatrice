@@ -8,6 +8,7 @@ export * from './dexie';
 export * from './imports';
 export * from './cardDatabase';
 export * from './PublicServersService';
+export * from './printings';
 export * from './replay';
 export * from './notifications';
 export * from './scryfall';

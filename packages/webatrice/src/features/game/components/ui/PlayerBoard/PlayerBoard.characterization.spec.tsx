@@ -208,6 +208,7 @@ describe('PlayerBoard characterization — menu trees', () => {
       'Draw arrow...',
       'Power / toughness',
       'Set annotation...',
+      'Change art…',
       'Set damage...',
       'Clear damage (disabled)',
       'Reduce life by power',

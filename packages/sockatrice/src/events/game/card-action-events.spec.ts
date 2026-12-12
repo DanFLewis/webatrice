@@ -11,6 +11,7 @@ import {
   Event_MoveCardSchema,
   Event_RevealCardsSchema,
   Event_SetCardAttrSchema,
+  Event_SetCardPrintingSchema,
   GameEventContextSchema,
 } from '../../generated';
 import { WebClient } from '../../WebClient';
@@ -22,6 +23,7 @@ import { flipCard } from './flipCard';
 import { moveCard } from './moveCard';
 import { revealCards } from './revealCards';
 import { setCardAttr } from './setCardAttr';
+import { setCardPrinting } from './setCardPrinting';
 
 const meta = { gameId: 5, playerId: 2, context: null, secondsElapsed: 0, forcedByJudge: 0 };
 
@@ -106,6 +108,14 @@ describe('setCardAttr event', () => {
     const data = create(Event_SetCardAttrSchema, { cardId: 3 });
     setCardAttr(data, meta);
     expect(WebClient.instance.response.game.cardAttrChanged).toHaveBeenCalledWith(5, 2, data);
+  });
+});
+
+describe('setCardPrinting event', () => {
+  it('delegates to WebClient.instance.response.game.cardPrintingChanged with gameId, playerId and data', () => {
+    const data = create(Event_SetCardPrintingSchema, { zoneName: 'table', cardId: 3, providerId: 'abc' });
+    setCardPrinting(data, meta);
+    expect(WebClient.instance.response.game.cardPrintingChanged).toHaveBeenCalledWith(5, 2, data);
   });
 });
 

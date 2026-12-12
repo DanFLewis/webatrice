@@ -27,6 +27,7 @@ import {
   Event_AttachCard_ext,
   Event_CreateToken_ext,
   Event_SetCardAttr_ext,
+  Event_SetCardPrinting_ext,
   Event_SetCardCounter_ext,
   Event_SetActivePlayer_ext,
   Event_SetActivePhase_ext,
@@ -76,6 +77,7 @@ import { rollDie } from './rollDie';
 import { setActivePhase } from './setActivePhase';
 import { setActivePlayer } from './setActivePlayer';
 import { setCardAttr } from './setCardAttr';
+import { setCardPrinting } from './setCardPrinting';
 import { setCardCounter } from './setCardCounter';
 import { setCounter } from './setCounter';
 import { shuffle } from './shuffle';
@@ -114,6 +116,7 @@ export const GameEvents: GameExtensionRegistry = [
   makeGameEntry(Event_AttachCard_ext, attachCard),
   makeGameEntry(Event_CreateToken_ext, createToken),
   makeGameEntry(Event_SetCardAttr_ext, setCardAttr),
+  makeGameEntry(Event_SetCardPrinting_ext, setCardPrinting),
   makeGameEntry(Event_SetCardCounter_ext, setCardCounter),
   makeGameEntry(Event_SetActivePlayer_ext, setActivePlayer),
   makeGameEntry(Event_SetActivePhase_ext, setActivePhase),

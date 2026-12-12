@@ -21,6 +21,7 @@ import {
 import { counterAbilitiesForCard, type CounterAbilityId } from '../../ui/SeatCard/counterRules';
 import { enchantressAbilitiesForCard, type EnchantressAbilityId } from '../../ui/SeatCard/enchantressRules';
 import { isLethalDamage } from '../../ui/SeatCard/damage';
+import { changeArtStore } from '../../../dialogs/ChangeArtDialog/changeArtStore';
 import { useActivateEntries } from './useActivateEntries';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
 import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
@@ -245,6 +246,14 @@ export default function BattlefieldCardMenu() {
       onSkipUntapping: run((o) => o.toggleDoesntUntap()),
       onClone: run((o) => o.clone()),
       onSetAnnotation: run((o) => o.promptAnnotation()),
+      onChangeArt: card && !readOnly && gameId != null
+        ? () => {
+          changeArtStore.open({
+            gameId, zone: ZoneName.TABLE, cardId: cardIdNum, cardName: card.name, providerId: card.scryfallId ?? '',
+          });
+          closeSeatCardMenu();
+        }
+        : undefined,
       onSetDamage: run((o) => o.promptDamage()),
       onClearDamage: run((o) => o.setDamage(0)),
       onDestroy: run((o) => o.move({ zone: ZoneName.GRAVE })),

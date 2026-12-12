@@ -11,7 +11,8 @@ import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { toRecipient } from '../../ui/PlayerBoard/revealRecipient';
 import { resolveHandOrZoneCardMenu } from '../CardContextMenu/handCardMenu.actions';
 import { buildRelatedTokenItems, buildTransformItems } from '../CardContextMenu/relatedCardActions';
-import { ContextMenuPopup } from '../ContextMenu/ContextMenu';
+import { ContextMenuPopup, type ContextMenuItem } from '../ContextMenu/ContextMenu';
+import { changeArtStore } from '../../../dialogs/ChangeArtDialog/changeArtStore';
 import { useGameId } from '../../ui/GameIdContext';
 import { useGameReadOnly } from '../../ui/GameReadOnlyContext';
 import { castableFaceNames, supportsActiveFace } from '../CardContextMenu/castFaces';
@@ -148,6 +149,17 @@ export default function HandCardMenu() {
   if (!menu) {
     return null;
   }
-  const items = [...handAbilityEntries, ...cycleEntries, ...menu.items];
+  const changeArtItems: ContextMenuItem[] = handCardMenu && handCard && isSelf && canModify && !readOnly && gameId != null
+    ? [{ divider: true }, {
+      label: t('CardMenu.changeArt'),
+      onClick: () => {
+        changeArtStore.open({
+          gameId, zone: ZoneName.HAND, cardId: Number(handCard.id), cardName: handCard.name, providerId: handCard.scryfallId ?? '',
+        });
+        closeSeatCardMenu();
+      },
+    }]
+    : [];
+  const items = [...handAbilityEntries, ...cycleEntries, ...menu.items, ...changeArtItems];
   return <ContextMenuPopup {...menu} items={items} onClose={closeSeatCardMenu} />;
 }

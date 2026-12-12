@@ -17,6 +17,7 @@ import {
   Event_RevealCards,
   Event_RollDie,
   Event_SetCardAttr,
+  Event_SetCardPrinting,
   Event_SetCardCounter,
   Event_SetCounter,
   Event_Shuffle,
@@ -102,6 +103,17 @@ export class GameResponseImpl implements WebsocketTypes.IGameResponse {
 
   cardAttrChanged(gameId: number, playerId: number, data: Event_SetCardAttr): void {
     this.store.dispatch(GameActions.cardAttrChanged({ gameId, playerId, data }));
+  }
+
+  /** IN-GAME-PRINTING: a player changed the art of one of their cards; it now draws from that printing. */
+  cardPrintingChanged(gameId: number, playerId: number, data: Event_SetCardPrinting): void {
+    this.store.dispatch(GameActions.cardFieldsUpdated({
+      gameId,
+      playerId,
+      zoneName: data.zoneName,
+      cardId: data.cardId,
+      fields: { providerId: data.providerId },
+    }));
   }
 
   cardCounterChanged(gameId: number, playerId: number, data: Event_SetCardCounter): void {
