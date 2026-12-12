@@ -62,6 +62,7 @@ export function routeMatches(pathname: string, route: string): boolean {
 
 const STAFF_TABS: { key: string; titleKey: string; route: RouteEnum }[] = [
   { key: 'administration', titleKey: 'UserMenu.administration', route: RouteEnum.ADMINISTRATION },
+  { key: 'accounts', titleKey: 'UserMenu.accounts', route: RouteEnum.ACCOUNTS },
   { key: 'moderation', titleKey: 'UserMenu.moderation', route: RouteEnum.MODERATION },
   { key: 'card-art-rules', titleKey: 'UserMenu.cardArtRules', route: RouteEnum.CARD_ART_RULES },
   { key: 'developer', titleKey: 'UserMenu.developer', route: RouteEnum.DEVELOPER },

@@ -1,15 +1,21 @@
+import { isFieldSet } from '@bufbuild/protobuf';
 ﻿vi.mock('../../WebClient');
 
 import { makeCallbackHelpers } from '../../testing/callback-helpers';
 import { CommandFailure } from '../../types/CommandFailure';
 import { WebClient } from '../../WebClient';
 import { adjustMod } from './adjustMod';
+import { listAccounts } from './listAccounts';
 import { reloadConfig } from './reloadConfig';
 import { resetUserPassword } from './resetUserPassword';
 import { shutdownServer } from './shutdownServer';
 import { updateServerMessage } from './updateServerMessage';
 import {
   Command_AdjustMod_ext,
+  Command_ListAccounts_ext,
+  Command_ListAccounts_SortKey,
+  Command_ListAccountsSchema,
+  ServerInfo_Account_Status,
   Command_ReloadConfig_ext,
   Command_ResetUserPassword_ext,
   Command_ShutdownServer_ext,
@@ -217,5 +223,43 @@ describe('password reset response names', () => {
     expect(onReset.mock.calls).toEqual([[expected, 'one-time-secret']]);
     expect(onFailure.mock.calls).toEqual([]);
     expect(send.mock.calls).toHaveLength(1);
+  });
+});
+
+describe('listAccounts', () => {
+  it('sends the search, filter, page and sort, clamping the page size', () => {
+    listAccounts(
+      { search: '  miku ', status: ServerInfo_Account_Status.BANNED, offset: 100, limit: 9999, sort: Command_ListAccounts_SortKey.NAME, descending: false },
+      vi.fn(),
+    );
+    expect(WebClient.instance.protobuf.sendAdminCommand).toHaveBeenCalledWith(
+      Command_ListAccounts_ext,
+      expect.objectContaining({
+        search: 'miku', status: ServerInfo_Account_Status.BANNED, offset: 100, limit: 200,
+        sort: Command_ListAccounts_SortKey.NAME, descending: false,
+      }),
+      expect.any(Object),
+    );
+  });
+
+  it('leaves the search and status out when they match everything', () => {
+    listAccounts({ search: '   ' }, vi.fn());
+    const sent = (WebClient.instance.protobuf.sendAdminCommand as Mock).mock.calls.at(-1)![1];
+    expect(isFieldSet(sent, Command_ListAccountsSchema.field.search)).toBe(false);
+    expect(isFieldSet(sent, Command_ListAccountsSchema.field.status)).toBe(false);
+    expect(sent.limit).toBe(50);
+    expect(sent.sort).toBe(Command_ListAccounts_SortKey.REGISTRATION_DATE);
+  });
+
+  it('hands back the page and total, or the failure code', () => {
+    const onPage = vi.fn();
+    const onFailure = vi.fn();
+    listAccounts({}, onPage, onFailure);
+    invokeOnSuccess({ accounts: [{ name: 'tester' }], total: 31 });
+    expect(onPage).toHaveBeenCalledWith([{ name: 'tester' }], 31);
+
+    listAccounts({}, onPage, onFailure);
+    invokeOnError(Response_ResponseCode.RespLoginNeeded);
+    expect(onFailure).toHaveBeenCalledWith(Response_ResponseCode.RespLoginNeeded, undefined);
   });
 });

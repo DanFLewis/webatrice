@@ -13,6 +13,7 @@ export enum RouteEnum {
   DECK_DRAFT = '/deck/draft/:token',
   ACCOUNT = '/account',
   ADMINISTRATION = '/administration',
+  ACCOUNTS = '/accounts',
   MODERATION = '/moderation',
   CARD_ART_RULES = '/card-art-rules',
   DEVELOPER = '/developer',

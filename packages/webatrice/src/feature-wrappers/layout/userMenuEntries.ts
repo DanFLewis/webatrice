@@ -62,6 +62,7 @@ export const STAFF_MENU_LABEL_KEYS: Record<StaffToolId, string> = {
   moderation: 'UserMenu.moderation',
   logs: 'UserMenu.logs',
   administration: 'UserMenu.administration',
+  accounts: 'UserMenu.accounts',
   cardArtRules: 'UserMenu.cardArtRules',
   developer: 'UserMenu.developer',
 };

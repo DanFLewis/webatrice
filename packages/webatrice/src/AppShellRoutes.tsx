@@ -16,6 +16,7 @@ import RouteFocus from './feature-wrappers/layout/RouteFocus';
 
 const {
   Account: { Component: Account },
+  Accounts: { Component: Accounts },
   Administration: { Component: Administration },
   CardArtRules: { Component: CardArtRules },
   Decks: { Component: Decks },
@@ -50,6 +51,7 @@ const AppShellRoutes = () => {
             <Route path='*' element={<Initialize />} />
 
             <Route path={RouteEnum.ACCOUNT} element={<Account />} />
+            <Route path={RouteEnum.ACCOUNTS} element={<StaffToolGuard tool="accounts"><Accounts /></StaffToolGuard>} />
             <Route path={RouteEnum.ADMINISTRATION} element={<StaffToolGuard tool="administration"><Administration /></StaffToolGuard>} />
             <Route path={RouteEnum.CARD_ART_RULES} element={<StaffToolGuard tool="cardArtRules"><CardArtRules /></StaffToolGuard>} />
             <Route path={RouteEnum.DECKS} element={<Decks />} />
