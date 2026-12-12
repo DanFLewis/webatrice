@@ -4,6 +4,14 @@ import { isFieldSet } from '@bufbuild/protobuf';
 import { makeCallbackHelpers } from '../../testing/callback-helpers';
 import { CommandFailure } from '../../types/CommandFailure';
 import { WebClient } from '../../WebClient';
+import {
+  downloadAccountDeck,
+  getAccountDetail,
+  getAdminLog,
+  resendAccountActivation,
+  setAccountDisabled,
+  setAccountEmail,
+} from './accountAdmin';
 import { adjustMod } from './adjustMod';
 import { listAccounts } from './listAccounts';
 import { reloadConfig } from './reloadConfig';
@@ -12,6 +20,12 @@ import { shutdownServer } from './shutdownServer';
 import { updateServerMessage } from './updateServerMessage';
 import {
   Command_AdjustMod_ext,
+  Command_DownloadAccountDeck_ext,
+  Command_GetAccountDetail_ext,
+  Command_GetAdminLog_ext,
+  Command_ResendAccountActivation_ext,
+  Command_SetAccountDisabled_ext,
+  Command_SetAccountEmail_ext,
   Command_ListAccounts_ext,
   Command_ListAccounts_SortKey,
   Command_ListAccountsSchema,
@@ -263,3 +277,53 @@ describe('listAccounts', () => {
     expect(onFailure).toHaveBeenCalledWith(Response_ResponseCode.RespLoginNeeded, undefined);
   });
 });
+
+describe('account admin commands', () => {
+  const lastSent = () => (WebClient.instance.protobuf.sendAdminCommand as Mock).mock.calls.at(-1)!;
+
+  it('asks for one account by trimmed name and hands back the detail', () => {
+    const onDetail = vi.fn();
+    getAccountDetail(' miku ', onDetail);
+    expect(lastSent()[0]).toBe(Command_GetAccountDetail_ext);
+    expect(lastSent()[1]).toEqual(expect.objectContaining({ userName: 'miku', sessionLimit: 20 }));
+    invokeOnSuccess({ replayCount: 4 });
+    expect(onDetail).toHaveBeenCalledWith({ replayCount: 4 });
+  });
+
+  it('downloads a deck as text', () => {
+    const onDeck = vi.fn();
+    downloadAccountDeck('miku', 12, onDeck);
+    expect(lastSent()[0]).toBe(Command_DownloadAccountDeck_ext);
+    expect(lastSent()[1]).toEqual(expect.objectContaining({ userName: 'miku', deckId: 12 }));
+    invokeOnSuccess({ deck: '1 Island' });
+    expect(onDeck).toHaveBeenCalledWith('1 Island');
+  });
+
+  it.each([
+    ['resend activation', () => resendAccountActivation('miku', onDone, onFailure), Command_ResendAccountActivation_ext, { userName: 'miku' }],
+    ['set e-mail', () => setAccountEmail('miku', ' m@example.org ', onDone, onFailure), Command_SetAccountEmail_ext,
+      { userName: 'miku', email: 'm@example.org' }],
+    ['disable', () => setAccountDisabled('miku', true, ' spam ', onDone, onFailure), Command_SetAccountDisabled_ext,
+      { userName: 'miku', disabled: true, reason: 'spam' }],
+  ])('%s sends its fields and reports success or the failure code', (_name, send, ext, fields) => {
+    onDone.mockClear();
+    onFailure.mockClear();
+    send();
+    expect(lastSent()[0]).toBe(ext);
+    expect(lastSent()[1]).toEqual(expect.objectContaining(fields));
+    invokeOnSuccess();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    send();
+    invokeOnError(Response_ResponseCode.RespAccessDenied);
+    expect(onFailure).toHaveBeenCalledWith(Response_ResponseCode.RespAccessDenied, undefined);
+  });
+
+  it('pages the admin log for one account, clamping the page size', () => {
+    getAdminLog({ targetName: ' miku ', limit: 1000 }, vi.fn());
+    expect(lastSent()[0]).toBe(Command_GetAdminLog_ext);
+    expect(lastSent()[1]).toEqual(expect.objectContaining({ targetName: 'miku', offset: 0, limit: 200 }));
+  });
+});
+
+const onDone = vi.fn();
+const onFailure = vi.fn();

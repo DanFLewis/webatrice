@@ -142,6 +142,12 @@ export function createMockWebClient() {
       admin: {
         adjustMod: vi.fn(),
         listAccounts: vi.fn(),
+        getAccountDetail: vi.fn(),
+        getAdminLog: vi.fn(),
+        downloadAccountDeck: vi.fn(),
+        resendAccountActivation: vi.fn(),
+        setAccountEmail: vi.fn(),
+        setAccountDisabled: vi.fn(),
         reloadConfig: vi.fn(),
         shutdownServer: vi.fn(),
         updateServerMessage: vi.fn(),

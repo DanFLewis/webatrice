@@ -55,6 +55,66 @@
       "unsupported": "This server doesn’t support account management yet.",
       "notAdmin": "Only server admins can list accounts.",
       "failed": "The account list couldn’t be loaded. Try again."
+    },
+    "detail": {
+      "back": "All accounts",
+      "replays": "Replays",
+      "readOnly": "Read only",
+      "closeDeck": "Close deck",
+      "main": "Main deck",
+      "sideboard": "Sideboard",
+      "public": "Public",
+      "noDecks": "No decks.",
+      "none": "Nothing yet.",
+      "openDeck": "Open",
+      "openDeckNamed": "Open {name}",
+      "deckFailed": "That deck couldn’t be opened.",
+      "dismiss": "Dismiss",
+      "started": "Started",
+      "ended": "Ended",
+      "address": "Address",
+      "client": "Client",
+      "ban": "Banned {time} by {admin} for {length} minutes: {reason}",
+      "warning": "Warned {time} by {admin}: {reason}",
+      "section": {
+        "account": "Account",
+        "actions": "Actions",
+        "decks": "Decks",
+        "sessions": "Recent sessions",
+        "discipline": "Bans and warnings",
+        "log": "Admin log"
+      },
+      "label": {
+        "newEmail": "New e-mail address",
+        "reason": "Reason (kept in the admin log)"
+      },
+      "action": {
+        "resend": "Resend activation e-mail",
+        "activate": "Activate now",
+        "email": "Change e-mail",
+        "disable": "Disable account",
+        "enable": "Re-enable account"
+      },
+      "confirm": {
+        "title": "Are you sure?",
+        "email": "Change this account’s e-mail to {email}?",
+        "disable": "Disable this account? Its sign-ins will be refused and a connected session will be closed. Nothing is deleted.",
+        "enable": "Re-enable this account so it can sign in again?"
+      },
+      "notice": {
+        "resent": "Activation e-mail queued.",
+        "emailChanged": "E-mail changed.",
+        "disabled": "Account disabled.",
+        "enabled": "Account re-enabled.",
+        "activateSent": "Activation sent; the page refreshes in a moment.",
+        "denied": "The server refused: admins can’t be disabled here.",
+        "notApplicable": "That doesn’t apply to this account (for example, it’s already activated, or it’s your own).",
+        "failed": "The server couldn’t do that. Try again."
+      },
+      "error": {
+        "notFound": "There’s no account named {name}.",
+        "failed": "This account couldn’t be loaded. Try again."
+      }
     }
   }
 }

@@ -1,6 +1,6 @@
 import { create } from '@bufbuild/protobuf';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useParams } from 'react-router-dom';
 
 import {
   Command_ListAccounts_SortKey,
@@ -11,11 +11,17 @@ import {
 } from '@cockatrice/sockatrice/generated';
 
 import { connectedState, createMockWebClient, makeUser, renderWithProviders } from '../../__test-utils__';
-import Accounts, { formatAccountDate } from './Accounts';
+import Accounts from './Accounts';
+import { formatAccountDate } from './accountFormat';
 
 const { IsRegistered, IsModerator, IsAdmin } = ServerInfo_User_UserLevelFlag;
 const ADMIN = IsRegistered | IsModerator | IsAdmin;
 const MODERATOR = IsRegistered | IsModerator;
+
+function AccountPageStub() {
+  const { name } = useParams();
+  return <div>account-page:{name}</div>;
+}
 
 function setup(userLevel = ADMIN) {
   const webClient = createMockWebClient();
@@ -23,6 +29,7 @@ function setup(userLevel = ADMIN) {
     <Routes>
       <Route path="/server" element={<div>server-page</div>} />
       <Route path="/accounts" element={<Accounts />} />
+      <Route path="/accounts/:name" element={<AccountPageStub />} />
     </Routes>,
     {
       preloadedState: {
@@ -72,7 +79,7 @@ describe('Accounts', () => {
     ], 2);
     expect(screen.getByText('miku')).toBeInTheDocument();
     expect(screen.getByText('miku@example.org')).toBeInTheDocument();
-    expect(within(screen.getByRole('table')).getByText('Accounts.status.pending')).toBeInTheDocument();
+    expect(within(screen.getByRole('grid')).getByText('Accounts.status.pending')).toBeInTheDocument();
     expect(screen.getByText('Accounts.range')).toBeInTheDocument();
   });
 
@@ -106,6 +113,14 @@ describe('Accounts', () => {
     await waitFor(() => expect(listAccounts.mock.calls.at(-1)![0].sort).toBe(Command_ListAccounts_SortKey.NAME));
     fireEvent.click(screen.getByRole('button', { name: 'Accounts.button.descending' }));
     await waitFor(() => expect(listAccounts.mock.calls.at(-1)![0].descending).toBe(false));
+  });
+
+  it('opens an account when its row is chosen', async () => {
+    const { listAccounts, answer } = setup();
+    await waitFor(() => expect(listAccounts).toHaveBeenCalledTimes(1));
+    answer([{ name: 'miku' }]);
+    fireEvent.click(screen.getByText('miku'));
+    expect(await screen.findByText('account-page:miku')).toBeInTheDocument();
   });
 
   it('ignores an answer that arrives after a newer request', async () => {

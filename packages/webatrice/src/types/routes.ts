@@ -14,6 +14,7 @@ export enum RouteEnum {
   ACCOUNT = '/account',
   ADMINISTRATION = '/administration',
   ACCOUNTS = '/accounts',
+  ACCOUNT_DETAIL = '/accounts/:name',
   MODERATION = '/moderation',
   CARD_ART_RULES = '/card-art-rules',
   DEVELOPER = '/developer',
